@@ -21,6 +21,7 @@
     "repeated": "node tools/repeated-code/find-repeated-code.mjs",
     "shot": "node tools/shot/shot.mjs",
     "check:land": "tsx tools/land/same.ts",
+    "check:units": "node tools/units/check.mjs",
     "load": "node tools/shot/load.mjs",
     "shot:origin": "node tools/shot/origin.mjs",
     "shot:spells": "node tools/shot/spells.mjs",

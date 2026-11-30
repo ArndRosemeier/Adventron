@@ -10,7 +10,7 @@ Tests are only useful if people run them all the time, so they must stay fast.
 | The whole of `npm test` | **70 s** | CI fails past 70 s and warns past 55 s (raised from 60 s by Arnd, 2026-11-01: main ran at the edge, and about 0.4 s of each file is process start-up) (`tools/guards/budget.mjs`). Keep `npm test` free of browsers, network and big worlds. |
 | A slow check (browser, screenshots, shader check, long simulation) | **5 min** each | Own script, never inside `npm test`. Run on demand and after changes to what it covers. |
 
-The slow checks today: `npm run shot -- "?gl&hud" shots/x.png` (a headless screenshot of the built game in SwiftShader, with its HUD and shader report) and the other `npm run shot:*` scripts (spells, rest, fall, hits, auras, climb, origin, fly). Phase 1 adds the land's own checks (every direction ends at a barrier, the same seed gives the same land).
+The slow checks today: `npm run shot -- "?gl&hud" shots/x.png` (a headless screenshot of the built game in SwiftShader, with its HUD and shader report) and the other `npm run shot:*` scripts (spells, rest, fall, hits, auras, climb, origin, fly). Phase 1 adds the land's own checks: every direction ends at a barrier (test/basin.test.ts), the same seed gives the same land in a worker (`npm run check:land`), and `npm run check:units` warms every material kind on WebGL 2 in headless Chromium and fails when a fragment shader reads more than 16 textures (CI runs it after the build).
 
 
 Tests use seeds, fake clocks and small fixtures, never wall-clock waits.

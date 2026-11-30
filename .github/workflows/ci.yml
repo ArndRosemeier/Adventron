@@ -33,9 +33,12 @@ jobs:
         run: node tools/guards/budget.mjs 55 70 -- npm test ${{ github.event_name == 'pull_request' && '-- --changed=HEAD^1' || '' }}
 
   build:
-    name: Typecheck and build
+    name: Typecheck, build and WebGL 2 texture units
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    env:
+      # The runner's own Chrome: no Playwright browser download.
+      CHROMIUM_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v5
         with:
@@ -47,6 +50,8 @@ jobs:
       - run: npm ci
       - name: Typecheck and build
         run: node tools/guards/budget.mjs 30 300 -- npm run build
+      - name: Texture units on WebGL 2 (every material at most 16)
+        run: node tools/guards/budget.mjs 60 300 -- npm run check:units
 
   # The one status that says CI passed.
   check:
