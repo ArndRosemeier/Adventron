@@ -96,6 +96,12 @@ export type WorldPool = WorkerPool<import('./world.worker').WorldJob, import('./
 export function createWorldPool(): WorldPool {
   return new WorkerPool(() => new Worker(new URL('./world.worker.ts', import.meta.url), { type: 'module' }), 'world', 1);
 }
+export type MotionPool = WorkerPool<import('./motion.worker').MotionJob, import('./motion.worker').MotionResult>;
+
+/** The people's motion database is built off the main thread (one worker, once a game; src/render/people). */
+export function createMotionPool(): MotionPool {
+  return new WorkerPool(() => new Worker(new URL('./motion.worker.ts', import.meta.url), { type: 'module' }), 'motion', 1);
+}
 type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 
 /** The terrain workers' jobs for one world: height field chunks and the rock volumes. */

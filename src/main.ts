@@ -47,6 +47,8 @@ import { PortalStoneUse } from './app/portalStoneUse';
 import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
+import { PeopleBodies } from './render/people/PeopleBodies';
+import { bodiesScene } from './app/bodiesScene';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
 
 /** Seconds of play between saves. */
@@ -248,11 +250,12 @@ export async function start(b: Boot): Promise<void> {
     settlements.useMasks();
     // The town's people (plan 2e): their day kept to the sky's clock, the same whether anyone watches or not.
     const peopleTown = setting.inhabitants?.length ? terrain.town(setting.inhabitants[0].home.town) : undefined;
+    const people = new PeopleBodies(view.stage, view.renderer, seed);
     const residents = peopleTown ? new Residents(seed, peopleTown, setting.inhabitants!, {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
-    }) : null;
+    }, params.bodies ? null : people) : null;
     // Their day so far laid out while loading, not on the first frame.
     residents?.at(hours() * 60);
     // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
@@ -312,6 +315,7 @@ export async function start(b: Boot): Promise<void> {
     if (grass) await view.stage.add(grass.group);
     await view.stage.add(mover(hero.object));
     await view.stage.add(wx.precip);
+    if (params.bodies && peopleTown) bodiesScene(peopleTown, people, params.bodies, seed, (x, z) => terrain.height(x, z), (x, z, yaw) => player.goTo([x, z], [(-yaw * 180) / Math.PI, -8]));
     // Spells are built once the game is playable, within the shader budget: until then a spell is reckoned but not drawn.
     const spellView = new SpellView(setting);
     // Portals (app/portals.ts): openings joining two places, walked through and looked through; the land is the one realm.

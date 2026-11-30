@@ -5,7 +5,10 @@
  */
 import { LoopOnce, type Mesh, type Object3D, type Vector3 } from 'three/webgpu';
 import type { Stage } from '@futuremagic/stage';
-import type { Character } from '@actors/generator';
+import { Character } from '@actors/generator';
+import { nodeMaterials } from '@actors/three/webgpu';
+import type { WebGPURenderer } from 'three/webgpu';
+import HumanWorker from '../../workers/human.worker?worker';
 import { ORIGIN } from '../origin';
 
 /** Cross-fades (s): between gaits, and into a blow, a flinch or a fall (quicker, so it lands in time). */
@@ -78,4 +81,17 @@ export function seatOf(actor: Character['actor'], out: Vector3): Vector3 | null 
 export function handOf(actor: Character['actor'], side: 'l' | 'r', out: Vector3): Vector3 | null {
   const bone = actor.bones.find((b) => b.name === `hand_${side}`);
   return bone ? ORIGIN.toWorld(bone.getWorldPosition(out)) : null;
+}
+
+/** Where the build serves the people's pack (`npm run packs` fills public/packs). */
+export const HUMAN_PACK = `${import.meta.env.BASE_URL}packs/human/manifest.json`;
+
+/**
+ * The hidden character every Actors person but the hero shares the pack and worker with (never shown, never freed):
+ * the dens' people and the land's (a worker and a pack each would pile up until the page stalls, D69).
+ */
+let lead: Promise<Character> | null = null;
+export function packLead(renderer: WebGPURenderer): Promise<Character> {
+  lead ??= Character.load({ pack: HUMAN_PACK, renderer, materials: nodeMaterials, clipLibraries: false, worker: new HumanWorker() });
+  return lead;
 }

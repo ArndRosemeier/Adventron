@@ -1,0 +1,147 @@
+/**
+ * The land's people drawn (plan step 2f): each an Actors character in their own look (src/setting/classic/looks.ts),
+ * posed every frame by their body (src/people/body: motion matching over the people's motion database, activities at
+ * their spots, feet held where they stand, eyes and head on what they look at, a hammer in hand at the anvil).
+ *
+ * The game says where a person is and what they do (`frame`); this draws it. Everything heavy happens off the
+ * render path: the motion database is built in a worker (src/workers/motion.worker.ts), characters load in Actors'
+ * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
+ */
+import { Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { deriveSeed } from '@futuremagic/core';
+import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
+import { Character } from '@actors/generator';
+import { nodeMaterials } from '@actors/three/webgpu';
+import { cpuSearch } from '@futuremagic/motion';
+import type { Stage } from '@futuremagic/stage';
+import { createMotionPool } from '../../workers/pool';
+import { type BodyState, type FittedLike, type Posture, type SharedMotion, PersonBody, bodyRig, toFullPose } from '../../people/body';
+import { looks, type PersonLook } from '../../setting/classic/looks';
+import { buildArm } from '../hero/arms';
+import { grip } from '../hero/grips';
+import { HUMAN_PACK, castShadows, packLead, preparePeople } from '../hero/play';
+import { mover } from '../moverShadow';
+import { ORIGIN } from '../origin';
+import { lookPatch } from './looks';
+
+/** The pack's folder (the motion worker reads its clips). */
+const PACK_DIR = HUMAN_PACK.replace(/manifest\.json$/, '');
+
+/** What the game tells a body each frame (src/app/residents.ts sends it; postures and ids as plain strings). */
+export type PeopleState = Omit<BodyState, 'act'> & {
+  readonly act?: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null;
+};
+
+interface Shown {
+  readonly ch: Character;
+  readonly place: Group;
+  readonly body: PersonBody;
+  readonly full: ActorsPose;
+  readonly hammer: Object3D;
+  holding: boolean;
+  readonly eye: Vector3;
+}
+
+export class PeopleBodies {
+  readonly group = new Group();
+  private motion: Promise<SharedMotion> | null = null;
+  private readonly shown = new Map<string, Shown>();
+  private readonly loading = new Set<string>();
+  private added = false;
+
+  /** `seed`: the world's (each person's detail comes from it and their id); `ground`: the floor under a point, if not the game's height. */
+  constructor(private readonly stage: Stage, private readonly renderer: WebGPURenderer, private readonly seed: number, private readonly ground?: (x: number, z: number) => number) {
+    this.group.name = 'people';
+  }
+
+  /** The shared motion database, built once in a worker. */
+  private shared(): Promise<SharedMotion> {
+    this.motion ??= (async () => {
+      const pool = createMotionPool();
+      try {
+        const r = await pool.run({ kind: 'motion', pack: new URL(PACK_DIR, location.href).href });
+        return { db: r.db, search: cpuSearch(r.db), rig: r.rig };
+      } finally { pool.dispose(); }
+    })();
+    return this.motion;
+  }
+
+  /** Starts loading person `id` in `look` (a look of the setting by id, or one given); drawn from their first frame once ready. */
+  add(id: string, look: string | PersonLook): void {
+    if (this.shown.has(id) || this.loading.has(id)) return;
+    const l = typeof look === 'string' ? looks[look] : look;
+    if (!l) { console.warn(`people: no look ${String(look)}`); return; }
+    this.loading.add(id);
+    void this.load(id, l).catch((e: unknown) => { this.loading.delete(id); console.warn(`people: ${id} not drawn`, e); });
+  }
+
+  private async load(id: string, look: PersonLook): Promise<void> {
+    const seed = deriveSeed(this.seed, 'person', id);
+    const [shared, lead] = await Promise.all([this.shared(), packLead(this.renderer)]);
+    const ch = await Character.load({ pack: HUMAN_PACK, renderer: this.renderer, materials: nodeMaterials, clipLibraries: false, shareWith: lead, config: lookPatch(look, seed) });
+    if (!this.loading.has(id)) { ch.dispose(); return; }
+    await ch.play(null);
+    ch.setLod(0);
+    const fitted = ch.actor.fittedSkeleton;
+    if (!fitted) throw new Error('no fitted skeleton');
+    const rig = bodyRig(fitted as unknown as FittedLike);
+    const body = new PersonBody(shared, rig, { seed, ground: this.ground });
+    const place = new Group();
+    place.name = id;
+    place.add(ch.object);
+    castShadows(ch.object);
+    const hammer = buildArm('hammer');
+    hammer.castShadow = true;
+    // Compiled with the person (the hammer's kind is the town's building shader).
+    place.add(hammer);
+    await preparePeople(this.stage, place);
+    hammer.removeFromParent();
+    if (!this.loading.delete(id)) { ch.dispose(); return; }
+    place.visible = false;
+    if (!this.added) { this.added = true; await this.stage.add(this.group); }
+    this.group.add(mover(place));
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), hammer, holding: false, eye: new Vector3() });
+  }
+
+  /** Whether person `id` is drawn (loaded and compiled). */
+  has(id: string): boolean { return this.shown.has(id); }
+
+  /** The body of person `id` (for checks and the debug scene). */
+  bodyOf(id: string): PersonBody | null { return this.shown.get(id)?.body ?? null; }
+
+  /** One frame of person `id`: what the game says they do now. */
+  frame(dt: number, id: string, state: PeopleState): void {
+    const s = this.shown.get(id);
+    if (!s) return;
+    const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
+    const b = s.body;
+    b.update(dt, st);
+    toFullPose(b.rig, b.pose, s.full.rotations, s.full.root);
+    s.ch.actor.setPose(s.full);
+    const p = b.place;
+    s.place.position.copy(p);
+    s.place.rotation.y = p.yaw;
+    s.place.visible = true;
+    // The eyes on what the head turned to (scene space: the world less the floating origin).
+    s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);
+    // The hammer in the right hand, the fingers closed round it.
+    const hold = b.holding === 'hammer';
+    if (hold !== s.holding) {
+      s.holding = hold;
+      if (hold) grip(s.hammer, s.ch.actor.bones, 'hand_r', s.place);
+      else s.hammer.removeFromParent();
+      s.ch.actor.setGrip('r', hold ? 1 : 0);
+    }
+    s.ch.update(dt);
+  }
+
+  /** Person `id` is no longer drawn (gone indoors out of sight, or far away). */
+  remove(id: string): void {
+    this.loading.delete(id);
+    const s = this.shown.get(id);
+    if (!s) return;
+    this.shown.delete(id);
+    s.place.removeFromParent();
+    s.ch.dispose();
+  }
+}

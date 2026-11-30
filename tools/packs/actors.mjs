@@ -2,7 +2,8 @@
  * The hero's, the foes' and the animals' asset packs (`npm run packs`): downloads the Actors release's packs once
  * (cached in node_modules/.cache) and copies what the game needs into public/packs/human: the body, its
  * morph targets and skins, the hero's wardrobe (the setting's themes), the foes' garments and hairstyles, and the
- * clips the hero and the foes play (src/render/hero/clips.ts, src/render/dungeon/foes.ts);
+ * clips the hero, the foes and the land's people play (src/render/hero/clips.ts, src/render/dungeon/foes.ts,
+ * src/people/body/clips.ts);
  * and the animal packs whole: the horse (about 10 MB, with its tack and clips), the dog (the wild's wolves)
  * the deer, the cow (the farms' cattle) and the squirrel (the woods' small life), each into public/packs/<kind>.
  * The full pack is about 530 MB (the CMU motion library, 90 garments, 64 hairstyles); this is a tenth.
@@ -35,6 +36,14 @@ const cuts = [];
 // The climb cut out of a CMU ladder take (src/render/hero/clips.ts CLIMB_CUTS), one `{ clip, take, rise }` a line.
 for (const m of heroClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', rise: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], climb: true, rise: Number(m[3]) });
 if (!cuts.some((c) => c.climb)) throw new Error('no CLIMB_CUTS in src/render/hero/clips.ts');
+// The people's clips and the stances cut for them out of CMU takes (src/people/body/clips.ts PEOPLE_CUTS), one
+// `{ clip, take, from, to }` a line: a loop on the spot found within those frames of the take.
+const peopleClips = readFileSync(join(root, 'src/people/body/clips.ts'), 'utf8');
+for (const m of peopleClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', from: (\d+), to: (\d+) \}/g)) {
+  const from = Number(m[3]), to = Number(m[4]);
+  cuts.push({ clip: m[1], take: m[2], from, to, still: { secs: [0.6, 1], seam: 0.1, travel: 0.3 } });
+}
+if (!cuts.some((c) => c.from !== undefined)) throw new Error('no PEOPLE_CUTS in src/people/body/clips.ts');
 // The pack's walk at its own speed (m/s): the cuts' paces are measured against it.
 const walkPace = Number(heroClips.match(/PACE[^=]*=\s*\{[^}]*\bwalk: ([\d.]+)/)?.[1]);
 if (!walkPace) throw new Error('no PACE.walk in src/render/hero/clips.ts');
@@ -45,7 +54,7 @@ const list = (name, text = foeClips, pattern = `export const ${name}[^=]*=\\s*\\
 };
 const field = (name) => list(name, heroLooks, `\\b${name}:\\s*\\[([^\\]]*)\\]`);
 const themes = { themes: field('themes'), without: field('without') };
-const keep = { garment: new Set(list('FOE_GARMENTS')), hair: new Set(list('FOE_HAIR')), clips: new Set([...list('HERO_CLIPS', heroClips), ...list('FOE_CLIPS', foeClips)]) };
+const keep = { garment: new Set(list('FOE_GARMENTS')), hair: new Set(list('FOE_HAIR')), clips: new Set([...list('HERO_CLIPS', heroClips), ...list('FOE_CLIPS', foeClips), ...list('PEOPLE_CLIPS', peopleClips)]) };
 
 const dest = join(root, 'public/packs/human');
 const stamp = join(dest, '.selection');
@@ -147,13 +156,16 @@ function cutTakes(src, manifest) {
     const entry = lib.clips.find((x) => x.name === c.take);
     if (!entry) throw new Error(`no ${c.take} in the CMU library`);
     const def = { ...lib.rigs[entry.rig], ...entry };
-    const taken = framesOf(def, decodeClip(def, buf(join(src, 'clips/cmu', entry.file))));
+    const all = framesOf(def, decodeClip(def, buf(join(src, 'clips/cmu', entry.file))));
+    // A window of the take (its loop is sought within it; the seconds of `still` are shares of the window).
+    const taken = c.from !== undefined ? all.slice(c.from, c.to + 1) : all;
+    const still = c.from !== undefined ? { ...c.still, secs: c.still.secs.map((k) => (k * (c.to - c.from)) / def.fps) } : c.still;
     const frames = c.mirror ? mirrorFrames(def, taken) : taken;
     // A climb: one step and its mirror image make the cycle; the others find their loop in the take itself.
     const step = c.climb ? findClimb(def, frames, mirrorFrames(def, frames)) : null;
     if (c.climb && (!step || step.score > MAX_CLIMB_SEAM)) throw new Error(`${c.take}: no clean climbing step (${step ? `seam ${step.score.toFixed(3)}` : 'none'})`);
     const cycle = c.climb ? climbLoop(frames, mirrorFrames(def, frames), step) : frames;
-    const loop = c.climb ? { start: 0, len: cycle.length - 1, score: step.score } : c.still ? findStill(def, frames, c.still) : findLoop(def, frames);
+    const loop = c.climb ? { start: 0, len: cycle.length - 1, score: step.score } : c.still ? findStill(def, frames, still) : findLoop(def, frames);
     if (!loop || (!c.still && !c.climb && loop.score > MAX_SEAM)) throw new Error(`${c.take}: no clean loop (${loop ? `seam ${loop.score.toFixed(3)}` : 'no fitting stretch'})`);
     const out = { ...def, loop: true, frameCount: loop.len + 1 };
     let data = cutLoop(def, cycle, loop);
@@ -163,9 +175,9 @@ function cutTakes(src, manifest) {
     if (c.climb && Math.abs(2 * step.rise - c.rise) > 0.03 * c.rise) console.warn(`${c.clip}: the body rises ${(2 * step.rise).toFixed(3)} hip heights a cycle, src/render/hero/clips.ts CLIMB_CUTS says ${c.rise}`);
     const file = `clips/cut/${c.clip.replace(/[^a-z0-9]+/g, '-')}.bin`;
     writeFileSync(join(dest, file), new Uint8Array(encodeClipI16(def.bones.length, out.frameCount, data)));
-    console.log(`  ${c.clip}: ${c.take} frames ${c.climb ? step.start : loop.start}-${(c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} (${(loop.len / def.fps).toFixed(2)} s), seam ${loop.score.toFixed(3)}, ${c.still ? 'on the spot' : c.climb ? `rises ${(2 * step.rise).toFixed(3)} hip heights` : `${pace.toFixed(2)} m/s`}`);
+    console.log(`  ${c.clip}: ${c.take} frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} (${(loop.len / def.fps).toFixed(2)} s), seam ${loop.score.toFixed(3)}, ${c.still ? 'on the spot' : c.climb ? `rises ${(2 * step.rise).toFixed(3)} hip heights` : `${pace.toFixed(2)} m/s`}`);
     return { name: c.clip, file, fps: def.fps, frameCount: out.frameCount, loop: true, bones: def.bones, refDirs: def.refDirs, rootBone: def.rootBone,
-      source: `${def.source}, frames ${c.climb ? step.start : loop.start}-${(c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} cut into a loop`, category: c.still ? 'Actions' : 'Locomotion', description: def.description, encoding: 'i16' };
+      source: `${def.source}, frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} cut into a loop`, category: c.still ? 'Actions' : 'Locomotion', description: def.description, encoding: 'i16' };
   });
 }
 

@@ -1,0 +1,288 @@
+/**
+ * A body at a spot: plays an activity's clips from the shared motion database (acts.ts) going in, while at it and
+ * coming out, moving the body's place with each clip's own travel (sitting down moves it back onto the seat) and
+ * bringing it exactly onto the spot by the end of the way in. A loop starts at a seeded phase, so no two people
+ * are in step. Lying down is sitting on the bed's edge, then down onto it; getting up the same way back. Every jump
+ * between stretches is marked (`switched`) for the body's inertialization. Pure.
+ */
+import { Rng, angleDiff, deriveSeed, smoothstep } from '@futuremagic/core';
+import { type Database, type Pose, bindPose, boneIndex, createPose, forward, samplePose } from '@futuremagic/motion';
+import { type ActDef, type Posture, type Segment, actOf } from './acts';
+import { clipRange } from './database';
+import type { Place } from './gaze';
+import { toWorld } from '@futuremagic/things';
+
+/** A body's activity at a spot: what, how, where its place is to be (world; yaw: facing, 0 along +z). */
+export interface ActSpot extends Place {
+  readonly id: string;
+  readonly posture: Posture;
+}
+
+interface Stretch {
+  readonly start: number;
+  /** Frames (a loop's last runs on into its first). */
+  readonly frames: number;
+  readonly loop: boolean;
+  readonly hold: boolean;
+}
+
+interface Stage {
+  readonly stretch: Stretch;
+  /** Seconds it lasts (a hold or a loop stretch played to move the place); else the stretch played once. */
+  readonly dur?: number;
+  /** Where the place is at its end (null: wherever the clip's travel takes it). */
+  readonly to: Place | null;
+  /** The way into the act's loop, the loop, or out. */
+  readonly part: 'enter' | 'loop' | 'exit';
+  /** How quickly a jump into it is smoothed (s). */
+  readonly halflife: number;
+}
+
+/** The way a segment of an act moves the place: (dx, dz) in its start's frame, and its turn. */
+export function stretchTravel(db: Database, s: Stretch): { dx: number; dz: number; dyaw: number } {
+  let x = 0, z = 0, yaw = 0;
+  const dt = 1 / db.fps;
+  if (s.hold) return { dx: 0, dz: 0, dyaw: 0 };
+  for (let i = 0; i < s.frames - 1; i++) {
+    const f = s.start + i, tx = db.travel[f * 3], tz = db.travel[f * 3 + 2], turn = db.turn[f];
+    [x, z] = toWorld(x, z, yaw + 0.5 * turn * dt, tx * dt, tz * dt);
+    yaw += turn * dt;
+  }
+  return { dx: x, dz: z, dyaw: yaw };
+}
+
+/** `at` moved by (dx, dz) in its own frame (scaled by `k`). */
+function moved(at: Place, dx: number, dz: number, k: number): Place {
+  const [x, z] = toWorld(at.x, at.z, at.yaw, dx * k, dz * k);
+  return { x, y: at.y, z, yaw: at.yaw };
+}
+
+export class ActivityPlayer {
+  readonly pose: Pose;
+  /** The body's place now (world). */
+  readonly place: Place = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** The frame playing and the share towards the next. */
+  frame = 0; u = 0;
+  /** A jump to another stretch happened in the last step (with this half-life). */
+  switched = false;
+  halflife = 0.15;
+  /** Playing the way out is over. */
+  done = false;
+  /** How far into its loop the activity is (0 going in, 1 at it, back to 0 coming out): for what goes on top. */
+  weight = 0;
+  def: ActDef | null = null;
+  spot: ActSpot | null = null;
+  posture: Posture = 'stand';
+  mirrored = false;
+
+  private stages: Stage[] = [];
+
+  /** What plays now (the activity, its part and the clip), for checks and debugging. */
+  get doing(): string {
+    const st = this.stages[this.stage];
+    return st ? `${this.spot?.id ?? ''}/${st.part} ${this.db.clips[this.db.clipOf[this.frame]]?.name ?? ''}` : '';
+  }
+  private exitStages: Stage[] = [];
+  private stage = 0;
+  private t = 0;
+  /** Seconds into the stage (the clip's time `t` may start at a loop's seeded phase). */
+  private age = 0;
+  private from: Place = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** The correction spread over a stage to land on its `to` (world dx, dz, dyaw, dy). */
+  private fix = [0, 0, 0, 0];
+  private readonly rng: Rng;
+  private upperNext = 0;
+  private upperT = -1;
+  private upperStretch: Stretch | null = null;
+  private readonly upper: Pose;
+  private readonly upperBones: number[];
+  private breath = 0;
+  private readonly spine: number;
+  private readonly seed: number;
+
+  constructor(readonly db: Database, readonly size: number, seed: number) {
+    this.pose = createPose(db.skeleton);
+    this.upper = createPose(db.skeleton);
+    this.rng = new Rng(deriveSeed(seed, 'acts'));
+    this.seed = seed;
+    const names = db.skeleton.names;
+    this.upperBones = names.map((n, i) => (/clavicle|upperarm|lowerarm|hand|neck|head/.test(n) ? i : -1)).filter((i) => i >= 0);
+    this.spine = boneIndex(db.skeleton, 'spine_02');
+  }
+
+  private stretchOf(seg: Segment): Stretch {
+    const r = clipRange(this.db, seg.clip, this.mirrored), fps = this.db.fps, n = r.end - r.start;
+    const a = seg.from ? Math.min(n - 2, Math.round(seg.from * fps)) : 0;
+    const b = seg.to ? Math.min(n, Math.round(seg.to * fps)) : n;
+    const whole = a === 0 && b === n;
+    return { start: r.start + a, frames: b - a, loop: whole && r.loop, hold: !!seg.hold };
+  }
+
+  /**
+   * The place a body must walk to and face for `spot` before going in: the spot less the way in's travel (a seat:
+   * a step before it; a bed: before its edge). Also fixes the act's clips for this person.
+   */
+  approach(spot: ActSpot): Place {
+    const { def, posture } = actOf(spot.id, spot.posture);
+    // Mirrored or not: per person and activity, seeded; never with something held in one hand.
+    this.mirrored = !!def.mirror && new Rng(deriveSeed(this.seed, 'mirror', spot.id)).chance(0.5);
+    let end: Place = spot;
+    if (posture === 'lie') end = this.bedEdge(spot);
+    const enter = def.enter?.[0];
+    if (!enter) return { ...end };
+    const tr = stretchTravel(this.db, this.stretchOf(enter));
+    const startYaw = end.yaw - tr.dyaw;
+    return moved({ ...end, yaw: startYaw }, -tr.dx, -tr.dz, this.size);
+  }
+
+  /** Where one sits on a bed's edge to lie down on it (lying spot `s`: along the bed; its front is to the right). */
+  private bedEdge(s: ActSpot): Place {
+    const front = s.yaw - Math.PI / 2;
+    return { x: s.x + Math.sin(front) * 0.3, y: s.y, z: s.z + Math.cos(front) * 0.3, yaw: front };
+  }
+
+  /** Starts `spot`'s activity from the body's place `from` (world); `floor`: the ground there. */
+  start(spot: ActSpot, from: Place): void {
+    const { def, posture } = actOf(spot.id, spot.posture);
+    this.def = def; this.spot = spot; this.posture = posture; this.done = false;
+    this.approach(spot);
+    const rng = new Rng(deriveSeed(this.seed, 'loop', spot.id));
+    const loopSeg = def.loop[rng.int(0, def.loop.length - 1)];
+    const loop = this.stretchOf(loopSeg);
+    this.stages = [];
+    this.exitStages = [];
+    if (posture === 'lie') {
+      const edge = { ...this.bedEdge(spot), y: from.y }, lying = this.lyingPlace(loop, spot);
+      this.stages.push({ stretch: this.stretchOf(def.enter![0]), to: edge, part: 'enter', halflife: 0.15 });
+      this.stages.push({ stretch: loop, dur: 1.6, to: lying, part: 'enter', halflife: 0.45 });
+      this.stages.push({ stretch: loop, to: lying, part: 'loop', halflife: 0.2 });
+      const sit = this.stretchOf({ clip: 'sit', hold: true });
+      this.exitStages.push({ stretch: sit, dur: 1.4, to: edge, part: 'exit', halflife: 0.4 });
+      this.exitStages.push({ stretch: this.stretchOf(def.exit![0]), to: null, part: 'exit', halflife: 0.15 });
+    } else {
+      for (const s of def.enter ?? []) this.stages.push({ stretch: this.stretchOf(s), to: spot, part: 'enter', halflife: 0.15 });
+      this.stages.push({ stretch: loop, to: spot, part: 'loop', halflife: 0.18 });
+      for (const s of def.exit ?? []) this.exitStages.push({ stretch: this.stretchOf(s), to: null, part: 'exit', halflife: 0.15 });
+    }
+    Object.assign(this.place, from);
+    this.upperNext = this.rng.range(2, 6);
+    this.upperT = -1;
+    this.upperStretch = def.upper ? this.stretchOf({ clip: def.upper }) : null;
+    this.begin(0, loop.loop ? rng.int(0, loop.frames - 1) / this.db.fps : 0);
+  }
+
+  /** The lying place for a lying pose (the hold's frame): its hips on the spot, the body along the spot's facing. */
+  private lyingPlace(s: Stretch, spot: ActSpot): Place {
+    const sk = this.db.skeleton, n = sk.names.length, wr = new Float64Array(n * 4), wp = new Float64Array(n * 3);
+    const p = samplePose(this.db, s.start, 0, bindPose(sk));
+    forward(sk, p.rotations, 0, p.root, 0, wr, wp);
+    const hip = boneIndex(sk, 'pelvis'), head = boneIndex(sk, 'head');
+    // Head to hips, in the place's frame: the body's length lies that way; it is turned onto the spot's facing.
+    const along = Math.atan2(wp[hip * 3] - wp[head * 3], wp[hip * 3 + 2] - wp[head * 3 + 2]);
+    const yaw = spot.yaw - along;
+    const [x, z] = toWorld(spot.x, spot.z, yaw, -wp[hip * 3] * this.size, -wp[hip * 3 + 2] * this.size);
+    return { x, y: spot.y, z, yaw };
+  }
+
+  /** Begins the way out (no-op if already on it). */
+  leave(): void {
+    if (this.stages[this.stage]?.part === 'exit' || this.done) return;
+    this.stages = this.exitStages;
+    if (!this.stages.length) { this.done = true; return; }
+    this.begin(0, 0);
+    this.leftNow = true;
+  }
+
+  /** The way out began between steps: the next step tells of the jump. */
+  private leftNow = false;
+
+  get leaving(): boolean { return this.done || this.stages[this.stage]?.part === 'exit'; }
+
+  private begin(i: number, t0: number): void {
+    this.stage = i; this.t = t0; this.age = 0;
+    this.switched = true;
+    const st = this.stages[i];
+    this.halflife = st.halflife;
+    Object.assign(this.from, this.place);
+    // What the clip's own travel will not do of the way to `to`, spread over the stage.
+    this.fix = [0, 0, 0, 0];
+    if (st.to) {
+      const tr = st.dur || st.stretch.hold || st.stretch.loop ? { dx: 0, dz: 0, dyaw: 0 } : stretchTravel(this.db, st.stretch);
+      const end = moved(this.place, tr.dx, tr.dz, this.size);
+      this.fix = [st.to.x - end.x, st.to.z - end.z, angleDiff(this.place.yaw + tr.dyaw, st.to.yaw), st.to.y - this.place.y];
+    }
+  }
+
+  /** Plays on by dt. */
+  step(dt: number): void {
+    this.switched = this.leftNow;
+    this.leftNow = false;
+    if (this.done) return;
+    const db = this.db, st = this.stages[this.stage], s = st.stretch, fps = db.fps;
+    const len = st.dur ?? (s.hold ? Infinity : s.frames / fps);
+    const before = this.t, was = this.age;
+    this.t += dt; this.age += dt;
+    // The clip's own travel this step, then the correction's share of it.
+    if (!s.hold && !st.dur) {
+      const f = s.start + Math.min(s.frames - 1, Math.floor((before * fps) % s.frames)), tx = db.travel[f * 3], tz = db.travel[f * 3 + 2], turn = db.turn[f];
+      if (st.part !== 'loop') {
+        const k = dt * this.size;
+        [this.place.x, this.place.z] = toWorld(this.place.x, this.place.z, this.place.yaw + 0.5 * turn * dt, tx * k, tz * k);
+        this.place.yaw += turn * dt;
+      }
+    }
+    const span = st.part === 'loop' ? 0.5 : Number.isFinite(len) ? len : 0.5;
+    const k = smoothstep(0, 1, Math.min(1, this.age / span)) - smoothstep(0, 1, Math.min(1, was / span));
+    this.place.x += this.fix[0] * k; this.place.z += this.fix[1] * k; this.place.yaw += this.fix[2] * k; this.place.y += this.fix[3] * k;
+    // On to the next stage, or round the loop.
+    if (this.t >= len) {
+      if (st.part === 'loop') {
+        // A stretch of a clip (not a loop of its own) starts again; a loop clip runs on by itself.
+        this.t = 0;
+        this.switched = true;
+        this.halflife = 0.2;
+        this.fix = [0, 0, 0, 0];
+      } else if (this.stage + 1 < this.stages.length) { this.begin(this.stage + 1, 0); }
+      else { this.done = true; this.weight = 0; return; }
+    }
+    const cur = this.stages[this.stage], cs = cur.stretch;
+    const pos = cs.hold ? 0 : (this.t * fps) % (cs.loop ? cs.frames : Infinity);
+    this.frame = cs.start + Math.min(cs.frames - 1, Math.floor(pos));
+    this.u = cs.hold || Math.floor(pos) >= cs.frames - 1 && !cs.loop ? 0 : pos - Math.floor(pos);
+    samplePose(db, this.frame, this.u, this.pose);
+    if (cs.hold) this.heave(dt);
+    this.weight = cur.part === 'loop' ? 1 : cur.part === 'enter' ? Math.min(1, this.weight + dt / 0.6) : Math.max(0, this.weight - dt / 0.4);
+    this.upperBody(dt);
+  }
+
+  /** A held pose breathes: the chest rising and falling a little every few seconds. */
+  private heave(dt: number): void {
+    this.breath += dt;
+    const a = 0.025 * Math.sin((2 * Math.PI * this.breath) / 4.2), o = this.spine * 4, r = this.pose.rotations;
+    // A small turn about the bone's own x (bones of this rig run along y: x bends them forward and back).
+    const s = Math.sin(a / 2), c = Math.cos(a / 2), x = r[o], y = r[o + 1], z = r[o + 2], w = r[o + 3];
+    r[o] = w * s + x * c; r[o + 1] = y * c + z * s; r[o + 2] = z * c - y * s; r[o + 3] = w * c - x * s;
+  }
+
+  /** Now and then the arms and head play the act's `upper` clip over the rest. */
+  private upperBody(dt: number): void {
+    const s = this.upperStretch;
+    if (!s || this.stages[this.stage]?.part !== 'loop') { this.upperT = -1; return; }
+    if (this.upperT < 0) {
+      this.upperNext -= dt;
+      if (this.upperNext > 0) return;
+      this.upperT = 0;
+      this.switched = true; this.halflife = 0.25;
+    }
+    this.upperT += dt;
+    const pos = this.upperT * this.db.fps;
+    if (pos >= s.frames - 1) { this.upperT = -1; this.upperNext = this.rng.range(4, 11); this.switched = true; this.halflife = 0.25; return; }
+    samplePose(this.db, s.start + Math.floor(pos), pos - Math.floor(pos), this.upper);
+    for (const b of this.upperBones) this.pose.rotations.set(this.upper.rotations.subarray(b * 4, b * 4 + 4), b * 4);
+  }
+
+  /** Whether foot k is on the ground in the frame playing. */
+  planted(k: number): boolean {
+    return this.db.contacts[this.frame * this.db.feet.length + k] === 1;
+  }
+}

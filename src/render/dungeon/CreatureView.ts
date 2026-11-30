@@ -12,7 +12,6 @@ import { Box3, Group, Vector3, type Object3D, type WebGPURenderer } from 'three/
 import { Rng, damp, deriveSeed, hexToRgb } from '@futuremagic/core';
 import { Character } from '@actors/generator';
 import { nodeMaterials } from '@actors/three/webgpu';
-import HumanWorker from '../../workers/human.worker?worker';
 import { grow, type BodyPlan, type CritterRole, type Integument } from '@futuremagic/creatures';
 import { CritterModel, ModelledCreature, type ClipUse, type CritterFigure, type ModelledFigure, type RigInput } from '@futuremagic/creatures/three';
 import type { CreatureDef } from '../../setting/contract';
@@ -20,7 +19,7 @@ import { radiusOf, woundOf, type Creature, type Den } from '../../sim/creatures'
 import { critterMaterials, ratMaterial } from '../materials/creatures';
 import { buildArm } from '../hero/arms';
 import { gripHeld } from '../hero/grips';
-import { FADE, castShadows, playClip, preparePeople } from '../hero/play';
+import { FADE, HUMAN_PACK, castShadows, packLead, playClip, preparePeople } from '../hero/play';
 import { foeClip, foeLook, type FoeDoing } from './foes';
 import type { Stage } from '@futuremagic/stage';
 import { animalBody, poseAnimal, runAbove, type AnimalBody, type AnimalDoing } from './animals';
@@ -35,7 +34,7 @@ import { FAINT, STRONG, auraReach, auraSize, healthLook } from '../../sim/aura';
 import { mover } from '../moverShadow';
 
 /** Where the build serves the people's pack (`npm run packs` fills public/packs). */
-const PACK = `${import.meta.env.BASE_URL}packs/human/manifest.json`;
+const PACK = HUMAN_PACK;
 /** A blow from the start of its wind-up to its follow-through, seconds. */
 const BLOW = 0.75;
 /** A flinch, seconds. */
@@ -96,13 +95,6 @@ function speciesFor(def: CreatureDef, seed: number) {
   const tone = hexToRgb(parseInt((b.kind === 'humanoid' ? '#000000' : b.color).slice(1), 16));
   // The setting's colour over the grown coat, its pattern kept.
   return { ...sp, colors: { ...sp.colors, base: tone, secondary: tone.map((v) => v * 0.75) as typeof tone, belly: tone.map((v) => Math.min(1, v * 1.5)) as typeof tone } };
-}
-
-/** The hidden character every den's people share their pack and worker with (never shown, never freed). */
-let lead: Promise<Character> | null = null;
-function packLead(renderer: WebGPURenderer): Promise<Character> {
-  lead ??= Character.load({ pack: PACK, renderer, materials: nodeMaterials, clipLibraries: false, worker: new HumanWorker() });
-  return lead;
 }
 
 export class CreatureView {

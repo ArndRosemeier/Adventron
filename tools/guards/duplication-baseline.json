@@ -92,6 +92,10 @@
     "reason": "TSL arithmetic (.add/.mul node chains) in shader code: how the shading language is written, not a copied routine. Surfaced when the idiom finder's statistics shifted as the light rig moved to @futuremagic/sky (render/sky.ts, materials/weather.ts lost their chains)."
   },
   {
+    "key": "idiom: [.add .name .object] in adventron/render/dungeon/animals.ts + adventron/render/furAnimal.ts + adventron/render/people/PeopleBodies.ts",
+    "reason": "Each puts a loaded Actors body into a named group of its own (beasts, the fur animals, the land's people); three lines that place different things, not a seam."
+  },
+  {
     "key": "idiom: [.atan2 .x .z Math] in adventron/game/fight.ts + adventron/game/recipe.ts + adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
@@ -172,12 +176,20 @@
     "reason": "Placing a three.js object at a point; each places its own."
   },
   {
+    "key": "idiom: [.root .rotations] in adventron/people/body/database.ts + adventron/people/body/measure.ts + adventron/people/body/player.ts + adventron/people/body/rig.ts",
+    "reason": "Reading and writing a pose's two arrays (rotations, root) where each file does its own thing with it: build clips, measure, play, spread onto the full skeleton."
+  },
+  {
     "key": "idiom: [.sees .x .y .z] in adventron/app/camps.ts + adventron/game/fight.ts + adventron/sim/creatures.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
     "key": "idiom: [.setAttribute .setIndex] in adventron/render/materials/flame.ts + adventron/render/materials/portal.ts + adventron/render/portal/PortalView.ts + adventron/render/water/WaterView.ts + stage/stage.ts",
     "reason": "Building a three.js geometry (setAttribute, setIndex) for each one's own shape."
+  },
+  {
+    "key": "same name: adventron/app/camps.ts#add + adventron/render/people/PeopleBodies.ts#add",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
     "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/sky.ts#update",
@@ -192,8 +204,16 @@
     "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either."
   },
   {
+    "key": "same name: adventron/app/player.ts#update + adventron/people/body/body.ts#update",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
+  },
+  {
     "key": "same name: adventron/app/player.ts#update + adventron/render/water/WaterView.ts#update",
     "reason": "The player's frame (walk, ride, puppet) and the water's: per-frame updates of different things."
+  },
+  {
+    "key": "same name: adventron/app/portals.ts#remove + adventron/render/people/PeopleBodies.ts#remove",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
     "key": "same name: adventron/app/searchKneel.ts#step + adventron/app/spellFx/particles.ts#step",
@@ -238,6 +258,10 @@
   {
     "key": "same name: adventron/app/spellFx/particles.ts#spot + adventron/sim/dungeonNav.ts#spot",
     "reason": "Only the name matches: the spell drawing's own spot (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/particles.ts#step + adventron/people/body/player.ts#step",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
     "key": "same name: adventron/app/spellFx/particles.ts#step + adventron/sim/creatures.ts#step",
@@ -294,6 +318,26 @@
   {
     "key": "same name: adventron/main.ts#weather + adventron/people/society.ts#weather",
     "reason": "Society's weather is @futuremagic/aims' World callback (rain a person stands in); main's is the game's weather state. Different things, the name is the package's."
+  },
+  {
+    "key": "same name: adventron/people/body/arm.ts#apply + adventron/render/weather/WeatherView.ts#apply",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
+  },
+  {
+    "key": "same name: adventron/people/body/body.ts#update + adventron/render/sky.ts#update",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
+  },
+  {
+    "key": "same name: adventron/people/body/body.ts#update + adventron/render/terrain/TerrainView.ts#update",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
+  },
+  {
+    "key": "same name: adventron/people/body/player.ts#step + adventron/sim/creatures.ts#step",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
+  },
+  {
+    "key": "same name: adventron/people/body/player.ts#step + adventron/sim/poultry.ts#step",
+    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
     "key": "same name: adventron/people/society.ts#start + adventron/render/followedMask.ts#start",

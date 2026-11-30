@@ -1,5 +1,5 @@
 /**
- * What hands hold (plan 11.5): the setting's weapons, shields and the torch as small meshes in grip
+ * What hands hold (plan 11.5): the setting's weapons, shields, the torch and a smith's hammer as small meshes in grip
  * space (+y along the blade out of the thumb side of the fist, the edge along +z, the hilt below), built from boxes in the building format and
  * drawn with the town's building shader (no new shaders): steel and iron on the slate layer (bright and
  * dark tints; the glass layer is a window's and reads black), hafts in oak. grips.ts puts them in hand, at the hip or on the back.
@@ -17,6 +17,8 @@ export const ARM_SHAPES: Readonly<Record<string, string>> = {
   knife: 'knife', dagger: 'dagger', 'short-sword': 'sword.short', 'arming-sword': 'sword.arming', 'lantern-blade': 'sword.arming',
   hatchet: 'axe.hand', 'bearded-axe': 'axe.bearded', club: 'club', mace: 'mace', 'watch-mace': 'mace', spear: 'spear',
   buckler: 'shield.buckler', 'round-shield': 'shield.round', threshold: 'shield.round', torch: 'torch',
+  // Tools the land's people work with (src/render/people): a smith's hammer.
+  hammer: 'hammer',
 };
 
 /**
@@ -68,6 +70,7 @@ export function buildArm(defId: string): Object3D {
     case 'spear': haft(k, 1.9, 0.6); steel(k, 1.3, 0.24, 0.05, 0.012, 0.35); break;
     case 'shield.buckler': k.cylinder(0, -0.02, 0, 0.17, 0.03, 12, M.Slate, DARK); k.cylinder(0, 0.01, 0, 0.05, 0.03, 8, M.Slate, BRASS); break;
     case 'shield.round': k.cylinder(0, -0.02, 0, 0.32, 0.03, 16, M.Oak, OAK); k.cylinder(0, 0.01, 0, 0.07, 0.035, 10, M.Slate, DARK); break;
+    case 'hammer': haft(k, 0.36, 0.08); k.box(0, 0.26, 0.015, 0.042, 0.042, 0.13, 0, M.Slate, DARK); break;
     case 'torch': haft(k, 0.38, 0.12); k.box(0, 0.24, 0, 0.06, 0.08, 0.06, 0, M.Thatch, [90, 70, 40]); break;
     default: break;
   }

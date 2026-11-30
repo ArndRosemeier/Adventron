@@ -132,6 +132,8 @@ export const params = {
   slow: Math.max(1, Number(q.get('slow') ?? 1) || 1),
   /** What every first place's household asks (D62, for looking at it): one of the setting's asks, `ask=breach`. */
   ask: q.get('ask'),
+  /** Someone walked round the smithy's spots, the hero at its door (src/app/bodiesScene.ts, plan 2f): `bodies` the smith, `bodies=wenna` another look. */
+  bodies: q.has('bodies') ? q.get('bodies') || 'brannoc' : null,
   /** Who lives in the town's cellar (for looking at them): a cellar dweller's id, `dweller=goblins`. */
   dweller: q.get('dweller'),
   /** The first cellar was cleared long ago and others have moved in (`moved`, with `cellar` to look at them). */
