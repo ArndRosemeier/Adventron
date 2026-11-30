@@ -1,0 +1,609 @@
+/**
+ * Adventron's game, phase 0 (docs/design/implementation-plan.md): the land of MasterWorld laid out once from the seed,
+ * the hero on it, and the layout's first monster camp to fight. No people live here yet: every person in Adventron is
+ * built new (plan A1, A11), from phase 2 on.
+ *
+ * Started by boot.ts once the title shows. The land is made here and in the workers alike (world/land.ts), drawn round
+ * the camera, and the frame loop runs the hero, the camp and the sky.
+ */
+// First: every three.js matrix made from here on keeps its numbers unboxed (render/typedMatrices.ts).
+import './render/typedMatrices';
+import type { Object3D } from 'three/webgpu';
+import { GraphicsUnavailable } from '@futuremagic/stage';
+import { deriveSeed, parseSeed } from '@futuremagic/core';
+import type { LoadingScreen } from './app/loading';
+import { params } from './app/params';
+import { DebugMenu } from './app/debugMenu';
+import { HITCHES, watchHitches } from './app/hitchLog';
+import { Menu } from './app/menu';
+import { Player } from './app/player';
+import type { SettingsStore } from './app/settings';
+import type { WalkWorld } from './game/walker';
+import { Trunks } from './world/trunks';
+import { UNDER_LENS, updateVeil } from './render/underwater';
+import { Rocks } from './world/rocks';
+import { RockView } from './render/rocks/RockView';
+import { HeroView } from './render/hero/HeroView';
+import { routePackImages } from './render/packImages';
+import { createView } from './render/view';
+import { ORIGIN } from './render/origin';
+import { TerrainView } from './render/terrain/TerrainView';
+import { BUNDLES } from './render/bundles';
+import { ROOT_LEVEL, chunkSize } from './render/terrain/lod';
+import { VolumeView } from './render/terrain/VolumeView';
+import { TerrainJobs, WorldJobs, createTerrainPool, createTexturePool, createWorldPool } from './workers/pool';
+import { WaterView } from './render/water/WaterView';
+import { FloraView } from './render/flora/FloraView';
+import { GrassView } from './render/grass/GrassView';
+import { useWaterEnvironment } from './render/materials/water';
+import { loadGroundTextures } from './render/terrain/groundTextures';
+import { useGroundTextures } from './render/materials';
+import { settingById } from './setting/index';
+import { abilityOf, validateSetting } from './setting/contract';
+import { WEATHER_KINDS, Weather, type WeatherKind } from './world/weather';
+import { WeatherView } from './render/weather/WeatherView';
+import { onKeyDown } from './input/keys';
+import { openLand } from './world/land';
+import type { CampSite } from './world/layout';
+import { tracedTiles } from './world/hydro';
+import { DrawnGround, drawnSource } from './world/drawnGround';
+import { Notes } from './app/notes';
+import { FightHud } from './app/fightHud';
+import { stepEncounters, type FightHost } from './app/encounter';
+import { Fallen } from './app/fallen';
+import { Camps } from './app/camps';
+import { CampSites } from './app/campSites';
+import type { Land } from './sim/wild';
+import { Character, CLIMB_COST, fallHurt } from './game/character';
+import { uniqueItem } from './game/items';
+import { inLava, lavaBurn } from './game/heat';
+import { Breath } from './game/breath';
+import { BreathHud } from './app/breathHud';
+import { ActionBarUi } from './app/actionBarUi';
+import { AbilityBook } from './app/abilityBook';
+import { PackUi } from './app/packUi';
+import { POTION, REST } from './game/actionBar';
+import { Rest, type RestWatch } from './game/rest';
+import { Alone, blowOf, Recipes, type RecipeEvent } from './game/recipe';
+import { SpellView } from './app/spellView';
+import { CHEER, DRINK, LevelWatch } from './app/levelUp';
+import { Minimap, type SkyGlyph } from './app/minimap';
+import { SoundDirector } from './app/soundDirector';
+import { Speech } from './app/speech';
+import type { Sound } from './app/sound';
+import type { Title } from './app/title/title';
+import { mover } from './render/moverShadow';
+
+declare global {
+  interface Window {
+    /** Set when the first frame after loading is drawn (the screenshot tool waits for it). */
+    __mwReady?: boolean;
+  }
+}
+
+/** Metres past the start's land (3 × 3 root chunks) whose river and brook tiles are traced for every worker at once. */
+const TILE_PAD = 1000;
+
+/** What the first, small script (boot.ts) made before the game's code arrived. */
+export interface Boot {
+  readonly settings: SettingsStore;
+  readonly sound: Sound;
+  readonly title: Title | null;
+  readonly loading: LoadingScreen | Title['screen'];
+  /** Filled in here once the menu exists (the title's Settings and What's new open it). */
+  readonly menus: { menu: Menu | null };
+}
+
+export async function start(b: Boot): Promise<void> {
+  const { settings, sound, title, loading } = b;
+  const boot = settings.start;
+  routePackImages();
+  const canvas = document.createElement('canvas');
+  document.body.prepend(canvas);
+  // The world's seed, named in a failure (set once known).
+  let failSeed = '';
+  try {
+    const setting = settingById(params.setting);
+    const errors = validateSetting(setting);
+    if (errors.length) throw new Error(errors.join('; '));
+    const seedText = params.seed;
+    const seed = parseSeed(seedText);
+    // Every start opens a fresh world (params.seed): this line names it, so a problem world can be played again.
+    console.info(`[seed] ${seedText} (again: ?seed=${encodeURIComponent(seedText)})`);
+    failSeed = seedText;
+    loading.set('Finding the start');
+    // The world worker opens the same land meanwhile (any job opens it, this one a single sample).
+    const worldPool = createWorldPool();
+    void worldPool.run({ kind: 'mask', seed, setting: setting.id, x0: 0, z0: 0, size: 1, res: 1 }).catch(() => {});
+    // The land and its layout (A2): laid out once from the seed, the same here and in every worker.
+    const { terrain, layout, home } = openLand(seed, setting);
+    const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
+    const weather = new Weather(seed, setting.world.weather, (x, z) => terrain.skeleton.sample(x, z));
+    const hour = title && !params.hourSet ? title.draw.hour : params.hour;
+    if (params.weather) {
+      if (!WEATHER_KINDS.includes(params.weather as WeatherKind)) throw new Error(`?weather=${params.weather}: one of ${WEATHER_KINDS.join(', ')}`);
+      weather.order({ kind: params.weather as WeatherKind, from: -1e6, to: 1e6 });
+    } else if (title) {
+      // The title's weather, into the first hour of play.
+      weather.order({ kind: title.draw.weather, from: -1e6, to: hour + 1 });
+    }
+
+    loading.set('Starting the renderer');
+    BUNDLES.on = params.bundles;
+    const view = await createView(canvas, { forceWebGL: boot.webgl, hour, dayMinutes: boot.dayMinutes, tone: params.tone, post: params.post, postSamples: params.postSamples, postFloatDepth: params.postFloatDepth, ao: params.ao, bloom: params.bloom, envGround: params.envGround });
+    view.sky.look = setting.look?.grade ?? [];
+    let water: WaterView | null = null;
+    // Tree trunks and rocks one walks round, asked ahead from the world workers around the hero.
+    const trunks = new Trunks(terrain, (x0, z0, size, spacing) => jobs.flora(x0, z0, size, spacing));
+    const rocks = new Rocks(terrain, (x0, z0, size) => jobs.rocks(x0, z0, size));
+    // The ground as drawn near the camera: the hero and everything with feet stand on it.
+    const drawn = new DrawnGround(drawnSource(terrain));
+    // The camps' landmarks (set once the terrain workers run).
+    let campSites: CampSites | null = null;
+    // The living bodies of the camps: walked round, never through (set once they stand).
+    let bodiesBlock: NonNullable<WalkWorld['bodies']> = () => false;
+    const world: WalkWorld = {
+      height: (x, z) => drawn.footing(x, z),
+      floor: () => null,
+      rockSurface: (x, y, z) => terrain.rockSurface(x, y, z),
+      sightSurface: (x, y, z) => terrain.rockSurface(x, y, z),
+      // The surface as drawn, waves and all: a swimmer rides the swell.
+      waterLevel: (x, _y, z) => water?.surfaceAt(x, z) ?? null,
+      // Rock faces with holds (D56).
+      climbable: (x, z) => terrain.climbable(x, z),
+      wall: (x, z, r, y) => trunks.blocks(x, z, r) || rocks.blocks(x, z, r, y) || !!campSites?.standsIn(x, z, r),
+      bodies: (x, z, r, y, ax, az, bigger) => bodiesBlock(x, z, r, y, ax, az, bigger),
+    };
+    const player = new Player(view.camera, canvas, world, params.fly);
+    player.goTo(params.pos ?? [home.x, home.z], params.look);
+    if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
+    let followOrigin = params.origin;
+    // Dialogs (and the title) hold the game's keys and mouse while open.
+    let open = 0;
+    let sounds: SoundDirector | null = null;
+    const paused = (on: boolean) => {
+      const was = open;
+      open = Math.max(0, open + (on ? 1 : -1));
+      player.pause(open > 0);
+      document.documentElement.classList.toggle('calm', settings.current.calm);
+      if ((was > 0) !== (open > 0)) sounds?.dialogSound(open > 0, 'ui/open');
+    };
+    // The hero is in play (the title is behind them).
+    let playing = !title;
+    if (title) {
+      paused(true);
+      // The fly-over circles where the game starts.
+      const orbit = { centre: [home.x, terrain.height(home.x, home.z), home.z] as [number, number, number], turn: title.draw.turn, angle: title.draw.angle, ground: (x: number, z: number) => terrain.height(x, z) };
+      await title.attach({
+        camera: view.camera,
+        orbit,
+        toys: { height: (x, z) => terrain.height(x, z), water: (x, z) => water?.waterAt(x, z) ?? null, town: null, hour: () => view.sky.hour },
+        heroView: () => player.heroView(),
+        begin: () => { playing = true; paused(false); },
+      });
+    }
+
+    loading.set('Painting the ground');
+    const painted = (async () => {
+      const texPool = createTexturePool();
+      useGroundTextures(await loadGroundTextures(texPool));
+      texPool.dispose();
+      console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ground textures made`);
+    })();
+
+    const wx = new WeatherView(weather, (x, z) => terrain.height(x, z));
+    const hours = () => view.sky.day * 24 + view.sky.hour;
+    wx.apply(0, view.camera.position, hours(), view.sky);
+    view.sky.update(0, view.camera);
+    // The shaders build from the moment their parts exist (docs/SHADERS.md rule 5: full speed behind the loading screen).
+    const capShare = view.stage.cap.share;
+    view.stage.cap.share = 1;
+    view.stage.monitor.phase = 'warmup';
+    const kindsWarm = painted.then(() => view.stage.warmUp()).then(() => { view.stage.cap.share = 1; view.stage.monitor.phase = 'warmup'; });
+    const compiling: Promise<unknown>[] = [kindsWarm];
+    const compileEarly = (objs: readonly Object3D[]) => {
+      for (const o of objs) compiling.push(view.stage.prepare(o).catch((e: unknown) => console.error('[load] an early compile failed', e)));
+    };
+    compileEarly([wx.precip]);
+    loading.set('Filling the seas');
+    useWaterEnvironment(view.sky.envTexture);
+    const jobs = new WorldJobs(worldPool, seed, setting.id);
+    const terrainPool = createTerrainPool(params.workers);
+    // The rivers' and brooks' tiles this thread traced: each worker opens the land on them instead of tracing them again.
+    void terrainPool.broadcast({ kind: 'tiles', tiles: tracedTiles(terrain.skeleton), seed, setting: setting.id }).catch(() => {});
+    const terrainJobs = new TerrainJobs(terrainPool, seed, setting.id);
+    const ground = new TerrainView(view.stage, terrainJobs, (x, z) => terrain.height(x, z));
+    const rootSide = chunkSize(ROOT_LEVEL), cam = view.camera.position;
+    const rx = Math.floor(cam.x / rootSide), rz = Math.floor(cam.z / rootSide);
+    const tilesShared = terrainJobs.shareTiles(terrain.hydro, (rx - 1) * rootSide - TILE_PAD, (rz - 1) * rootSide - TILE_PAD, (rx + 2) * rootSide + TILE_PAD, (rz + 2) * rootSide + TILE_PAD)
+      .catch((e: unknown) => console.error('[load] tracing the tiles failed', e));
+    void Promise.all([painted, tilesShared]).then(() => ground.prefetch(view.camera));
+    campSites = new CampSites(view.stage, terrain, camps, (j) => terrainJobs.site(j));
+    const sea = new WaterView(seed, (x0, z0, side, res) => terrainJobs.water(x0, z0, side, res));
+    water = sea;
+    compileEarly([sea.mesh]);
+    const seas = sea.prime(view.camera.position, 1);
+    loading.set('Dressing the hero');
+    const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed);
+    await seas;
+    await painted;
+    const wideSeas = sea.prime(view.camera.position);
+    player.resettle();
+    title?.run(0);
+    player.walker.height = hero.height;
+    hero.onLook(() => { player.walker.height = hero.height; });
+    player.hero = hero;
+    // The hero's sheet (level, abilities, health, gear, purse) and what they hold.
+    const character = new Character(setting);
+    player.walker.tire = (dt, effort) => {
+      character.stamina = Math.max(0, character.stamina - dt * (CLIMB_COST.hang + (CLIMB_COST.move - CLIMB_COST.hang) * effort));
+      return character.stamina > 0;
+    };
+    const armHero = () => hero.arm(character.worn.main?.def ?? null, character.worn.off?.def ?? null);
+    armHero();
+    compileEarly([hero.object]);
+
+    loading.set('Growing the woods');
+    const flora = new FloraView(view.stage, jobs, view.sun, { leafDepth: params.leafDepth, shadows: params.treeShadows });
+    if (boot.trees) await flora.placeStart(view.camera.position);
+    const rockView = new RockView(view.stage, jobs, view.sun);
+    await rockView.placeStart(view.camera.position);
+    const grass = boot.grass ? new GrassView(jobs) : null;
+    await grass?.sow(view.camera.position);
+    sea.update(0, view.camera.position, view.sky.light, view.sky.gain);
+    const rock = Promise.all([new VolumeView(view.stage, terrainJobs).raise(), rockView.raise()]);
+    const landReady = ground.ready(view.camera);
+    loading.set('Preparing shaders');
+    compileEarly(grass ? [grass.group] : []);
+    await Promise.all(compiling);
+    await Promise.all([...(grass ? [grass.group] : []), hero.object, wx.precip].map((o) => view.stage.prepare(o)));
+    const shown = () => { view.stage.cap.share = capShare; view.stage.monitor.phase = 'run'; };
+    loading.set('Raising the land');
+    await Promise.all([wideSeas, landReady, rock]);
+    await view.stage.add(view.sky.dome);
+    await view.stage.add(sea.mesh);
+    if (grass) await view.stage.add(grass.group);
+    await view.stage.add(mover(hero.object));
+    await view.stage.add(wx.precip);
+    // Spells are built once the game is playable, within the shader budget: until then a spell is reckoned but not drawn.
+    const spellView = new SpellView(setting);
+
+    const notes = new Notes();
+    const fightHud = new FightHud(setting, () => settings.current.bindings);
+    const speech = new Speech(view.camera);
+    // What the fights ask of the game.
+    const fightHost: FightHost = {
+      get bindings() { return settings.current.bindings; },
+      get blocked() { return open > 0; },
+      // The player's own death is still open (docs/design/adventron-plan.md): for now the hero comes to where the game began, nothing lost.
+      wake: () => {
+        character.health = Math.max(1, Math.round(character.maxHealth * 0.5));
+        player.teleport(home.x, undefined, home.z, player.walker.yaw);
+        return 'You come to where your road began, aching.';
+      },
+      still: (on) => paused(on),
+      armed: armHero,
+      slain: () => {},
+      say: (text, at) => speech.say(text, at),
+    };
+    const fallen = new Fallen(fightHost, fightHud, notes, (c) => sounds?.cue(c));
+    // The land the camps' foes stand on.
+    const campGround: Land = {
+      height: (x, z) => drawn.footing(x, z),
+      waterDepth: (x, z) => terrain.waterDepth(x, z),
+      surface: (x, z) => sea.surfaceAt(x, z),
+      // Trunks only near the hero (farther off they would be placed on the spot, a cell at a time).
+      blocked: (x, z, r) => !!campSites?.standsIn(x, z, r) || (Math.hypot(x - player.walker.pos.x, z - player.walker.pos.z) < 60 && trunks.blocks(x, z, r)),
+    };
+    const campLand = new Camps({
+      stage: view.stage, renderer: view.renderer, camera: view.camera, canvas, player, notes, setting, character, seed, hud: fightHud, fight: fightHost,
+      cue: (c) => sounds?.cue(c),
+      out: () => !player.offFoot,
+      // Seen far off by day, near by night.
+      light: () => (view.sky.hour > 6 && view.sky.hour < 19.5 ? 40 : 14),
+    }, campGround, camps);
+    const encounters = () => campLand.encounters;
+    bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger));
+    const leading = () => encounters().find((e) => e.leading) ?? null;
+    const inFight = () => encounters().some((e) => e.pressure.fighting > 0);
+
+    // Out of a fight the hero's own spells still work (healing, wards): the recipe runner with nobody else about.
+    const alone = new Recipes(character, new Alone(character, () => player.walker.pos), setting.effects ?? [], deriveSeed(seed, 'alone'));
+    const aloneCues: RecipeEvent[] = [];
+    spellView.handOf = (out) => player.hero?.handAt('l', out) ?? null;
+    spellView.listener = {
+      hands: (what, dur) => {
+        const h = player.hero;
+        if (h) player.stance = { ...player.stance, action: what === 'stop' ? undefined : { id: what === 'charge' ? 'spell_charge' : 'spell_release', t0: h.clock, dur } };
+      },
+      sound: (what, motif, at) => sounds?.spell(what, motif, at),
+    };
+    const rest = new Rest(character);
+    const restWatch = (): RestWatch => ({
+      moving: player.walker.gait !== 'idle',
+      fighting: inFight(),
+      afoot: !player.riding && !player.offFoot && !player.hideHero && player.walker.mode === 'ground',
+    });
+    /** An ability from the action bar: resting, the fight's, the hero's own out of a fight, the potion. A line why not, or null. */
+    const useAbility = (id: string): string | null => {
+      if (id === REST) return rest.toggle(restWatch());
+      if (id !== POTION) rest.stand();
+      const e = leading();
+      const a = abilityOf(setting, id), spell = !!a && !blowOf(a);
+      if (e) return e.use(id);
+      if (a && spell) return alone.begin(a, null, player.walker.pos);
+      if (id !== POTION) return 'There is nothing here to fight.';
+      const r = character.remedy;
+      if (r && character.consume(r) > 0) fightHud.healed();
+      return r ? null : 'You have nothing to drink.';
+    };
+    const actionBar = new ActionBarUi(character, setting, {
+      get bindings() { return settings.current.bindings; },
+      get blocked() { return open > 0; },
+      trigger: (id) => { const said = useAbility(id); if (said) notes.say(said, 2.5); },
+      state: (id) => {
+        const f = leading()?.fighting ?? null;
+        if (id === POTION) { const n = character.remedies.length; return { left: 0, total: 0, dim: n === 0, on: false, count: n }; }
+        if (id === REST) return { left: 0, total: 0, dim: false, on: rest.sitting };
+        const a = abilityOf(setting, id);
+        if (!a) return { left: 0, total: 0, dim: true, on: false };
+        if (!f) return { left: alone.cooling(id), total: a.cooldown, dim: !!blowOf(a) || character.mana < (a.cost?.mana ?? 0), on: alone.casting?.def === a };
+        return { left: f.recipes.cooling(id), total: a.cooldown, dim: character.stamina < (a.cost?.stamina ?? 0) || character.mana < (a.cost?.mana ?? 0), on: (!!blowOf(a)?.again && f.attacking) || f.recipes.casting?.def === a };
+      },
+      arranged: () => { book.redraw(); },
+    });
+    const levelWatch = new LevelWatch(character.level);
+    const book = new AbilityBook(character, setting, actionBar, { paused, get bindings() { return settings.current.bindings; } });
+    new PackUi(character, setting, {
+      paused,
+      get bindings() { return settings.current.bindings; },
+      changed: () => { armHero(); actionBar.draw(); book.redraw(); },
+      drank: (n) => { if (n > 0) fightHud.healed(); },
+      raised: () => {},
+      learnt: () => {
+        const h = player.hero;
+        if (h && !player.stance.action) player.stance = { ...player.stance, action: { ...DRINK, t0: h.clock } };
+        spellView.learnt(DRINK.dur * 0.6);
+        sounds?.learnt();
+        book.redraw();
+      },
+      readOut: (why, id) => {
+        const a = abilityOf(setting, id);
+        notes.say(why ?? `You read it through, and ${a?.name ?? id} is yours. The page crumbles to dust.`, 7);
+        if (!why) { actionBar.draw(); book.redraw(); }
+      },
+    });
+    // The minimap: the land round the hero, turning with the camera (its parchment sheet comes with the map, phase 1).
+    const minimap = new Minimap(null);
+    const skyGlyph = (): SkyGlyph => {
+      const w = wx.shown;
+      return w.rain > 0.1 ? (w.snow > 0.5 ? 'snow' : 'rain') : w.cover > 0.6 ? 'cloud' : 'clear';
+    };
+    const breath = new Breath(), breathHud = new BreathHud();
+    let drownClock = 0, burnClock = 0;
+
+    // The trees' shaders are built in the Stage's frame slots, so the loop must run meanwhile; loading ends once they stand.
+    loading.set('Planting the trees');
+    let planted = false, landed = false;
+    const trees = boot.trees ? flora.plant() : Promise.resolve();
+    void trees.then(() => { landed = true; });
+    const planting = trees.catch((e: unknown) => console.error('[load] trees failed', e)).then(() => { planted = true; });
+    const hud = document.getElementById('hud');
+    let showHud = params.hud;
+    const pixels = view.renderer.getPixelRatio();
+    let scale = 1;
+    settings.watch((s) => {
+      const c = player.heroCam;
+      c.controls.bindings = s.bindings;
+      c.mouseSpeed = s.mouseSpeed;
+      c.invertMouse = s.invertMouse;
+      if (view.camera.fov !== s.fov) { view.camera.fov = s.fov; view.camera.updateProjectionMatrix(); }
+      if (scale !== s.renderScale) { scale = s.renderScale; view.renderer.setPixelRatio(pixels * scale); }
+      if (params.dayMinutes === null) view.sky.dayMinutes = s.dayLength;
+      showHud = params.hud || s.hud;
+      if (hud) hud.style.display = showHud ? '' : 'none';
+    });
+    sounds = new SoundDirector({
+      engine: sound.engine, seed, camera: view.camera, walker: player.walker, terrain, town: () => null,
+      water: (x, z) => sea.waterAt(x, z),
+      waterLevel: (x, y, z) => world.waterLevel(x, y, z),
+      weather: () => wx.shown,
+      hour: () => view.sky.hour,
+      flash: () => ({ light: view.sky.flash, bearing: view.sky.flashBearing }),
+      cave: () => null,
+      where: () => ({ place: 'land', room: null }),
+      inFlight: () => player.offFoot,
+      aboard: () => false,
+      horses: () => [],
+      riding: () => null,
+      threat: () => (inFight() ? 'fight' : null),
+      // Silent until the world is playable.
+      titleHolds: () => !!title?.holding || !window.__mwReady,
+    });
+    new DebugMenu({
+      paused,
+      get freeCamera() { return player.flying; },
+      set freeCamera(on) { flyKey = true; player.flying = on; },
+      goTo: (pos, look) => player.goTo(pos, look),
+      get hour() { return view.sky.hour; },
+      set hour(h) { view.sky.hour = h; },
+      get dayMinutes() { return view.sky.dayMinutes; },
+      set dayMinutes(m) { view.sky.dayMinutes = m; },
+      get hud() { return showHud; },
+      set hud(on) { settings.set({ hud: on }); showHud = on; if (hud) hud.style.display = on ? '' : 'none'; },
+      weatherKinds: WEATHER_KINDS,
+      weather: (kind) => {
+        weather.cancel(hours());
+        if (kind) weather.order({ kind: kind as WeatherKind, from: hours(), to: hours() + 6, ramp: 0.05 });
+        return kind ? `${kind} for 6 game hours` : 'natural weather';
+      },
+      get viewParams() { return player.viewParams; },
+      taught: setting.abilities.filter((a) => a.taught).map((a) => ({ id: a.id, name: a.name })),
+      known: (id) => character.knows(id),
+      learn: (id, on) => {
+        const did = on ? character.learnToUse(id) : character.forget(id);
+        actionBar.draw();
+        book.redraw();
+        return did ? (on ? 'learned: on the action bar' : 'forgotten') : (on ? 'known already' : 'not known');
+      },
+      legends: setting.items.uniques.map((u) => ({ id: u.id, name: u.name })),
+      wearLegend: (id) => {
+        const u = setting.items.uniques.find((x) => x.id === id);
+        if (!u) return `no legend ${id}`;
+        const it = uniqueItem(u);
+        character.pack.push(it);
+        character.equip(it);
+        armHero();
+        actionBar.draw();
+        return `wearing ${u.name}`;
+      },
+      gainLevel: () => { const next = setting.growth.xp[character.level]; if (next === undefined) return 'at the top level'; character.gain(next - character.xp); return `level ${character.level}`; },
+      places: [
+        { label: 'Where the game begins', pos: [home.x, home.z] },
+        ...camps.map((c) => ({ label: `The camp (${c.camp})`, pos: [c.x + 30, c.z + 30], look: [Math.atan2(30, 30) * 180 / Math.PI, -10] })),
+      ],
+      seed: seedText,
+      game: {
+        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap,
+        get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
+        get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
+        /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
+        get undrawn() { return campLand.warming ? [`${campLand.warming} camps`] : []; },
+      },
+    });
+    b.menus.menu = new Menu(settings, {
+      paused,
+      seed: seedText,
+      get hour() { return view.sky.hour; },
+      set hour(h) { view.sky.hour = h; },
+    });
+    // The free camera is a debug tool: its key (F) works only with `?fly` or once the debug menu has flown.
+    let flyKey = params.fly;
+    // F flies, X sits down to rest on the ground (the keys are in the settings).
+    onKeyDown((e) => {
+      if (e.repeat || open > 0) return;
+      const keys = settings.current.bindings;
+      if (keys.fly.includes(e.code) && (flyKey || player.flying)) player.flying = !player.flying;
+      else if (keys.dive.includes(e.code) && playing && player.walker.mode === 'ground' && !player.flying) {
+        const said = useAbility(REST);
+        if (said) notes.say(said, 2.5);
+      }
+    });
+    // `wild=camp`: standing a little off the first camp, looking at one of its foes.
+    let lookCamp = params.wildAt === 'camp' && camps.length > 0;
+
+    let last = performance.now();
+    watchHitches(view.stage.monitor);
+    const part = (label: string) => HITCHES.part(label);
+    view.renderer.setAnimationLoop(() => {
+      HITCHES.startFrame();
+      part('title');
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000) / params.slow;
+      title?.run(dt);
+      part('player');
+      if (title?.holding) player.standBy(dt);
+      else player.update(dt);
+      part('camps');
+      const w = player.walker;
+      campLand.near(w.pos.x, w.pos.z);
+      campLand.keep(dt, w.pos);
+      campSites?.around(w.pos.x, w.pos.z);
+      if (lookCamp) {
+        const seen = campLand.sight();
+        if (seen) {
+          lookCamp = false;
+          const a = Math.atan2(w.pos.z - seen.z, w.pos.x - seen.x), x = seen.x + Math.cos(a) * 14, z = seen.z + Math.sin(a) * 14;
+          player.teleport(x, undefined, z, Math.atan2(-(seen.x - x), -(seen.z - z)));
+        }
+      }
+      part('encounters+spells');
+      speech.hover(dt);
+      character.climbing = w.mode === 'climb';
+      if (w.fell > 0) {
+        const hurt = fallHurt(w.fell);
+        w.fell = 0;
+        if (hurt > 0 && character.alive) { character.health = Math.max(1, character.health - hurt); fightHud.hurt(); }
+      }
+      const under = w.headUnder && !player.offFoot;
+      const lost = breath.breathe(dt, under, character.gills, character.maxHealth, 1);
+      w.surfacing = breath.gasping;
+      if (lost > 0 && character.alive) {
+        character.health = Math.max(1, character.health - lost);
+        if ((drownClock -= dt) <= 0) { drownClock = 1; fightHud.hurt(); }
+      }
+      if (!player.offFoot && character.alive && inLava(w.pos.y, terrain.lavaAt(w.pos.x, w.pos.z))) {
+        character.health = Math.max(1, character.health - lavaBurn(dt, true, character.maxHealth));
+        if ((burnClock -= dt) <= 0) { burnClock = 0.5; fightHud.hurt(); }
+      }
+      breathHud.showBreath(breath.share, under, character.gills);
+      stepEncounters(dt, encounters(), { hero: character, player, hud: fightHud, alone, notes, cues: aloneCues, fallen });
+      const lead = leading();
+      const h = player.hero, act = player.stance.action, acting = !!act && !!h && h.clock - act.t0 < act.dur;
+      const cheer = levelWatch.see(character.level, !inFight() && w.mode === 'ground' && !acting);
+      if (cheer) {
+        spellView.levelUp();
+        sounds?.chime();
+        if (cheer.gesture && h) player.stance = { ...player.stance, action: { ...CHEER, t0: h.clock } };
+      }
+      spellView.bodyHeight = w.height;
+      spellView.show(dt, lead ? lead.spellFrame() : { recipes: alone, offset: { x: 0, y: 0, z: 0 }, me: w.pos, yaw: w.yaw, cues: aloneCues.splice(0) });
+      part('minimap');
+      if (minimap.showWhile(!title?.holding && !!window.__mwReady)) {
+        const look = player.flying ? player.fly.yaw : player.heroCam.yaw;
+        minimap.read({ x: w.pos.x, z: w.pos.z, look, yaw: w.yaw, hour: view.sky.hour, sky: skyGlyph(), marks: [] });
+      }
+      part('notes+rest+bar');
+      sounds?.hearTick(dt);
+      notes.update(dt);
+      rest.watch(restWatch());
+      player.resting = rest.sitting;
+      actionBar.inPlay = playing && !title?.holding;
+      actionBar.dark = !character.alive;
+      actionBar.readSlots();
+      part('origin+weather');
+      if (followOrigin) ORIGIN.follow(view.camera.position.x, view.camera.position.z);
+      const camAt = view.camera.position, surf = sea.surfaceAt(camAt.x, camAt.z), overSea = surf === null ? 10 : camAt.y - surf;
+      view.sky.underwater = overSea < -UNDER_LENS;
+      updateVeil(view.camera, overSea, view.sky.underwater, view.sky.murk, dt);
+      wx.apply(dt, view.camera.position, hours(), view.sky);
+      if (player.hero) player.hero.rain = wx.shown.rain;
+      part('sky');
+      view.sky.update(dt, view.camera);
+      part('sea');
+      sea.update(dt, view.camera.position, view.sky.light, view.sky.gain);
+      part('ground');
+      ground.update(view.camera);
+      view.sky.horizon.track(view.camera.position, view.sky.lightDirection, params.horizon ? terrainJobs : null);
+      part('flora');
+      if (boot.trees) flora.update(dt, view.camera);
+      part('trunks+grass');
+      trunks.around(w.pos.x, w.pos.z);
+      rocks.around(w.pos.x, w.pos.z);
+      rockView.tend(view.camera);
+      grass?.tend(dt, view.camera);
+      part('render');
+      view.stage.frame();
+      view.draw();
+      part('hud+ready');
+      if (hud && showHud) {
+        const p = view.camera.position, t = ground.stats;
+        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''}${sounds ? `\n${sounds.summary}` : ''}`;
+      }
+      last = now;
+      if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }
+      if (planted && !window.__mwReady) {
+        window.__mwReady = true;
+        shown();
+        void spellView.enter(view.stage).catch((e: unknown) => console.error('[load] warming the spells failed', e));
+        if (title) title.worldReady();
+        else loading.done();
+      }
+      HITCHES.endFrame();
+    });
+    await planting;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    loading.fail(err instanceof GraphicsUnavailable ? 'No graphics' : 'Could not start', failSeed ? `${detail} (seed ${failSeed})` : detail);
+    throw err;
+  }
+}

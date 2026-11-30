@@ -1,0 +1,76 @@
+# Checks: tests and duplication
+
+## Test time limits
+
+Tests are only useful if people run them all the time, so they must stay fast.
+
+| Limit | Value | How it is kept |
+|---|---|---|
+| One test | **5 s** | `--test-timeout=5000` in `npm test` (and `testTimeout: 5000` once there is a Vitest config). A test that needs more is split, given a smaller fixture, or moved to a slow check. |
+| The whole of `npm test` | **70 s** | CI fails past 70 s and warns past 55 s (raised from 60 s by Arnd, 2026-11-01: main ran at the edge, and about 0.4 s of each file is process start-up) (`tools/guards/budget.mjs`). Keep `npm test` free of browsers, network and big worlds. |
+| A slow check (browser, screenshots, shader check, long simulation) | **5 min** each | Own script, never inside `npm test`. Run on demand and after changes to what it covers. |
+
+The slow checks today: `npm run shot -- "?gl&hud" shots/x.png` (a headless screenshot of the built game in SwiftShader, with its HUD and shader report) and the other `npm run shot:*` scripts (spells, rest, fall, hits, auras, climb, origin, fly). Phase 1 adds the land's own checks (every direction ends at a barrier, the same seed gives the same land).
+
+
+Tests use seeds, fake clocks and small fixtures, never wall-clock waits.
+
+`npm test` is `node tools/test/run.mjs`: the test files run in one process per core, side by side, and each process
+runs its files one after the other (`--test-isolation=none`), so the code is loaded and compiled once per process, not
+once per file (MW: 47 s down to about 24 s on 4 cores). Every process gets the same list of the files, heaviest first, and
+takes each file not yet taken when its turn comes (`tools/test/claim.mjs`: a wrapper test per file claims it with an
+atomic `mkdir`, imports it and waits for its tests), so a process that is done early takes the next file and all end
+within a second of each other, however far the times last measured are off. Those times are in `tools/test/times.json`
+(`npm test -- --save-times` writes it anew; a file's time counts its setup at the top; a new file counts as 1 s until
+then). The rivers' and brooks' tiles one process traces are put in a folder made for the run and taken from there by
+the others (`tools/test/tileStore.mjs`, `useTileStore` in world/hydro.ts), so the same tile is traced once, not once per
+process. `npm test -- test/terrain.test.ts` runs the files given, `TEST_PROCS=n npm test` with n processes.
+
+Because files share a process, a test file never changes what another one sees, and module-level state in `src`
+holds only caches. `--test-timeout` holds for each test; setup at a file's top is not timed, so keep it small. The
+land's big rivers' grid costs about 2 s to build: a test that makes its own `Terrain` passes `SMALL` (test/small.ts)
+unless it needs the game's own rivers. A fight test uses `campFight` (test/fightKit.ts): a goblin camp on flat land,
+no terrain.
+
+The test loader (tsx) keeps function names, so every closure made in a function wraps its name on (a
+`defineProperty`): in the land's hot paths (heights, asked millions of times) a closure made per call cost a tenth of
+all test time (and again in the rock field's `fieldAt` and the dungeon space's cells, 5 % of all of it). Write such
+helpers out there, or make them methods of a class (the built game has no such cost, but tests run the land a lot).
+
+## What CI runs
+
+Adventron pushes straight to main, so every push runs everything (`.github/workflows/ci.yml`): the clean-cut guard
+(`node tools/guards/cleanCut.mjs`), `npm test` with every guard in it, and the typecheck and build, side by side. A
+pull request, when there is one, runs only the tests its change can reach (`tools/test/affected.mjs`, `npm test --
+--changed=HEAD^1`). Each step runs under `node tools/guards/budget.mjs <warn s> <fail s> -- <command>`: past its
+warning the run's page shows a "Slow step" warning; past its budget the step fails.
+
+| Step | Time (phase 0, Nov 2026) | Warn | Fail |
+|---|---|---|---|
+| `npm test` | about 8 s locally on 4 cores (70 files, 320 tests) | 55 s | 70 s |
+| `npm run build` | ~10-15 s | 30 s | 5 min |
+
+## The guards
+
+`npm test` runs the guards in `tools/guards`: banned patterns and layer boundaries (`rules.json`), the duplication
+ratchet (`duplication-baseline.json`), the shader registry (`shaders.mjs`, docs/SHADER_REGISTRY.md) and the clean cut
+(`cleanCut.mjs`: no MasterWorld people, town life, routines, talk, persona, rumour, VGM or folk code, by path, import,
+tell-tale name and copied line).
+
+## Duplication
+
+The duplication finders come from [toolbox](https://github.com/ArndRosemeier/toolbox), copied as the whole `tools/` folder (see `tools/README.md`, do not copy single files):
+
+| Command | What it finds |
+|---|---|
+| `npm run dup` | Functions sharing an exact, normalised or near-identical name across files |
+| `npm run repeated` | Function bodies that are near-identical under different names, and inline idioms pasted into several files |
+
+Both scan `src/`, write their report to `reports/` (git-ignored) and exit `0`. They point, they don't judge: open both places before folding anything.
+
+How we use them:
+
+1. **Before writing a helper, search for the one that exists.** A second way to do the same thing is a bug.
+2. **Every commit message has a `COPIES:` line**: `COPIES: 1 — checked (grepped: ...)` or `COPIES: 3→1 — <where it now lives>`.
+3. **Every ~10 commits, a sweep:** run both finders, read the top of each report, fold what is worth folding.
+4. Updating the tools: copy the whole `tools/` folder from toolbox again and run `npm test`.

@@ -1,0 +1,18 @@
+# Working on Adventron
+
+1. **Design first:** read [docs/design/adventron-plan.md](docs/design/adventron-plan.md) before larger changes.
+2. **Build in plan order:** [docs/design/implementation-plan.md](docs/design/implementation-plan.md) says what comes next and when a step is done. Every commit message has a `PLAN:` line (`PLAN: 1a basin`, `PLAN: fix`) and a `COPIES:` line (`COPIES: 1 — checked (grepped: ...)`, docs/CHECKS.md).
+3. **Push straight to main** (Arnd): no pull requests. Each commit on main is a version, 0.001 more than the one before (`tools/release/release.ts`), and its subject is its line in "What's new", so write it for a player. CI runs after the push; a red main is fixed before anything else. GitHub Pages deploys main to https://arndrosemeier.github.io/Adventron/.
+4. **The clean cut** (A1): no NPC, town life, routines, talk, persona, rumour, VGM or folk code from MasterWorld, not even to repair. `tools/guards/cleanCut.mjs` fails on such a file, an import of one, a tell-tale name (`TownLife`, `routines`, `Director`, `VGM`, ...) or lines copied from one. People are built new, to the plan's standard, as engine-neutral `@futuremagic/*` packages where the plan says so.
+5. **No VGM** (A2): the world is laid out once from the seed (`src/world/land.ts`, `src/world/layout.ts`) and is the one ground truth everyone shares. Nothing is placed for the player while the game runs.
+6. **In-world only** (A4, A7): no NPC line, bark, notice or chat ever names levels, quests or other game mechanics, or steps out of the world.
+7. **Shader registry first** (Arnd): before building any shader, read [docs/SHADER_REGISTRY.md](docs/SHADER_REGISTRY.md) and adapt or parametrize an existing one if it can be stretched; a new shader gets its row there, saying why none fit (`tools/guards/shaders.mjs` fails on one it does not list). Every material is a kind in `src/render/materials.ts`; variation goes into attributes and uniforms.
+8. **Shaders follow [docs/SHADERS.md](docs/SHADERS.md):** at most a third of every second goes to shader compiles, each compile aims for 10 ms, compiles are spread out, and nothing compiles on the render path. Rendering uses a floating origin: patterns, noise and masks read `WORLD` from `src/render/origin.ts`, and GPU-placed geometry is pinned to `ORIGIN`.
+9. **Tests follow [docs/CHECKS.md](docs/CHECKS.md):** at most 5 s per test, 70 s for all of `npm test`. Browser and other slow checks are separate scripts, at most 5 min each.
+10. **No duplicates:** search before writing a helper; run `npm run dup` and `npm run repeated` (toolbox finders in `tools/`).
+11. **No `Math.random`.** Every random number comes from a seed (`Rng`, `deriveSeed` from `@futuremagic/core`).
+12. **Shared code comes from packages:** `@futuremagic/*` from the AssetGenerator submodule (`vendor/assetgenerator`, clone with `--recurse-submodules`), `@actors/*`, Conversations (`solarpolis-dialogue`). Do not copy their code; a fix both games need moves into a package.
+13. **Layers** are in `tools/guards/rules.json`: `src/world`, `src/setting` and `src/sim` are pure (no three.js), so they run in workers and tests.
+14. **Show, don't tell** (Arnd): if an action can be rendered, render it. Text only for what cannot be shown.
+
+Checks: `npm test` (unit tests and every guard), `npm run build` (typecheck and bundle), `npm run shot -- "?gl&hud" shots/x.png` (headless screenshot after a build; in the cloud container set `CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`). `npm run packs` fetches the Actors packs into `public/packs` (git-ignored) before a build that is played.

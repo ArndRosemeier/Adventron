@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A full run by hand (Actions, Run workflow).
+  workflow_dispatch:
+
+# Jobs side by side; CI takes as long as the longest. Every step has a time budget (tools/guards/budget.mjs:
+# warn seconds, fail seconds), so a slow step shows as a warning on the run's page long before it fails (docs/CHECKS.md).
+jobs:
+  test:
+    name: Tests and guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          # The pin guard compares with the commit before HEAD on a push to main.
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Submodule pins only move forward
+        run: node tools/guards/pins.mjs
+      - run: npm ci
+      - name: The clean cut (no MasterWorld NPC code)
+        run: node tools/guards/cleanCut.mjs
+      - name: Tests and guards
+        run: node tools/guards/budget.mjs 55 70 -- npm test ${{ github.event_name == 'pull_request' && '-- --changed=HEAD^1' || '' }}
+
+  build:
+    name: Typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and build
+        run: node tools/guards/budget.mjs 30 300 -- npm run build
+
+  # The one status that says CI passed.
+  check:
+    needs: [test, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All jobs passed
+        run: test "${{ needs.test.result }}" = success && test "${{ needs.build.result }}" = success

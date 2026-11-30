@@ -1,0 +1,160 @@
+/* The game's windows in warded brass (plan 17.1, D45): dark leather in a brass rim, a ward that traces itself in,
+   and each window its own entrance. KeyWindow (window.ts) and the menu build them; talk, notes and the corner too. */
+@import './brass.css';
+
+/* The shade behind an open window: a click on it closes the window. */
+/* Its bottom keeps clear of the action bar (z-index 11, always there in play). */
+.shade { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 16px 16px 92px; background: radial-gradient(ellipse at center, #0000 40%, #0007); }
+.shade.open { display: flex; }
+
+/* The window: leather, a double brass rim, rivets in the corners, the ward inside the rim. */
+.panel {
+  position: relative; width: min(560px, 100%); max-height: calc(100vh - 108px); display: flex; flex-direction: column; box-sizing: border-box;
+  font: 15px/1.4 'EB Garamond', Georgia, serif; color: var(--ink);
+  background: linear-gradient(170deg, #2e2016, var(--leather) 45%, #170f0b);
+  border: 3px solid var(--brass-mid); border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--brass-lo), inset 0 0 0 7px var(--leather), inset 0 0 0 8px var(--brass-lo), 0 18px 40px #000b;
+}
+.panel::before, .panel::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--brass-hi), var(--brass-mid) 60%, var(--brass-dark)); pointer-events: none; }
+.panel::before { left: 5px; top: 5px; }
+.panel::after { right: 5px; bottom: 5px; }
+.panel .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 6px; }
+.panel h2 { margin: 0; font: 400 22px/1 'Marcellus SC', Georgia, serif; letter-spacing: .14em; color: var(--brass); text-shadow: 0 1px 0 #000, 0 0 12px #e2bd6833; }
+.panel h3 { display: flex; align-items: center; gap: 10px; margin: 16px 0 8px; font: 400 13px/1 'Marcellus SC', Georgia, serif; letter-spacing: .16em; color: var(--ward); opacity: .9; }
+.panel h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--brass-lo), transparent); }
+.panel .close { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--brass-lo); background: radial-gradient(circle at 35% 30%, var(--leather-hi), #0d0907); color: var(--brass); font: 20px/1 Georgia, serif; cursor: pointer; transition: transform .3s, color .2s, border-color .2s; }
+.panel .close:hover { color: var(--ward); border-color: var(--ward); transform: rotate(90deg); }
+.panel .body { overflow-y: auto; padding: 6px 20px 14px; scrollbar-color: var(--brass-lo) transparent; scrollbar-width: thin; }
+.panel .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 20px 16px; border-top: 1px solid #4a351066; color: var(--ink-dim); font-size: 14px; }
+.panel .foot .hint { margin: 0; }
+.panel .hint { margin: 4px 0 8px; color: #a8987a; font-size: 13px; font-style: italic; }
+/* Buttons in a window are brass, smaller than the title's. */
+.panel button:not(.close, .key, .tab) { display: inline-flex; min-height: 34px; padding: 6px 16px; font-size: 14px; }
+.panel .wide { margin-top: 10px; }
+
+/* Lines arrive one after another (window.ts staggers them), with a small bounce. */
+.shade.open .panel:not(.settled) .body > * { animation: t-rise .45s ease-out backwards; }
+
+/* Entrances: each window its own. */
+.shade.open .panel { animation: win-drop .5s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+@keyframes win-drop { from { transform: translateY(-40px) scale(.96); opacity: 0; } }
+/* The pack: a field chest, its lid swings up. */
+.shade.open .panel.pack { transform-origin: 50% 0; animation: win-lid .6s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+@keyframes win-lid { 0% { transform: perspective(1200px) rotateX(-78deg); opacity: 0; } 30% { opacity: 1; } }
+/* The journal: a brass-bound book swinging open on its spine. */
+.shade.open .panel.journal { transform-origin: 0 50%; animation: win-book .65s cubic-bezier(.3, 1.2, .5, 1) backwards; }
+@keyframes win-book { 0% { transform: perspective(1400px) rotateY(80deg); opacity: 0; } 30% { opacity: 1; } }
+/* The map: the parchment unrolls. */
+.shade.open .panel.map { transform-origin: 50% 0; animation: win-unroll .55s ease-out backwards; }
+@keyframes win-unroll { from { transform: scaleY(.05); opacity: .3; } }
+/* Settings: a cartographer's tool roll unrolls from the left. */
+.shade.open .panel.settings { animation: win-roll .6s cubic-bezier(.5, 0, .3, 1) backwards; }
+@keyframes win-roll { from { clip-path: inset(0 100% 0 0 round 8px); transform: translateX(-30px); } to { clip-path: inset(0 0 0 0 round 8px); } }
+/* Saves and what's new: two brass shutters part. */
+.panel :is(.shutter) { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 3; pointer-events: none; background: linear-gradient(90deg, #8a6726, #c99a3e 70%, #6e4f17); }
+.panel .shutter.l { left: 0; border-radius: 6px 0 0 6px; border-right: 2px solid var(--brass-dark); }
+.panel .shutter.r { right: 0; border-radius: 0 6px 6px 0; border-left: 2px solid var(--brass-dark); transform: scaleX(-1); }
+.shutter { display: none; }
+.shade.open .panel .shutter { display: block; animation: shut-l .7s cubic-bezier(.6, 0, .3, 1) .1s forwards; }
+.shade.open .panel .shutter.r { animation-name: shut-r; }
+@keyframes shut-l { to { transform: translateX(-102%); visibility: hidden; } }
+@keyframes shut-r { from { transform: scaleX(-1); } to { transform: scaleX(-1) translateX(-102%); visibility: hidden; } }
+
+/* Settings: tabs as brass plates, sliders and toggles in brass. */
+.panel .tabs { display: flex; gap: 8px; padding: 0 20px 4px; }
+.panel .tab { font: 14px/1 'Marcellus SC', Georgia, serif; letter-spacing: .08em; color: var(--ink-dim); padding: 8px 14px; border: 1px solid var(--brass-lo); border-radius: 6px 6px 2px 2px; background: linear-gradient(#2a1c14, #1a120d); cursor: pointer; transition: transform .15s, color .15s; }
+.panel .tab:hover { color: var(--brass-hi); transform: translateY(-2px); }
+.panel .tab.on { color: #1e140a; background: linear-gradient(#e2bd68, #b08532); box-shadow: inset 0 1px 0 var(--brass-hi), 0 0 10px #8fe3ff55; }
+.panel .row { display: grid; grid-template-columns: 1fr 1.3fr 90px; gap: 10px; align-items: center; min-height: 32px; }
+.panel .row.check { display: flex; gap: 10px; cursor: pointer; }
+.panel .row.keys { grid-template-columns: 1fr 110px 110px; }
+.panel .value { text-align: right; color: var(--brass); font: 13px 'Marcellus SC', Georgia, serif; letter-spacing: .04em; }
+.panel .key { font: 13px 'Marcellus SC', Georgia, serif; padding: 4px 6px; color: var(--brass-hi); background: linear-gradient(#3a2818, #1d140d); border: 1px solid var(--brass-lo); border-bottom-width: 3px; border-radius: 5px; cursor: pointer; }
+.panel .key:hover { border-color: var(--brass); }
+.panel .key.free { color: #6a6458; }
+.panel .key.waiting { border-color: var(--ward); color: var(--ward); box-shadow: 0 0 10px #8fe3ff66; }
+.panel input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(#0b0807, #241a12); border: 1px solid var(--brass-lo); }
+.panel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--brass-hi), var(--brass-mid) 55%, var(--brass-lo)); border: 1px solid var(--brass-dark); box-shadow: 0 0 6px #8fe3ff66; cursor: pointer; }
+.panel input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--brass); border: 1px solid var(--brass-dark); }
+.panel input[type=checkbox] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 38px; height: 20px; margin: 0; border-radius: 10px; background: #0b0807; border: 1px solid var(--brass-lo); box-shadow: inset 0 2px 4px #000; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.panel input[type=checkbox]::before { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--brass-hi), var(--brass-mid) 60%, var(--brass-lo)); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.panel input[type=checkbox]:checked { border-color: var(--ward); box-shadow: inset 0 2px 4px #000, 0 0 8px #8fe3ff66; }
+.panel input[type=checkbox]:checked::before { transform: translateX(18px); }
+
+/* What's new. */
+.panel.news { width: min(560px, 100%); }
+.panel .news ul { margin: 0; padding: 0; list-style: none; }
+.panel .news li { display: flex; flex-direction: column; padding: 7px 0; border-bottom: 1px solid #4a351044; }
+.panel .news .when { color: var(--ward); font: 12px 'Marcellus SC', Georgia, serif; letter-spacing: .08em; }
+
+/* Saved games: a row per save, as many as the player keeps (the list scrolls). */
+.saves.body { max-height: min(60vh, 520px); overflow-y: auto; }
+.saves .newsave { display: flex; gap: 6px; flex: 1 1 100%; }
+.saves .newsave input { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; color: var(--ink); background: #1a120c; border: 1px solid #4a3510; border-radius: 4px; }
+.panel.saves .foot { flex-wrap: wrap; }
+.saves .saverow { grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid #4a351044; }
+.saves .saverow b { font: 400 16px 'Marcellus SC', Georgia, serif; letter-spacing: .06em; color: var(--brass); }
+.saves .buttons { display: flex; gap: 6px; }
+
+/* The journal: leads written in, the newest with a ward-lit bookmark. */
+.panel.journal { width: min(580px, 100%); background: linear-gradient(170deg, #34261a, #241910 50%, #1a120c); }
+.journal .lead { position: relative; padding: 10px 0 12px 4px; border-bottom: 1px solid #4a351055; }
+.journal .lead h4 { margin: 0 0 4px; font: 400 17px/1.3 'Marcellus SC', Georgia, serif; letter-spacing: .03em; color: var(--brass); }
+.journal .lead p { margin: 2px 0; color: var(--ink); }
+.journal .lead .from { color: #a8987a; font-style: italic; }
+.journal .lead.new h4::after { content: ' ✦'; color: var(--ward); }
+.journal .lead.newest::before { content: ""; position: absolute; right: 6px; top: 0; width: 12px; height: 30px; background: linear-gradient(#2e7f95, #8fe3ff); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); box-shadow: 0 0 8px var(--ward); opacity: var(--wake); }
+.shade.open .journal .lead p { animation: ink-in .7s ease-out backwards; animation-delay: inherit; }
+@keyframes ink-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* The map: the parchment in a brass case. */
+.panel.map { width: min(720px, 100%); }
+.map .parchment { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100vh - 150px); margin: 0 auto; border: 6px solid #6a5434; border-radius: 4px; box-shadow: inset 0 0 30px #0006, 0 0 0 2px var(--brass-lo); cursor: grab; }
+
+/* The pack: the worn slots and carried things as cards, what the level gives as brass gauges. */
+.panel.pack { width: min(760px, 100%); }
+.pack .card { padding: 6px 10px 7px; }
+.pack .worn { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pack .slot .label { font: 11px 'Marcellus SC', Georgia, serif; letter-spacing: .1em; color: #8a7a5a; margin-bottom: 3px; }
+.pack .slot .empty { height: 36px; border: 1px dashed #4a3a24; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #4a4438; background: #0000002a; }
+.pack .slot.full, .pack .card.use { cursor: pointer; }
+.pack .slot.full .card, .pack .card.use { transition: transform .15s; }
+.pack .slot.full:hover .card, .pack .card.use:hover { transform: translateY(-2px); border-color: var(--brass); }
+.pack .carried { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.pack .gauges { padding-bottom: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px 12px; }
+.pack .gauge { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pack .gauge .dial { position: relative; width: 70px; height: 40px; overflow: hidden; }
+.pack .gauge .face { position: absolute; left: 0; top: 0; width: 70px; height: 70px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--brass-mid); background: radial-gradient(circle at 50% 50%, #0d0907 40%, var(--leather-hi)); box-shadow: inset 0 0 0 1px var(--brass-lo); }
+.pack .gauge .face::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: repeating-conic-gradient(from -90deg, var(--brass-lo) 0 1.5deg, transparent 1.5deg 18deg); -webkit-mask: radial-gradient(circle, transparent 23px, #000 24px); mask: radial-gradient(circle, transparent 23px, #000 24px); }
+.pack .gauge .arc { position: absolute; inset: 3px; border-radius: 50%; background: conic-gradient(from -90deg, transparent 0 var(--b), var(--ward) var(--b) var(--t), transparent var(--t)); -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px); mask: radial-gradient(circle, transparent 29px, #000 30px); opacity: calc(var(--wake) * .8); }
+.pack .gauge .needle { position: absolute; left: 34px; top: 8px; width: 2px; height: 27px; border-radius: 1px; background: linear-gradient(#ff7a50, #e2593a 60%, var(--brass)); transform-origin: 50% 100%; transform: rotate(var(--angle, -90deg)); }
+.shade.open .panel.pack:not(.settled) .gauge .needle { animation: needle-rise 1.4s cubic-bezier(.3, 1.6, .4, 1) backwards; }
+@keyframes needle-rise { from { transform: rotate(-90deg); } }
+.pack .gauge .hub { position: absolute; left: 30px; top: 31px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--brass-hi), var(--brass-mid)); }
+.pack .gauge .name { font-size: 13px; color: var(--ink-dim); }
+.pack .gauge .value { text-align: center; font-size: 13px; color: var(--brass); }
+.pack .gauge .value b { color: var(--ward); font-weight: 400; }
+.pack .gauge.up .needle { animation: needle-rise 1.4s cubic-bezier(.3, 1.6, .4, 1) .2s backwards; }
+
+/* Ability points free (D61): a brass seal with its number; dim when none is free. */
+.foot .points { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--brass); color: var(--brass-hi); font: 13px 'Marcellus SC', Georgia, serif; letter-spacing: .04em; box-shadow: 0 0 8px #8fe3ff44; white-space: nowrap; }
+.foot .points.none { color: var(--ink-dim); border-color: var(--brass-lo); box-shadow: none; }
+.lessons .foot .standing { margin-left: auto; font: 13px 'Marcellus SC', Georgia, serif; color: var(--ink-dim); }
+.lessons .lesson.done .price { font-style: italic; font-family: 'EB Garamond', Georgia, serif; color: #6a6458; }
+@media (max-width: 560px) { .lessons .lesson { grid-template-columns: 1fr 36px 90px; } .lessons .rule { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Notes: a small brass capsule pops out of the bottom edge, rings once and slides back. */
+#note { position: fixed; left: 50%; bottom: 11%; z-index: 6; max-width: min(560px, 90vw); padding: 10px 20px; box-sizing: border-box; text-align: center; pointer-events: none;
+  font: 16px/1.45 'EB Garamond', Georgia, serif; color: var(--ink); background: linear-gradient(var(--leather-hi), var(--leather)); border: 2px solid var(--brass-mid); border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--brass-lo), 0 8px 24px #000a; transform: translateX(-50%) translateY(40px); opacity: 0; transition: transform .45s cubic-bezier(.5, 0, .7, .4), opacity .4s; }
+#note.on { transform: translateX(-50%); opacity: 1; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+#note.on::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 1px solid var(--ward); animation: note-ring .9s ease-out .3s backwards; opacity: 0; }
+@keyframes note-ring { from { transform: scale(1); opacity: var(--wake); } to { transform: scale(1.12, 1.4); opacity: 0; } }
+
+/* The corner: the version and small brass buttons. */
+#corner { position: fixed; right: 12px; bottom: 10px; z-index: 5; display: flex; gap: 6px; align-items: center; opacity: .8; transition: opacity .2s; }
+#corner:hover { opacity: 1; }
+#corner .version { margin-right: 4px; color: var(--ink); text-shadow: 0 1px 2px #000; font: 13px/1 'Marcellus SC', Georgia, serif; letter-spacing: .06em; }
+#corner button { display: inline-flex; min-height: 30px; padding: 4px 13px; font-size: 13px; }
+
+#use-prompt { bottom: 24%; }

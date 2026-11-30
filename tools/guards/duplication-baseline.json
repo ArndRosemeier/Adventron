@@ -1,0 +1,338 @@
+[
+  {
+    "key": "clone: adventron/app/spellFx/looks.ts#flare",
+    "reason": "Two schools' flare is one line each: their own burst (fireBurst, radiantBurst) at chest height; the bursts differ, the call shape is all they share."
+  },
+  {
+    "key": "clone: adventron/app/spellFx/looks.ts#zoneStart",
+    "reason": "Fire's and light's zone start are one streak each (a scorch, a circle of light) with their own picture and colours; the one-call shape is all they share."
+  },
+  {
+    "key": "clone: adventron/app/spellFx/particles.ts#hold + adventron/app/spellFx/particles.ts#holdSolid",
+    "reason": "One pushes a sprite record, the other a solid record (shape, stuff, way, roll); the records differ, only the push-one-record shape matches."
+  },
+  {
+    "key": "clone: adventron/world/cave/parts.ts#build + adventron/world/dungeon/meshKit.ts#mesh",
+    "reason": "Both turn builder arrays into typed arrays, but in different formats (the cave parts carry per-vertex tint and material bytes, the building mesh its own layout); a shared helper would only hide that."
+  },
+  {
+    "key": "clone: adventron/world/dungeon/setPieces.ts#dress",
+    "reason": "Each set piece is a data entry with its own find/dress method (plan 8.1: a library of hand-designed moments); the methods share a name and a shape by design, the content differs."
+  },
+  {
+    "key": "clone: adventron/world/dungeon/setPieces.ts#find",
+    "reason": "Each set piece is a data entry with its own find/dress method (plan 8.1: a library of hand-designed moments); the methods share a name and a shape by design, the content differs."
+  },
+  {
+    "key": "clone: core/noise.ts#cellular2 + core/noise.ts#cellular3",
+    "reason": "2D and 3D variants of the same noise in one file (shared package); merging them would cost the hot path a dimension branch."
+  },
+  {
+    "key": "clone: core/noise.ts#fbm2 + core/noise.ts#fbm3",
+    "reason": "2D and 3D variants of the same noise in one file (shared package); merging them would cost the hot path a dimension branch."
+  },
+  {
+    "key": "idiom: [.add .mul .sub] in adventron/render/materials/flame.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul .y] in adventron/render/materials.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/flame.ts + adventron/render/materials/spellFx.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/flame.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/waterSurface.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/weather.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/building.ts + adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/flame.ts + adventron/render/materials/outline.ts + adventron/render/materials/spellFx.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/weather.ts",
+    "reason": "TSL arithmetic (.add/.mul node chains) in shader code: how the shading language is written, not a copied routine. Surfaced when the idiom finder's statistics shifted as the light rig moved to @futuremagic/sky (render/sky.ts, materials/weather.ts lost their chains)."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/weather.ts",
+    "reason": "TSL arithmetic (.add/.mul node chains) in shader code: how the shading language is written, not a copied routine. Surfaced when the idiom finder's statistics shifted as the light rig moved to @futuremagic/sky (render/sky.ts, materials/weather.ts lost their chains)."
+  },
+  {
+    "key": "idiom: [.atan2 .x .z Math] in adventron/game/fight.ts + adventron/game/recipe.ts + adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.atan2 .x .z Math] in adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.chance .range] in adventron/world/structures/masonry.ts + adventron/world/structures/ruin.ts + adventron/world/structures/style.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/sim/camps.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/render/weather/WeatherView.ts + adventron/world/rocks.ts + adventron/world/sites.ts + adventron/world/volcano.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.cos .sin .yaw Math] in adventron/world/cave/dress.ts + adventron/world/cave/loose.ts + adventron/world/dungeon/site.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.count .int] in adventron/game/items.ts + adventron/sim/smallLife.ts + adventron/world/land.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.entries Object] in adventron/app/soundDirector.ts + adventron/game/character.ts + adventron/game/items.ts + adventron/game/soundscape.ts + adventron/game/upkeep.ts + adventron/setting/contract.ts + adventron/sim/camps.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.find .id .kinds] in adventron/world/start.ts + adventron/world/structures/style.ts + adventron/world/terrain.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.from Array] in adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.group Promise] in adventron/app/spellFx/fxView.ts + adventron/render/grass/GrassView.ts + adventron/render/rocks/RockView.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.mul .sub] in adventron/render/materials.ts + adventron/render/materials/building.ts + adventron/render/materials/spellFx.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.mul .sub] in adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
+    "reason": "Shader node math (TSL): the same short operator chains in unrelated shaders (stone, water, spell effects); not a copy of a pattern."
+  },
+  {
+    "key": "idiom: [.onGround .stone] in adventron/world/dungeon/barrowMesh.ts + adventron/world/structures/masonry.ts + adventron/world/structures/props.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.sees .x .y .z] in adventron/app/camps.ts + adventron/game/fight.ts + adventron/sim/creatures.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.setAttribute .setIndex] in adventron/render/materials/flame.ts + adventron/render/water/WaterView.ts + stage/stage.ts",
+    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/sky.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (the sky's light on top of the shared rig vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/terrain/TerrainView.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (camera movement vs chunk selection); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/loading.ts#fail + adventron/app/title/TitleScreen.ts#fail",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either."
+  },
+  {
+    "key": "same name: adventron/app/player.ts#update + adventron/render/water/WaterView.ts#update",
+    "reason": "The player's frame (walk, ride, puppet) and the water's: per-frame updates of different things."
+  },
+  {
+    "key": "same name: adventron/app/searchKneel.ts#step + adventron/app/spellFx/particles.ts#step",
+    "reason": "Per-frame steps of different things (a scene playing the hero: climbing a ladder, walking somewhere, kneeling; or the small life and townsfolk); the walking itself is shared (app/walkTo.ts walkOn)."
+  },
+  {
+    "key": "same name: adventron/app/searchKneel.ts#step + adventron/sim/poultry.ts#step",
+    "reason": "Poultry.step advances the hens like the other sims' step(dt); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/searchKneel.ts#step + adventron/sim/smallLife.ts#step",
+    "reason": "step(dt, ...) is a tick: the hero kneeling to search and the small life's world-simulation step share only the name (paired anew as smallLife.ts grew its shoals)."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/learningGlow.ts#lightAt + adventron/app/spellFx/levelRing.ts#lightAt",
+    "reason": "Both override HeroFx.lightAt (spellFx/heroFx.ts, the shared seam): each draws its own look round the hero (D61 learning glow, G3 level ring)."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/learningGlow.ts#lit + adventron/app/spellFx/levelRing.ts#lit",
+    "reason": "Both import the one colour helper lit from spellFx/particles.ts; not a copy."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/looks.ts#area + adventron/game/recipe.ts#area",
+    "reason": "Only the name matches: the spell drawing's own area (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/looks.ts#bolt + adventron/app/title/Toys.ts#bolt",
+    "reason": "Only the name matches: the spell drawing's own bolt (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/looks.ts#hit + adventron/game/fight.ts#hit",
+    "reason": "Unrelated: the fight's recipe host lands a blow on a creature (rules); the spell looks draw where a spell struck (pictures). Only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/looks.ts#hit + adventron/render/jolt.ts#hit",
+    "reason": "Only the name matches: the spell drawing's own hit (app/spellFx) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/looks.ts#release + adventron/input/controls.ts#release",
+    "reason": "Only the name matches: the spell drawing's own release (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/particles.ts#spot + adventron/sim/dungeonNav.ts#spot",
+    "reason": "Only the name matches: the spell drawing's own spot (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/particles.ts#step + adventron/sim/creatures.ts#step",
+    "reason": "step(dt, ...) is a tick: the den's world-simulation step and the spell particles' frame share only the name (the finder paired them anew as creatures.ts grew)."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/particles.ts#step + adventron/sim/poultry.ts#step",
+    "reason": "Poultry.step advances the hens like the other sims' step(dt); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/particles.ts#within + adventron/game/delve.ts#within",
+    "reason": "Only the name matches: the spell drawing's own within (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/spellView.ts#group + adventron/render/flora/FloraView.ts#group",
+    "reason": "Only the name matches: the spell drawing's own group (app/spellFx, spell lab) and an unrelated system's."
+  },
+  {
+    "key": "same name: adventron/app/title/TitleCamera.ts#pose + adventron/render/horse/HorseView.ts#pose",
+    "reason": "A camera's pose along the title's path vs a horse's frame (StockView's Bodies.pose interface); only the name matches. It showed once the horse's fur setup moved to render/furAnimal.ts and its pose got short."
+  },
+  {
+    "key": "same name: adventron/app/walkTo.ts#step + adventron/sim/smallLife.ts#step",
+    "reason": "Per-frame steps of different things (a scene playing the hero: climbing a ladder, walking somewhere, kneeling; or the small life and townsfolk); the walking itself is shared (app/walkTo.ts walkOn)."
+  },
+  {
+    "key": "same name: adventron/game/delve.ts#beaten + adventron/sim/creatures.ts#beaten",
+    "reason": "Delve.beaten is the den's, except for an empty place (a sight, D57), which is done once what lies at its end is searched."
+  },
+  {
+    "key": "same name: adventron/game/fight.ts#heal + adventron/game/recipe.ts#heal",
+    "reason": "Fight (in a fight) and Alone (out of one) are the two worlds a spell plays in; both implement the RecipeWorld interface (game/recipe.ts), so they share its method names; the shared part (mendCaster) is one helper."
+  },
+  {
+    "key": "same name: adventron/game/fight.ts#shape + adventron/game/recipe.ts#shape",
+    "reason": "Fight (in a fight) and Alone (out of one) are the two worlds a spell plays in; both implement the RecipeWorld interface (game/recipe.ts), so they share its method names; the shared part (mendCaster) is one helper."
+  },
+  {
+    "key": "same name: adventron/game/fight.ts#terrain + adventron/game/recipe.ts#terrain",
+    "reason": "Fight (in a fight) and Alone (out of one) are the two worlds a spell plays in; both implement the RecipeWorld interface (game/recipe.ts), so they share its method names; the shared part (mendCaster) is one helper."
+  },
+  {
+    "key": "same name: adventron/game/recipe.ts#check + adventron/setting/contract.ts#check",
+    "reason": "Different questions under a common verb: the recipe runner asks whether an ability can be used now; the setting's validation checks a table's numbers."
+  },
+  {
+    "key": "same name: adventron/render/flora/FloraView.ts#placeStart + adventron/render/rocks/RockView.ts#placeStart",
+    "reason": "Both views placed before the first frame (main.ts): the same step of the load on purpose; the cell keeping they share is render/cameraCells.ts."
+  },
+  {
+    "key": "same name: adventron/render/flora/FloraView.ts#refresh + adventron/render/rocks/RockView.ts#refresh",
+    "reason": "The same seam on purpose: app/roads.ts RoadViews has every view built from the land placed anew near a road; the cell keeping they share is render/cameraCells.ts."
+  },
+  {
+    "key": "same name: adventron/render/hero/HeroView.ts#dress + adventron/world/dungeon/setPieces.ts#dress",
+    "reason": "Dressing the hero in clothes vs dressing a dungeon room with a set piece's props; only the word matches."
+  },
+  {
+    "key": "same name: adventron/render/sky.ts#update + adventron/render/terrain/TerrainView.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (the sky's light on top of the shared rig vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/setting/contract.ts#span + adventron/world/structures/ruin.ts#span",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/sim/birdFlight.ts#steer + adventron/sim/otterSwim.ts#steer",
+    "reason": "Both are app/shapeForm.ts FormSim's steer (one interface for every animal form): a bird's flight and an otter's swimming."
+  },
+  {
+    "key": "same name: adventron/sim/creatures.ts#step + adventron/sim/poultry.ts#step",
+    "reason": "Poultry.step advances the hens like the other sims' step(dt); only the name matches."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#at + adventron/world/structures/masonry.ts#at",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#away + adventron/sim/wild.ts#away",
+    "reason": "DenGround (sim/dungeonNav.ts) implemented twice: a dungeon's rooms and open land (sim/wild.ts); one interface, two grounds."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#clearance + adventron/sim/wild.ts#clearance",
+    "reason": "DenGround (sim/dungeonNav.ts) implemented twice: a dungeon's rooms and open land (sim/wild.ts); one interface, two grounds."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#floorAt + adventron/world/structures/ruin.ts#floorAt",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#free + adventron/sim/wild.ts#free",
+    "reason": "DenGround (sim/dungeonNav.ts) implemented twice: a dungeon's rooms and open land (sim/wild.ts); one interface, two grounds."
+  },
+  {
+    "key": "same name: adventron/sim/dungeonNav.ts#slide + adventron/sim/wild.ts#slide",
+    "reason": "DenGround (sim/dungeonNav.ts) implemented twice: a dungeon's rooms and open land (sim/wild.ts); one interface, two grounds."
+  },
+  {
+    "key": "same name: adventron/sim/smallLife.ts#step + adventron/sim/wild.ts#step",
+    "reason": "step(dt, ...) is a tick: the den's world-simulation step and the spell particles' frame share only the name (the finder paired them anew as creatures.ts grew)."
+  },
+  {
+    "key": "same name: adventron/world/dungeon/cellar.ts#settle + adventron/world/terrain.ts#settle",
+    "reason": "Only the name matches: Terrain.settle lays the decision log's towns and sites on the land; the cellar's settle puts dwellers in rooms."
+  },
+  {
+    "key": "same name: adventron/world/dungeon/meshKit.ts#P + adventron/world/structures/masonry.ts#P",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/world/dungeon/meshKit.ts#P + adventron/world/structures/props.ts#P",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/world/rocks.ts#around + adventron/world/trunks.ts#around",
+    "reason": "The same obstacle seam on purpose (asked ahead each frame, main.ts); both keep their cells in world/fetchedCells.ts."
+  },
+  {
+    "key": "same name: adventron/world/rocks.ts#blocks + adventron/world/trunks.ts#blocks",
+    "reason": "The same obstacle seam on purpose (the walker's wall, main.ts): trunks are circles, rocks circles with a top one can stand over; both keep their cells in world/fetchedCells.ts."
+  },
+  {
+    "key": "same name: adventron/world/rocks.ts#forgetOver + adventron/world/trunks.ts#forgetOver",
+    "reason": "The same seam on purpose: app/roads.ts RoadViews drops both kinds of obstacle cells near a new road; both keep their cells in world/fetchedCells.ts."
+  },
+  {
+    "key": "same name: adventron/world/structures/masonry.ts#P + adventron/world/structures/props.ts#P",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/world/structures/ruin.ts#top + adventron/world/structures/tower.ts#top",
+    "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  }
+]
