@@ -53,7 +53,7 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
       started = true;
       const state: PeopleState = {
         x, y: s.at.y, z, yaw: s.at.yaw,
-        act: { id: s.act, posture: s.at.posture, x: s.at.x, y: s.at.y, z: s.at.z, yaw: s.at.yaw },
+        act: { id: s.act, posture: s.at.posture, x: s.at.x, y: s.at.y, z: s.at.z, yaw: s.at.yaw, ...(s.at.surface !== undefined ? { surface: s.at.surface } : {}) },
         hold: s.act === 'hammer' ? 'hammer' : null,
         look: { x: hx, y: height(hx, hz) + 1.6, z: hz },
       };

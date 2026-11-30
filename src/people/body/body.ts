@@ -9,13 +9,15 @@
  * Sizes: the database is the reference body's; a body of another size plays it scaled by its legs (`size`), so its
  * strides and its travel agree. Engine-neutral and pure: poses are flat arrays on the person's own skeleton (rig.ts).
  */
-import { angleDiff, clamp, deriveSeed } from '@futuremagic/core';
+import { angleDiff, clamp, deriveSeed, smoothstep } from '@futuremagic/core';
 import {
-  FootLock, Inertializer, type MatchGoal, type MotionState, MotionMatcher, type MoveGoal, type Mover, type Pose, type PoseSearch,
-  arriveGoal, boneIndex, createMover, createPose, predictMover, qMulInv, qToScaledAxis, stepMover, tagMask,
+  FootLock, Inertializer, type MatchGoal, type MotionState, MotionMatcher, type MoveGoal, type Mover, type MoverOptions, type Pose, type PoseSearch,
+  arriveGoal, boneIndex, createMover, createPose, forward, predictMover, qInvRotate, qNlerp, qMulInv, qToScaledAxis, stepMover, tagMask,
 } from '@futuremagic/motion';
 import type { Database } from '@futuremagic/motion';
+import { toWorld } from '@futuremagic/things';
 import { ArmStrokes } from './arm';
+import { boneWorld } from './measure';
 import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
 import { ActivityPlayer, type ActSpot } from './player';
@@ -49,7 +51,7 @@ export interface BodyState {
   /** How it wants to move (world m/s) and face, from its controls; null or absent: stand. */
   want?: { vx: number; vz: number; yaw: number } | null;
   /** At a spot, doing an activity there (acts.ts ids): the body walks onto the spot and goes into it. `y` the floor (or bed) there. */
-  act?: { id: string; posture: Posture; x: number; y: number; z: number; yaw: number } | null;
+  act?: { id: string; posture: Posture; x: number; y: number; z: number; yaw: number; surface?: number } | null;
   /** What it looks at (world), or null. */
   look?: Point | null;
   bearing?: BodyBearing;
@@ -79,6 +81,12 @@ function masks(db: Database): { act: number; run: number } {
 const ARRIVE = 0.12;
 /** Back onto the game's place: this share of the gap a second (1/s), at most this fast (m/s), never further than LEASH (m). */
 const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8;
+/** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
+const UNLOCK = 0.3;
+/** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
+const STEP_LIFT = 0.08;
+/** Which way a straight knee bends: forward. */
+const KNEE_POLE = [0, 0, 1];
 /** The least a knee is bent before the feet are reached for (rad). */
 const MIN_KNEE = 0.08;
 
@@ -128,9 +136,10 @@ export class PersonBody {
     const db = shared.db;
     this.seed = options.seed;
     this.size = rig.leg / shared.rig.leg;
-    this.matcher = new MotionMatcher(db, shared.search, { followMaxDistance: 0.6, followRatio: 0.15, followMin: 0.03 });
+    this.matcher = new MotionMatcher(db, shared.search, { followMaxDistance: 0.6, followRatio: 0.15, followMin: 0.03, followMaxAngle: Math.PI });
     this.player = new ActivityPlayer(db, this.size, deriveSeed(options.seed, 'player'));
-    this.feet = new FootLock(rig.skeleton, LEGS, options.ground ? { ground: options.ground } : {});
+    // A planted foot is held until the motion lifts it, a long stride away if need be (let go while down, it glides).
+    this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, ...(options.ground ? { ground: options.ground } : {}) });
     this.ground = options.ground;
     this.gaze = new Gaze(rig.skeleton, deriveSeed(options.seed, 'gaze'));
     this.turner = new PoseTurner(rig.skeleton);
@@ -147,6 +156,17 @@ export class PersonBody {
     this.spine = boneIndex(rig.skeleton, 'spine_02');
     this.neck = boneIndex(rig.skeleton, 'neck_01');
     this.knees = [boneIndex(rig.skeleton, 'calf_l'), boneIndex(rig.skeleton, 'calf_r')];
+    this.footBones = [boneIndex(db.skeleton, 'foot_l'), boneIndex(db.skeleton, 'foot_r')];
+    this.fkRot = new Float64Array(nb * 4); this.fkPos = new Float64Array(nb * 3);
+    this.footIk = [boneIndex(rig.skeleton, 'foot_l'), boneIndex(rig.skeleton, 'foot_r')];
+    this.legBones = LEGS.flatMap((l) => [boneIndex(rig.skeleton, l.hip), boneIndex(rig.skeleton, l.knee), boneIndex(rig.skeleton, l.foot)]);
+    this.legsWere = new Float32Array(this.legBones.length * 4);
+    this.fkRot2 = new Float64Array(rig.skeleton.names.length * 4); this.fkPos2 = new Float64Array(rig.skeleton.names.length * 3);
+    // The ankle's height standing (the bind pose stands on the ground).
+    forward(rig.skeleton, rig.skeleton.rotations, 0, rig.skeleton.offsets.subarray(rig.skeleton.root * 3, rig.skeleton.root * 3 + 3), 0, this.fkRot2, this.fkPos2);
+    this.ankleStand = this.fkPos2[this.footIk[0] * 3 + 1];
+    this.ballIk = [boneIndex(rig.skeleton, 'ball_l'), boneIndex(rig.skeleton, 'ball_r')];
+    this.ballStand = this.fkPos2[this.ballIk[0] * 3 + 1];
     // Which way the knees bend in the data (about the shin's own x): the foot lock's reach needs a knee never quite straight.
     let sum = 0;
     const k = boneIndex(db.skeleton, 'calf_l');
@@ -155,6 +175,13 @@ export class PersonBody {
   }
 
   private readonly knees: number[];
+  private readonly footBones: number[];
+  private readonly footIk: number[];
+  private readonly fkRot2: Float64Array;
+  private readonly fkPos2: Float64Array;
+  private readonly ankleStand: number;
+  private readonly ballIk: number[];
+  private readonly ballStand: number;
   private readonly kneeSign: number;
 
   /** Knees bent at least a little (a straight leg has no side to bend to, and its reach could fold it either way). */
@@ -205,7 +232,7 @@ export class PersonBody {
     if (this.mode === 'walk') {
       if (act && key !== this.actKey) { this.actKey = key; this.trying = 0; this.approach = null; }
       if (!act) { this.actKey = ''; this.approach = null; }
-      if (act && !this.approach) this.approach = this.player.approach(this.spot(act));
+      if (act && !this.approach) this.approach = this.player.approach(this.actSpot(act));
       switched = this.walk(dt, st, act) || switched;
     } else {
       this.player.step(dt);
@@ -222,8 +249,8 @@ export class PersonBody {
   /** How far from its spot the body was when it went into its activity (m; for checks). */
   arrivedOff = 0;
 
-  private spot(a: NonNullable<BodyState['act']>): ActSpot {
-    return { id: a.id, posture: a.posture, x: a.x, y: a.y, z: a.z, yaw: bodyYaw(a.yaw) };
+  private actSpot(a: NonNullable<BodyState['act']>): ActSpot {
+    return { id: a.id, posture: a.posture, x: a.x, y: a.y, z: a.z, yaw: bodyYaw(a.yaw), ...(a.surface !== undefined ? { surface: a.surface } : {}) };
   }
 
   /** Walking (or standing) by motion matching; going into the act once on its spot. Whether the pose jumped. */
@@ -237,7 +264,7 @@ export class PersonBody {
       // Facing the way it goes, and the spot's way for the last steps.
       const near = Math.hypot(a.x / s - m.x, a.z / s - m.z) * s < 0.3;
       goal = arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, near ? a.yaw : undefined);
-      stepMover(m, goal, dt);
+      stepMover(m, goal, dt, turning(m, goal, s));
       this.trying += dt;
     } else {
       // The game's way, and a pull back onto the game's place: the body keeps near where the game holds it, on its own
@@ -246,14 +273,16 @@ export class PersonBody {
       const pull = Math.min(PULL * gd, PULL_MAX / s) / Math.max(gd, 1e-6);
       goal = w ? { vx: w.vx / s + gx * pull, vz: w.vz / s + gz * pull, yaw: bodyYaw(w.yaw) } : { vx: gx * pull, vz: gz * pull, yaw: bodyYaw(st.yaw) };
       if (Math.hypot(goal.vx, goal.vz) * s < 0.12 && !w) { goal.vx = 0; goal.vz = 0; }
-      stepMover(m, goal, dt);
+      stepMover(m, goal, dt, turning(m, goal, s));
       // Never far from it.
       const far = Math.hypot(st.x / s - m.x, st.z / s - m.z) * s;
       if (far > LEASH) { const k = 1 - LEASH / far; m.x += (st.x / s - m.x) * k; m.z += (st.z / s - m.z) * k; }
     }
     const fast = Math.hypot(goal.vx, goal.vz) * s > 2.6;
-    const mg: MatchGoal = { exclude: this.masks.act | (fast ? 0 : this.masks.run), future: (t, out) => { predictMover(m, goal, t, out); } };
+    const mg: MatchGoal = { exclude: this.masks.act | (fast ? 0 : this.masks.run), future: (t, out) => { predictMover(m, goal, t, out, turning(m, goal, s)); } };
+    const x0 = mm.x, z0 = mm.z, yaw0 = mm.yaw, f0 = mm.frame;
     mm.update(dt, mg);
+    this.pivot(x0, z0, yaw0, f0, dt);
     this.raw.rotations.set(mm.pose.rotations);
     this.raw.root.set(mm.pose.root);
     this.place.x = mm.x * s; this.place.z = mm.z * s; this.place.yaw = mm.yaw;
@@ -265,7 +294,7 @@ export class PersonBody {
       this.arrivedOff = d;
       if ((d < ARRIVE && turn < 0.3 && settled) || (this.trying > 4 && settled && d < 0.35 && turn < 0.6) || this.trying > 12) {
         this.mode = 'act';
-        this.player.start(this.spot(act), { ...this.place });
+        this.player.start(this.actSpot(act), { ...this.place });
         this.player.step(0);
         this.raw.rotations.set(this.player.pose.rotations);
         this.raw.root.set(this.player.pose.root);
@@ -341,11 +370,114 @@ export class PersonBody {
       const planted = this.planted;
       planted[0] = this.mode === 'walk' ? this.matcher.planted(0) : this.player.planted(0);
       planted[1] = this.mode === 'walk' ? this.matcher.planted(1) : this.player.planted(1);
-      this.feet.apply(pose, this.place, planted, dt);
-    } else { this.feet.reset(); this.planted[0] = this.planted[1] = false; }
+      this.feet.apply(pose, this.place, this.stepping(pose, planted), dt);
+      this.stepBack(pose, dt);
+      for (let i = 0; i < this.legBones.length; i++) this.legsWere.set(pose.rotations.subarray(this.legBones[i] * 4, this.legBones[i] * 4 + 4), i * 4);
+      this.legsHeld = 1;
+    } else {
+      this.feet.reset(); this.planted[0] = this.planted[1] = this.stepped[0] = this.stepped[1] = false; this.gap[0] = this.gap[1] = this.lift[0] = this.lift[1] = 0;
+      // Sitting or lying down from standing: the legs leave where the foot lock had them over a moment, not at once.
+      this.legsHeld = Math.max(0, this.legsHeld - dt / 0.3);
+      const w = smoothstep(0, 1, this.legsHeld);
+      if (w > 0) for (let i = 0; i < this.legBones.length; i++) qNlerp(pose.rotations, this.legBones[i] * 4, this.legsWere, i * 4, w, pose.rotations, this.legBones[i] * 4);
+      this.feetOverFloor(pose);
+    }
+  }
+
+  /**
+   * Sitting or lying on something (a bed, a seat): heels and toes kept over the floor in front of it, the body raised
+   * as far as one would go under it (a pose made for another height of bed lets a foot hang through the floor).
+   */
+  private feetOverFloor(pose: Pose): void {
+    if (this.mode !== 'act') return;
+    const t = this.turner, sk = this.rig.skeleton, under = this.player.floorY - this.place.y;
+    t.fk(pose);
+    let lift = 0;
+    for (let k = 0; k < 2; k++) {
+      lift = Math.max(lift, this.ankleStand + under - t.wp[this.footIk[k] * 3 + 1], this.ballStand + under - t.wp[this.ballIk[k] * 3 + 1]);
+    }
+    if (lift <= 0) return;
+    const v = [0, lift, 0], r = sk.root, p = sk.parents[r];
+    if (p >= 0) qInvRotate(t.wr, p * 4, v, 0, v, 0);
+    pose.root[0] += v[0]; pose.root[1] += v[1]; pose.root[2] += v[2];
+  }
+
+  /** The legs' bones, their turns when last standing, and how much of those is still kept (1 to 0). */
+  private readonly legBones: number[];
+  private readonly legsWere: Float32Array;
+  private legsHeld = 0;
+
+  /** Feet let go while still down (the body got too far from them): they step back under it, lifted, until it is
+   * under them again or the motion lifts them itself. */
+  private readonly stepped = [false, false];
+  /** How far each foot is from where the motion has it (m), at the last frame. */
+  private readonly gap = [0, 0];
+  private readonly lift = [0, 0];
+  private readonly heldNow = [false, false];
+  private readonly at = [0, 0, 0];
+  /** Where each drawn foot was last frame (world x, z). */
+  private readonly footWas: number[][] = [[], []];
+
+  /** The planted feet the foot lock is given: none that steps back (held again where it got to, it would only creep). */
+  private stepping(pose: Pose, planted: readonly boolean[]): boolean[] {
+    const sk = this.rig.skeleton, held = this.heldNow;
+    for (let k = 0; k < 2; k++) {
+      const animAt = boneWorld(sk, pose, this.place, this.footIk[k], this.fkRot2, this.fkPos2, this.at);
+      const last = this.feet.footAt(k);
+      this.gap[k] = Math.hypot(last[0] - animAt[0], last[2] - animAt[2]);
+      if (!planted[k] || (this.stepped[k] && this.gap[k] < 0.01)) this.stepped[k] = false;
+      held[k] = planted[k] && !this.stepped[k];
+    }
+    return held;
+  }
+
+  /** A stepping foot lifted as a step lifts it: the more of the way left, the higher (after the foot lock's reach). */
+  private stepBack(pose: Pose, dt: number): void {
+    for (let k = 0; k < 2; k++) {
+      // Let go though given as down: the body went too far from it.
+      if (this.heldNow[k] && !this.feet.locked(k)) this.stepped[k] = true;
+      const leg = LEGS[k], sk = this.rig.skeleton;
+      const hip = boneIndex(sk, leg.hip), knee = boneIndex(sk, leg.knee), foot = this.footIk[k];
+      const t = this.turner;
+      t.fk(pose);
+      const wp = t.wp;
+      // A foot shuffled over the floor while the body turns where it stands (the motion barely lifts it) is lifted
+      // as far as a step that quick would lift it.
+      const [fx, fz] = toWorld(this.place.x, this.place.z, this.place.yaw, wp[foot * 3], wp[foot * 3 + 2]), was = this.footWas[k];
+      const speed = dt > 0 && was.length ? Math.hypot(fx - was[0], fz - was[1]) / dt : 0;
+      this.footWas[k] = [fx, fz];
+      const shuffle = !this.heldNow[k] && this.mode === 'walk' && this.matcher.speed() * this.size < 0.5
+        ? Math.max(0, Math.min(STEP_LIFT, 0.12 * speed) * this.size - (wp[foot * 3 + 1] - this.ankleStand)) / this.size : 0;
+      const goal = Math.max(shuffle, this.stepped[k] ? Math.min(STEP_LIFT, 0.5 * this.gap[k]) : 0);
+      this.lift[k] += clamp(goal - this.lift[k], -dt * 0.6, dt * 0.6);
+      if (this.lift[k] <= 0) continue;
+      t.reach(pose, hip, knee, foot, [wp[foot * 3], wp[foot * 3 + 1] + this.lift[k] * this.size, wp[foot * 3 + 2]], KNEE_POLE);
+    }
   }
 
   private readonly planted = [false, false];
+  private readonly fkRot: Float64Array;
+  private readonly fkPos: Float64Array;
+
+  /**
+   * The turn the matcher put on the body beyond its clip's own (pulling it round to the way the game faces it) taken
+   * about the foot it stands on, not about its middle: a person turning where they stand pivots on a planted foot, and
+   * turned about the hips the planted foot would be swept round the floor.
+   */
+  private pivot(x0: number, z0: number, yaw0: number, f0: number, dt: number): void {
+    const mm = this.matcher, db = this.shared.db, sk = db.skeleton;
+    const extra = angleDiff(yaw0 + db.turn[f0] * dt, mm.yaw);
+    if (Math.abs(extra) < 1e-5 || Math.hypot(mm.x - x0, mm.z - z0) > 0.1) return;
+    const down = [mm.planted(0), mm.planted(1)];
+    if (!down[0] && !down[1]) return;
+    const wr = this.fkRot, wp = this.fkPos;
+    forward(sk, mm.pose.rotations, 0, mm.pose.root, 0, wr, wp);
+    let lx = 0, lz = 0, n = 0;
+    for (let k = 0; k < 2; k++) if (down[k]) { const o = this.footBones[k] * 3; lx += wp[o]; lz += wp[o + 2]; n++; }
+    lx /= n; lz /= n;
+    const [ax, az] = toWorld(mm.x, mm.z, mm.yaw - extra, lx, lz), [bx, bz] = toWorld(mm.x, mm.z, mm.yaw, lx, lz);
+    mm.x += ax - bx; mm.z += az - bz;
+  }
 
   /** What plays now: the activity's part and clip, or the clip walking is matched from. */
   get playing(): string {
@@ -356,8 +488,16 @@ export class PersonBody {
   /** Whether foot k is held by the foot lock now. */
   footLocked(k: number): boolean { return this.feet.locked(k); }
 
-  /** Whether the motion has foot k on the ground now (standing): what a watcher sees as a foot that should not move. */
-  footPlanted(k: number): boolean { return this.planted[k]; }
+  /** Whether the motion has foot k on the ground now (standing) and it is not stepping back under the body: what a
+   * watcher sees as a foot that should not move. */
+  footPlanted(k: number): boolean { return this.planted[k] && !this.stepped[k]; }
 }
 
 export type { Place, Point };
+
+/** Turning: as fast as a walk turns while going, slower on the spot, so that steps can carry the turn (a body that
+ * spins round where it stands drags its planted feet). */
+function turning(m: Mover, goal: MoveGoal, size: number): MoverOptions {
+  const speed = Math.max(Math.hypot(m.vx, m.vz), Math.hypot(goal.vx, goal.vz)) * size;
+  return { turnHalflife: 0.27 + 0.4 * (1 - Math.min(1, speed / 0.6)) };
+}

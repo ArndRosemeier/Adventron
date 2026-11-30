@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boneIndex, forward } from '@futuremagic/motion';
-import { ACTS, actClips, bodyRig, type BodyState, PersonBody, SlideMeter, SnapMeter, bodyYaw, dataTurnRate, toFullPose } from '../src/people/body';
+import { ACTS, HEAD_ROOM, SKULL, actClips, bodyRig, hammerHead, type BodyState, PersonBody, SlideMeter, SnapMeter, bodyYaw, dataTurnRate, toFullPose } from '../src/people/body';
 import { PEOPLE_CLIPS, PEOPLE_CUTS } from '../src/people/body/clips';
 import { fitted, synthMotion } from './bodySynth';
 
@@ -18,14 +18,14 @@ function run(seconds: number, say: (t: number, b: PersonBody) => BodyState, scal
   const shared = synthMotion(), rig = bodyRig(fitted(scale));
   const body = new PersonBody(shared, rig, { seed });
   const slide = new SlideMeter(rig.skeleton), held = new SlideMeter(rig.skeleton), snap = new SnapMeter(rig.skeleton);
-  const frames: { mode: string; x: number; z: number; yaw: number; hand: number }[] = [];
+  const frames: { mode: string; x: number; y: number; z: number; yaw: number; hand: number }[] = [];
   const hand = boneIndex(rig.skeleton, 'hand_r');
   for (let t = 0; t < seconds; t += DT) {
     body.update(DT, say(t, body));
     slide.see(body.pose, body.place, [body.footPlanted(0), body.footPlanted(1)]);
     held.see(body.pose, body.place, [body.footLocked(0), body.footLocked(1)]);
     snap.see(body.pose, DT);
-    frames.push({ mode: body.mode, x: body.place.x, z: body.place.z, yaw: body.place.yaw, hand: handHeight(body, hand) });
+    frames.push({ mode: body.mode, x: body.place.x, y: body.place.y, z: body.place.z, yaw: body.place.yaw, hand: handHeight(body, hand) });
   }
   slide.close(); held.close();
   return { body, frames, slide, held, snap, data: dataTurnRate(shared.db) };
@@ -75,6 +75,23 @@ test('a body walks onto the anvil spot, faces it, hammers with the hammer in han
   assert.ok(snap.worst < data * 1.5, `snap ${snap.worst.toFixed(1)} rad/s (${snap.where}) against the data's ${data.toFixed(1)}`);
 });
 
+test('a short smith\'s raised hammer keeps clear of their head', () => {
+  const spot = { id: 'hammer', posture: 'stand' as const, x: 1, y: 0, z: 0, yaw: 0 };
+  let room = Infinity, raised = 0;
+  run(9, (_t, b) => {
+    if (b.mode === 'act' && b.arm) {
+      const sk = b.rig.skeleton, wr = new Float64Array(sk.names.length * 4), wp = new Float64Array(sk.names.length * 3);
+      forward(sk, b.pose.rotations, 0, b.pose.root, 0, wr, wp);
+      const h = hammerHead(wr, wp, boneIndex(sk, 'hand_r')), head = boneIndex(sk, 'head') * 3;
+      room = Math.min(room, Math.hypot(h[0] - wp[head], h[1] - wp[head + 1] - SKULL * b.size, h[2] - wp[head + 2]));
+      raised = Math.max(raised, b.arm.lift);
+    }
+    return { x: b.place.x, y: 0, z: b.place.z, yaw: 0, act: spot, hold: 'hammer' };
+  }, 0.85);
+  assert.ok(raised > 0.9, `raises the hammer: ${raised}`);
+  assert.ok(room > HEAD_ROOM - 0.06, `the hammer's head came within ${room.toFixed(2)} m of the head`);
+});
+
 test('a body sits down onto a seat and stands up again', () => {
   const seat = { id: 'sit', posture: 'sit' as const, x: 2, y: 0, z: 0, yaw: EAST };
   const { frames, snap, data } = run(12, (t, b) => ({ x: b.place.x, y: 0, z: b.place.z, yaw: EAST, act: t < 8 ? seat : null }));
@@ -84,6 +101,15 @@ test('a body sits down onto a seat and stands up again', () => {
   assert.ok(Math.hypot(mid.x - 2, mid.z) < 0.04, `on the seat: ${mid.x}, ${mid.z}`);
   assert.equal(frames.at(-1)!.mode, 'walk', 'up again');
   assert.ok(snap.worst < data * 1.5, `snap ${snap.worst.toFixed(1)} rad/s (${snap.where}) against the data's ${data.toFixed(1)}`);
+});
+
+test('a body sits on a high seat at its height, and stands back down onto the floor', () => {
+  const seat = { id: 'sit', posture: 'sit' as const, x: 2, y: 0, z: 0, yaw: EAST, surface: 0.6 };
+  const { frames } = run(12, (t, b) => ({ x: b.place.x, y: 0, z: b.place.z, yaw: EAST, act: t < 8 ? seat : null }));
+  const seated = frames.filter((f) => f.mode === 'act');
+  const mid = seated[Math.floor(seated.length * 0.6)];
+  assert.ok(Math.abs(mid.y - (0.6 - 0.43)) < 0.02, `up on the seat: ${mid.y}`);
+  assert.ok(Math.abs(frames.at(-1)!.y) < 1e-6, `back on the floor: ${frames.at(-1)!.y}`);
 });
 
 test('a bigger body plays the same motion scaled: its feet stay planted at its own stride', () => {

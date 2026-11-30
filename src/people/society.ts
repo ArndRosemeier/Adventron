@@ -41,6 +41,8 @@ export interface Spot {
   /** Facing, as the walker's yaw (0 faces −z). */
   readonly yaw: number;
   readonly posture: 'stand' | 'sit' | 'lie' | 'kneel';
+  /** Sitting or lying on a thing: the height of its top (world y; the seat, the bed), where `y` is the floor. */
+  readonly surface?: number;
   /** Inside this open building (its id), or inside a closed one (out of sight: `hidden`). */
   readonly inside?: number;
   readonly hidden?: boolean;
@@ -300,7 +302,9 @@ export class Society implements World {
       const spot = offerSpots(kind, offer)[Number(m[3])];
       const pose = this.poseOf(thing, kind, offer, Number(m[3]));
       const house = [...this.town.furnished().open.values()].find((h) => h.room === thing.area);
-      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture: spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand'), ...(house ? { inside: house.building.id } : {}) };
+      const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
+      const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
+      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...(house ? { inside: house.building.id } : {}) };
     }
     const plan = this.town.plan;
     if (place.startsWith('home:')) {

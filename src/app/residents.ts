@@ -9,7 +9,7 @@
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
 import { alongWay } from '../world/townWays';
-import { Society, WALK_PER_MINUTE, type SocietyWorld, type Whereabouts } from '../people/society';
+import { Society, WALK_PER_MINUTE, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
 
 const DAY = 1440;
 /** How near the hero must come to be noticed as someone to greet (m), and how often one person greets them (game minutes). */
@@ -29,8 +29,9 @@ export interface ResidentBody {
   readonly yaw: number;
   /** While walking: the velocity (m/s) and facing. */
   readonly want: { readonly vx: number; readonly vz: number; readonly yaw: number } | null;
-  /** The activity at a spot: what the body does there, how it is held, where it stands and faces. */
-  readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null;
+  /** The activity at a spot: what the body does there, how it is held, where it stands and faces, and the top of
+   * what it sits or lies on (world y). */
+  readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number } | null;
   readonly look: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly bearing: Readonly<Record<string, number>>;
   readonly hold: 'hammer' | null;
@@ -105,9 +106,9 @@ export class Residents {
       const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate;
       want = { vx: p.dx * speed, vz: p.dz * speed, yaw: w.yaw };
       const left = Math.hypot(w.way[w.way.length - 2] - w.x, w.way[w.way.length - 1] - w.z);
-      if (spot && left < ONTO_SPOT) act = { id: w.act, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw };
+      if (spot && left < ONTO_SPOT) act = actAt(w.act, spot);
     } else if (spot) {
-      act = { id: w.act, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw };
+      act = actAt(w.act, spot);
     }
     return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
   }
@@ -132,4 +133,9 @@ export class Residents {
     const s = this.at(t);
     return this.inhabitants.map((d) => { const w = s.whereabouts(d.id, t); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
   }
+}
+
+/** The body's act at a spot. */
+function actAt(id: string, spot: Spot): NonNullable<ResidentBody['act']> {
+  return { id, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw, ...(spot.surface !== undefined ? { surface: spot.surface } : {}) };
 }

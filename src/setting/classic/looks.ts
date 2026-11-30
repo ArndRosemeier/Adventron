@@ -51,13 +51,14 @@ export const looks: Readonly<Record<string, PersonLook>> = {
     ],
     vary: { years: 2, colors: 0.15 },
   },
-  // His daughter, the youngest the pack makes: a plain laced chemise over a gored skirt, her brown hair in a braid.
+  // His daughter, the youngest the pack makes: a plain madder-dyed dress, closed to the ground (the gored skirt's
+  // open front showed a pale panel), her brown hair in a braid.
   wenna: {
     sex: 'woman', age: 18, height: 1.64, muscle: 0.45, weight: 0.42, skin: '#d6a98a', eyes: '#5a6a4c',
     hair: 'hair-french-braid', hairColor: '#5a3c22', beard: 'none', stubble: 0,
     wear: [
-      { garment: 'briefs' }, { garment: 'bra' }, { garment: 'laced-chemise', color: '#d8ccb0' }, { garment: 'gored-skirt', color: MADDER },
-      { garment: 'med-belt', color: '#4a3220' }, { garment: 'medieval-boots', color: '#3a2a1c' },
+      { garment: 'briefs' }, { garment: 'bra' }, { garment: 'medieval-dress', color: MADDER },
+      { garment: 'medieval-boots', color: '#3a2a1c' },
     ],
     vary: { years: 0, colors: 0.2 },
   },

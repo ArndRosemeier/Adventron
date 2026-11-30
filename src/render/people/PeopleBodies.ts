@@ -29,7 +29,7 @@ const PACK_DIR = HUMAN_PACK.replace(/manifest\.json$/, '');
 
 /** What the game tells a body each frame (src/app/residents.ts sends it; postures and ids as plain strings). */
 export type PeopleState = Omit<BodyState, 'act'> & {
-  readonly act?: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null;
+  readonly act?: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number } | null;
 };
 
 interface Shown {

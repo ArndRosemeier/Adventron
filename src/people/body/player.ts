@@ -13,9 +13,15 @@ import type { Place } from './gaze';
 import { toWorld } from '@futuremagic/things';
 
 /** A body's activity at a spot: what, how, where its place is to be (world; yaw: facing, 0 along +z). */
+/** How high the sit clips sit (m, the database's body): the thighs' underside over the ground, the pelvis 0.51 m up
+ * in 'sit' and 8 cm over them. */
+const SEAT = 0.43;
+
 export interface ActSpot extends Place {
   readonly id: string;
   readonly posture: Posture;
+  /** Sitting or lying on something: the height of its top (world y; `y` is the floor before it). */
+  readonly surface?: number;
 }
 
 interface Stretch {
@@ -90,6 +96,8 @@ export class ActivityPlayer {
   private from: Place = { x: 0, y: 0, z: 0, yaw: 0 };
   /** The correction spread over a stage to land on its `to` (world dx, dz, dyaw, dy). */
   private fix = [0, 0, 0, 0];
+  /** Times round the loop (its later rounds make up their drift slowly). */
+  private rounds = 0;
   private readonly rng: Rng;
   private upperNext = 0;
   private upperT = -1;
@@ -152,7 +160,8 @@ export class ActivityPlayer {
     this.stages = [];
     this.exitStages = [];
     if (posture === 'lie') {
-      const edge = { ...this.bedEdge(spot), y: from.y }, lying = this.lyingPlace(loop, spot);
+      // On the bed's edge at the height it sits at, then lying on the bed's top, not on the floor under it.
+      const edge = { ...this.bedEdge(spot), y: this.seatY(spot) }, lying = { ...this.lyingPlace(loop, spot), y: spot.surface ?? spot.y };
       this.stages.push({ stretch: this.stretchOf(def.enter![0]), to: edge, part: 'enter', halflife: 0.15 });
       this.stages.push({ stretch: loop, dur: 1.6, to: lying, part: 'enter', halflife: 0.45 });
       this.stages.push({ stretch: loop, to: lying, part: 'loop', halflife: 0.2 });
@@ -160,16 +169,31 @@ export class ActivityPlayer {
       this.exitStages.push({ stretch: sit, dur: 1.4, to: edge, part: 'exit', halflife: 0.4 });
       this.exitStages.push({ stretch: this.stretchOf(def.exit![0]), to: null, part: 'exit', halflife: 0.15 });
     } else {
-      for (const s of def.enter ?? []) this.stages.push({ stretch: this.stretchOf(s), to: spot, part: 'enter', halflife: 0.15 });
-      this.stages.push({ stretch: loop, to: spot, part: 'loop', halflife: 0.18 });
+      const at = posture === 'sit' ? { ...spot, y: this.seatY(spot) } : spot;
+      for (const s of def.enter ?? []) this.stages.push({ stretch: this.stretchOf(s), to: at, part: 'enter', halflife: 0.15 });
+      this.stages.push({ stretch: loop, to: at, part: 'loop', halflife: 0.18 });
       for (const s of def.exit ?? []) this.exitStages.push({ stretch: this.stretchOf(s), to: null, part: 'exit', halflife: 0.15 });
     }
+    this.floor = spot.y;
     Object.assign(this.place, from);
     this.upperNext = this.rng.range(2, 6);
     this.upperT = -1;
     this.upperStretch = def.upper ? this.stretchOf({ clip: def.upper }) : null;
     this.begin(0, loop.loop ? rng.int(0, loop.frames - 1) / this.db.fps : 0);
   }
+
+  /**
+   * The height the body is put at to sit on the spot's seat (or bed's edge): the seat's top less the height the sit
+   * clips sit at for this body; never under the floor (a tall body on a low seat sits a little high, a short one on a
+   * high seat lets its feet hang).
+   */
+  private seatY(spot: ActSpot): number {
+    return spot.surface === undefined ? spot.y : Math.max(spot.y, spot.surface - SEAT * this.size);
+  }
+
+  /** The floor before the spot: where the way out stands up onto. */
+  private floor = 0;
+  get floorY(): number { return this.floor; }
 
   /** The lying place for a lying pose (the hold's frame): its hips on the spot, the body along the spot's facing. */
   private lyingPlace(s: Stretch, spot: ActSpot): Place {
@@ -196,16 +220,20 @@ export class ActivityPlayer {
   /** The way out began between steps: the next step tells of the jump. */
   private leftNow = false;
 
+  /** At it (its loop playing), not going in or coming out. */
+  get loopsNow(): boolean { return !this.done && this.stages[this.stage]?.part === 'loop'; }
+
   get leaving(): boolean { return this.done || this.stages[this.stage]?.part === 'exit'; }
 
   private begin(i: number, t0: number): void {
-    this.stage = i; this.t = t0; this.age = 0;
+    this.stage = i; this.t = t0; this.age = 0; this.rounds = 0;
     this.switched = true;
     const st = this.stages[i];
     this.halflife = st.halflife;
     Object.assign(this.from, this.place);
     // What the clip's own travel will not do of the way to `to`, spread over the stage.
-    this.fix = [0, 0, 0, 0];
+    // Coming out onto the floor: down from a seat or a bed.
+    this.fix = [0, 0, 0, st.part === 'exit' && !st.to ? this.floor - this.place.y : 0];
     if (st.to) {
       const tr = st.dur || st.stretch.hold || st.stretch.loop ? { dx: 0, dz: 0, dyaw: 0 } : stretchTravel(this.db, st.stretch);
       const end = moved(this.place, tr.dx, tr.dz, this.size);
@@ -225,13 +253,12 @@ export class ActivityPlayer {
     // The clip's own travel this step, then the correction's share of it.
     if (!s.hold && !st.dur) {
       const f = s.start + Math.min(s.frames - 1, Math.floor((before * fps) % s.frames)), tx = db.travel[f * 3], tz = db.travel[f * 3 + 2], turn = db.turn[f];
-      if (st.part !== 'loop') {
-        const k = dt * this.size;
-        [this.place.x, this.place.z] = toWorld(this.place.x, this.place.z, this.place.yaw + 0.5 * turn * dt, tx * k, tz * k);
-        this.place.yaw += turn * dt;
-      }
+      // In a loop too: a weight shifted from foot to foot, a step aside while talking, moves the body, not its feet.
+      const k = dt * this.size;
+      [this.place.x, this.place.z] = toWorld(this.place.x, this.place.z, this.place.yaw + 0.5 * turn * dt, tx * k, tz * k);
+      this.place.yaw += turn * dt;
     }
-    const span = st.part === 'loop' ? 0.5 : Number.isFinite(len) ? len : 0.5;
+    const span = st.part === 'loop' ? (this.rounds > 0 ? Math.min(2, len) : 0.5) : Number.isFinite(len) ? len : 0.5;
     const k = smoothstep(0, 1, Math.min(1, this.age / span)) - smoothstep(0, 1, Math.min(1, was / span));
     this.place.x += this.fix[0] * k; this.place.z += this.fix[1] * k; this.place.yaw += this.fix[2] * k; this.place.y += this.fix[3] * k;
     // On to the next stage, or round the loop.
@@ -241,7 +268,11 @@ export class ActivityPlayer {
         this.t = 0;
         this.switched = true;
         this.halflife = 0.2;
-        this.fix = [0, 0, 0, 0];
+        // What the loop's steps took it off its spot, made up slowly over the next round.
+        const to = st.to;
+        this.fix = to ? [to.x - this.place.x, to.z - this.place.z, angleDiff(this.place.yaw, to.yaw), 0] : [0, 0, 0, 0];
+        this.age = 0;
+        this.rounds++;
       } else if (this.stage + 1 < this.stages.length) { this.begin(this.stage + 1, 0); }
       else { this.done = true; this.weight = 0; return; }
     }

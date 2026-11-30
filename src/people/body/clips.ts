@@ -13,12 +13,13 @@ export const PEOPLE_CLIPS = [
   'locomotion 69_31', 'locomotion 69_34', 'locomotion 69_42', 'locomotion 16_17', 'locomotion 16_19', 'locomotion 16_33',
   'locomotion 16_34', 'locomotion 16_08', 'locomotion 16_57', 'locomotion 16_41', 'locomotion 16_43', 'locomotion 16_35',
   'locomotion 143_03', 'locomotion 143_02', 'locomotion 143_04', 'locomotion 09_12', 'locomotion 40_02', 'locomotion 41_02',
+  'turn left 90', 'turn right 90', 'turn left 180', 'turn right 180', 'pivot left', 'pivot right',
   'idle', 'arms folded', 'talk', 'sit', 'sit and talk', 'sit down', 'stand up', 'get up from lying', 'eat or drink',
   'pick up', 'harvest', 'repair (kneeling)', 'chop wood',
 ];
 
-/** The locomotion takes: the motion database's walking. */
-export const PEOPLE_WALKS = PEOPLE_CLIPS.filter((c) => c.startsWith('locomotion '));
+/** The locomotion takes and the turns on the spot: the motion database's walking. */
+export const PEOPLE_WALKS = PEOPLE_CLIPS.filter((c) => c.startsWith('locomotion ') || c.startsWith('turn ') || c.startsWith('pivot '));
 
 /**
  * Cut out of CMU takes by `npm run packs` (tools/packs/actors.mjs): the smith's stance at his anvil, bent a little over
