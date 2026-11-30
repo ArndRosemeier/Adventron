@@ -123,6 +123,7 @@ export function synthMotion(): SharedMotion {
     walkClip({ name: 'curve', seconds: 4, speed: () => 1.2, turn: () => 0.6 }),
     stance('idle', 3, 0.87, 0),
     stance('smith', 3, 0.86, 0.35),
+    stance('strike', 26 / 30, 0.86, 0.35),
     stance('sit down', 1.3, 0.55, 0.1, 0.25, false),
     stance('sit', 2, 0.55, 0.1, 0.25),
     stance('stand up', 1.1, 0.87, 0, 0, false, [0.55, 0.25, 0.1]),

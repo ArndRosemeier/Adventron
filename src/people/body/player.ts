@@ -6,7 +6,7 @@
  * between stretches is marked (`switched`) for the body's inertialization. Pure.
  */
 import { Rng, angleDiff, deriveSeed, smoothstep } from '@futuremagic/core';
-import { type Database, type Pose, bindPose, boneIndex, createPose, forward, samplePose } from '@futuremagic/motion';
+import { type Database, type Pose, bindPose, boneIndex, createPose, forward, qNlerp, samplePose } from '@futuremagic/motion';
 import { type ActDef, type Posture, type Segment, actOf } from './acts';
 import { clipRange } from './database';
 import type { Place } from './gaze';
@@ -42,6 +42,12 @@ interface Stage {
   readonly part: 'enter' | 'loop' | 'exit';
   /** How quickly a jump into it is smoothed (s). */
   readonly halflife: number;
+  /**
+   * Turned about the hips, not about the place (onto a bed and off it: the body sits on its edge and swings round on
+   * it; turned about the place between the feet, the hips and feet would sweep round the bed): 'up', the feet lifted
+   * off the floor before it turns; 'down', turned before they come down onto it.
+   */
+  readonly pivot?: 'up' | 'down';
 }
 
 /** The way a segment of an act moves the place: (dx, dz) in its start's frame, and its turn. */
@@ -80,6 +86,11 @@ export class ActivityPlayer {
   spot: ActSpot | null = null;
   posture: Posture = 'stand';
   mirrored = false;
+  /**
+   * While at it, which frame of the loop plays (from 0, of `frames`), given from outside instead of the clock (a
+   * smith's blows set the chop's pace, strike.ts): `at`, blended by `1 - k` towards the frame `rest`.
+   */
+  drive: ((dt: number, frames: number) => { at: number; rest: number; k: number }) | null = null;
 
   private stages: Stage[] = [];
 
@@ -163,10 +174,10 @@ export class ActivityPlayer {
       // On the bed's edge at the height it sits at, then lying on the bed's top, not on the floor under it.
       const edge = { ...this.bedEdge(spot), y: this.seatY(spot) }, lying = { ...this.lyingPlace(loop, spot), y: spot.surface ?? spot.y };
       this.stages.push({ stretch: this.stretchOf(def.enter![0]), to: edge, part: 'enter', halflife: 0.15 });
-      this.stages.push({ stretch: loop, dur: 1.6, to: lying, part: 'enter', halflife: 0.45 });
+      this.stages.push({ stretch: loop, dur: 1.6, to: lying, part: 'enter', halflife: 0.3, pivot: 'up' });
       this.stages.push({ stretch: loop, to: lying, part: 'loop', halflife: 0.2 });
       const sit = this.stretchOf({ clip: 'sit', hold: true });
-      this.exitStages.push({ stretch: sit, dur: 1.4, to: edge, part: 'exit', halflife: 0.4 });
+      this.exitStages.push({ stretch: sit, dur: 1.4, to: edge, part: 'exit', halflife: 0.25, pivot: 'down' });
       this.exitStages.push({ stretch: this.stretchOf(def.exit![0]), to: null, part: 'exit', halflife: 0.15 });
     } else {
       const at = posture === 'sit' ? { ...spot, y: this.seatY(spot) } : spot;
@@ -208,6 +219,19 @@ export class ActivityPlayer {
     return { x, y: spot.y, z, yaw };
   }
 
+  /** Where the hips are (x, z in the place's frame, m) in frame `f`. */
+  private hipsIn(f: number, out: number[]): void {
+    const sk = this.db.skeleton, n = sk.names.length, wr = new Float64Array(n * 4), wp = new Float64Array(n * 3);
+    const p = samplePose(this.db, f, 0, bindPose(sk));
+    forward(sk, p.rotations, 0, p.root, 0, wr, wp);
+    const hip = boneIndex(sk, 'pelvis');
+    out[0] = wp[hip * 3] * this.size; out[1] = wp[hip * 3 + 2] * this.size;
+  }
+
+  /** A pivoting stage's hips (place frame) in the pose it starts from and the one it goes to. */
+  private readonly hipsFrom = [0, 0];
+  private readonly hipsTo = [0, 0];
+
   /** Begins the way out (no-op if already on it). */
   leave(): void {
     if (this.stages[this.stage]?.part === 'exit' || this.done) return;
@@ -222,6 +246,15 @@ export class ActivityPlayer {
 
   /** At it (its loop playing), not going in or coming out. */
   get loopsNow(): boolean { return !this.done && this.stages[this.stage]?.part === 'loop'; }
+
+  /**
+   * Going into or out of it on the feet (sitting down, standing up: a clip played, not a pose held while getting
+   * onto a bed or off it).
+   */
+  get onFeet(): boolean {
+    const st = this.stages[this.stage];
+    return !this.done && !!st && st.part !== 'loop' && !st.stretch.hold && !st.dur;
+  }
 
   get leaving(): boolean { return this.done || this.stages[this.stage]?.part === 'exit'; }
 
@@ -239,6 +272,7 @@ export class ActivityPlayer {
       const end = moved(this.place, tr.dx, tr.dz, this.size);
       this.fix = [st.to.x - end.x, st.to.z - end.z, angleDiff(this.place.yaw + tr.dyaw, st.to.yaw), st.to.y - this.place.y];
     }
+    if (st.pivot) { this.hipsIn(this.frame, this.hipsFrom); this.hipsIn(st.stretch.start, this.hipsTo); }
   }
 
   /** Plays on by dt. */
@@ -251,7 +285,8 @@ export class ActivityPlayer {
     const before = this.t, was = this.age;
     this.t += dt; this.age += dt;
     // The clip's own travel this step, then the correction's share of it.
-    if (!s.hold && !st.dur) {
+    // (Not in a loop played to another's time: its frames come in another order than its travel was taken in.)
+    if (!s.hold && !st.dur && !(st.part === 'loop' && s.loop && this.drive)) {
       const f = s.start + Math.min(s.frames - 1, Math.floor((before * fps) % s.frames)), tx = db.travel[f * 3], tz = db.travel[f * 3 + 2], turn = db.turn[f];
       // In a loop too: a weight shifted from foot to foot, a step aside while talking, moves the body, not its feet.
       const k = dt * this.size;
@@ -260,7 +295,20 @@ export class ActivityPlayer {
     }
     const span = st.part === 'loop' ? (this.rounds > 0 ? Math.min(2, len) : 0.5) : Number.isFinite(len) ? len : 0.5;
     const k = smoothstep(0, 1, Math.min(1, this.age / span)) - smoothstep(0, 1, Math.min(1, was / span));
-    this.place.x += this.fix[0] * k; this.place.z += this.fix[1] * k; this.place.yaw += this.fix[2] * k; this.place.y += this.fix[3] * k;
+    if (st.pivot && st.to) {
+      // The hips from where they were to where they go, the body turned round them as the pose goes over.
+      const u = Math.min(1, this.age / span), a = st.pivot === 'up' ? smoothstep(0.3, 1, u) : smoothstep(0, 0.3, u), f = this.from, to = st.to, hf = this.hipsFrom, ht = this.hipsTo;
+      const [fx, fz] = toWorld(f.x, f.z, f.yaw, hf[0], hf[1]), [tx, tz] = toWorld(to.x, to.z, to.yaw, ht[0], ht[1]);
+      const yaw = f.yaw + this.fix[2] * a, hx = hf[0] + (ht[0] - hf[0]) * a, hz = hf[1] + (ht[1] - hf[1]) * a;
+      const [ox, oz] = toWorld(0, 0, yaw, hx, hz);
+      this.place.x = fx + (tx - fx) * a - ox; this.place.z = fz + (tz - fz) * a - oz; this.place.yaw = yaw;
+      // Up onto the bed or down off it as quickly as the pose goes over from sitting to lying (the jump into the
+      // stage smoothed with its half-life): the hips stay at the bed's height, the feet leave the floor with them.
+      const h = st.pivot === 'down' ? 0.5 : st.halflife, over = (s2: number) => (1 - 2 ** (-s2 / h)) / (1 - 2 ** (-span / h));
+      this.place.y = f.y + this.fix[3] * over(Math.min(span, this.age));
+    } else {
+      this.place.x += this.fix[0] * k; this.place.z += this.fix[1] * k; this.place.yaw += this.fix[2] * k; this.place.y += this.fix[3] * k;
+    }
     // On to the next stage, or round the loop.
     if (this.t >= len) {
       if (st.part === 'loop') {
@@ -277,10 +325,18 @@ export class ActivityPlayer {
       else { this.done = true; this.weight = 0; return; }
     }
     const cur = this.stages[this.stage], cs = cur.stretch;
-    const pos = cs.hold ? 0 : (this.t * fps) % (cs.loop ? cs.frames : Infinity);
+    const driven = cur.part === 'loop' && cs.loop && this.drive ? this.drive(dt, cs.frames) : null;
+    const pos = driven ? driven.at : cs.hold ? 0 : (this.t * fps) % (cs.loop ? cs.frames : Infinity);
     this.frame = cs.start + Math.min(cs.frames - 1, Math.floor(pos));
     this.u = cs.hold || Math.floor(pos) >= cs.frames - 1 && !cs.loop ? 0 : pos - Math.floor(pos);
     samplePose(db, this.frame, this.u, this.pose);
+    if (driven && driven.k < 1) {
+      const r = Math.floor(driven.rest), p = this.upper;
+      samplePose(db, cs.start + r, driven.rest - r, p);
+      const n = db.bones;
+      for (let b = 0; b < n; b++) qNlerp(p.rotations, b * 4, this.pose.rotations, b * 4, driven.k, this.pose.rotations, b * 4);
+      for (let i = 0; i < 3; i++) this.pose.root[i] = p.root[i] + (this.pose.root[i] - p.root[i]) * driven.k;
+    }
     if (cs.hold) this.heave(dt);
     this.weight = cur.part === 'loop' ? 1 : cur.part === 'enter' ? Math.min(1, this.weight + dt / 0.6) : Math.max(0, this.weight - dt / 0.4);
     this.upperBody(dt);

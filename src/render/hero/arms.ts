@@ -1,5 +1,5 @@
 /**
- * What hands hold (plan 11.5): the setting's weapons, shields, the torch and a smith's hammer as small meshes in grip
+ * What hands hold (plan 11.5): the setting's weapons, shields, the torch, a smith's hammer and tongs as small meshes in grip
  * space (+y along the blade out of the thumb side of the fist, the edge along +z, the hilt below), built from boxes in the building format and
  * drawn with the town's building shader (no new shaders): steel and iron on the slate layer (bright and
  * dark tints; the glass layer is a window's and reads black), hafts in oak. grips.ts puts them in hand, at the hip or on the back.
@@ -10,6 +10,8 @@ import { MeshKit, type Tint } from '../../world/dungeon/meshKit';
 import { buildingMeshAt } from '../materials/building';
 import { flameMesh } from '../materials/flame';
 
+/** Iron hot from the forge (a bright tint on the slate layer). */
+const HOT: Tint = [255, 132, 48];
 const STEEL: Tint = [236, 240, 246], DARK: Tint = [90, 92, 98], OAK: Tint = [130, 96, 64], LEATHER: Tint = [88, 60, 40], BRASS: Tint = [214, 170, 90];
 
 /** The shape family the humanoid package grips by (`gripClassOf`), by catalogue id. */
@@ -17,8 +19,8 @@ export const ARM_SHAPES: Readonly<Record<string, string>> = {
   knife: 'knife', dagger: 'dagger', 'short-sword': 'sword.short', 'arming-sword': 'sword.arming', 'lantern-blade': 'sword.arming',
   hatchet: 'axe.hand', 'bearded-axe': 'axe.bearded', club: 'club', mace: 'mace', 'watch-mace': 'mace', spear: 'spear',
   buckler: 'shield.buckler', 'round-shield': 'shield.round', threshold: 'shield.round', torch: 'torch',
-  // Tools the land's people work with (src/render/people): a smith's hammer.
-  hammer: 'hammer',
+  // Tools the land's people work with (src/render/people): a smith's hammer, and tongs holding a bar of hot iron.
+  hammer: 'hammer', tongs: 'tongs',
 };
 
 /**
@@ -71,6 +73,15 @@ export function buildArm(defId: string): Object3D {
     case 'shield.buckler': k.cylinder(0, -0.02, 0, 0.17, 0.03, 12, M.Slate, DARK); k.cylinder(0, 0.01, 0, 0.05, 0.03, 8, M.Slate, BRASS); break;
     case 'shield.round': k.cylinder(0, -0.02, 0, 0.32, 0.03, 16, M.Oak, OAK); k.cylinder(0, 0.01, 0, 0.07, 0.035, 10, M.Slate, DARK); break;
     case 'hammer': haft(k, 0.36, 0.08); k.box(0, 0.26, 0.015, 0.042, 0.042, 0.13, 0, M.Slate, DARK); break;
+    // Two reins to a rivet, the jaws closed on a bar whose far end (where the blows land, src/people/body/strike.ts
+    // TONGS_WORK) glows; the jaws close across grip z, the bar's thickness.
+    case 'tongs':
+      for (const z of [-0.008, 0.008]) k.box(0, -0.06, z, 0.012, 0.36, 0.008, 0, M.Slate, DARK);
+      k.box(0, 0.28, 0, 0.02, 0.025, 0.03, 0, M.Slate, DARK);
+      for (const z of [-0.016, 0.016]) k.box(0, 0.3, z, 0.016, 0.1, 0.01, 0, M.Slate, DARK);
+      k.box(0, 0.34, 0, 0.022, 0.08, 0.022, 0, M.Slate, DARK);
+      k.box(0, 0.42, 0, 0.022, 0.2, 0.022, 0, M.Slate, HOT);
+      break;
     case 'torch': haft(k, 0.38, 0.12); k.box(0, 0.24, 0, 0.06, 0.08, 0.06, 0, M.Thatch, [90, 70, 40]); break;
     default: break;
   }

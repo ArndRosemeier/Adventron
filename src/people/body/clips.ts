@@ -13,6 +13,8 @@ export const PEOPLE_CLIPS = [
   'locomotion 69_31', 'locomotion 69_34', 'locomotion 69_42', 'locomotion 16_17', 'locomotion 16_19', 'locomotion 16_33',
   'locomotion 16_34', 'locomotion 16_08', 'locomotion 16_57', 'locomotion 16_41', 'locomotion 16_43', 'locomotion 16_35',
   'locomotion 143_03', 'locomotion 143_02', 'locomotion 143_04', 'locomotion 09_12', 'locomotion 40_02', 'locomotion 41_02',
+  'locomotion 104_10', 'locomotion 104_08', 'locomotion 127_04', 'locomotion 139_13',
+  'jog start', 'walk to run', 'run turn back right', 'run turn back left',
   'turn left 90', 'turn right 90', 'turn left 180', 'turn right 180', 'pivot left', 'pivot right',
   'idle', 'arms folded', 'talk', 'sit', 'sit and talk', 'sit down', 'stand up', 'get up from lying', 'eat or drink',
   'pick up', 'harvest', 'repair (kneeling)', 'chop wood',
@@ -22,11 +24,12 @@ export const PEOPLE_CLIPS = [
 export const PEOPLE_WALKS = PEOPLE_CLIPS.filter((c) => c.startsWith('locomotion ') || c.startsWith('turn ') || c.startsWith('pivot '));
 
 /**
- * Cut out of CMU takes by `npm run packs` (tools/packs/actors.mjs): the smith's stance at his anvil, bent a little over
- * the work, the left hand holding it, from a take of a man hammering a nail at a bench (CMU 62_07, frames 64 to 184,
- * the seam closed over the loop). The hammer's strokes themselves are put on the right arm (arm.ts):
- * the take's own taps are a few centimetres, too small to read as smithing.
+ * Cut out of CMU takes by `npm run packs` (tools/packs/actors.mjs), the seams closed over the loops: the smith's stance
+ * at his forge, bent a little over the work, from a take of a man hammering a nail at a bench (CMU 62_07, frames 64 to
+ * 184); and one blow of an axe from a take of a man chopping wood (CMU 80_71, the cut finds its loop between frames
+ * 140 and 180), the whole body in it, which strike.ts fits to a smith's one-handed blow at the anvil.
  */
 export const PEOPLE_CUTS = [
   { clip: 'smith', take: 'cmu 62_07', from: 64, to: 184 },
+  { clip: 'strike', take: 'cmu 80_71', from: 140, to: 180 },
 ] as const;

@@ -43,6 +43,8 @@ export interface Spot {
   readonly posture: 'stand' | 'sit' | 'lie' | 'kneel';
   /** Sitting or lying on a thing: the height of its top (world y; the seat, the bed), where `y` is the floor. */
   readonly surface?: number;
+  /** Standing at a thing: the middle of its top (world), where the hands work (an anvil's face, a bench). */
+  readonly work?: { readonly x: number; readonly y: number; readonly z: number };
   /** Inside this open building (its id), or inside a closed one (out of sight: `hidden`). */
   readonly inside?: number;
   /** In the yard of this open building (its id): ways to it go round the house. */
@@ -307,7 +309,8 @@ export class Society implements World {
       const house = houses.find((h) => h.room === thing.area), yard = houses.find((h) => h.yard === thing.area);
       const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
       const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
-      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
+      const work = posture === 'stand' && kind.size ? { work: { x: thing.x, y: thing.y + kind.size.h, z: thing.z } } : {};
+      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...work, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
     }
     const plan = this.town.plan;
     if (place.startsWith('home:')) {

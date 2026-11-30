@@ -29,7 +29,7 @@ const PACK_DIR = HUMAN_PACK.replace(/manifest\.json$/, '');
 
 /** What the game tells a body each frame (src/app/residents.ts sends it; postures and ids as plain strings). */
 export type PeopleState = Omit<BodyState, 'act'> & {
-  readonly act?: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number } | null;
+  readonly act?: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number; readonly work?: { readonly x: number; readonly y: number; readonly z: number } } | null;
 };
 
 interface Shown {
@@ -38,7 +38,9 @@ interface Shown {
   readonly body: PersonBody;
   readonly full: ActorsPose;
   readonly hammer: Object3D;
+  readonly tongs: Object3D;
   holding: boolean;
+  holdingLeft: boolean;
   readonly eye: Vector3;
 }
 
@@ -49,8 +51,12 @@ export class PeopleBodies {
   private readonly loading = new Set<string>();
   private added = false;
 
-  /** `seed`: the world's (each person's detail comes from it and their id); `ground`: the floor under a point, if not the game's height. */
-  constructor(private readonly stage: Stage, private readonly renderer: WebGPURenderer, private readonly seed: number, private readonly ground?: (x: number, z: number) => number) {
+  /**
+   * `seed`: the world's (each person's detail comes from it and their id); `ground`: the floor under a point, if not
+   * the game's height; `blocked`: whether a body `r` wide at a point would be in something solid (furniture, walls),
+   * which the bodies' own last steps into a spot never go into.
+   */
+  constructor(private readonly stage: Stage, private readonly renderer: WebGPURenderer, private readonly seed: number, private readonly ground?: (x: number, z: number) => number, private readonly blocked?: (x: number, z: number, r: number) => boolean) {
     this.group.name = 'people';
   }
 
@@ -85,22 +91,23 @@ export class PeopleBodies {
     const fitted = ch.actor.fittedSkeleton;
     if (!fitted) throw new Error('no fitted skeleton');
     const rig = bodyRig(fitted as unknown as FittedLike);
-    const body = new PersonBody(shared, rig, { seed, ground: this.ground });
+    const body = new PersonBody(shared, rig, { seed, ground: this.ground, blocked: this.blocked });
     const place = new Group();
     place.name = id;
     place.add(ch.object);
     castShadows(ch.object);
-    const hammer = buildArm('hammer');
-    hammer.castShadow = true;
-    // Compiled with the person (the hammer's kind is the town's building shader).
-    place.add(hammer);
+    const hammer = buildArm('hammer'), tongs = buildArm('tongs');
+    hammer.castShadow = tongs.castShadow = true;
+    // Compiled with the person (the tools' kind is the town's building shader).
+    place.add(hammer, tongs);
     await preparePeople(this.stage, place);
     hammer.removeFromParent();
+    tongs.removeFromParent();
     if (!this.loading.delete(id)) { ch.dispose(); return; }
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), hammer, holding: false, eye: new Vector3() });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), hammer, tongs, holding: false, holdingLeft: false, eye: new Vector3() });
   }
 
   /** Whether person `id` is drawn (loaded and compiled). */
@@ -131,6 +138,14 @@ export class PeopleBodies {
       if (hold) grip(s.hammer, s.ch.actor.bones, 'hand_r', s.place);
       else s.hammer.removeFromParent();
       s.ch.actor.setGrip('r', hold ? 1 : 0);
+    }
+    // The tongs in the left, holding the work on the anvil.
+    const holdL = b.holdingLeft === 'tongs';
+    if (holdL !== s.holdingLeft) {
+      s.holdingLeft = holdL;
+      if (holdL) grip(s.tongs, s.ch.actor.bones, 'hand_l', s.place);
+      else s.tongs.removeFromParent();
+      s.ch.actor.setGrip('l', holdL ? 1 : 0);
     }
     s.ch.update(dt);
   }

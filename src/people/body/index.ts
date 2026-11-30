@@ -9,6 +9,7 @@ export * from './database';
 export * from './gaze';
 export * from './player';
 export * from './arm';
+export * from './strike';
 export * from './turn';
 export * from './body';
 export * from './measure';

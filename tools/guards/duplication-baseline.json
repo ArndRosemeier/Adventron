@@ -176,8 +176,8 @@
     "reason": "Placing a three.js object at a point; each places its own."
   },
   {
-    "key": "idiom: [.root .rotations] in adventron/people/body/database.ts + adventron/people/body/measure.ts + adventron/people/body/player.ts + adventron/people/body/rig.ts",
-    "reason": "Reading and writing a pose's two arrays (rotations, root) where each file does its own thing with it: build clips, measure, play, spread onto the full skeleton."
+    "key": "idiom: [.root .rotations] in adventron/people/body/database.ts + adventron/people/body/measure.ts + adventron/people/body/player.ts + adventron/people/body/rig.ts + adventron/people/body/strike.ts",
+    "reason": "Reading and writing a pose's two arrays (rotations, root) where each file does its own thing with it: build clips, measure, play, move the hips of a blow, spread onto the full skeleton."
   },
   {
     "key": "idiom: [.sees .x .y .z] in adventron/app/camps.ts + adventron/game/fight.ts + adventron/sim/creatures.ts",
@@ -260,7 +260,7 @@
     "reason": "Only the name matches: the spell drawing's own spot (app/spellFx, spell lab) and an unrelated system's."
   },
   {
-    "key": "same name: adventron/app/spellFx/particles.ts#step + adventron/people/body/player.ts#step",
+    "key": "same name: adventron/game/walker.ts#step + adventron/people/body/player.ts#step",
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
@@ -320,10 +320,6 @@
     "reason": "Society's weather is @futuremagic/aims' World callback (rain a person stands in); main's is the game's weather state. Different things, the name is the package's."
   },
   {
-    "key": "same name: adventron/people/body/arm.ts#apply + adventron/render/weather/WeatherView.ts#apply",
-    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
-  },
-  {
     "key": "same name: adventron/people/body/body.ts#update + adventron/render/sky.ts#update",
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
@@ -333,10 +329,6 @@
   },
   {
     "key": "same name: adventron/people/body/player.ts#step + adventron/sim/creatures.ts#step",
-    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
-  },
-  {
-    "key": "same name: adventron/people/body/player.ts#step + adventron/sim/poultry.ts#step",
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
@@ -430,5 +422,9 @@
   {
     "key": "same name: adventron/world/structures/ruin.ts#top + adventron/world/structures/tower.ts#top",
     "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "idiom: [.set .subarray] in adventron/people/body/arm.ts + adventron/people/body/strike.ts + adventron/people/body/turn.ts",
+    "reason": "Copying one bone's rotation (a slice of a pose's array) to or from a scratch array: each keeps its own bones (the bellows' arm, a blow's arms and legs, the turner's solve)."
   }
 ]

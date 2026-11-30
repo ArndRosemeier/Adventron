@@ -1,6 +1,6 @@
 /**
  * What a body does at a spot, by activity: the clips it plays going into it, while at it and coming out of it,
- * and what the hands add on top (a hammer's strokes, the bellows' lever, a spoon now and then). Clip names are
+ * and what the hands add on top (a hammer's blows, the bellows' lever, a spoon now and then). Clip names are
  * Actors' (the pack the game ships: `PEOPLE_CLIPS`, src/render/people/clips.ts); times in seconds of the clip.
  * Pure data.
  */
@@ -25,8 +25,17 @@ export interface ActDef {
   readonly loop: readonly Segment[];
   /** Coming out of it (once, in order). */
   readonly exit?: readonly Segment[];
-  /** What the right arm does over the clip. */
+  /**
+   * What the hands do: 'hammer', hammer in the right hand and tongs holding the work in the left while at it (taken up
+   * as the body gets there, laid down as it leaves); 'bellows', the right hand working the bellows' lever over the clip.
+   */
   readonly arm?: 'hammer' | 'bellows';
+  /**
+   * The loop's clip played at the pace and reach of a procedural motion laid over it: 'strike', a smith's blows fitted
+   * to the work (strike.ts). Without it the clips play as they are: a smith's own captured enter, blows and exit, when
+   * there are such clips, take the place of the strike by naming them here and leaving `drive` out.
+   */
+  readonly drive?: 'strike';
   /** Now and then the arms and head play this clip over the rest (a spoon to the mouth). */
   readonly upper?: string;
   /** Its clips may be played as their mirror image (nothing held in one hand that must stay there). */
@@ -46,8 +55,10 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
     stand: { loop: [{ clip: 'talk' }], mirror: true },
     sit: { enter: SIT_IN, loop: [{ clip: 'sit and talk' }], exit: SIT_OUT, mirror: true },
   },
-  // At the anvil: the smith's stance over his work (a cut of a CMU take), the hammer's strokes put on the right arm.
-  hammer: { stand: { loop: [{ clip: 'smith' }], arm: 'hammer' } },
+  // At the anvil: blows of the hammer, the whole body in them (a chop of an axe in motion capture, fitted to one hand
+  // and a smith's timing and reach: strike.ts), the tongs in the left hand holding the work; a moment standing at the
+  // anvil after, the hammer and tongs laid down, before walking off.
+  hammer: { stand: { loop: [{ clip: 'strike' }], exit: [{ clip: 'idle', to: 1.2 }], arm: 'hammer', drive: 'strike' } },
   // At the forge: the same stance, the right hand working the bellows' lever.
   stoke: { stand: { loop: [{ clip: 'smith' }], arm: 'bellows' } },
   // At the tub: down to the water and up again.

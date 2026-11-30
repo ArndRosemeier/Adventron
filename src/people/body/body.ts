@@ -3,7 +3,7 @@
  * pivots out of the data, after Daniel Holden), arriving on a spot facing its way; activities at spots (acts.ts)
  * with their ways in and out; every change of what plays inertialized (the old pose's difference and momentum fade
  * on springs, nothing blends or snaps); planted feet held where they came down, on the real ground and floors; the
- * right arm's work; the head turning to what it looks at. The game holds where the body is (its walker) and says
+ * hands' work (a smith's blows, strike.ts); the head turning to what it looks at. The game holds where the body is (its walker) and says
  * what it wants; the body follows it without sliding.
  *
  * Sizes: the database is the reference body's; a body of another size plays it scaled by its legs (`size`), so its
@@ -17,6 +17,7 @@ import {
 import type { Database } from '@futuremagic/motion';
 import { toWorld } from '@futuremagic/things';
 import { ArmStrokes } from './arm';
+import { Strike } from './strike';
 import { boneWorld } from './measure';
 import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
@@ -50,12 +51,16 @@ export interface BodyState {
   x: number; y: number; z: number; yaw: number;
   /** How it wants to move (world m/s) and face, from its controls; null or absent: stand. */
   want?: { vx: number; vz: number; yaw: number } | null;
-  /** At a spot, doing an activity there (acts.ts ids): the body walks onto the spot and goes into it. `y` the floor (or bed) there. */
-  act?: { id: string; posture: Posture; x: number; y: number; z: number; yaw: number; surface?: number } | null;
+  /**
+   * At a spot, doing an activity there (acts.ts ids): the body walks onto the spot and goes into it when it is near
+   * (APPROACH; further off it keeps to the game's place). `y` the floor there; `surface` the top of a seat or bed sat
+   * or lain on; `work` the middle of the top of the thing worked at (an anvil's face: the blows land on it).
+   */
+  act?: { id: string; posture: Posture; x: number; y: number; z: number; yaw: number; surface?: number; work?: Point } | null;
   /** What it looks at (world), or null. */
   look?: Point | null;
   bearing?: BodyBearing;
-  /** What the right hand holds. */
+  /** What the right hand holds at its work (a hammer is in hand only while at the anvil). */
   hold?: 'hammer' | null;
 }
 
@@ -64,6 +69,8 @@ export interface BodyOptions {
   seed: number;
   /** The ground or floor under (x, z) (feet are put on it); default flat at the body's height. */
   ground?: (x: number, z: number) => number;
+  /** Whether a body `r` across (m) standing at (x, z) would be inside something solid (furniture, a wall): it never steps there. */
+  blocked?: (x: number, z: number, r: number) => boolean;
 }
 
 /** The shared parts of the people's motion: the database (reference body), its search and rig. */
@@ -79,6 +86,10 @@ function masks(db: Database): { act: number; run: number } {
 }
 
 const ARRIVE = 0.12;
+/** The body walks onto an act's spot by itself only from this near (m); further off it keeps to where the game holds it. */
+export const APPROACH = 1.2;
+/** How far round a body keeps from solid things (m). */
+const BODY_R = 0.18;
 /** Back onto the game's place: this share of the gap a second (1/s), at most this fast (m/s), never further than LEASH (m). */
 const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
@@ -97,15 +108,18 @@ export class PersonBody {
   readonly place: Place = { x: 0, y: 0, z: 0, yaw: 0 };
   /** Where the eyes look (world), or null for ahead. */
   eyes: Point | null = null;
-  /** What the right hand holds, and how tight it closes (0..1). */
+  /** What the right hand holds, and how tight it closes (0..1); what the left holds (the smith's tongs). */
   holding: 'hammer' | null = null;
+  holdingLeft: 'tongs' | null = null;
   grip = 0;
   /** Walking, or at an activity. */
   mode: 'walk' | 'act' = 'walk';
   /** The person's size against the database's body. */
   readonly size: number;
-  /** The strokes of the right arm, while it works. */
+  /** The pulls of the right arm at the bellows, while it works. */
   arm: ArmStrokes | null = null;
+  /** The blows at the anvil, while at them. */
+  strike: Strike | null = null;
 
   readonly matcher: MotionMatcher;
   readonly player: ActivityPlayer;
@@ -127,6 +141,11 @@ export class PersonBody {
   private trying = 0;
   private actKey = '';
   private readonly ground?: (x: number, z: number) => number;
+  private readonly blocked?: (x: number, z: number, r: number) => boolean;
+  /** The work's middle (model frame) while at it. */
+  private readonly workAt = [0, 0, 0];
+  /** The work (world) while at it, kept while the body leaves it. */
+  private workWorld: Point | null = null;
   private readonly spine: number;
   private readonly neck: number;
   private readonly seed: number;
@@ -141,6 +160,7 @@ export class PersonBody {
     // A planted foot is held until the motion lifts it, a long stride away if need be (let go while down, it glides).
     this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, ...(options.ground ? { ground: options.ground } : {}) });
     this.ground = options.ground;
+    this.blocked = options.blocked;
     this.gaze = new Gaze(rig.skeleton, deriveSeed(options.seed, 'gaze'));
     this.turner = new PoseTurner(rig.skeleton);
     this.mover = createMover();
@@ -235,6 +255,7 @@ export class PersonBody {
       if (act && !this.approach) this.approach = this.player.approach(this.actSpot(act));
       switched = this.walk(dt, st, act) || switched;
     } else {
+      this.setDrive();
       this.player.step(dt);
       this.raw.rotations.set(this.player.pose.rotations);
       this.raw.root.set(this.player.pose.root);
@@ -259,11 +280,13 @@ export class PersonBody {
     const pace = clamp(st.bearing?.pace ?? 1, 0.6, 1.5);
     let goal: MoveGoal;
     const a = this.approach;
-    if (act && a) {
+    // Only from near the spot (else the way straight there could cross a bed or a wall): further off, the game's way.
+    const near = !!a && Math.hypot(a.x - this.place.x, a.z - this.place.z) < APPROACH;
+    if (act && a && near) {
       // Walk onto the way in's start and face it, on the body's own (the game holds it near).
       // Facing the way it goes, and the spot's way for the last steps.
-      const near = Math.hypot(a.x / s - m.x, a.z / s - m.z) * s < 0.3;
-      goal = arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, near ? a.yaw : undefined);
+      const close = Math.hypot(a.x / s - m.x, a.z / s - m.z) * s < 0.3;
+      goal = arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, close ? a.yaw : undefined);
       stepMover(m, goal, dt, turning(m, goal, s));
       this.trying += dt;
     } else {
@@ -283,18 +306,20 @@ export class PersonBody {
     const x0 = mm.x, z0 = mm.z, yaw0 = mm.yaw, f0 = mm.frame;
     mm.update(dt, mg);
     this.pivot(x0, z0, yaw0, f0, dt);
+    this.keepOut(x0, z0);
     this.raw.rotations.set(mm.pose.rotations);
     this.raw.root.set(mm.pose.root);
     this.place.x = mm.x * s; this.place.z = mm.z * s; this.place.yaw = mm.yaw;
     this.place.y = this.ground ? this.ground(this.place.x, this.place.z) : st.y;
     // On the spot (or near enough after trying a while): into the activity.
-    if (act && a) {
+    if (act && a && near) {
       const d = Math.hypot(this.place.x - a.x, this.place.z - a.z), turn = Math.abs(angleDiff(this.place.yaw, a.yaw));
       const settled = mm.speed() * s < 0.3;
       this.arrivedOff = d;
       if ((d < ARRIVE && turn < 0.3 && settled) || (this.trying > 4 && settled && d < 0.35 && turn < 0.6) || this.trying > 12) {
         this.mode = 'act';
         this.player.start(this.actSpot(act), { ...this.place });
+        this.setDrive();
         this.player.step(0);
         this.raw.rotations.set(this.player.pose.rotations);
         this.raw.root.set(this.player.pose.root);
@@ -304,6 +329,27 @@ export class PersonBody {
       }
     }
     return false;
+  }
+
+  /** At the anvil the blows set the chop's pace (from the act's first frame: else it starts at the loop's own phase). */
+  private setDrive(): void {
+    const hammer = this.player.def?.drive === 'strike';
+    if (hammer && !this.strike) this.strike = new Strike(this.rig.skeleton, this.shared.db, deriveSeed(this.seed, 'strike'));
+    const strike = this.strike;
+    this.player.drive = hammer && strike ? (d, n) => strike.drive(d, n) : null;
+  }
+
+  /**
+   * Never into something solid (`blocked`): a step that would go in is taken only as far along each way as stays out
+   * (sliding along the thing), and the way the body was going stopped there.
+   */
+  private keepOut(x0: number, z0: number): void {
+    const b = this.blocked, mm = this.matcher, s = this.size, m = this.mover;
+    if (!b || !b(mm.x * s, mm.z * s, BODY_R) || b(x0 * s, z0 * s, BODY_R)) return;
+    if (!b(mm.x * s, z0 * s, BODY_R)) mm.z = z0;
+    else if (!b(x0 * s, mm.z * s, BODY_R)) mm.x = x0;
+    else { mm.x = x0; mm.z = z0; }
+    m.x = mm.x; m.z = mm.z; m.vx = 0; m.vz = 0;
   }
 
   /** The raw pose (matcher or activity) through the body's own inertializer: a jump in what plays fades out. */
@@ -353,25 +399,46 @@ export class PersonBody {
       t.turn(pose, this.spine, 1, 0, 0, (0.5 - upright) * 0.28);
       t.turn(pose, this.neck, 1, 0, 0, (0.5 - upright) * 0.22);
     }
-    // The right arm's work, faded in and out with the activity.
+    // The hands' work, faded in and out with the activity: the bellows' lever, or blows at the anvil.
     const work = this.mode === 'act' ? this.player.def?.arm ?? null : null;
-    if (work && (!this.arm || this.arm.work !== work)) this.arm = new ArmStrokes(this.rig.skeleton, work, deriveSeed(this.seed, 'arm', work));
     const goalK = work ? this.player.weight : 0;
-    this.armK += clamp(goalK - this.armK, -dt / 0.4, dt / 0.4);
-    if (this.arm) { this.arm.apply(dt, pose, t, s, this.armK); if (this.armK <= 0 && !work) this.arm = null; }
-    this.holding = st.hold ?? null;
+    // (Into the blows more slowly: the whole body settles into the stance, the feet stepping over to it.)
+    const fade = work === 'hammer' ? 0.9 : 0.4;
+    this.armK += clamp(goalK - this.armK, -dt / fade, dt / fade);
+    if (work === 'bellows' && !this.arm) this.arm = new ArmStrokes(this.rig.skeleton);
+    if (this.arm) { this.arm.apply(dt, pose, t, s, this.armK); if (work !== 'bellows' && this.armK <= 0) this.arm = null; }
+    const spot = this.mode === 'act' ? this.player.spot : null, act = st.act;
+    if (spot && act?.work) this.workWorld = act.work;
+    const onWork = this.strike && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
+    if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? this.armK : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
+    if (!this.strike && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
+    // The hammer and tongs in hand only at the anvil: taken up as the body gets to it, laid down as it leaves.
+    const atAnvil = work === 'hammer' && this.armK > 0.3;
+    this.holding = atAnvil ? st.hold ?? 'hammer' : null;
+    this.holdingLeft = atAnvil && (onWork || !this.strike) ? 'tongs' : null;
     this.grip = this.holding ? 1 : 0;
-    // Gaze.
-    const b = st.bearing;
-    this.eyes = this.gaze.update(dt, pose, this.place, this.rig.soles, st.look ?? null, b?.glance ?? 0.4, b?.eyeContact ?? 0.5, posture !== 'lie');
+    // Gaze: on the work while at it.
+    const b = st.bearing, look = atAnvil && this.workWorld ? this.workWorld : st.look ?? null;
+    this.eyes = this.gaze.update(dt, pose, this.place, this.rig.soles, look, b?.glance ?? 0.4, b?.eyeContact ?? 0.5, posture !== 'lie');
     // Feet: planted ones held where they came down, on the ground or floor (standing only).
-    if (posture === 'stand') {
+    // (Sitting down and standing up too: the feet stand on the floor until the body is on the seat.)
+    if (posture === 'stand' || (this.mode === 'act' && posture !== 'kneel' && this.player.onFeet)) {
       this.bendKnees(pose);
+      // (Sitting down on a seat, the body kept up over feet the capture lets sink as it sits.)
+      if (posture !== 'stand') this.feetOverFloor(pose);
       const planted = this.planted;
       planted[0] = this.mode === 'walk' ? this.matcher.planted(0) : this.player.planted(0);
       planted[1] = this.mode === 'walk' ? this.matcher.planted(1) : this.player.planted(1);
+      this.flatFeet(pose, planted);
+      // At the anvil both feet stand through the blows where the stance has them (the chop's own feet shuffle): a foot
+      // held elsewhere as the body gets there steps over to it first (lifted, `stepBack`), and is held there.
+      if (this.strike && this.mode === 'act') {
+        planted[0] = planted[1] = true;
+        for (let k = 0; k < 2; k++) if (this.armK < goalK && this.gap[k] > 0.03) this.stepped[k] = true;
+      }
       this.feet.apply(pose, this.place, this.stepping(pose, planted), dt);
       this.stepBack(pose, dt);
+      this.heelsUp(pose);
       for (let i = 0; i < this.legBones.length; i++) this.legsWere.set(pose.rotations.subarray(this.legBones[i] * 4, this.legBones[i] * 4 + 4), i * 4);
       this.legsHeld = 1;
     } else {
@@ -431,6 +498,24 @@ export class PersonBody {
     return held;
   }
 
+  /**
+   * No heel under the ground: a foot the motion puts lower than it stands (the blend out of a crouch into a walk
+   * carries the crouch's low hips into the first step) reached up onto it.
+   */
+  private heelsUp(pose: Pose): void {
+    const t = this.turner, sk = this.rig.skeleton, p = this.place;
+    t.fk(pose);
+    for (let k = 0; k < 2; k++) {
+      const foot = this.footIk[k], wp = t.wp, f = foot * 3;
+      const [fx, fz] = toWorld(p.x, p.z, p.yaw, wp[f], wp[f + 2]);
+      const floor = (this.ground ? this.ground(fx, fz) : p.y) - p.y, under = this.ankleStand + floor - wp[f + 1];
+      if (under <= 0.005 * this.size) continue;
+      const leg = LEGS[k];
+      t.reach(pose, boneIndex(sk, leg.hip), boneIndex(sk, leg.knee), foot, [wp[f], wp[f + 1] + under, wp[f + 2]], KNEE_POLE);
+      t.fk(pose);
+    }
+  }
+
   /** A stepping foot lifted as a step lifts it: the more of the way left, the higher (after the foot lock's reach). */
   private stepBack(pose: Pose, dt: number): void {
     for (let k = 0; k < 2; k++) {
@@ -456,6 +541,22 @@ export class PersonBody {
   }
 
   private readonly planted = [false, false];
+  /** Each foot's height (model) last frame. */
+  private readonly footY = [0, 0];
+
+  /**
+   * Walking slowly, a foot flat on the ground and still in height is down, whatever the capture's contacts say: a
+   * stop that turns drags the other foot round on the floor (the capture marks it up), and held, it is stepped.
+   */
+  private flatFeet(pose: Pose, planted: boolean[]): void {
+    const t = this.turner, slow = this.mode === 'walk' && this.matcher.speed() * this.size < 1.2;
+    t.fk(pose);
+    for (let k = 0; k < 2; k++) {
+      const y = t.wp[this.footIk[k] * 3 + 1], was = this.footY[k];
+      this.footY[k] = y;
+      if (slow && !planted[k] && y - this.ankleStand < 0.01 * this.size && Math.abs(y - was) < 0.002 * this.size) planted[k] = true;
+    }
+  }
   private readonly fkRot: Float64Array;
   private readonly fkPos: Float64Array;
 
@@ -484,6 +585,16 @@ export class PersonBody {
     const db = this.shared.db;
     return this.mode === 'act' ? this.player.doing : `walk ${db.clips[db.clipOf[this.matcher.frame]]?.name ?? ''}`;
   }
+
+  /** A world point in the body's model frame (into `out`): turned back by its facing, the ground at its soles. */
+  private toModel(p: Point, out: number[]): number[] {
+    const [x, z] = toWorld(0, 0, -this.place.yaw, p.x - this.place.x, p.z - this.place.z);
+    out[0] = x; out[1] = p.y - this.place.y + this.rig.soles; out[2] = z;
+    return out;
+  }
+
+  /** How far into its hands' work the body is (0..1: fading in as it gets to it, out as it leaves). */
+  get working(): number { return this.armK; }
 
   /** Whether foot k is held by the foot lock now. */
   footLocked(k: number): boolean { return this.feet.locked(k); }

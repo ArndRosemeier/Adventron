@@ -3,7 +3,7 @@
  * where it came down, over each contact) and poses that snap (the fastest any joint turns from one frame to the
  * next, against the fastest the motion capture itself turns one). For tests and the day check. Pure.
  */
-import { type Database, type Pose, type Skeleton, boneIndex, forward } from '@futuremagic/motion';
+import { type Database, type Pose, type Skeleton, boneIndex, forward, qRotate } from '@futuremagic/motion';
 import type { Place } from './gaze';
 import { toWorld } from '@futuremagic/things';
 
@@ -125,12 +125,18 @@ export class SnapMeter {
   }
 }
 
-/** The fastest any joint turns in the database's own motion (rad/s): what a snap is measured against. */
-export function dataTurnRate(db: Database, percentile = 1): number {
+/**
+ * The fastest any joint turns in the database's own motion (rad/s): what a snap is measured against. `skip`: clips
+ * (and their mirror images) left out, whose capture has a fault in it that is no pace to allow.
+ */
+export function dataTurnRate(db: Database, percentile = 1, skip: readonly string[] = []): number {
   const rates: number[] = [];
-  for (let i = 0; i < db.frames * db.bones; i++) {
-    const o = i * 3;
-    rates.push(Math.hypot(db.angular[o], db.angular[o + 1], db.angular[o + 2]));
+  for (const c of db.clips) {
+    if (skip.includes(c.name.replace(/ \(mirrored\)$/, ''))) continue;
+    for (let i = c.start * db.bones; i < c.end * db.bones; i++) {
+      const o = i * 3;
+      rates.push(Math.hypot(db.angular[o], db.angular[o + 1], db.angular[o + 2]));
+    }
   }
   rates.sort((a, b) => a - b);
   return rates[Math.min(rates.length - 1, Math.floor(rates.length * percentile))];
@@ -198,12 +204,16 @@ export class GroundMeter extends Drifts {
     this.ankle = this.wp[this.feet[0] * 3 + 1];
   }
 
-  /** One frame (the pose drawn at `place`); `standing`: false where feet are not meant to stand (sitting, lying). */
-  see(pose: Pose, place: Place, standing: boolean, what = ''): void {
+  /**
+   * One frame (the pose drawn at `place`); `standing`: false where feet are not meant to stand (sitting, lying);
+   * `floor`: the floor's height (world; default the place's: a body sitting down or getting off a bed is raised
+   * over it).
+   */
+  see(pose: Pose, place: Place, standing: boolean, what = '', floor = place.y): void {
     forward(this.sk, pose.rotations, 0, pose.root, 0, this.wr, this.wp);
     for (let k = 0; k < 2; k++) {
-      const f = this.feet[k] * 3, y = this.wp[f + 1], dy = Math.abs(y - this.y[k]);
-      this.y[k] = y;
+      const f = this.feet[k] * 3, y = this.wp[f + 1] + place.y - floor, dy = Math.abs(y + floor - this.y[k]);
+      this.y[k] = y + floor;
       if (!standing || y - this.ankle > ON_GROUND || dy > STILL) { this.end(k); continue; }
       const [ax, az] = toWorld(place.x, place.z, place.yaw, this.wp[f], this.wp[f + 2]);
       const w = this.was[k];
@@ -218,4 +228,84 @@ export class GroundMeter extends Drifts {
   protected isOpen(k: number): boolean { return this.was[k] !== null; }
   protected farOf(k: number): number { return this.far[k]; }
   protected forget(k: number): void { this.was[k] = null; this.far[k] = 0; }
+}
+
+/** A range seen: its least and most. */
+export interface Span { lo: number; hi: number }
+const span = (): Span => ({ lo: Infinity, hi: -Infinity });
+const widen = (s: Span, v: number): void => { s.lo = Math.min(s.lo, v); s.hi = Math.max(s.hi, v); };
+
+/** What a smith's blows let a watcher see (strike.ts), from a body at the anvil. */
+export interface Striking {
+  readonly pose: Pose;
+  readonly size: number;
+  readonly strike: { readonly strikes: number; readonly resting: boolean } | null;
+}
+
+/**
+ * A smith's blows measured the way the reference was (strike.ts REF), in the body's side plane (y up, z forward):
+ * the right shoulder's flexion (the upper arm against the trunk), the elbow's angle, the wrist's (forearm against the
+ * hand), the trunk's lean from upright (hips to the shoulders' middle) and its turn (the shoulders' line against the
+ * hips'), the knees' bend as each blow lands, the hips' way forward over the feet (the weight shifting), how high the
+ * hammer's face lands against the anvil's face, how near its head comes to the smith's own and the time between
+ * blows. Degrees and metres.
+ */
+export class StrikeMeter {
+  readonly shoulder = span(); readonly elbow = span(); readonly wrist = span(); readonly lean = span(); readonly twist = span();
+  /** The hips' way forward over the feet within the blow just gone (m), and each blow's. */
+  private shift = span();
+  readonly shifts: number[] = [];
+  /** Each blow's knees (both, deg) as it lands, its face's lowest against the anvil's face (m), and the seconds since the last. */
+  readonly knees: number[] = []; readonly landing: number[] = []; readonly periods: number[] = [];
+  /** The nearest the hammer's head came to the middle of the head (m). */
+  room = Infinity;
+  private readonly wr: Float64Array;
+  private readonly wp: Float64Array;
+  private readonly b: Record<string, number>;
+  private blows = -1;
+  private low = Infinity;
+  private since = 0;
+
+  constructor(private readonly sk: Skeleton, private readonly faceAt: (wr: Float64Array, wp: Float64Array, hand: number, out: number[], face: boolean) => number[], private readonly skull: number) {
+    const n = sk.names.length;
+    this.wr = new Float64Array(n * 4); this.wp = new Float64Array(n * 3);
+    this.b = Object.fromEntries(['upperarm_r', 'upperarm_l', 'lowerarm_r', 'hand_r', 'pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'head'].map((x) => [x, boneIndex(sk, x)]));
+  }
+
+  /** One frame of `body` hammering, the anvil's face `anvil` m over the ground (model frame: the ground at `soles`). */
+  see(body: Striking, anvil: number, soles: number, dt: number): void {
+    const st = body.strike;
+    if (!st) return;
+    const { wr, wp, b } = this, pt = (k: string) => [wp[b[k] * 3], wp[b[k] * 3 + 1], wp[b[k] * 3 + 2]];
+    forward(this.sk, body.pose.rotations, 0, body.pose.root, 0, wr, wp);
+    const sub = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+    // Angles in the side plane, as a side view sees them.
+    const side = (u: number[], v: number[]) => { const a = Math.atan2(u[2], u[1]) - Math.atan2(v[2], v[1]); return Math.abs((((a * 180) / Math.PI + 540) % 360) - 180); };
+    const ua = pt('upperarm_r'), la = pt('lowerarm_r'), h = pt('hand_r'), hip = pt('pelvis'), shL = pt('upperarm_l');
+    const mid = [(ua[0] + shL[0]) / 2, (ua[1] + shL[1]) / 2, (ua[2] + shL[2]) / 2], trunk = sub(mid, hip);
+    widen(this.shoulder, side(sub(la, ua), [0, -trunk[1], -trunk[2]]));
+    widen(this.elbow, 180 - side(sub(la, ua), sub(h, la)));
+    const line = [0, 0, 0];
+    qRotate(wr, b.hand_r * 4, [0, 1, 0], 0, line, 0);
+    widen(this.wrist, side(sub(h, la), line));
+    widen(this.lean, (Math.atan2(trunk[2], trunk[1]) * 180) / Math.PI);
+    const yaw = (p: number[], q: number[]) => Math.atan2(p[2] - q[2], p[0] - q[0]);
+    widen(this.twist, (((yaw(shL, ua) - yaw(pt('thigh_l'), pt('thigh_r'))) * 180) / Math.PI + 540) % 360 - 180);
+    const fl = pt('foot_l'), fr = pt('foot_r');
+    widen(this.shift, hip[2] - (fl[2] + fr[2]) / 2);
+    const face = this.faceAt(wr, wp, b.hand_r, [0, 0, 0], true), head = this.faceAt(wr, wp, b.hand_r, [0, 0, 0], false), hd = pt('head');
+    this.room = Math.min(this.room, Math.hypot(head[0] - hd[0], head[1] - hd[1] - this.skull * body.size, head[2] - hd[2]));
+    this.low = Math.min(this.low, face[1] - soles - anvil);
+    this.since += dt;
+    if (st.strikes !== this.blows) {
+      if (this.blows >= 0) {
+        this.landing.push(this.low);
+        if (!st.resting && this.since < 2) this.periods.push(this.since);
+        const knee = (t: string, c: string, f: string) => side(sub(pt(c), pt(t)), sub(pt(f), pt(c)));
+        this.knees.push((knee('thigh_l', 'calf_l', 'foot_l') + knee('thigh_r', 'calf_r', 'foot_r')) / 2);
+      }
+      if (this.blows >= 0) this.shifts.push(this.shift.hi - this.shift.lo);
+      this.blows = st.strikes; this.low = Infinity; this.since = 0; this.shift = span();
+    }
+  }
 }
