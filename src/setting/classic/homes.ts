@@ -112,7 +112,11 @@ export const homes: HomesDef = {
       kind: {
         id: 'table', extends: 'furniture', tags: ['top', 'table'], size: { w: 1.2, d: 0.75, h: 0.75 }, surfaces: [{ height: 0.75 }],
         place: { layer: 1, stand: 'floor', front: 0.7, far: [{ tags: 'hot', beyond: 1 }, { tags: 'door', beyond: 0.6 }] },
-        offers: [{ activity: 'eat', minutes: 25, satisfies: { hunger: 0.8, company: 0.2 }, spots: [before(0.65, -0.3), before(0.65, 0.3)] }],
+        offers: [
+          { activity: 'eat', minutes: 25, satisfies: { hunger: 0.8, company: 0.2 }, spots: [before(0.65, -0.3), before(0.65, 0.3)] },
+          // Work for the hands at the table when it rains: mending, shelling beans, sorting nails.
+          { activity: 'mend', minutes: 40, satisfies: { work: 0.1 }, spots: [before(0.65, -0.3), before(0.65, 0.3)] },
+        ],
         words: { noun: 'table', adjectives: ['plain'] },
       },
     },

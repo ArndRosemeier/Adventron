@@ -185,7 +185,7 @@ export class Society implements World {
     // A chore just done needs less doing again: one wants water once a morning, not all morning.
     const done = this.lately(id, t);
     for (let i = 0; i < out.length; i++) {
-      const o = out[i], n = o.activity === 'chores' || o.activity === 'market' ? done.get(o.place) ?? 0 : 0;
+      const o = out[i], n = o.activity === 'chores' || o.activity === 'market' || o.activity === 'work' || o.activity === 'eat' ? done.get(o.place) ?? 0 : 0;
       if (n) out[i] = { ...o, data: { ...o.data, done: n } };
     }
     // Responses: under the roof (the doorway, looking out), home.
@@ -308,7 +308,7 @@ export class Society implements World {
       const houses = [...this.town.furnished().open.values()];
       const house = houses.find((h) => h.room === thing.area), yard = houses.find((h) => h.yard === thing.area);
       // A meal at a table is eaten sitting: on the stool drawn up at that place (each place its own stool).
-      if (offer.activity === 'eat' && spot?.posture !== 'sit') {
+      if ((offer.activity === 'eat' || offer.activity === 'mend') && spot?.posture !== 'sit') {
         const seat = this.seatAt(thing, kind, offer, Number(m[3]));
         if (seat) return { ...seat, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
       }
