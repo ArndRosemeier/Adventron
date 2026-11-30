@@ -355,7 +355,7 @@ export function byHarbour(harbours: readonly Town[], x: number, z: number, withi
 }
 
 export function townPlanOf(d: TownSite, t: Terrain): TownPlan {
-  return planTown({ seed: d.seed ?? t.seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}) });
+  return planTown({ seed: d.seed ?? t.seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}), ...(d.roads ? { roads: [...d.roads] } : {}) });
 }
 
 /** A building's key among every town's (building ids count from 0 in each town). */

@@ -43,7 +43,7 @@ import { abilityOf, validateSetting } from './setting/contract';
 import { WEATHER_KINDS, Weather, type WeatherKind } from './world/weather';
 import { WeatherView } from './render/weather/WeatherView';
 import { onKeyDown } from './input/keys';
-import { openLand } from './world/land';
+import { openLand, type GivenLayout } from './world/land';
 import type { CampSite, PassSite } from './world/layout';
 import { tracedTiles } from './world/hydro';
 import { DrawnGround, drawnSource } from './world/drawnGround';
@@ -112,11 +112,13 @@ export async function start(b: Boot): Promise<void> {
     console.info(`[seed] ${seedText} (again: ?seed=${encodeURIComponent(seedText)})`);
     failSeed = seedText;
     loading.set('Finding the start');
-    // The world worker opens the same land meanwhile (any job opens it, this one a single sample).
+    // The land and its layout (A2): laid out once from the seed, here; every worker settles the same layout.
+    const { terrain, layout, home, basin, plans } = openLand(seed, setting);
+    const given: GivenLayout = { seed, setting: setting.id, layout, plans: [...plans] };
+    // The world worker opens the same land meanwhile (the layout first, then a single sample opens it).
     const worldPool = createWorldPool();
+    void worldPool.run({ kind: 'land', seed, setting: setting.id, given }).catch(() => {});
     void worldPool.run({ kind: 'mask', seed, setting: setting.id, x0: 0, z0: 0, size: 1, res: 1 }).catch(() => {});
-    // The land and its layout (A2): laid out once from the seed, the same here and in every worker.
-    const { terrain, layout, home, basin } = openLand(seed, setting);
     const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
     const weather = new Weather(seed, setting.world.weather, (x, z) => terrain.skeleton.sample(x, z));
     const hour = title && !params.hourSet ? title.draw.hour : params.hour;
@@ -213,6 +215,7 @@ export async function start(b: Boot): Promise<void> {
     const jobs = new WorldJobs(worldPool, seed, setting.id);
     const terrainPool = createTerrainPool(params.workers);
     // The rivers' and brooks' tiles this thread traced: each worker opens the land on them instead of tracing them again.
+    void terrainPool.broadcast({ kind: 'land', given, seed, setting: setting.id }).catch(() => {});
     void terrainPool.broadcast({ kind: 'tiles', tiles: tracedTiles(terrain.skeleton), seed, setting: setting.id }).catch(() => {});
     const terrainJobs = new TerrainJobs(terrainPool, seed, setting.id);
     const ground = new TerrainView(view.stage, terrainJobs, (x, z) => terrain.height(x, z));

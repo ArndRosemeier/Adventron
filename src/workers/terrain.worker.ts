@@ -3,7 +3,7 @@
 import { buildChunk, finerFor, type ChunkSpec, type ChunkMesh } from '../world/chunkMesh';
 import { archMesh, type VolumeMesh } from '../world/volumes';
 import type { Terrain } from '../world/terrain';
-import { openLand } from '../world/land';
+import { openLand, type GivenLayout } from '../world/land';
 import { adoptTiles, traced, type TracedTile } from '../world/hydro';
 import { waterMask, type MaskJob } from '../world/water';
 import { settingById } from '../setting/index';
@@ -12,19 +12,22 @@ import { serve } from './serve';
 import type { BuildingMesh } from '@futuremagic/settlement';
 import { layOut, type SiteJob, type SiteLayout } from '../world/sites';
 
-export type TerrainJob = { seed: number; setting: string } & (({ kind: 'chunk' } & ChunkSpec) | { kind: 'volumes' } | ({ kind: 'horizon' } & HorizonSpec) | { kind: 'site'; site: SiteJob } | { kind: 'tiles'; tiles: readonly TracedTile[] } | { kind: 'trace'; brook: boolean; tx: number; tz: number } | ({ kind: 'water' } & Omit<MaskJob, 'seed' | 'setting'>));
+export type TerrainJob = { seed: number; setting: string } & (({ kind: 'chunk' } & ChunkSpec) | { kind: 'volumes' } | ({ kind: 'horizon' } & HorizonSpec) | { kind: 'site'; site: SiteJob } | { kind: 'tiles'; tiles: readonly TracedTile[] } | { kind: 'land'; given: GivenLayout } | { kind: 'trace'; brook: boolean; tx: number; tz: number } | ({ kind: 'water' } & Omit<MaskJob, 'seed' | 'setting'>));
 export type TerrainResult = TracedTile | Float32Array | Uint8Array | ChunkMesh | VolumeMesh[] | SiteLayout | null;
 
 const meshBuffers = (m: BuildingMesh): ArrayBuffer[] => Object.values(m).flatMap((v) => (ArrayBuffer.isView(v) ? [v.buffer as ArrayBuffer] : []));
 
 let terrain: Terrain | null = null;
+/** The layout the main thread laid out: settled here instead of laid out again. */
+let given: GivenLayout | null = null;
 /** Time spent opening the land here (ms). */
 let openMs = 0;
 
 serve<TerrainJob, TerrainResult>((job) => {
   // The rivers' and brooks' tiles the main thread traced: this worker opens the land on them instead of tracing them.
   if (job.kind === 'tiles') { adoptTiles(job.tiles); return { result: null, transfer: [] }; }
-  if (!terrain || terrain.seed !== job.seed || terrain.setting.id !== job.setting) { const t0 = performance.now(); terrain = openLand(job.seed, settingById(job.setting)).terrain; openMs += performance.now() - t0; }
+  if (job.kind === 'land') { given = job.given; return { result: null, transfer: [] }; }
+  if (!terrain || terrain.seed !== job.seed || terrain.setting.id !== job.setting) { const t0 = performance.now(); terrain = openLand(job.seed, settingById(job.setting), undefined, given).terrain; openMs += performance.now() - t0; }
   // A tile traced here for every worker (TerrainJobs.shareTiles).
   if (job.kind === 'trace') { const t = terrain.hydro.traceTile(job.brook, job.tx, job.tz); return { result: t, transfer: [t.data.buffer] }; }
   if (job.kind === 'water') { const out = waterMask(terrain, job); return { result: out, transfer: [out.buffer] }; }

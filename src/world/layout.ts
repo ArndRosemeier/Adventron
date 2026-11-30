@@ -9,6 +9,9 @@ import type { SettlementSize } from '@futuremagic/settlement';
 import type { ArchSite } from './volumes';
 import type { PassSeal } from '../setting/contract';
 
+/** Centimetres are enough for a layout: shorter saves and the same numbers on every machine. */
+export const cm = (v: number): number => Math.round(v * 100) / 100;
+
 /** Where a harbour meets the sea: a spot on the shore and the unit direction pointing out over the water. */
 export interface HarbourAt {
   readonly x: number;
@@ -32,6 +35,8 @@ export interface TownSite {
   readonly seed?: number;
   /** For a harbour town: where its quay meets the sea. */
   readonly harbour?: HarbourAt;
+  /** The directions (radians, atan2(z, x)) its roads leave in, towards the places it is joined to; a few by its seed when left out. */
+  readonly roads?: readonly number[];
   /** Out on an island. */
   readonly isle?: true;
 }
