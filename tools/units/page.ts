@@ -11,6 +11,8 @@ import '../../src/render/materials/building';
 import '../../src/render/materials/creatures';
 import '../../src/render/materials/flame';
 import '../../src/render/materials/spellFx';
+import '../../src/render/materials/portal';
+import '../../src/render/materials/portalStone';
 import { useWaterEnvironment } from '../../src/render/materials/water';
 
 declare global { interface Window { __unitsDone?: string } }

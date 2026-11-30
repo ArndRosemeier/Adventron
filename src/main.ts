@@ -41,6 +41,11 @@ import { useTownTextures } from './render/materials/townGround';
 import { ROAD } from './render/materials/roads';
 import { FollowedMask } from './render/followedMask';
 import { Settlements } from './app/settlements';
+import { Portals } from './app/portals';
+import { PortalView } from './render/portal/PortalView';
+import { PortalStoneUse } from './app/portalStoneUse';
+import { CrossingFx } from './app/spellFx/crossingFx';
+import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
 
@@ -309,6 +314,62 @@ export async function start(b: Boot): Promise<void> {
     await view.stage.add(wx.precip);
     // Spells are built once the game is playable, within the shader budget: until then a spell is reckoned but not drawn.
     const spellView = new SpellView(setting);
+    // Portals (app/portals.ts): openings joining two places, walked through and looked through; the land is the one realm.
+    const portalView = new PortalView(view);
+    await view.stage.add(portalView.group);
+    // The light on the hero passing through an opening (drawn with the spells' bits).
+    const crossingFx = new CrossingFx(seed);
+    const portals = new Portals({
+      player, view: portalView, hero: hero.object, lamp: view.lantern,
+      realm: () => 'land',
+      crossed: () => {},
+      passed: (n, at) => { crossingFx.flare(n); sounds?.crossing(n, [at.x, at.y + 1, at.z]); },
+      showRealm: () => () => {},
+      world: (realm) => (realm === 'land' ? world : null),
+    });
+    view.slot = () => portals.hooks(view.camera.position);
+    // The hero's hands raised (a spell gathering, the portal stone held up), thrown out (let go) or lowered, for `dur` s.
+    const castHands = (what: 'charge' | 'release' | 'stop', dur: number): void => {
+      const h = player.hero;
+      if (h) player.stance = { ...player.stance, action: what === 'stop' ? undefined : { id: what === 'charge' ? 'spell_charge' : 'spell_release', t0: h.clock, dur } };
+    };
+    // The spot the game began on: the portal stone's first home (a way back when lost).
+    const spawn = { x: home.x, y: player.walker.support(home.x, home.z, 1e5), z: home.z, yaw: player.walker.yaw };
+    let saveSoon = (): void => {};
+    // The portal stone (game/portalStone.ts): held up from the pack, its glyphs mark home and open a portal back to it.
+    const stoneUse = new PortalStoneUse({
+      stage: view.stage, camera: view.camera, canvas, player, portals,
+      probe: {
+        standFloor: (x, z, near) => player.walker.support(x, z, near),
+        blocksAt: (x, z, r, y) => world.wall!(x, z, r, y),
+        rockGapAt: (x, y, z) => world.rockSurface(x, y, z),
+        wetAt: (x, y, z) => world.waterLevel(x, y, z),
+      },
+      realm: () => 'land',
+      ready: async (realm) => realm === 'land',
+      playing: () => open === 0 && playing,
+      sound: (what, at) => {
+        if (what === 'raise') sounds?.spell('gather', 'shade', at);
+        else if (what === 'beam') sounds?.spell('loose', 'radiance', at);
+        else if (what === 'open') sounds?.spell('hit', 'shade', at);
+        else if (what === 'close') sounds?.spell('loose', 'shade', at);
+        else sounds?.spell('hit', 'flame', at);
+      },
+      gesture: (what) => castHands(what === 'raise' ? 'charge' : 'release', what === 'raise' ? 0.9 : 0.8),
+      changed: () => saveSoon(),
+    }, imprintSpawn(cleanStoneSave(resume?.stone), spawn));
+    await stoneUse.addToStage();
+    spellView.also = (b, dt) => {
+      stoneUse.stoneLight(b, dt);
+      const f = player.walker.pos;
+      crossingFx.glow(b, dt, [f.x, f.y, f.z]);
+    };
+    if (params.portal) {
+      // `portal`: an opening 6 m ahead, joined to one 30 m to the right, turned a quarter.
+      const w = player.walker.pos, yaw = player.walker.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const ax = w.x + fx * 6, az = w.z + fz * 6, bx = w.x - fz * 30, bz = w.z + fx * 30;
+      portals.openPortal({ id: 'test', shape: { halfWidth: 1.3, height: 2.8 }, a: { realm: 'land', frame: { x: ax, y: terrain.height(ax, az), z: az, yaw } }, b: { realm: 'land', frame: { x: bx, y: terrain.height(bx, bz), z: bz, yaw: yaw + Math.PI / 2 } } });
+    }
 
     const notes = new Notes();
     const fightHud = new FightHud(setting, () => settings.current.bindings);
@@ -348,8 +409,9 @@ export async function start(b: Boot): Promise<void> {
     const saveNow = () => {
       if (!playing || !character.alive) return;
       const w = player.walker;
-      writeSave({ seed: seedText, setting: setting.id, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave() });
+      writeSave({ seed: seedText, setting: setting.id, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave() });
     };
+    saveSoon = saveNow;
     let sinceSave = 0;
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
     window.addEventListener('pagehide', saveNow);
@@ -363,10 +425,7 @@ export async function start(b: Boot): Promise<void> {
     const aloneCues: RecipeEvent[] = [];
     spellView.handOf = (out) => player.hero?.handAt('l', out) ?? null;
     spellView.listener = {
-      hands: (what, dur) => {
-        const h = player.hero;
-        if (h) player.stance = { ...player.stance, action: what === 'stop' ? undefined : { id: what === 'charge' ? 'spell_charge' : 'spell_release', t0: h.clock, dur } };
-      },
+      hands: castHands,
       sound: (what, motif, at) => sounds?.spell(what, motif, at),
     };
     const rest = new Rest(character);
@@ -410,7 +469,7 @@ export async function start(b: Boot): Promise<void> {
       get bindings() { return settings.current.bindings; },
       changed: () => { armHero(); actionBar.draw(); book.redraw(); },
       drank: (n) => { if (n > 0) fightHud.healed(); },
-      raised: () => {},
+      raised: () => stoneUse.holdUp(),
       learnt: () => {
         const h = player.hero;
         if (h && !player.stance.action) player.stance = { ...player.stance, action: { ...DRINK, t0: h.clock } };
@@ -515,7 +574,7 @@ export async function start(b: Boot): Promise<void> {
       ],
       seed: seedText,
       game: {
-        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap,
+        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals,
         get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
@@ -560,6 +619,13 @@ export async function start(b: Boot): Promise<void> {
       part('player');
       if (title?.holding) player.standBy(dt);
       else player.update(dt);
+      // Through an opening: on out of the other; the camera stands on whichever side it trails on.
+      if (!title?.holding) {
+        const was = portals.passed;
+        portals.walkThrough();
+        if (portals.passed !== was) player.heroCam.trail(player.headPoint, 0);
+        portals.placeCamera(view.camera, player.headPoint);
+      }
       doDeeds();
       part('camps');
       const w = player.walker;
@@ -609,6 +675,7 @@ export async function start(b: Boot): Promise<void> {
         sounds?.chime();
         if (cheer.gesture && h) player.stance = { ...player.stance, action: { ...CHEER, t0: h.clock } };
       }
+      stoneUse.stoneFrame(dt);
       spellView.bodyHeight = w.height;
       spellView.show(dt, lead ? lead.spellFrame() : { recipes: alone, offset: { x: 0, y: 0, z: 0 }, me: w.pos, yaw: w.yaw, cues: aloneCues.splice(0) });
       part('minimap');

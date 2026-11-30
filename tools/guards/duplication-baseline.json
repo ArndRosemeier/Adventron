@@ -40,6 +40,10 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/flame.ts + adventron/render/materials/portal.ts + adventron/render/materials/spellFx.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
+  },
+  {
     "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/flame.ts + adventron/render/materials/spellFx.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
@@ -48,8 +52,16 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/grass.ts + adventron/render/materials/portalStone.ts + adventron/render/materials/spellFx.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
+  },
+  {
     "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/weather.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+  },
+  {
+    "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/portalStone.ts + adventron/render/materials/spellFx.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
   },
   {
     "key": "idiom: [.add .mul] in adventron/render/materials.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts",
@@ -60,20 +72,20 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.add .mul] in adventron/render/materials/flame.ts + adventron/render/materials/outline.ts + adventron/render/materials/spellFx.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+    "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/portal.ts + adventron/render/materials/portalStone.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
   },
   {
-    "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+    "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/portalStone.ts + adventron/render/materials/spellFx.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
   },
   {
     "key": "idiom: [.add .mul] in adventron/render/materials/grass.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/weather.ts",
     "reason": "TSL arithmetic (.add/.mul node chains) in shader code: how the shading language is written, not a copied routine. Surfaced when the idiom finder's statistics shifted as the light rig moved to @futuremagic/sky (render/sky.ts, materials/weather.ts lost their chains)."
   },
   {
-    "key": "idiom: [.add .mul] in adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/waterSurface.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+    "key": "idiom: [.add .mul] in adventron/render/materials/portal.ts + adventron/render/materials/portalStone.ts + adventron/render/materials/spellFx.ts",
+    "reason": "TSL node arithmetic (add, mul) in each shader's own formula; the formulas differ, the operators are all they share."
   },
   {
     "key": "idiom: [.add .mul] in adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts + adventron/render/materials/weather.ts",
@@ -112,6 +124,10 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
+    "key": "idiom: [.emit] in adventron/app/spellFx/crossingFx.ts + adventron/app/spellFx/levelRing.ts + adventron/app/spellFx/looks.ts + adventron/app/spellFx/portalStoneFx.ts",
+    "reason": "Each light effect emits its own sprites through the spells' bits (particles.ts emit); the shapes differ, the call is all they share."
+  },
+  {
     "key": "idiom: [.entries Object] in adventron/app/soundDirector.ts + adventron/game/character.ts + adventron/game/items.ts + adventron/game/soundscape.ts + adventron/game/upkeep.ts + adventron/setting/contract.ts + adventron/sim/camps.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
@@ -120,8 +136,8 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.from Array] in adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
+    "reason": "Array.from to build a list, each from its own source."
   },
   {
     "key": "idiom: [.group Promise] in adventron/app/spellFx/fxView.ts + adventron/render/grass/GrassView.ts + adventron/render/rocks/RockView.ts",
@@ -148,12 +164,20 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
+    "key": "idiom: [.pos .x .y] in adventron/app/player.ts + adventron/app/portals.ts + adventron/main.ts",
+    "reason": "Reading the walker's position (x, y); each for its own purpose."
+  },
+  {
+    "key": "idiom: [.position .set .x .y .z] in adventron/app/portals.ts + adventron/render/dungeon/CreatureView.ts + adventron/render/portal/PortalView.ts",
+    "reason": "Placing a three.js object at a point; each places its own."
+  },
+  {
     "key": "idiom: [.sees .x .y .z] in adventron/app/camps.ts + adventron/game/fight.ts + adventron/sim/creatures.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.setAttribute .setIndex] in adventron/render/materials/flame.ts + adventron/render/water/WaterView.ts + stage/stage.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
+    "key": "idiom: [.setAttribute .setIndex] in adventron/render/materials/flame.ts + adventron/render/materials/portal.ts + adventron/render/portal/PortalView.ts + adventron/render/water/WaterView.ts + stage/stage.ts",
+    "reason": "Building a three.js geometry (setAttribute, setIndex) for each one's own shape."
   },
   {
     "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/sky.ts#update",

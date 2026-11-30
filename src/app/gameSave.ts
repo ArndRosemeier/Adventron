@@ -7,6 +7,7 @@
 import { PENDING_LOAD, loadLocal, saveLocal } from '../persist/local';
 import type { CharacterSave } from '../game/character';
 import type { CampsKept } from './camps';
+import type { PortalStoneSave } from '../game/portalStone';
 
 /** The one slot for now. */
 export const SAVE_SLOT = 'save';
@@ -22,6 +23,8 @@ export interface GameSave {
   readonly at: readonly [number, number, number];
   readonly hero: CharacterSave;
   readonly camps: CampsKept;
+  /** The portal stone's home and far glyphs (game/portalStone.ts); none in a save from before it worked. */
+  readonly stone?: PortalStoneSave;
   /** When it was written (ms since 1970), for the title's line. */
   readonly when: number;
 }

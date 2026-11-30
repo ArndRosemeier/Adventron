@@ -28,6 +28,9 @@ function that builds a material must have a row here, and every row must still e
 | `rat coat` | src/render/materials/creatures.ts | Fur coats of small animals | `uv`, vertex colour |
 | `animal eye` | src/render/materials/creatures.ts | Animals' eyes | `uv`, vertex colour |
 | `teeth` | src/render/materials/creatures.ts | Teeth and claws | `uv`, vertex colour |
+| `portal` | src/render/materials/portal.ts | A portal's opening: the view through it, drawn the frame before into a twin of the scene target, read at the same place on the screen | the twin target's texture; unlit, writes its own depth. New because no shader here reads the screen's own view back (the water reads a mask, not the scene) |
+| `portal-rift` | src/render/materials/portal.ts | The shimmering rim of light round an opening as it opens and closes | `uv`, vertex colour; `RIFT_STATE` (each rift's opening). New because the spells' bits are camera-facing sprites, and the rim follows the opening's own outline in its plane |
+| `portal-stone` | src/render/materials/portalStone.ts | The portal stone held up before the hero: dark stone, drifting veins of violet and sea green, its two glyphs glowing, dissolving in and out | vertex colour (red: the glyphs' strokes); `STONE_LOOK` (whole, pointed glyph), `GLYPHS`. New because the building shader has no light of its own nor a dissolving edge, and one held stone does not earn those in every building |
 | `spell sprite` | src/render/materials/spellFx.ts | Every spell's glowing sprites and particles (late) | `uv`; per-instance spell look |
 | `spell solid` | src/render/materials/spellFx.ts | Every spell's solid shapes: ice, stone, thorns (late) | per-instance stuff, seed, glow |
 
