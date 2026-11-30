@@ -88,6 +88,10 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
+    "key": "idiom: [.cells .get] in adventron/world/danger.ts + adventron/world/landforms.ts + adventron/world/roads.ts",
+    "reason": "Each keeps its own grid index (camps' road points, landforms, roads' segments) keyed its own way; a Map lookup by cell is all they share."
+  },
+  {
     "key": "idiom: [.chance .range] in adventron/world/structures/masonry.ts + adventron/world/structures/ruin.ts + adventron/world/structures/style.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
@@ -104,7 +108,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.count .int] in adventron/game/items.ts + adventron/sim/smallLife.ts + adventron/world/land.ts",
+    "key": "idiom: [.count .int] in adventron/game/items.ts + adventron/sim/smallLife.ts + adventron/world/danger.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -124,7 +128,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.height .waterDepth] in adventron/world/hold.ts + adventron/world/land.ts + adventron/world/settle.ts",
+    "key": "idiom: [.height .waterDepth] in adventron/world/danger.ts + adventron/world/hold.ts + adventron/world/settle.ts",
     "reason": "Each asks the land its own question (a hold's court, a camp's ground, a settlement's spot, a ford); the two terrain calls are the whole of what they share."
   },
   {
@@ -254,10 +258,6 @@
   {
     "key": "same name: adventron/game/recipe.ts#check + adventron/setting/contract.ts#check",
     "reason": "Different questions under a common verb: the recipe runner asks whether an ability can be used now; the setting's validation checks a table's numbers."
-  },
-  {
-    "key": "same name: adventron/main.ts#blocked + adventron/world/settle.ts#blocked",
-    "reason": "The way router's ground (@futuremagic/settlement RouteSite) names its members height, water and blocked; main.ts's walker world has its own members of those names, unrelated."
   },
   {
     "key": "same name: adventron/main.ts#height + adventron/world/settle.ts#height",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseSeed } from '@futuremagic/core';
 import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
-import type { RoadSite, TownSite } from '../src/world/layout';
+import type { CampSite, RoadSite, TownSite } from '../src/world/layout';
 import { TownGround } from '../src/world/town';
 import { SMALL } from './small';
 
@@ -11,6 +11,7 @@ import { SMALL } from './small';
 const { terrain, layout, home, basin } = openLand(parseSeed('adventron'), classic, SMALL);
 const towns = layout.filter((d): d is TownSite => d.kind === 'town');
 const roads = layout.filter((d): d is RoadSite => d.kind === 'road');
+const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
 const b = basin!;
 
 test('the start town is a harbour town on the coast, and the game begins on its market', () => {
@@ -51,4 +52,32 @@ test('roads join every settlement and lead up to every pass, round the buildings
 
 test('a town\'s streets leave towards the places it is joined to', () => {
   for (const d of towns) assert.ok(d.roads && d.roads.length >= 1, `${d.id} has its roads out`);
+});
+
+test('camp levels rise with distance from the start town, from 1 to 20', () => {
+  assert.ok(camps.length > 100, `${camps.length} camps`);
+  const start = towns[0], far = (c: CampSite) => Math.hypot(c.x - start.x, c.z - start.z);
+  const sorted = [...camps].sort((a, b) => far(a) - far(b)), third = Math.floor(sorted.length / 3);
+  const mean = (cs: CampSite[]) => cs.reduce((s, c) => s + c.level, 0) / cs.length;
+  const near = mean(sorted.slice(0, third)), mid = mean(sorted.slice(third, 2 * third)), out = mean(sorted.slice(2 * third));
+  assert.ok(near < mid && mid < out, `mean levels by distance: ${near.toFixed(1)}, ${mid.toFixed(1)}, ${out.toFixed(1)}`);
+  assert.ok(camps.every((c) => c.level >= 1 && c.level <= 20), 'levels within 1 to 20');
+  assert.ok(camps.filter((c) => c.level <= 2).length >= 3, 'camps for a fresh hero');
+  assert.ok(camps.some((c) => c.level >= 18), 'camps for a seasoned one');
+  // The nearest camp of each level band is no nearer than the band below's nearest (give or take a band's width).
+  const nearestOf = (lo: number, hi: number) => Math.min(...camps.filter((c) => c.level >= lo && c.level <= hi).map(far));
+  assert.ok(nearestOf(1, 5) < nearestOf(11, 15) && nearestOf(6, 10) < nearestOf(16, 20), 'the higher bands lie farther out');
+});
+
+test("no camp's aggro reaches a road, and none stands in a settlement", () => {
+  const widest = classic.aggro.max;
+  for (const c of camps) {
+    // Its farthest foe: a post, or a patrol's round.
+    const out = Math.max(...c.posts.flatMap((p) => [Math.hypot(p.x - c.x, p.z - c.z), ...(p.round ?? []).flatMap((_, i, a) => (i % 2 ? [] : [Math.hypot(a[i] - c.x, a[i + 1] - c.z)]))]));
+    for (const r of roads) for (let k = 0; k < r.pts.length; k += 3) {
+      const d = Math.hypot(r.pts[k] - c.x, r.pts[k + 2] - c.z);
+      assert.ok(d > out + widest + 2.75, `${c.id}'s farthest foe (${out.toFixed(0)} m out) sets on a hero ${(d - out - widest).toFixed(0)} m into ${r.id}`);
+    }
+    assert.equal(terrain.townGround(c.x, c.z), TownGround.None, `${c.id} is out of every settlement`);
+  }
 });
