@@ -63,7 +63,8 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
     }
     const t = stops[stop];
     const walking = along < wayLength(way);
-    if (body && walking) along = Math.min(wayLength(way), along + PACE * dt);
+    // The walk starts once the body has finished getting up or putting its tools down.
+    if (body && walking && body.mode === 'walk') along = Math.min(wayLength(way), along + PACE * dt);
     const p = alongWay(way, along), rest = wayLength(way) - along;
     const state: PeopleState = {
       x: walking ? p.x : t.at.x, y: t.at.y, z: walking ? p.z : t.at.z, yaw: walking ? Math.atan2(-p.dx, -p.dz) : t.at.yaw,
