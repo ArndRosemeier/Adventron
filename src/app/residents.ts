@@ -16,8 +16,8 @@ const DAY = 1440;
 const GREET_NEAR = 4.5, GREET_AGAIN = 120;
 /** How near the hero draws a waking person's eyes (m). */
 const LOOK_NEAR = 7;
-/** The last metres of a walk to a spot the body takes on its own, stepping onto it (m). */
-const ONTO_SPOT = 2.5;
+/** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
+const ONTO_SPOT = 0.8;
 /** The clock moved back or leapt ahead this far: lay their day out again from that day's start (game minutes). */
 const LEAP = 2 * DAY;
 

@@ -45,6 +45,8 @@ export interface Spot {
   readonly surface?: number;
   /** Inside this open building (its id), or inside a closed one (out of sight: `hidden`). */
   readonly inside?: number;
+  /** In the yard of this open building (its id): ways to it go round the house. */
+  readonly yard?: number;
   readonly hidden?: boolean;
 }
 
@@ -301,10 +303,11 @@ export class Society implements World {
       const thing = this.things.get(m[1]), kind = this.things.kindOf(thing), offer = kind.offers[Number(m[2])];
       const spot = offerSpots(kind, offer)[Number(m[3])];
       const pose = this.poseOf(thing, kind, offer, Number(m[3]));
-      const house = [...this.town.furnished().open.values()].find((h) => h.room === thing.area);
+      const houses = [...this.town.furnished().open.values()];
+      const house = houses.find((h) => h.room === thing.area), yard = houses.find((h) => h.yard === thing.area);
       const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
       const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
-      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...(house ? { inside: house.building.id } : {}) };
+      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
     }
     const plan = this.town.plan;
     if (place.startsWith('home:')) {
@@ -352,9 +355,24 @@ export class Society implements World {
       const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : [b.x, b.z];
       const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
       way = [...out.slice(0, -2), ...street, ...into.slice(2)];
+      // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
+      for (const h of new Set([a.yard ?? a.inside, b.yard ?? b.inside])) if (h !== undefined) way = this.roundHouse(h, way);
     }
     this.walks.set(key, way);
     return way;
+  }
+
+  /** `way` with every leg that cuts through house `id`'s walls taken round its corners instead. */
+  private roundHouse(id: number, way: number[]): number[] {
+    const b = this.town.openHouse(id)?.building;
+    if (!b) return way;
+    const out = [way[0], way[1]];
+    for (let i = 2; i < way.length; i += 2) {
+      const [ax, az] = toLocalOf(b, way[i - 2], way[i - 1]), [bx, bz] = toLocalOf(b, way[i], way[i + 1]);
+      for (const [x, z] of roundBox(ax, az, bx, bz, b.hu, b.hv)) out.push(...toWorldOf(b, x, z));
+      out.push(way[i], way[i + 1]);
+    }
+    return out;
   }
 
   /** Across a room round what stands in it. */
@@ -448,6 +466,35 @@ export class Society implements World {
 }
 
 /** A path in a building's frame (flat a, b pairs) to the world. */
+/** Does the segment cross the box |x| < hx, |z| < hz (Liang–Barsky)? */
+function crosses(ax: number, az: number, bx: number, bz: number, hx: number, hz: number): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = bx - ax, dz = bz - az;
+  for (const [p, q] of [[-dx, ax + hx], [dx, hx - ax], [-dz, az + hz], [dz, hz - az]] as const) {
+    if (p === 0) { if (q <= 0) return false; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return t1 - t0 > 1e-6;
+}
+
+/** Corners to pass between (ax, az) and (bx, bz) round a house of half sizes hu, hv (none when the way is clear). */
+function roundBox(ax: number, az: number, bx: number, bz: number, hu: number, hv: number): [number, number][] {
+  const W = hu + 0.2, D = hv + 0.2;
+  if (!crosses(ax, az, bx, bz, W, D)) return [];
+  const m = 0.9, c: [number, number][] = [[-hu - m, -hv - m], [hu + m, -hv - m], [hu + m, hv + m], [-hu - m, hv + m]];
+  let best: [number, number][] = [], bestL = Infinity;
+  for (let i = 0; i < 4; i++) for (let n = 0; n < 4; n++) for (const dir of [1, 3]) {
+    const p: [number, number][] = [];
+    for (let k = 0; k <= n; k++) p.push(c[(i + k * dir) % 4]);
+    const all = [[ax, az], ...p, [bx, bz]];
+    let L = 0, ok = true;
+    for (let k = 1; k < all.length && ok; k++) { ok = !crosses(all[k - 1][0], all[k - 1][1], all[k][0], all[k][1], W, D); L += Math.hypot(all[k][0] - all[k - 1][0], all[k][1] - all[k - 1][1]); }
+    if (ok && L < bestL) { bestL = L; best = p; }
+  }
+  return best;
+}
+
 function worldPath(b: TownBuilding, p: readonly number[]): number[] {
   const out: number[] = [];
   for (let i = 0; i < p.length; i += 2) out.push(...toWorldOf(b, p[i], p[i + 1]));

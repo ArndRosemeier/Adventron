@@ -2,12 +2,17 @@
  * The `?bodies` look at a person's body (plan step 2f): the smith walked round his smithy by a fixed round, from the
  * anvil before the door to the forge, the table and his bed and back, a while at each, with the hero standing in
  * the street before the door looking in. Spots are the smithy's own (its things' offers, as the town's people use
- * them); the walking between and onto them is the body's. For screenshots and for watching feet and turns.
+ * them), and so are the ways between them (round the furniture, as the day walks them): the body is given the way
+ * and steps onto a spot itself only for its last ~0.8 m. For screenshots and for watching feet and turns.
  */
 import type { Town } from '../world/town';
 import type { PeopleBodies, PeopleState } from '../render/people/PeopleBodies';
 import { offerSpots } from '@futuremagic/things';
 import { Society } from '../people/society';
+import { alongWay, wayLength } from '../world/townWays';
+
+/** A walk's pace (m/s), and how near the spot the body is left to step onto it on its own (m). */
+const PACE = 1.3, ONTO = 0.8;
 import { inhabitants } from '../setting/classic/inhabitants';
 
 /** The round: the kind of thing, what is done there, for how long (s). */
@@ -28,8 +33,8 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
     const t = inside.find((x) => things.kindOf(x).id === r.kind || things.is(x, r.kind));
     if (!t) return [];
     const k = things.kindOf(t), offer = k.offers.findIndex((o) => offerSpots(k, o).length > 0);
-    const at = society.placeOf(`spot:${t.id}|${Math.max(0, offer)}|0`);
-    return [{ ...r, at }];
+    const place = `spot:${t.id}|${Math.max(0, offer)}|0`;
+    return [{ ...r, place, at: society.placeOf(place) }];
   });
   if (!stops.length) { console.warn('bodies: no spots in the smithy'); return; }
   // The hero in the street, seven metres out from the anvil (the first stop, before the door), facing in (a house's
@@ -39,28 +44,35 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
   teleport(hx, hz, Math.atan2(-b.vx, -b.vz));
   const id = 'bodies:smith';
   people.add(id, look);
-  let stop = 0, left = stops[0].secs, last = performance.now(), started = false;
+  // Walking in from the street to the first stop, then from stop to stop along the day's ways.
+  const street = [a.x + (hx - a.x) * 0.6, a.z + (hz - a.z) * 0.6];
+  let stop = 0, left = stops[0].secs, last = performance.now();
+  let way: number[] = [street[0], street[1], a.x, a.z], along = 0;
   console.info(`bodies: stops ${stops.map((x) => `${x.kind} ${x.at.x.toFixed(1)},${x.at.y.toFixed(1)},${x.at.z.toFixed(1)} ${x.at.posture}`).join(' | ')}; eye ${hx.toFixed(1)},${hz.toFixed(1)}`);
   const tick = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const body = people.bodyOf(id);
-    if (body) {
-      if (body.mode === 'act' && (left -= dt) <= 0) { stop = (stop + 1) % stops.length; left = stops[stop].secs; }
-      const s = stops[stop], p = body.place;
-      // Coming in from the street to begin with.
-      const [x, z] = started ? [p.x, p.z] : [a.x + (hx - a.x) * 0.6, a.z + (hz - a.z) * 0.6];
-      started = true;
-      const state: PeopleState = {
-        x, y: s.at.y, z, yaw: s.at.yaw,
-        act: { id: s.act, posture: s.at.posture, x: s.at.x, y: s.at.y, z: s.at.z, yaw: s.at.yaw, ...(s.at.surface !== undefined ? { surface: s.at.surface } : {}) },
-        hold: s.act === 'hammer' ? 'hammer' : null,
-        look: { x: hx, y: height(hx, hz) + 1.6, z: hz },
-      };
-      people.frame(dt, id, state);
-    } else {
-      people.frame(dt, id, { x: a.x, y: a.y, z: a.z, yaw: a.yaw });
+    const s = stops[stop], L = wayLength(way);
+    if (body && along >= L && body.mode === 'act' && (left -= dt) <= 0) {
+      const next = (stop + 1) % stops.length;
+      way = society.wayBetween(s.place, stops[next].place);
+      along = 0;
+      stop = next;
+      left = stops[next].secs;
     }
+    const t = stops[stop];
+    const walking = along < wayLength(way);
+    if (body && walking) along = Math.min(wayLength(way), along + PACE * dt);
+    const p = alongWay(way, along), rest = wayLength(way) - along;
+    const state: PeopleState = {
+      x: walking ? p.x : t.at.x, y: t.at.y, z: walking ? p.z : t.at.z, yaw: walking ? Math.atan2(-p.dx, -p.dz) : t.at.yaw,
+      want: walking && rest > 0.05 ? { vx: p.dx * PACE, vz: p.dz * PACE, yaw: Math.atan2(-p.dx, -p.dz) } : null,
+      act: !walking || rest < ONTO ? { id: t.act, posture: t.at.posture, x: t.at.x, y: t.at.y, z: t.at.z, yaw: t.at.yaw, ...(t.at.surface !== undefined ? { surface: t.at.surface } : {}) } : null,
+      hold: t.act === 'hammer' && !walking ? 'hammer' : null,
+      look: { x: hx, y: height(hx, hz) + 1.6, z: hz },
+    };
+    people.frame(dt, id, state);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

@@ -6,6 +6,9 @@ import { audit } from '@futuremagic/mind';
 import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
 import { Society, type SocietyWorld } from '../src/people/society';
+import { interiorBlocked } from '@futuremagic/settlement';
+import { toLocalOf } from '../src/world/furnish';
+import { alongWay, wayLength } from '../src/world/townWays';
 import { SMALL } from './small';
 
 const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
@@ -38,7 +41,7 @@ test('the smith and his daughter live their day: work, meals, the inn, rest', ()
   assert.match(at('brannoc', 3), /sleep/);
   assert.match(at('brannoc', 10), /work/);
   assert.ok(d.brannoc.some((l) => / eat eat$/.test(l)), 'he eats at the table');
-  assert.ok(d.brannoc.some((l) => /^(19|20|21)\.\d+ inn /.test(l)), 'the inn in the evening');
+  assert.ok(d.brannoc.some((l) => /^(19|20|21|22)\.\d+ inn /.test(l)), 'the inn in the evening (a walk of an hour or more across town first)');
   assert.ok(hours('wenna', (l) => / chores /.test(l)) >= 2, `${d.wenna.join('\n')}`);
   assert.ok(d.wenna.some((l) => / market /.test(l)), 'the market in the afternoon');
   assert.ok(!d.wenna.some((l) => /hammer/.test(l)), 'she is no smith');
@@ -93,4 +96,22 @@ test('a fight in the lane takes the smith from his anvil, and he goes back to wo
   let back = false;
   for (let m = t + 20; m < t + 90; m += 5) back ||= s.whereabouts('brannoc', (s.advance(m), m)).activity === 'work';
   assert.ok(back, `back at the anvil after (during: ${during})`);
+});
+
+test('their ways go round the furniture and round the house, never through a wall or a table', () => {
+  const s = make();
+  const places = new Set<string>();
+  for (let t = 0; t < DAY; t += 15) { s.advance(t); for (const id of ['brannoc', 'wenna']) places.add(s.whereabouts(id, t).view.place); }
+  const h = [...s.residents.values()][0].home, b = h.building;
+  const through: string[] = [];
+  for (const from of places) for (const to of places) {
+    if (from === to) continue;
+    const w = s.wayBetween(from, to), L = wayLength(w);
+    // The first and last half metre are the body stepping off and onto its spot (a stool, the bed's side).
+    for (let d = 0.5; d < L - 0.5; d += 0.1) {
+      const p = alongWay(w, d), [la, lb] = toLocalOf(b, p.x, p.z);
+      if (Math.abs(la) < b.hu && Math.abs(lb) < b.hv && interiorBlocked(h.plan, la, lb, 0.12, 0, true)) { through.push(`${from} -> ${to} at ${d.toFixed(1)} m`); break; }
+    }
+  }
+  assert.deepEqual(through, []);
 });

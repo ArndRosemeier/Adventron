@@ -17,8 +17,8 @@ export const NEEDS: Readonly<Record<string, NeedSpec>> = {
   work: { rise: 0.045, start: 0.4 },
 };
 
-/** A walk of three hours or more makes anything near worthless (a walk across town at a body's pace is most of an hour). */
-const near = consider('walk', inputs.walk(180), { kind: 'power', exponent: 2, scale: -1, offset: 1 });
+/** A walk of four hours or more makes anything near worthless (a walk across town at a body's pace is most of an hour). */
+const near = consider('walk', inputs.walk(240), { kind: 'power', exponent: 2, scale: -1, offset: 1 });
 /** Hard to keep at work starving or dropping. */
 const fit = [
   consider('not starving', inputs.need('hunger'), { kind: 'logistic', mid: 0.85, steepness: 15, invert: true }),
