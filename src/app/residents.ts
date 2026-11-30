@@ -31,7 +31,7 @@ export interface ResidentBody {
   readonly want: { readonly vx: number; readonly vz: number; readonly yaw: number } | null;
   /** The activity at a spot: what the body does there, how it is held, where it stands and faces, and the top of
    * what it sits or lies on (world y). */
-  readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number } | null;
+  readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number; readonly work?: { readonly x: number; readonly y: number; readonly z: number } } | null;
   readonly look: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly bearing: Readonly<Record<string, number>>;
   readonly hold: 'hammer' | null;
@@ -137,5 +137,5 @@ export class Residents {
 
 /** The body's act at a spot. */
 function actAt(id: string, spot: Spot): NonNullable<ResidentBody['act']> {
-  return { id, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw, ...(spot.surface !== undefined ? { surface: spot.surface } : {}) };
+  return { id, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw, ...(spot.surface !== undefined ? { surface: spot.surface } : {}), ...(spot.work ? { work: spot.work } : {}) };
 }
