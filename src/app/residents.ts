@@ -46,6 +46,8 @@ export interface ResidentBodies {
   add(id: string, look: string): void;
   frame(dt: number, id: string, state: ResidentBody): void;
   remove(id: string): void;
+  /** The smith's tools laid on an anvil, standing at `spot` and working at `work`, before anyone takes them up. */
+  anvil?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
 }
 
 export interface Hero {
@@ -74,6 +76,7 @@ export class Residents {
       // From the day's start, when everyone is abed: what they do from there on is theirs alone.
       this.society = new Society(this.seed, this.town, this.inhabitants, this.world, Math.floor(t / DAY) * DAY);
       this.greeted.clear();
+      this.layTools(this.society);
     }
     this.society!.advance(t);
     return this.society!;
@@ -117,6 +120,18 @@ export class Residents {
     // Seen: near enough the hero to be in view (a body this far off is never moved in one step while seen).
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
     return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+  }
+
+  /** Hammer and tongs lie on every anvil from the start (the body takes them up and lays them down with its hands). */
+  private layTools(s: Society): void {
+    if (!this.bodies?.anvil) return;
+    for (const t of s.things.find({})) {
+      s.things.kindOf(t).offers.forEach((o, i) => {
+        if (o.activity !== 'hammer at the anvil') return;
+        const spot = s.placeOf(`spot:${t.id}|${i}|0`);
+        if (spot.work) this.bodies!.anvil!({ x: spot.x, z: spot.z }, spot.work);
+      });
+    }
   }
 
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */

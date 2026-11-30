@@ -12,12 +12,15 @@ const world = { rain: () => 0, light: (t: number) => Math.max(0, Math.sin((((t /
 
 test('the bodies follow the day: at the anvil with his hammer, a walk with its pace and looking at a stranger who comes close', () => {
   const frames = new Map<string, ResidentBody>(), gone: string[] = [];
-  const bodies = { add: () => {}, frame: (_dt: number, id: string, s: ResidentBody) => void frames.set(id, s), remove: (id: string) => void gone.push(id) };
+  const anvils: { x: number; z: number; work: { y: number } }[] = [];
+  const bodies = { add: () => {}, frame: (_dt: number, id: string, s: ResidentBody) => void frames.set(id, s), remove: (id: string) => void gone.push(id), anvil: (spot: { x: number; z: number }, work: { x: number; y: number; z: number }) => void anvils.push({ ...spot, work }) };
   const r = new Residents(1234, town, classic.inhabitants!, world, bodies);
   const far = { x: 0, y: 0, z: 0 }, rate = 24 / 60; // a game day in an hour: 0.4 game minutes a second
   // Ten in the morning: the smith at work, his hammer in hand, nobody to look at.
   r.update(0.016, 600, rate, far);
   const b = frames.get('brannoc')!;
+  // His tools lie on the anvils (inside and in the yard) before he takes them up.
+  assert.ok(anvils.length >= 1, JSON.stringify(anvils));
   assert.ok(b.act && /hammer|stoke|quench/.test(b.act.id), JSON.stringify(b.act));
   assert.equal(b.look, null);
   // The hero steps up to him: he looks, and he may greet them (the day knows of a stranger).
