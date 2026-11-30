@@ -59,6 +59,11 @@ interface Camp {
   view?: CreatureView;
 }
 
+/** The camps' state for a save with what was searched at each (game/delve.ts DelveSave), by camp id. */
+export interface CampsKept extends CampsSave {
+  readonly kept?: Readonly<Record<string, DelveSave>>;
+}
+
 export class Camps {
   private readonly camps: Camp[] = [];
   /** Seconds of play (the respawn clock), each camp's dead, and when the returns were last looked at. */
@@ -68,9 +73,10 @@ export class Camps {
   /** What happened at camps taken off the stage (who fell, what was searched), by camp id. */
   private readonly kept = new Map<string, DelveSave>();
 
-  constructor(private readonly host: CampsHost, private readonly land: Land, sites: readonly CampSite[], saved?: CampsSave) {
+  constructor(private readonly host: CampsHost, private readonly land: Land, sites: readonly CampSite[], saved?: CampsKept) {
     this.clock = saved?.clock ?? 0;
     for (const [id, c] of Object.entries(saved?.camps ?? {})) this.state.set(id, c);
+    for (const [id, d] of Object.entries(saved?.kept ?? {})) this.kept.set(id, d);
     for (const s of sites) this.add(s);
   }
 
@@ -83,6 +89,13 @@ export class Camps {
 
   /** The territories of the camps (what else on the land keeps clear of). */
   get territories(): Territory[] { return this.camps.map((c) => c.territory); }
+
+  /** All a save keeps of the camps (step 1f, toSave): who of each is dead since when, and what was searched at each, those on the stage too. */
+  toSave(): CampsKept {
+    const kept = new Map(this.kept);
+    for (const c of this.camps) if (c.delve) kept.set(c.site.id, c.delve.tally());
+    return { ...this.save(), kept: Object.fromEntries(kept) };
+  }
 
   /** The camps' state for a save: the play clock and who of each camp is dead since when. */
   save(): CampsSave {

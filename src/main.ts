@@ -41,6 +41,10 @@ import { useTownTextures } from './render/materials/townGround';
 import { ROAD } from './render/materials/roads';
 import { FollowedMask } from './render/followedMask';
 import { Settlements } from './app/settlements';
+import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
+
+/** Seconds of play between saves. */
+const SAVE_EVERY = 20;
 import { useGroundTextures } from './render/materials';
 import { settingById } from './setting/index';
 import { abilityOf, validateSetting } from './setting/contract';
@@ -107,10 +111,17 @@ export async function start(b: Boot): Promise<void> {
   // The world's seed, named in a failure (set once known).
   let failSeed = '';
   try {
-    const setting = settingById(params.setting);
+    // A saved game this start was asked to load (Continue): its world and where it was left (step 1f).
+    const resume = pendingSave();
+    const setting = settingById(resume?.setting ?? params.setting);
     const errors = validateSetting(setting);
     if (errors.length) throw new Error(errors.join('; '));
-    const seedText = params.seed;
+    const seedText = resume?.seed ?? params.seed;
+    if (title) {
+      const saved = resume ?? savedGame();
+      if (resume) title.continuing(saveLabel(resume));
+      else if (saved) title.offerContinue(saveLabel(saved), () => loadOnRestart());
+    }
     const seed = parseSeed(seedText);
     // Every start opens a fresh world (params.seed): this line names it, so a problem world can be played again.
     console.info(`[seed] ${seedText} (again: ?seed=${encodeURIComponent(seedText)})`);
@@ -166,7 +177,7 @@ export async function start(b: Boot): Promise<void> {
       bodies: (x, z, r, y, ax, az, bigger) => bodiesBlock(x, z, r, y, ax, az, bigger),
     };
     const player = new Player(view.camera, canvas, world, params.fly);
-    player.goTo(params.pos ?? [home.x, home.z], params.look);
+    player.goTo(params.pos ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : null));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
     let followOrigin = params.origin;
     // Dialogs (and the title) hold the game's keys and mouse while open.
@@ -254,7 +265,7 @@ export async function start(b: Boot): Promise<void> {
     hero.onLook(() => { player.walker.height = hero.height; });
     player.hero = hero;
     // The hero's sheet (level, abilities, health, gear, purse) and what they hold.
-    const character = new Character(setting);
+    const character = new Character(setting, resume?.hero);
     player.walker.tire = (dt, effort) => {
       character.stamina = Math.max(0, character.stamina - dt * (CLIMB_COST.hang + (CLIMB_COST.move - CLIMB_COST.hang) * effort));
       return character.stamina > 0;
@@ -322,7 +333,16 @@ export async function start(b: Boot): Promise<void> {
       out: () => !player.offFoot,
       // Seen far off by day, near by night.
       light: () => (view.sky.hour > 6 && view.sky.hour < 19.5 ? 40 : 14),
-    }, campGround, camps);
+    }, campGround, camps, resume?.camps);
+    // The game is saved now and then while it is played, and when the page is left (step 1f).
+    const saveNow = () => {
+      if (!playing || !character.alive) return;
+      const w = player.walker;
+      writeSave({ seed: seedText, setting: setting.id, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave() });
+    };
+    let sinceSave = 0;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+    window.addEventListener('pagehide', saveNow);
     const encounters = () => campLand.encounters;
     bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger));
     const leading = () => encounters().find((e) => e.leading) ?? null;
@@ -528,6 +548,8 @@ export async function start(b: Boot): Promise<void> {
       const w = player.walker;
       campLand.near(w.pos.x, w.pos.z);
       campLand.keep(dt, w.pos);
+      sinceSave += dt;
+      if (sinceSave > SAVE_EVERY) { sinceSave = 0; saveNow(); }
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
       roadMask.follow(view.camera.position);
