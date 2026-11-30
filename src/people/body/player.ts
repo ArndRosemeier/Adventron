@@ -10,6 +10,7 @@ import { type Database, type Pose, bindPose, boneIndex, createPose, forward, qNl
 import { type ActDef, type Posture, type Segment, actOf } from './acts';
 import { clipRange } from './database';
 import type { Place } from './gaze';
+import { boneQuat } from './rig';
 import { toWorld } from '@futuremagic/things';
 
 /** A body's activity at a spot: what, how, where its place is to be (world; yaw: facing, 0 along +z). */
@@ -139,13 +140,21 @@ export class ActivityPlayer {
 
   /**
    * The place a body must walk to and face for `spot` before going in: the spot less the way in's travel (a seat:
-   * a step before it; a bed: before its edge). Also fixes the act's clips for this person.
+   * a step before it; a bed: before its edge, on the side the body comes from, `from`, and not into something solid,
+   * `blocked`). Also fixes the act's clips for this person.
    */
-  approach(spot: ActSpot): Place {
+  approach(spot: ActSpot, from?: { x: number; z: number }, blocked?: (x: number, z: number, r: number) => boolean): Place {
     const { def, posture } = actOf(spot.id, spot.posture);
     // Mirrored or not: per person and activity, seeded; never with something held in one hand.
     this.mirrored = !!def.mirror && new Rng(deriveSeed(this.seed, 'mirror', spot.id)).chance(0.5);
     let end: Place = spot;
+    if (posture === 'lie' && from) {
+      // Into bed from the side the body is on (the room's, not the wall's), unless that side is shut.
+      const out = (side: number) => { const a = spot.yaw - (side * Math.PI) / 2; return [spot.x + Math.sin(a) * 0.8, spot.z + Math.cos(a) * 0.8]; };
+      const near = (side: number) => { const [x, z] = out(side); return Math.hypot(x - from.x, z - from.z); };
+      const open = (side: number) => { const [x, z] = out(side); return !blocked?.(x, z, 0.18); };
+      this.side = near(1) <= near(-1) ? (open(1) || !open(-1) ? 1 : -1) : (open(-1) || !open(1) ? -1 : 1);
+    }
     if (posture === 'lie') end = this.bedEdge(spot);
     const enter = def.enter?.[0];
     if (!enter) return { ...end };
@@ -154,9 +163,12 @@ export class ActivityPlayer {
     return moved({ ...end, yaw: startYaw }, -tr.dx, -tr.dz, this.size);
   }
 
-  /** Where one sits on a bed's edge to lie down on it (lying spot `s`: along the bed; its front is to the right). */
+  /** Which side of a bed the body gets in and out on (1: the lying spot's right, -1 its left). */
+  private side = 1;
+
+  /** Where one sits on a bed's edge to lie down on it (lying spot `s`: along the bed; `side` its side). */
   private bedEdge(s: ActSpot): Place {
-    const front = s.yaw - Math.PI / 2;
+    const front = s.yaw - (this.side * Math.PI) / 2;
     return { x: s.x + Math.sin(front) * 0.3, y: s.y, z: s.z + Math.cos(front) * 0.3, yaw: front };
   }
 
@@ -365,7 +377,7 @@ export class ActivityPlayer {
     const pos = this.upperT * this.db.fps;
     if (pos >= s.frames - 1) { this.upperT = -1; this.upperNext = this.rng.range(4, 11); this.switched = true; this.halflife = 0.25; return; }
     samplePose(this.db, s.start + Math.floor(pos), pos - Math.floor(pos), this.upper);
-    for (const b of this.upperBones) this.pose.rotations.set(this.upper.rotations.subarray(b * 4, b * 4 + 4), b * 4);
+    for (const b of this.upperBones) this.pose.rotations.set(boneQuat(this.upper.rotations, b), b * 4);
   }
 
   /** Whether foot k is on the ground in the frame playing. */

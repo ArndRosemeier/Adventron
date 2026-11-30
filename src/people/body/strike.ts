@@ -37,7 +37,7 @@
 import { Rng, clamp, lerp, smoothstep } from '@futuremagic/core';
 import { type Database, type Pose, type Skeleton, boneIndex, createPose, forward, qAxisAngle, qFromTo, qInvMul, qInvRotate, qMul, qNlerp, qRotate, samplePose } from '@futuremagic/motion';
 import { clipRange } from './database';
-import { LEGS } from './rig';
+import { LEGS, boneQuat } from './rig';
 import type { PoseTurner } from './turn';
 import { clampReach, dist } from './arm';
 
@@ -185,10 +185,10 @@ export class Strike {
     forward(db.skeleton, rest.rotations, 0, rest.root, 0, rw, rp);
     this.restHip = [rp[pel * 3], rp[pel * 3 + 2]];
     LEGS.forEach((l, i) => { const f = boneIndex(db.skeleton, l.foot); this.feetRest.set(rp.subarray(f * 3, f * 3 + 3), i * 3); this.feetTurn.set(rw.subarray(f * 4, f * 4 + 4), i * 4); });
-    LEGS.forEach((l, i) => { for (const [j, n] of [l.hip, l.knee].entries()) { const bn = boneIndex(db.skeleton, n); this.legRest.set(rest.rotations.subarray(bn * 4, bn * 4 + 4), i * 8 + j * 4); } });
+    LEGS.forEach((l, i) => { for (const [j, n] of [l.hip, l.knee].entries()) { const bn = boneIndex(db.skeleton, n); this.legRest.set(boneQuat(rest.rotations, bn), i * 8 + j * 4); } });
     this.legs = LEGS.map((l) => [b(l.hip), b(l.knee), b(l.foot)]);
     this.armBones = ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l'].map(b);
-    this.armBones.forEach((bone, i) => this.armRest.set(rest.rotations.subarray(bone * 4, bone * 4 + 4), i * 4));
+    this.armBones.forEach((bone, i) => this.armRest.set(boneQuat(rest.rotations, bone), i * 4));
     this.bones = {
       ua: b('upperarm_r'), la: b('lowerarm_r'), hand: b('hand_r'), uaL: b('upperarm_l'), laL: b('lowerarm_l'), handL: b('hand_l'),
       head: b('head'), pelvis: b('pelvis'), s1: b('spine_01'), s2: b('spine_02'), s3: b('spine_03'), root: skeleton.root,

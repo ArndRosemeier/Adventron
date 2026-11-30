@@ -38,6 +38,9 @@ export interface ActDef {
   readonly drive?: 'strike';
   /** Now and then the arms and head play this clip over the rest (a spoon to the mouth). */
   readonly upper?: string;
+  /** The hands rest on the top of what is worked at (`work`: a table at a meal), the right one going up from it with
+   * `upper` (a spoon to the mouth) and back down onto it. */
+  readonly hands?: 'table';
   /** Its clips may be played as their mirror image (nothing held in one hand that must stay there). */
   readonly mirror?: boolean;
 }
@@ -58,14 +61,15 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
   // At the anvil: blows of the hammer, the whole body in them (a chop of an axe in motion capture, fitted to one hand
   // and a smith's timing and reach: strike.ts), the tongs in the left hand holding the work; a moment standing at the
   // anvil after, the hammer and tongs laid down, before walking off.
-  hammer: { stand: { loop: [{ clip: 'strike' }], exit: [{ clip: 'idle', to: 1.2 }], arm: 'hammer', drive: 'strike' } },
+  hammer: { stand: { loop: [{ clip: 'strike' }], exit: [{ clip: 'idle', to: 1.6 }], arm: 'hammer', drive: 'strike' } },
   // At the forge: the same stance, the right hand working the bellows' lever.
   stoke: { stand: { loop: [{ clip: 'smith' }], arm: 'bellows' } },
   // At the tub: down to the water and up again.
   quench: { stand: { loop: [{ clip: 'pick up' }] } },
   sit: { sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: SIT_OUT, mirror: true } },
   eat: {
-    sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: SIT_OUT, upper: 'eat or drink', mirror: true },
+    // (The hands come off the table before getting up.)
+    sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: [{ clip: 'sit', to: 0.7 }, ...SIT_OUT], upper: 'eat or drink', hands: 'table', mirror: true },
     stand: { loop: [{ clip: 'idle' }], upper: 'eat or drink', mirror: true },
   },
   // Lying down: sat on the bed's edge first, then down on it; up the same way.

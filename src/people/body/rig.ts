@@ -84,4 +84,9 @@ export function toFullPose(rig: BodyRig, pose: Pose, outRotations: Float32Array,
   outRoot.set(pose.root);
 }
 
+/** Bone `b`'s rotation (a quaternion, x y z w) in a pose's rotations, as a view. */
+export function boneQuat(rotations: Float32Array, b: number): Float32Array {
+  return rotations.subarray(b * 4, b * 4 + 4);
+}
+
 export { createPose };

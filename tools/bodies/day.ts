@@ -23,6 +23,8 @@ const DT = 1 / 60;
 const SWING = 4;
 /** The anvil's face: 0.55 m before the spot, 0.8 m up (the smithy's anvil on its stump). */
 const ANVIL_AHEAD = 0.55, ANVIL_TOP = 0.8;
+/** The table at a meal: its middle before the stool, and its top. */
+const TABLE_AHEAD = 0.5, TABLE_TOP = 0.75;
 
 /** The smithy as the day check lays it out: spots (walker yaw: 0 faces -z) and how long each is kept. */
 const DAY: { act: string; posture: 'stand' | 'sit' | 'lie' | 'kneel'; x: number; z: number; yaw: number; secs: number; surface?: number }[] = [
@@ -52,6 +54,7 @@ async function main(): Promise<void> {
   const data = dataTurnRate(built.db, 1, faults), data999 = dataTurnRate(built.db, 0.999, faults), own = dataSlide(built.db);
   const ownGround = dataGround(built.db);
   let strikeOk = true;
+  let mealOk = true;
   let worstJump = 0, worstSwing = 0, worstThrough = 0, worstRoom = Infinity, worstHeld = 0, worstSnap = 0, worstShare = 0, worstSkate = 0, worstTurning = 0;
   for (const [who, scale, seed] of [['smith', 1.04, 11], ['daughter', 0.93, 12], ['a short one', 0.85, 13]] as const) {
     const rig = bodyRig(scaled(built.fitted, scale));
@@ -68,6 +71,10 @@ async function main(): Promise<void> {
     // The hips' furthest move in a frame (a body put somewhere at once), and the feet's fastest going into or out of
     // an activity (a leg swung off a bed): each with what played.
     let jump = 0, jumpWhat = '', swing = 0, swingWhat = '';
+    // At a meal: the frames with both hands on the table's top (within 6 cm over it), of those eating, and how often
+    // a hand went up from it (15 cm and more: to the mouth) and back.
+    let meal = 0, onTable = 0, lifts = 0, lifted = false;
+    const hands = [boneIndex(sk, 'hand_l'), boneIndex(sk, 'hand_r')];
     const prevAt: number[][] = [];
     const hipsFeet = [boneIndex(sk, 'pelvis'), ...heels];
     const pelvis = boneIndex(sk, 'pelvis');
@@ -98,6 +105,14 @@ async function main(): Promise<void> {
         if (i === 0 && d > jump) { jump = d; jumpWhat = `${body.playing} @${frames}`; }
         if (i > 0 && body.mode === 'act' && !body.player.loopsNow && d / DT > swing) { swing = d / DT; swingWhat = `${body.playing} @${frames}`; }
       });
+      if (body.mode === 'act' && body.playing.startsWith('eat/loop')) {
+        meal++;
+        const over = hands.map((b) => body.place.y + hp[b * 3 + 1] - rig.soles - TABLE_TOP);
+        if (over.every((h) => h > -0.02 && h < 0.06)) onTable++;
+        const up = over.some((h) => h > 0.15);
+        if (up && !lifted) lifts++;
+        lifted = up;
+      }
       // Lying: the hips over the floor (the ankle is about 7 cm over the ground standing).
       if (body.mode === 'act' && body.player.posture === 'lie' && body.player.loopsNow) top = Math.max(top, body.place.y + hp[pelvis * 3 + 1] - (heel - 0.073 * scale) - st.y);
       // The hammer's head against the person's own (the skull's middle, a little over the head bone).
@@ -123,7 +138,8 @@ async function main(): Promise<void> {
         walking++;
       }
       // ... and hands it the spot: it walks on, goes in and stays.
-      const work = step.act === 'hammer' ? { work: { x: step.x - Math.sin(step.yaw) * ANVIL_AHEAD, y: ANVIL_TOP, z: step.z - Math.cos(step.yaw) * ANVIL_AHEAD } } : {};
+      const ahead = (d: number, y: number) => ({ work: { x: step.x - Math.sin(step.yaw) * d, y, z: step.z - Math.cos(step.yaw) * d } });
+      const work = step.act === 'hammer' ? ahead(ANVIL_AHEAD, ANVIL_TOP) : step.act === 'eat' ? ahead(TABLE_AHEAD, TABLE_TOP) : {};
       const act = { id: step.act, posture: step.posture, x: step.x, y: 0, z: step.z, yaw: step.yaw, ...(step.surface ? { surface: step.surface } : {}), ...work };
       let went = false;
       for (let t = 0; t < step.secs; t += DT) {
@@ -148,6 +164,8 @@ async function main(): Promise<void> {
     worstThrough = Math.max(worstThrough, through);
     console.log(`  the hips moved ${(jump * 100).toFixed(1)} cm in a frame at most (${jumpWhat}); feet going into or out of an activity at most ${swing.toFixed(1)} m/s (${swingWhat})`);
     worstJump = Math.max(worstJump, jump); worstSwing = Math.max(worstSwing, swing);
+    console.log(`  at the meal: both hands on the table ${((100 * onTable) / Math.max(1, meal)).toFixed(0)}% of the time, a hand up from it ${lifts} times`);
+    mealOk = mealOk && meal > 0 && onTable / meal > 0.5 && lifts >= 1;
     console.log(`  the hammer's head came within ${(headRoom * 100).toFixed(0)} cm of the middle of the head`);
     worstRoom = Math.min(worstRoom, headRoom);
     console.log(`  fastest joint ${snap.worst.toFixed(1)} rad/s (${snap.where}, ${snapWhat})`);
@@ -165,7 +183,7 @@ async function main(): Promise<void> {
   // raised hammer stays clear of the head, a short smith's too; no heel goes through the floor.
   const ok = worstHeld < 0.02 && worstSnap <= data * 1.05 && worstShare <= own.over2cm / Math.max(1, own.contacts)
     && worstSkate <= ownGround.worst && worstTurning <= 0.02 && worstRoom >= HEAD_ROOM - 0.02 && worstThrough < 0.02 && strikeOk
-    && worstJump < 0.15 && worstSwing < SWING;
+    && worstJump < 0.15 && worstSwing < SWING && mealOk;
   console.log(ok ? 'ok' : 'MISSED');
   process.exit(ok ? 0 : 1);
 }

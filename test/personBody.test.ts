@@ -146,6 +146,32 @@ test('a body the game has gone on without (still getting up) walks after it, nev
   assert.ok(Math.abs(put.at(-1)!.x - 20) < 0.3, 'put where the game has it');
 });
 
+test('getting up from bed is one way out (sitting up, standing, walking off), not back down onto it', () => {
+  const bed = { id: 'sleep', posture: 'lie' as const, x: 2, y: 0, z: 0, yaw: EAST, surface: 0.55 };
+  // The game holds its place on the bed till the body walks, then goes on its way (as the body scene does).
+  let along = 0;
+  const modes: string[] = [];
+  const { held } = run(22, (t, b) => {
+    if (t < 10) return { x: 2, y: 0, z: 0, yaw: EAST, act: bed };
+    if (b.mode === 'walk') along += 1.2 * DT;
+    if (modes.at(-1) !== b.mode) modes.push(b.mode);
+    return { x: 2 - along, y: 0, z: 0, yaw: -EAST, want: { vx: -1.2, vz: 0, yaw: -EAST }, seen: true };
+  });
+  assert.deepEqual(modes, ['act', 'walk'], `out of bed and away once: ${modes.join(' > ')}`);
+  assert.ok(held.worst < HELD, `a held foot slid ${held.worst.toFixed(3)} m`);
+});
+
+test('a body gets into bed from the side it comes from, and out on that side again', () => {
+  const bed = { id: 'sleep', posture: 'lie' as const, x: 2, y: 0, z: 0, yaw: EAST, surface: 0.55 };
+  for (const side of [1, -1]) {
+    const { frames } = run(16, (t) => (t < 0.2 ? { x: 2, y: 0, z: 1.2 * side, yaw: EAST } : { x: 2, y: 0, z: 0, yaw: EAST, act: t < 10 ? bed : null }));
+    const edge = frames.filter((f) => f.mode === 'act' && f.y > 0.05);
+    assert.ok(edge.length > 0, 'up on the bed');
+    assert.ok(edge[0].z * side > 0.1, `in from its own side: ${edge[0].z.toFixed(2)}`);
+    assert.ok(frames.at(-1)!.z * side > 0.1, `out on that side: ${frames.at(-1)!.z.toFixed(2)}`);
+  }
+});
+
 test('a body sits on a high seat at its height, and stands back down onto the floor', () => {
   const seat = { id: 'sit', posture: 'sit' as const, x: 2, y: 0, z: 0, yaw: EAST, surface: 0.6 };
   const { frames } = run(12, (t) => ({ x: 1.3, y: 0, z: 0, yaw: EAST, act: t < 8 ? seat : null }));

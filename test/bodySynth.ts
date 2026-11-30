@@ -127,6 +127,7 @@ export function synthMotion(): SharedMotion {
     stance('sit down', 1.3, 0.55, 0.1, 0.25, false),
     stance('sit', 2, 0.55, 0.1, 0.25),
     stance('stand up', 1.1, 0.87, 0, 0, false, [0.55, 0.25, 0.1]),
+    stance('get up from lying', 2, 0.55, 0.1, 0.25, false, [0.15, 0.3, -1.4]),
   ];
   const db = buildDatabase(SK, clips, { schema: bipedSchema(['foot_l', 'foot_r'], 'pelvis'), fps: BODY_FPS, feet: FEET, toes: TOES });
   shared = { db, search: cpuSearch(db), rig: RIG };

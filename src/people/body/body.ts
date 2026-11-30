@@ -22,7 +22,7 @@ import { boneWorld } from './measure';
 import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
 import { ActivityPlayer, type ActSpot } from './player';
-import { type BodyRig, LEGS } from './rig';
+import { type BodyRig, LEGS, boneQuat } from './rig';
 import { PoseTurner } from './turn';
 
 /** The yaw of the game's walker (0 faces −z) as the body's (0 faces +z), and back. */
@@ -105,6 +105,8 @@ const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8, CATCH = 1.8, FAR = 8;
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
 const STEP_LIFT = 0.08;
+/** Which way the elbows point reaching to a table: down, back and out. */
+const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
 /** Which way a straight knee bends: forward. */
 const KNEE_POLE = [0, 0, 1];
 /** The least a knee is bent before the feet are reached for (rad). */
@@ -189,6 +191,8 @@ export class PersonBody {
     this.fkRot = new Float64Array(nb * 4); this.fkPos = new Float64Array(nb * 3);
     this.footIk = [boneIndex(rig.skeleton, 'foot_l'), boneIndex(rig.skeleton, 'foot_r')];
     this.legBones = LEGS.flatMap((l) => [boneIndex(rig.skeleton, l.hip), boneIndex(rig.skeleton, l.knee), boneIndex(rig.skeleton, l.foot)]);
+    this.armsR = ['upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => boneIndex(rig.skeleton, n));
+    this.armsL = ['upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => boneIndex(rig.skeleton, n));
     this.legsWere = new Float32Array(this.legBones.length * 4);
     this.fkRot2 = new Float64Array(rig.skeleton.names.length * 4); this.fkPos2 = new Float64Array(rig.skeleton.names.length * 3);
     // The ankle's height standing (the bind pose stands on the ground).
@@ -250,7 +254,10 @@ export class PersonBody {
     if (this.mode === 'act' && key !== this.actKey) this.player.leave();
     if (this.mode === 'act' && this.player.done) {
       // Walking again from where the activity left the body.
-      const p = this.player.place;
+      const p = this.player.place, sp = this.player.spot;
+      // (The game may still hold its place at the spot left, on the bed or the seat, until the body is up: not a place
+      // to be pulled back to.)
+      this.leftAt = sp ? [sp.x, sp.z] : null;
       this.mode = 'walk';
       this.matcher.place(p.x / s, p.z / s, p.yaw);
       Object.assign(this.mover, createMover(p.x / s, p.z / s, p.yaw));
@@ -261,7 +268,7 @@ export class PersonBody {
     if (this.mode === 'walk') {
       if (act && key !== this.actKey) { this.actKey = key; this.trying = 0; this.approach = null; }
       if (!act) { this.actKey = ''; this.approach = null; }
-      if (act && !this.approach) this.approach = this.player.approach(this.actSpot(act));
+      if (act && !this.approach) this.approach = this.player.approach(this.actSpot(act), this.place, this.blocked);
       switched = this.walk(dt, st, act) || switched;
     } else {
       this.setDrive();
@@ -276,6 +283,8 @@ export class PersonBody {
   }
 
   private inertiaHalflife = 0.15;
+  /** The spot of the activity last left (world x, z), while the game's place is still on it. */
+  private leftAt: number[] | null = null;
   /** How far from its spot the body was when it went into its activity (m; for checks). */
   arrivedOff = 0;
 
@@ -301,7 +310,11 @@ export class PersonBody {
     } else {
       // The game's way, and a pull back onto the game's place: the body keeps near where the game holds it, on its own
       // feet (put there outright, it lags at every start and stop and the pull drags its planted feet).
-      const w = st.want, gx = st.x / s - m.x, gz = st.z / s - m.z, gd = Math.hypot(gx, gz), gap = gd * s;
+      // The game's place still at the spot just left (getting up from a bed or seat and walking off): the body goes its
+      // own way from where it stood up, not back onto the spot, till that place moves off it.
+      if (this.leftAt && Math.hypot(st.x - this.leftAt[0], st.z - this.leftAt[1]) > 1) this.leftAt = null;
+      const held = !!this.leftAt;
+      const w = st.want, gx = held ? 0 : st.x / s - m.x, gz = held ? 0 : st.z / s - m.z, gd = Math.hypot(gx, gz), gap = gd * s;
       if (gap > FAR && !st.seen) { this.placeAt(st.x, st.y, st.z, st.yaw); this.first = false; return true; }
       // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
       const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
@@ -416,17 +429,20 @@ export class PersonBody {
     // The hands' work, faded in and out with the activity: the bellows' lever, or blows at the anvil.
     const work = this.mode === 'act' ? this.player.def?.arm ?? null : null;
     const goalK = work ? this.player.weight : 0;
-    // (Into the blows more slowly: the whole body settles into the stance, the feet stepping over to it.)
-    const fade = work === 'hammer' ? 0.9 : 0.4;
-    this.armK += clamp(goalK - this.armK, -dt / fade, dt / fade);
+    // (Into the blows more slowly: the whole body settles into the stance, the feet stepping over to it; out of them
+    // more slowly still, the legs letting go of the stance.)
+    const fadeIn = work === 'hammer' ? 0.9 : 0.4, fadeOut = this.strike ? 1.2 : 0.4;
+    this.armK += clamp(goalK - this.armK, -dt / fadeOut, dt / fadeIn);
     if (work === 'bellows' && !this.arm) this.arm = new ArmStrokes(this.rig.skeleton);
     if (this.arm) { this.arm.apply(dt, pose, t, s, this.armK); if (work !== 'bellows' && this.armK <= 0) this.arm = null; }
     const spot = this.mode === 'act' ? this.player.spot : null, act = st.act;
     if (spot && act?.work) this.workWorld = act.work;
     const onWork = this.strike && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
-    if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? this.armK : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
+    if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? smoothstep(0, 1, this.armK) : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
     if (!this.strike && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
     // The hammer and tongs in hand only at the anvil: taken up as the body gets to it, laid down as it leaves.
+    if (this.mode === 'act' && act?.work) this.table = act.work;
+    this.handsOnTable(dt, pose, this.table);
     const atAnvil = work === 'hammer' && this.armK > 0.3;
     this.holding = atAnvil ? st.hold ?? 'hammer' : null;
     this.holdingLeft = atAnvil && (onWork || !this.strike) ? 'tongs' : null;
@@ -453,7 +469,7 @@ export class PersonBody {
       this.feet.apply(pose, this.place, this.stepping(pose, planted), dt);
       this.stepBack(pose, dt);
       this.heelsUp(pose);
-      for (let i = 0; i < this.legBones.length; i++) this.legsWere.set(pose.rotations.subarray(this.legBones[i] * 4, this.legBones[i] * 4 + 4), i * 4);
+      for (let i = 0; i < this.legBones.length; i++) this.legsWere.set(boneQuat(pose.rotations, this.legBones[i]), i * 4);
       this.legsHeld = 1;
     } else {
       this.feet.reset(); this.planted[0] = this.planted[1] = this.stepped[0] = this.stepped[1] = false; this.gap[0] = this.gap[1] = this.lift[0] = this.lift[1] = 0;
@@ -516,6 +532,11 @@ export class PersonBody {
    * No heel under the ground: a foot the motion puts lower than it stands (the blend out of a crouch into a walk
    * carries the crouch's low hips into the first step) reached up onto it.
    */
+  private kneePlane(wp: Float64Array, hip: number, knee: number, foot: number): number[] {
+    const pole = [0, 1, 2].map((i) => wp[knee * 3 + i] - (wp[hip * 3 + i] + wp[foot * 3 + i]) / 2);
+    return Math.hypot(pole[0], pole[1], pole[2]) > 1e-4 ? pole : KNEE_POLE;
+  }
+
   private heelsUp(pose: Pose): void {
     const t = this.turner, sk = this.rig.skeleton, p = this.place;
     t.fk(pose);
@@ -523,9 +544,12 @@ export class PersonBody {
       const foot = this.footIk[k], wp = t.wp, f = foot * 3;
       const [fx, fz] = toWorld(p.x, p.z, p.yaw, wp[f], wp[f + 2]);
       const floor = (this.ground ? this.ground(fx, fz) : p.y) - p.y, under = this.ankleStand + floor - wp[f + 1];
-      if (under <= 0.005 * this.size) continue;
-      const leg = LEGS[k];
-      t.reach(pose, boneIndex(sk, leg.hip), boneIndex(sk, leg.knee), foot, [wp[f], wp[f + 1] + under, wp[f + 2]], KNEE_POLE);
+      // Only what is under beyond a few millimetres, in the plane the knee is bent in now (a fixed pole would turn the
+      // leg over the moment it starts).
+      const lift = under - 0.005 * this.size;
+      if (lift <= 0) continue;
+      const leg = LEGS[k], hip = boneIndex(sk, leg.hip), knee = boneIndex(sk, leg.knee);
+      t.reach(pose, hip, knee, foot, [wp[f], wp[f + 1] + lift, wp[f + 2]], this.kneePlane(wp, hip, knee, foot));
       t.fk(pose);
     }
   }
@@ -550,7 +574,7 @@ export class PersonBody {
       const goal = Math.max(shuffle, this.stepped[k] ? Math.min(STEP_LIFT, 0.5 * this.gap[k]) : 0);
       this.lift[k] += clamp(goal - this.lift[k], -dt * 0.6, dt * 0.6);
       if (this.lift[k] <= 0) continue;
-      t.reach(pose, hip, knee, foot, [wp[foot * 3], wp[foot * 3 + 1] + this.lift[k] * this.size, wp[foot * 3 + 2]], KNEE_POLE);
+      t.reach(pose, hip, knee, foot, [wp[foot * 3], wp[foot * 3 + 1] + this.lift[k] * this.size, wp[foot * 3 + 2]], this.kneePlane(wp, hip, knee, foot));
     }
   }
 
@@ -599,6 +623,57 @@ export class PersonBody {
     const db = this.shared.db;
     return this.mode === 'act' ? this.player.doing : `walk ${db.clips[db.clipOf[this.matcher.frame]]?.name ?? ''}`;
   }
+
+  /** How far the hands are on the table (0..1, fading in as the body sits to it, out as it gets up). */
+  private tableK = 0;
+  private readonly tableAt = [0, 0, 0];
+  /** The table's top last given (kept while the hands come off it after the game has let the meal go). */
+  private table: Point | null = null;
+  private readonly armsR: number[];
+  private readonly armsL: number[];
+
+  /**
+   * At a meal: the hands on the table's top before the body (`work` its middle), within an easy reach of the
+   * shoulders; the right one let go of while `upper` lifts it (a spoon to the mouth), so it goes up from the table and
+   * comes back down onto it.
+   */
+  private handsOnTable(dt: number, pose: Pose, work: Point | null): void {
+    const on = this.mode === 'act' && this.player.def?.hands === 'table' && this.player.loopsNow && !!work;
+    // The arms as the meal's sitting has them as it begins: each hand is reached to the table from there, not from
+    // wherever the clip has the arm (from an arm up in the air or swinging as the body stands, the reach would flip the
+    // elbow over from one frame to the next).
+    if (on && this.tableK <= 0) for (const [i, b] of [...this.armsR, ...this.armsL].entries()) this.tableArms.set(boneQuat(pose.rotations, b), i * 4);
+    this.tableK += clamp((on ? 1 : 0) - this.tableK, -dt / 0.5, dt / 0.8);
+    if (this.tableK <= 0 || !work) return;
+    const t = this.turner, s = this.size, top = this.toModel(work, this.tableAt);
+    t.fk(pose);
+    const k = smoothstep(0, 1, this.tableK);
+    for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
+      const wp = t.wp, sh = ua * 3;
+      const full = Math.hypot(wp[la * 3] - wp[sh], wp[la * 3 + 1] - wp[sh + 1], wp[la * 3 + 2] - wp[sh + 2]) + Math.hypot(wp[hand * 3] - wp[la * 3], wp[hand * 3 + 1] - wp[la * 3 + 1], wp[hand * 3 + 2] - wp[la * 3 + 2]);
+      // Straight ahead of the shoulder towards the table's middle, as far as a bent arm reaches, on its top.
+      const dx = top[0] - wp[sh], dz = top[2] - wp[sh + 2], d = Math.hypot(dx, dz) || 1;
+      const y = top[1] + 0.03 * s, drop = Math.max(0, wp[sh + 1] - y), flat = Math.sqrt(Math.max(0, (0.8 * full) ** 2 - drop * drop));
+      const ahead = Math.min(d, flat, 0.45 * full);
+      const target = [wp[sh] + (dx / d) * ahead, y, wp[sh + 2] + (dz / d) * ahead];
+      // A hand the clip lifts (to the mouth; the left in a mirrored meal) is let go of: the higher over the table, the less held.
+      // (Eased: the hand goes up and comes down over a moment, not as fast as the clip lifts it.)
+      const rise = wp[hand * 3 + 1] - y, hw = this.handW;
+      hw[side] += clamp(1 - smoothstep(0.06 * s, 0.25 * s, rise) - hw[side], -dt / 0.35, dt / 0.35);
+      const w = k * smoothstep(0, 1, hw[side]);
+      if (w <= 0) continue;
+      const was = this.handWas, bones = [ua, la, hand];
+      bones.forEach((b, i) => { was.set(boneQuat(pose.rotations, b), i * 4); pose.rotations.set(this.tableArms.subarray((side * 3 + i) * 4, (side * 3 + i) * 4 + 4), b * 4); });
+      t.fk(pose);
+      t.reach(pose, ua, la, hand, target, side === 0 ? ELBOW_R : ELBOW_L);
+      [ua, la, hand].forEach((b, i) => qNlerp(was, i * 4, pose.rotations, b * 4, w, pose.rotations, b * 4));
+      t.fk(pose);
+    }
+  }
+  private readonly handWas = new Float32Array(12);
+  private readonly tableArms = new Float32Array(24);
+  /** How much each hand (right, left) is held on the table now. */
+  private readonly handW = [1, 1];
 
   /** A world point in the body's model frame (into `out`): turned back by its facing, the ground at its soles. */
   private toModel(p: Point, out: number[]): number[] {
