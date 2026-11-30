@@ -1,13 +1,14 @@
 /**
  * The land's people drawn (plan step 2f): each an Actors character in their own look (src/setting/classic/looks.ts),
  * posed every frame by their body (src/people/body: motion matching over the people's motion database, activities at
- * their spots, feet held where they stand, eyes and head on what they look at, a hammer in hand at the anvil).
+ * their spots, feet held where they stand, eyes and head on what they look at, a hammer in hand at the anvil, and
+ * lying on it, with the tongs, when not).
  *
  * The game says where a person is and what they do (`frame`); this draws it. Everything heavy happens off the
  * render path: the motion database is built in a worker (src/workers/motion.worker.ts), characters load in Actors'
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
-import { Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Group, Matrix4, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
@@ -15,7 +16,7 @@ import { nodeMaterials } from '@actors/three/webgpu';
 import { cpuSearch } from '@futuremagic/motion';
 import type { Stage } from '@futuremagic/stage';
 import { createMotionPool } from '../../workers/pool';
-import { type BodyState, type FittedLike, type Posture, type SharedMotion, PersonBody, bodyRig, toFullPose } from '../../people/body';
+import { type BodyState, type FittedLike, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, anvilTools, bodyRig, toFullPose } from '../../people/body';
 import { looks, type PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
 import { grip } from '../hero/grips';
@@ -42,6 +43,24 @@ interface Shown {
   holding: boolean;
   holdingLeft: boolean;
   readonly eye: Vector3;
+  /** The anvil whose hammer and tongs are in hand (its key in `anvils`), while they are. */
+  anvil: string | null;
+}
+
+/** An anvil's hammer and tongs lying on it (drawn while nobody has them in hand). */
+interface AnvilTools { readonly hammer: Object3D; readonly tongs: Object3D }
+
+/** An anvil's key: where the work on it is, to the centimetre. */
+const anvilKey = (w: Point): string => `${Math.round(w.x * 100)},${Math.round(w.z * 100)}`;
+
+const basis = new Matrix4();
+/** Lays `o` as `rest` says (world; the group's frame). */
+function lay(o: Object3D, rest: ToolRest): void {
+  basis.makeBasis(new Vector3(...rest.x), new Vector3(...rest.y), new Vector3(...rest.z));
+  o.quaternion.setFromRotationMatrix(basis);
+  o.position.set(rest.grip.x, rest.grip.y, rest.grip.z);
+  // (Building meshes do not update their own matrix.)
+  o.updateMatrix();
 }
 
 export class PeopleBodies {
@@ -49,6 +68,8 @@ export class PeopleBodies {
   private motion: Promise<SharedMotion> | null = null;
   private readonly shown = new Map<string, Shown>();
   private readonly loading = new Set<string>();
+  /** Every anvil's hammer and tongs, by `anvilKey`. */
+  private readonly anvils = new Map<string, AnvilTools>();
   private added = false;
 
   /**
@@ -107,7 +128,23 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), hammer, tongs, holding: false, holdingLeft: false, eye: new Vector3() });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), hammer, tongs, holding: false, holdingLeft: false, eye: new Vector3(), anvil: null });
+  }
+
+  /**
+   * An anvil's hammer and tongs, lying on it (`spot`: where the smith stands before it; `work`: the middle of its face)
+   * till someone takes them up. Anvils worked at are known from then on anyway; one told of here has its tools from the
+   * start.
+   */
+  anvil(spot: { readonly x: number; readonly z: number }, work: Point): void {
+    const key = anvilKey(work);
+    if (this.anvils.has(key)) return;
+    const rest = anvilTools(spot, work), hammer = buildArm('hammer'), tongs = buildArm('tongs');
+    hammer.castShadow = tongs.castShadow = true;
+    lay(hammer, rest.hammer);
+    lay(tongs, rest.tongs);
+    this.group.add(hammer, tongs);
+    this.anvils.set(key, { hammer, tongs });
   }
 
   /** Whether person `id` is drawn (loaded and compiled). */
@@ -131,10 +168,14 @@ export class PeopleBodies {
     s.place.visible = true;
     // The eyes on what the head turned to (scene space: the world less the floating origin).
     s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);
-    // The hammer in the right hand, the fingers closed round it.
-    const hold = b.holding === 'hammer';
+    // The hammer in the right hand, the fingers closed round it, taken up from the anvil (and laid down on it again).
+    const hold = b.holding === 'hammer', work = state.act?.id === 'hammer' ? state.act.work : undefined;
+    if (work) { this.anvil(state.act!, work); if (hold) s.anvil = anvilKey(work); }
     if (hold !== s.holding) {
       s.holding = hold;
+      const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
+      if (on) on.hammer.visible = on.tongs.visible = !hold;
+      if (!hold) s.anvil = null;
       if (hold) grip(s.hammer, s.ch.actor.bones, 'hand_r', s.place);
       else s.hammer.removeFromParent();
       s.ch.actor.setGrip('r', hold ? 1 : 0);
@@ -156,6 +197,9 @@ export class PeopleBodies {
     const s = this.shown.get(id);
     if (!s) return;
     this.shown.delete(id);
+    // (Tools in hand as the person goes are back on their anvil.)
+    const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
+    if (on) on.hammer.visible = on.tongs.visible = true;
     s.place.removeFromParent();
     s.ch.dispose();
   }

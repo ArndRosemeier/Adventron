@@ -212,10 +212,6 @@
     "reason": "The player's frame (walk, ride, puppet) and the water's: per-frame updates of different things."
   },
   {
-    "key": "same name: adventron/app/portals.ts#remove + adventron/render/people/PeopleBodies.ts#remove",
-    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
-  },
-  {
     "key": "same name: adventron/app/searchKneel.ts#step + adventron/app/spellFx/particles.ts#step",
     "reason": "Per-frame steps of different things (a scene playing the hero: climbing a ladder, walking somewhere, kneeling; or the small life and townsfolk); the walking itself is shared (app/walkTo.ts walkOn)."
   },

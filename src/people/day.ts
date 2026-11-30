@@ -67,7 +67,7 @@ export const REACTIONS: readonly ReactionSpec[] = [
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */
-export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'sleep' | 'tend' | 'fetch' | 'chop';
+export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'mend' | 'sleep' | 'tend' | 'fetch' | 'chop';
 
 /** A thing's offer as an activity of the day: which, what the body does, one go's minutes, what it answers and costs. */
 export interface Offered {
@@ -88,7 +88,7 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'fetch wood': { activity: 'chores', act: 'fetch', minutes: 15, relieves: { work: 0.06 } },
   'tend the garden': { activity: 'chores', act: 'tend', minutes: 45, relieves: { work: 0.15 } },
   eat: { activity: 'eat', act: 'eat', minutes: 30, relieves: { hunger: 0.6, company: 0.08 } },
-  mend: { activity: 'chores', act: 'eat', minutes: 40, relieves: { work: 0.1 } },
+  mend: { activity: 'chores', act: 'mend', minutes: 40, relieves: { work: 0.1 } },
   sleep: { activity: 'sleep', act: 'sleep', minutes: 60, relieves: { rest: 0.15 } },
   sit: { activity: 'rest', act: 'sit', minutes: 30, relieves: { rest: 0.05 } },
 };

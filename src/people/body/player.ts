@@ -17,6 +17,12 @@ import { toWorld } from '@futuremagic/things';
 /** How high the sit clips sit (m, the database's body): the thighs' underside over the ground, the pelvis 0.51 m up
  * in 'sit' and 8 cm over them. */
 const SEAT = 0.43;
+/**
+ * Getting off a bed: how far into the swing round to its edge (a share of the stage) the body has turned. The turn,
+ * and the legs folding from lying to sitting, are over while the feet are still in the air over the floor (swung
+ * round, not dragged along it); they come down onto it as the body stands up.
+ */
+const TURNED = 0.5;
 
 export interface ActSpot extends Place {
   readonly id: string;
@@ -189,7 +195,7 @@ export class ActivityPlayer {
       this.stages.push({ stretch: loop, dur: 2.0, to: lying, part: 'enter', halflife: 0.45, pivot: 'up' });
       this.stages.push({ stretch: loop, to: lying, part: 'loop', halflife: 0.2 });
       const sit = this.stretchOf({ clip: 'sit', hold: true });
-      this.exitStages.push({ stretch: sit, dur: 2.2, to: edge, part: 'exit', halflife: 0.5, pivot: 'down' });
+      this.exitStages.push({ stretch: sit, dur: 3, to: edge, part: 'exit', halflife: 0.4, pivot: 'down' });
       this.exitStages.push({ stretch: this.stretchOf(def.exit![0]), to: null, part: 'exit', halflife: 0.15 });
     } else {
       const at = posture === 'sit' ? { ...spot, y: this.seatY(spot) } : spot;
@@ -309,7 +315,7 @@ export class ActivityPlayer {
     const k = smoothstep(0, 1, Math.min(1, this.age / span)) - smoothstep(0, 1, Math.min(1, was / span));
     if (st.pivot && st.to) {
       // The hips from where they were to where they go, the body turned round them as the pose goes over.
-      const u = Math.min(1, this.age / span), a = st.pivot === 'up' ? smoothstep(0.3, 1, u) : smoothstep(0, 0.65, u), f = this.from, to = st.to, hf = this.hipsFrom, ht = this.hipsTo;
+      const u = Math.min(1, this.age / span), a = st.pivot === 'up' ? smoothstep(0.3, 1, u) : smoothstep(0, TURNED, u), f = this.from, to = st.to, hf = this.hipsFrom, ht = this.hipsTo;
       const [fx, fz] = toWorld(f.x, f.z, f.yaw, hf[0], hf[1]), [tx, tz] = toWorld(to.x, to.z, to.yaw, ht[0], ht[1]);
       const yaw = f.yaw + this.fix[2] * a, hx = hf[0] + (ht[0] - hf[0]) * a, hz = hf[1] + (ht[1] - hf[1]) * a;
       const [ox, oz] = toWorld(0, 0, yaw, hx, hz);

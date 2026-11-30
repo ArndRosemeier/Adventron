@@ -9,7 +9,7 @@
  * Sizes: the database is the reference body's; a body of another size plays it scaled by its legs (`size`), so its
  * strides and its travel agree. Engine-neutral and pure: poses are flat arrays on the person's own skeleton (rig.ts).
  */
-import { angleDiff, clamp, deriveSeed, smoothstep } from '@futuremagic/core';
+import { Rng, angleDiff, clamp, deriveSeed, smoothstep } from '@futuremagic/core';
 import {
   FootLock, Inertializer, type MatchGoal, type MotionState, MotionMatcher, type MoveGoal, type Mover, type MoverOptions, type Pose, type PoseSearch,
   arriveGoal, boneIndex, createMover, createPose, forward, predictMover, qInvRotate, qNlerp, qMulInv, qToScaledAxis, stepMover, tagMask,
@@ -23,6 +23,7 @@ import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
 import { ActivityPlayer, type ActSpot } from './player';
 import { type BodyRig, LEGS, boneQuat } from './rig';
+import { type ToolRest, anvilTools } from './tools';
 import { PoseTurner } from './turn';
 
 /** The yaw of the game's walker (0 faces −z) as the body's (0 faces +z), and back. */
@@ -107,6 +108,16 @@ const UNLOCK = 0.3;
 const STEP_LIFT = 0.08;
 /** Which way the elbows point reaching to a table: down, back and out. */
 const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
+/** How far into the hands' work at the anvil (`armK`) the hammer and tongs are in hand (taken up or laid down there). */
+const TOOLS_TAKEN = 0.3;
+
+/** How far the hands are down at the tools lying on the anvil, by how far into the work (`k`): all the way as they take or lay them down. */
+function toolReach(k: number): number {
+  return k < TOOLS_TAKEN ? smoothstep(0.02, TOOLS_TAKEN, k) : 1 - smoothstep(TOOLS_TAKEN, 0.65, k);
+}
+
+/** How long a draw of the thread takes, sewing (s). */
+const SEW_DRAW = 0.9;
 /** Which way a straight knee bends: forward. */
 const KNEE_POLE = [0, 0, 1];
 /** The least a knee is bent before the feet are reached for (rad). */
@@ -173,6 +184,7 @@ export class PersonBody {
     this.ground = options.ground;
     this.blocked = options.blocked;
     this.gaze = new Gaze(rig.skeleton, deriveSeed(options.seed, 'gaze'));
+    this.sewRng = new Rng(deriveSeed(options.seed, 'sew'));
     this.turner = new PoseTurner(rig.skeleton);
     this.mover = createMover();
     this.masks = masks(db);
@@ -440,10 +452,14 @@ export class PersonBody {
     const onWork = this.strike && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
     if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? smoothstep(0, 1, this.armK) : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
     if (!this.strike && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
-    // The hammer and tongs in hand only at the anvil: taken up as the body gets to it, laid down as it leaves.
     if (this.mode === 'act' && act?.work) this.table = act.work;
     this.handsOnTable(dt, pose, this.table);
-    const atAnvil = work === 'hammer' && this.armK > 0.3;
+    // The hammer and tongs in hand only at the anvil: taken up from where they lie on it as the body gets to work
+    // (the hands down to them, the body bending to them as far as the arms do not reach), laid down there as it leaves.
+    if (spot && work === 'hammer') this.toolSpot = spot;
+    const reach = (work === 'hammer' || this.strike) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
+    if (reach > 0) this.reachTools(pose, reach, anvilTools(this.toolSpot!, this.workWorld!));
+    const atAnvil = (work === 'hammer' || !!this.strike) && this.armK > TOOLS_TAKEN;
     this.holding = atAnvil ? st.hold ?? 'hammer' : null;
     this.holdingLeft = atAnvil && (onWork || !this.strike) ? 'tongs' : null;
     this.grip = this.holding ? 1 : 0;
@@ -638,7 +654,8 @@ export class PersonBody {
    * comes back down onto it.
    */
   private handsOnTable(dt: number, pose: Pose, work: Point | null): void {
-    const on = this.mode === 'act' && this.player.def?.hands === 'table' && this.player.loopsNow && !!work;
+    const hands = this.mode === 'act' ? this.player.def?.hands : undefined, on = !!hands && this.player.loopsNow && !!work;
+    if (hands) this.sewing = hands === 'sewing';
     // The arms as the meal's sitting has them as it begins: each hand is reached to the table from there, not from
     // wherever the clip has the arm (from an arm up in the air or swinging as the body stands, the reach would flip the
     // elbow over from one frame to the next).
@@ -656,6 +673,7 @@ export class PersonBody {
       const y = top[1] + 0.03 * s, drop = Math.max(0, wp[sh + 1] - y), flat = Math.sqrt(Math.max(0, (0.8 * full) ** 2 - drop * drop));
       const ahead = Math.min(d, flat, 0.45 * full);
       const target = [wp[sh] + (dx / d) * ahead, y, wp[sh + 2] + (dz / d) * ahead];
+      if (this.sewing) this.sew(dt, side, target, dx / d, dz / d);
       // A hand the clip lifts (to the mouth; the left in a mirrored meal) is let go of: the higher over the table, the less held.
       // (Eased: the hand goes up and comes down over a moment, not as fast as the clip lifts it.)
       const rise = wp[hand * 3 + 1] - y, hw = this.handW;
@@ -668,6 +686,59 @@ export class PersonBody {
       t.reach(pose, ua, la, hand, target, side === 0 ? ELBOW_R : ELBOW_L);
       [ua, la, hand].forEach((b, i) => qNlerp(was, i * 4, pose.rotations, b * 4, w, pose.rotations, b * 4));
       t.fk(pose);
+    }
+  }
+  /** The spot before the anvil the body last worked at (where its hammer and tongs lie). */
+  private toolSpot: { x: number; z: number } | null = null;
+  private readonly toolAt = [[0, 0, 0], [0, 0, 0]];
+  private readonly toolWas = new Float32Array(12);
+
+  /** The hands down to the hammer and tongs lying on the anvil (`rest`), by `w`: the right to the hammer, the left to the tongs. */
+  private reachTools(pose: Pose, w: number, rest: { hammer: ToolRest; tongs: ToolRest }): void {
+    const t = this.turner, s = this.size, wp = t.wp;
+    const targets = [this.toModel(rest.hammer.hand, this.toolAt[0]), this.toModel(rest.tongs.hand, this.toolAt[1])];
+    t.fk(pose);
+    // Bent forward at the waist as far as the arms are short of the tools.
+    let short = 0;
+    for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
+      const sh = ua * 3, g = targets[side];
+      const full = Math.hypot(wp[la * 3] - wp[sh], wp[la * 3 + 1] - wp[sh + 1], wp[la * 3 + 2] - wp[sh + 2]) + Math.hypot(wp[hand * 3] - wp[la * 3], wp[hand * 3 + 1] - wp[la * 3 + 1], wp[hand * 3 + 2] - wp[la * 3 + 2]);
+      short = Math.max(short, Math.hypot(g[0] - wp[sh], g[1] - wp[sh + 1], g[2] - wp[sh + 2]) - 0.92 * full);
+    }
+    if (short > 0) t.turn(pose, this.spine, 1, 0, 0, Math.min(0.8, short / (0.45 * s)) * w);
+    for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
+      const was = this.toolWas;
+      [ua, la, hand].forEach((b, i) => was.set(boneQuat(pose.rotations, b), i * 4));
+      t.reach(pose, ua, la, hand, targets[side], side === 0 ? ELBOW_R : ELBOW_L);
+      [ua, la, hand].forEach((b, i) => qNlerp(was, i * 4, pose.rotations, b * 4, w, pose.rotations, b * 4));
+      t.fk(pose);
+    }
+  }
+
+  /** Whether the hands at the table are sewing (not eating). */
+  private sewing = false;
+  /** Sewing: the time into the right hand's draw of the thread, and the pause till the next. */
+  private sewT = -1;
+  private sewNext = 1;
+  private readonly sewRng: Rng;
+
+  /**
+   * Sewing: the hand `side`'s place on the table (`target`, model frame; `ax`, `az` the way to the table) moved with
+   * the work: the right one draws the thread through now and then, up and out to the side over most of a second and
+   * back down to the work; the left one holds the work, moving a little with it.
+   */
+  private sew(dt: number, side: number, target: number[], ax: number, az: number): void {
+    const s = this.size;
+    if (side === 0) {
+      if (this.sewT < 0) { this.sewNext -= dt; if (this.sewNext <= 0) this.sewT = 0; }
+      else if ((this.sewT += dt) > SEW_DRAW) { this.sewT = -1; this.sewNext = this.sewRng.range(0.8, 2.4); }
+    }
+    const u = this.sewT < 0 ? 0 : Math.sin(Math.PI * (this.sewT / SEW_DRAW)) ** 2;
+    // (The model's right is -x of facing +z: out to the side across the way to the table, back towards the body.)
+    if (side === 0) {
+      target[0] += (-az * 0.16 - ax * 0.06) * s * u; target[1] += 0.14 * s * u; target[2] += (ax * 0.16 - az * 0.06) * s * u;
+    } else {
+      target[0] += ax * 0.02 * s * u; target[2] += az * 0.02 * s * u;
     }
   }
   private readonly handWas = new Float32Array(12);

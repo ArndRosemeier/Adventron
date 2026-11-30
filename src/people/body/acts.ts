@@ -39,8 +39,9 @@ export interface ActDef {
   /** Now and then the arms and head play this clip over the rest (a spoon to the mouth). */
   readonly upper?: string;
   /** The hands rest on the top of what is worked at (`work`: a table at a meal), the right one going up from it with
-   * `upper` (a spoon to the mouth) and back down onto it. */
-  readonly hands?: 'table';
+   * `upper` (a spoon to the mouth) and back down onto it; 'sewing', at work on the table: the left hand holding the
+   * work, the right drawing the thread through now and then (up and out to the side, and back down to it). */
+  readonly hands?: 'table' | 'sewing';
   /** Its clips may be played as their mirror image (nothing held in one hand that must stay there). */
   readonly mirror?: boolean;
 }
@@ -71,6 +72,11 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
     // (The hands come off the table before getting up.)
     sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: [{ clip: 'sit', to: 0.7 }, ...SIT_OUT], upper: 'eat or drink', hands: 'table', mirror: true },
     stand: { loop: [{ clip: 'idle' }], upper: 'eat or drink', mirror: true },
+  },
+  // Mending at the table, seated: the hands on the work on its top.
+  mend: {
+    sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: [{ clip: 'sit', to: 0.7 }, ...SIT_OUT], hands: 'sewing' },
+    stand: { loop: [{ clip: 'idle' }], mirror: true },
   },
   // Lying down: sat on the bed's edge first, then down on it; up the same way.
   sleep: { lie: { enter: SIT_IN, loop: [{ clip: 'get up from lying', hold: true }], exit: SIT_OUT, mirror: true } },
