@@ -21,8 +21,13 @@ import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, type Act } from './day';
 import { PEOPLE_SCHEMA } from './schema';
 import { perceivers, type SenseWorld, type Source } from './senses';
 
-/** An ordinary walk, metres a minute (1.3 m/s); a person's bearing (mood) makes it brisker or slower. */
-export const WALK_PER_MINUTE = 78;
+/** Real seconds in a game minute: the game's day is an hour long (settings' day length), so 2.5 s. */
+export const SECONDS_PER_GAME_MINUTE = 2.5;
+/**
+ * An ordinary walk (1.3 m/s, as the body walks it), metres a game minute. Someone followed through the streets walks
+ * at the pace one sees, so a walk across town takes its share of the day; a person's bearing makes it brisker or slower.
+ */
+export const WALK_PER_MINUTE = 1.3 * SECONDS_PER_GAME_MINUTE;
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
 /** How far ahead a shower's end is looked for (minutes). */

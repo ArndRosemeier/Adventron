@@ -1,0 +1,135 @@
+/**
+ * The town's people in the running game (plan 2e to 2g): their day (people/society.ts) kept to the sky's clock, and
+ * each frame what their bodies should do, handed to whatever draws them. The society is the ground truth; a body only
+ * follows it (walks its way, takes up its act at the spot), so watching someone changes nothing about their day.
+ *
+ * The hero is a stranger here: coming close is a happening the residents may see and answer (a greeting), and a
+ * person near looks at whoever stands before them.
+ */
+import type { Town } from '../world/town';
+import type { InhabitantDef } from '../setting/contract';
+import { alongWay } from '../world/townWays';
+import { Society, WALK_PER_MINUTE, type SocietyWorld, type Whereabouts } from '../people/society';
+
+const DAY = 1440;
+/** How near the hero must come to be noticed as someone to greet (m), and how often one person greets them (game minutes). */
+const GREET_NEAR = 4.5, GREET_AGAIN = 120;
+/** How near the hero draws a waking person's eyes (m). */
+const LOOK_NEAR = 7;
+/** The last metres of a walk to a spot the body takes on its own, stepping onto it (m). */
+const ONTO_SPOT = 2.5;
+/** The clock moved back or leapt ahead this far: lay their day out again from that day's start (game minutes). */
+const LEAP = 2 * DAY;
+
+/** What a body is told each frame (the walker's yaw convention: 0 faces −z). */
+export interface ResidentBody {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  /** While walking: the velocity (m/s) and facing. */
+  readonly want: { readonly vx: number; readonly vz: number; readonly yaw: number } | null;
+  /** The activity at a spot: what the body does there, how it is held, where it stands and faces. */
+  readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null;
+  readonly look: { readonly x: number; readonly y: number; readonly z: number } | null;
+  readonly bearing: Readonly<Record<string, number>>;
+  readonly hold: 'hammer' | null;
+}
+
+/** Whatever draws the people (render/people's PeopleBodies). */
+export interface ResidentBodies {
+  add(id: string, look: string): void;
+  frame(dt: number, id: string, state: ResidentBody): void;
+  remove(id: string): void;
+}
+
+export interface Hero {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+export class Residents {
+  private society: Society | null = null;
+  private readonly shown = new Set<string>();
+  private readonly greeted = new Map<string, number>();
+
+  constructor(
+    private readonly seed: number,
+    private readonly town: Town,
+    private readonly inhabitants: readonly InhabitantDef[],
+    private readonly world: SocietyWorld,
+    private readonly bodies: ResidentBodies | null = null,
+  ) {}
+
+  /** The society at game minute `t` (laid out again when the clock jumped). */
+  at(t: number): Society {
+    const s = this.society;
+    if (!s || t < s.now - 1 || t - s.now > LEAP) {
+      // From the day's start, when everyone is abed: what they do from there on is theirs alone.
+      this.society = new Society(this.seed, this.town, this.inhabitants, this.world, Math.floor(t / DAY) * DAY);
+      this.greeted.clear();
+    }
+    this.society!.advance(t);
+    return this.society!;
+  }
+
+  /**
+   * One frame: the day kept to game minute `t`; the hero's coming noticed; each body told what to do. `rate` is game
+   * minutes per real second (the sky's), for the pace of a walk as the body shows it.
+   */
+  update(dt: number, t: number, rate: number, hero: Hero): void {
+    const s = this.at(t);
+    for (const def of this.inhabitants) {
+      const w = s.whereabouts(def.id, t);
+      this.meet(s, def, w, t, hero);
+      if (!this.bodies) continue;
+      if (w.hidden) {
+        if (this.shown.delete(def.id)) this.bodies.remove(def.id);
+        continue;
+      }
+      if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, def.id); }
+      this.bodies.frame(dt, def.id, this.bodyNow(s, w, t, rate, hero, def.id));
+    }
+  }
+
+  /** What `id`'s body should do now. */
+  bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
+    const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
+    const awake = w.activity !== 'sleep';
+    const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;
+    const look = awake && near ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
+    let want: ResidentBody['want'] = null, act: ResidentBody['act'] = null;
+    const spot = /^spot:|^home:|^well$|^market$|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
+    if (w.walking && w.way && w.along !== undefined) {
+      const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate;
+      want = { vx: p.dx * speed, vz: p.dz * speed, yaw: w.yaw };
+      const left = Math.hypot(w.way[w.way.length - 2] - w.x, w.way[w.way.length - 1] - w.z);
+      if (spot && left < ONTO_SPOT) act = { id: w.act, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw };
+    } else if (spot) {
+      act = { id: w.act, posture: spot.posture, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw };
+    }
+    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+  }
+
+  /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
+  private meet(s: Society, def: InhabitantDef, w: Whereabouts, t: number, hero: Hero): void {
+    const id = def.id, place = def.home.town;
+    if (w.hidden || w.activity === 'sleep' || Math.hypot(hero.x - w.x, hero.z - w.z) > GREET_NEAR) return;
+    const last = this.greeted.get(id);
+    if (last !== undefined && t - last < GREET_AGAIN) return;
+    this.greeted.set(id, t);
+    s.happen(
+      { id: `stranger:${id}:${Math.floor(t)}`, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place } }], place },
+      { x: hero.x, y: hero.y, z: hero.z, loud: 6 },
+      t,
+      { kind: 'greeting' },
+    );
+  }
+
+  /** One line per person for the hud: what they do, where. */
+  doings(t: number): string {
+    const s = this.at(t);
+    return this.inhabitants.map((d) => { const w = s.whereabouts(d.id, t); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
+  }
+}

@@ -41,6 +41,7 @@ import { useTownTextures } from './render/materials/townGround';
 import { ROAD } from './render/materials/roads';
 import { FollowedMask } from './render/followedMask';
 import { Settlements } from './app/settlements';
+import { Residents } from './app/residents';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
 
 /** Seconds of play between saves. */
@@ -240,6 +241,15 @@ export async function start(b: Boot): Promise<void> {
     // The settlements (step 1d): their masks before the warm-up builds the terrain shader, which samples them.
     settlements = new Settlements(view.stage, terrain, terrainJobs);
     settlements.useMasks();
+    // The town's people (plan 2e): their day kept to the sky's clock, the same whether anyone watches or not.
+    const peopleTown = setting.inhabitants?.length ? terrain.town(setting.inhabitants[0].home.town) : undefined;
+    const residents = peopleTown ? new Residents(seed, peopleTown, setting.inhabitants!, {
+      rain: (x, z, t) => weather.state(x, z, t / 60).rain,
+      light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
+      height: (x, z) => terrain.height(x, z),
+    }) : null;
+    // Their day so far laid out while loading, not on the first frame.
+    residents?.at(hours() * 60);
     // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
     const roadMask = new FollowedMask(ROAD.mask, (x0, z0, side, res) => jobs.roadMask(x0, z0, side, res), ROAD.mask.side / 2 - 300, 16);
     const ground = new TerrainView(view.stage, terrainJobs, (x, z) => terrain.height(x, z));
@@ -559,6 +569,8 @@ export async function start(b: Boot): Promise<void> {
       if (sinceSave > SAVE_EVERY) { sinceSave = 0; saveNow(); }
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
+      part('people');
+      residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();
@@ -639,7 +651,7 @@ export async function start(b: Boot): Promise<void> {
       part('hud+ready');
       if (hud && showHud) {
         const p = view.camera.position, t = ground.stats;
-        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${sounds ? `\n${sounds.summary}` : ''}`;
+        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${residents ? `\n${residents.doings(hours() * 60)}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
       }
       last = now;
       if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }
