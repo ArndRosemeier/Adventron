@@ -108,7 +108,11 @@ export function cleanBindings(raw: unknown): Bindings {
   return out;
 }
 
-export class Controls {
+/**
+ * Which keys are held, and autorun: the player's side of the hero's controls (src/game/controls.ts takes what they
+ * mean each frame, through the camera).
+ */
+export class Keys {
   private readonly down = new Set<string>();
   /** Running forward on its own (the autorun key). */
   autorun = false;

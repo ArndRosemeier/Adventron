@@ -381,7 +381,7 @@ export async function start(b: Boot): Promise<void> {
     const actionBar = new ActionBarUi(character, setting, {
       get bindings() { return settings.current.bindings; },
       get blocked() { return open > 0; },
-      trigger: (id) => { const said = useAbility(id); if (said) notes.say(said, 2.5); },
+      trigger: (id) => player.controls.ask({ kind: 'ability', id }),
       state: (id) => {
         const f = leading()?.fighting ?? null;
         if (id === POTION) { const n = character.remedies.length; return { left: 0, total: 0, dim: n === 0, on: false, count: n }; }
@@ -435,7 +435,7 @@ export async function start(b: Boot): Promise<void> {
     let scale = 1;
     settings.watch((s) => {
       const c = player.heroCam;
-      c.controls.bindings = s.bindings;
+      c.keys.bindings = s.bindings;
       c.mouseSpeed = s.mouseSpeed;
       c.invertMouse = s.invertMouse;
       if (view.camera.fov !== s.fov) { view.camera.fov = s.fov; view.camera.updateProjectionMatrix(); }
@@ -525,11 +525,17 @@ export async function start(b: Boot): Promise<void> {
       if (e.repeat || open > 0) return;
       const keys = settings.current.bindings;
       if (keys.fly.includes(e.code) && (flyKey || player.flying)) player.flying = !player.flying;
-      else if (keys.dive.includes(e.code) && playing && player.walker.mode === 'ground' && !player.flying) {
-        const said = useAbility(REST);
+      else if (keys.dive.includes(e.code) && playing && player.walker.mode === 'ground' && !player.flying) player.controls.ask({ kind: 'ability', id: REST });
+      else if (keys.target.includes(e.code)) { e.preventDefault(); player.controls.ask({ kind: 'target' }); }
+      else if (keys.search.includes(e.code)) player.controls.ask({ kind: 'search' });
+    });
+    /** The deeds the hero's controls asked for since the last frame (game/controls.ts), done; a line to say for each that cannot be. */
+    const doDeeds = (): void => {
+      for (const d of player.controls.take()) {
+        const said = d.kind === 'ability' ? useAbility(d.id) : (leading()?.doDeed(d) ?? null);
         if (said) notes.say(said, 2.5);
       }
-    });
+    };
     // `wild=camp`: standing a little off the first camp, looking at one of its foes.
     let lookCamp = params.wildAt === 'camp' && camps.length > 0;
 
@@ -544,6 +550,7 @@ export async function start(b: Boot): Promise<void> {
       part('player');
       if (title?.holding) player.standBy(dt);
       else player.update(dt);
+      doDeeds();
       part('camps');
       const w = player.walker;
       campLand.near(w.pos.x, w.pos.z);

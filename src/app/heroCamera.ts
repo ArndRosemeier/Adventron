@@ -9,7 +9,7 @@
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { clamp, damp } from '@futuremagic/core';
 import type { WalkIntent, WalkWorld } from '../game/walker';
-import { Controls } from '../input/controls';
+import { Keys } from '../input/controls';
 
 /** Turn rate of the A and D keys, rad/s. */
 const TURN = 2.6;
@@ -51,7 +51,7 @@ export class HeroCamera {
   /** Wanted distance from the head, and the one the camera is at (pulled in by ground and rock). */
   zoom = 5;
   private dist = 5;
-  readonly controls = new Controls();
+  readonly keys = new Keys();
   /** Mouse look speed (times the default) and up-down inverted (from the settings). */
   mouseSpeed = 1;
   invertMouse = false;
@@ -66,8 +66,8 @@ export class HeroCamera {
   lens: ((head: Vector3, p: { x: number; y: number; z: number }) => { world: WalkWorld; p: { x: number; y: number; z: number } } | null) | null = null;
 
   constructor(private readonly camera: PerspectiveCamera, el: HTMLElement, private readonly world: WalkWorld) {
-    window.addEventListener('keydown', (e) => { if (this.on && !e.repeat) this.controls.press(e.code); });
-    window.addEventListener('keyup', (e) => this.controls.release(e.code));
+    window.addEventListener('keydown', (e) => { if (this.on && !e.repeat) this.keys.press(e.code); });
+    window.addEventListener('keyup', (e) => this.keys.release(e.code));
     window.addEventListener('blur', () => this.letGo());
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('mousedown', (e) => {
@@ -100,7 +100,7 @@ export class HeroCamera {
   }
 
   private letGo(): void {
-    this.controls.clear();
+    this.keys.clear();
     if (this.rmb) document.exitPointerLock?.();
     this.lmb = this.rmb = false;
   }
@@ -115,7 +115,7 @@ export class HeroCamera {
    * one). While the right button is held the hero faces where the camera looks.
    */
   intent(dt: number, facing: number): { intent: WalkIntent; facing: number } {
-    const c = this.controls;
+    const c = this.keys;
     let forward = c.axis('back', 'forward');
     if ((this.lmb && this.rmb) || c.autorun) forward = 1;
     let strafe = c.axis('strafeLeft', 'strafeRight');

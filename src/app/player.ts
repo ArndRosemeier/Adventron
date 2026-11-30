@@ -6,6 +6,7 @@
  */
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { Walker, type WalkWorld } from '../game/walker';
+import { Controls } from '../game/controls';
 import { nearestSteed, type Steed } from '../game/horse';
 import type { HeroAction, HeroPuppet, HeroView } from '../render/hero/HeroView';
 import type { HorseView } from '../render/horse/HorseView';
@@ -21,6 +22,11 @@ const TALK_AIM = 1.1;
 
 export class Player {
   readonly walker: Walker;
+  /**
+   * The hero's controls (plan 2a): the keys and mouse write them each frame, the walker, the horse and the action
+   * bar's deeds are read from them. Nothing else moves the hero, except a scene that plays it (`puppet`, `shape`).
+   */
+  readonly controls = new Controls();
   readonly heroCam: HeroCamera;
   readonly fly: FlyCamera;
   /** Set once the hero's body is built. */
@@ -214,16 +220,17 @@ export class Player {
       else { heroCam.release(); heroCam.trail(this.toHead(), dt); }
       return;
     }
+    const c = this.controls;
     if (riding) {
-      const { intent, facing } = heroCam.intent(dt, riding.yaw);
-      riding.travel(dt, intent, facing);
+      c.steer(heroCam.intent(dt, riding.yaw).intent);
+      riding.travel(dt, c.move, c.move.heading);
       // The hero's body goes where the horse goes (for the camera, the view's URL, the cellar's door).
       walker.pos.x = riding.pos.x; walker.pos.y = riding.pos.y; walker.pos.z = riding.pos.z;
       walker.yaw = riding.yaw;
     } else {
-      const { intent, facing } = heroCam.intent(dt, walker.yaw);
-      walker.yaw = facing;
-      walker.step(intent, dt);
+      c.steer(heroCam.intent(dt, walker.yaw).intent);
+      walker.yaw = c.move.heading;
+      walker.step(c.move, dt);
     }
     this.drawBodies(dt);
     heroCam.release();
@@ -233,7 +240,8 @@ export class Player {
   /** The hero stands and breathes where it was left, and the camera is someone else's (flying, the title). */
   standBy(dt: number): void {
     const walker = this.walker;
-    if (!this.riding) walker.step({ forward: 0, strafe: 0, heading: walker.yaw, walk: false, up: false, down: false }, dt);
+    this.controls.halt(walker.yaw);
+    if (!this.riding) walker.step(this.controls.move, dt);
     this.drawBodies(dt);
   }
 

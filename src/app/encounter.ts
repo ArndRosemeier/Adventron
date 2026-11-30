@@ -16,7 +16,8 @@ import type { RecipeEvent, Recipes } from '../game/recipe';
 import type { SpellFrame } from './spellView';
 import { defOf, type Item, type Loot } from '../game/items';
 import type { Bindings } from '../input/controls';
-import { onClick, onKeyDown } from '../input/keys';
+import { onClick } from '../input/keys';
+import type { Deed } from '../game/controls';
 import type { CreatureView } from '../render/dungeon/CreatureView';
 import { joltOf } from '../render/jolt';
 import { cap, fill } from '../game/words';
@@ -110,7 +111,6 @@ export class Encounter {
     private readonly host: FightHost,
   ) {
     this.creatures.group.visible = false;
-    onKeyDown((e) => this.keyDown(e));
     // A click (not a drag of the camera) picks what is under the pointer.
     onClick(canvas, (x, y) => { if (this.active) this.click(x, y, canvas); });
   }
@@ -127,14 +127,15 @@ export class Encounter {
     return { x: w.pos.x - O.x, y: w.pos.y - O.y, z: w.pos.z - O.z, yaw: w.yaw, speed: w.groundSpeed };
   }
 
-  private keyDown(e: KeyboardEvent): void {
-    if (!this.active || this.host.blocked || e.repeat || !this.hero.alive) return;
-    const b = this.host.bindings, is = (a: keyof Bindings) => b[a].includes(e.code);
-    let said: string | null = null;
-    if (is('target')) { e.preventDefault(); if (!this.fight.tab(this.heroPose())) said = 'Nothing in sight to fight.'; }
-    else if (is('search')) said = this.search();
-    else return;
-    if (said) this.notes.say(said, 2.5);
+  /**
+   * A deed from the hero's controls (game/controls.ts): Tab's next target, or a search. A line to say if it cannot
+   * be done, or null.
+   */
+  doDeed(deed: Deed): string | null {
+    if (!this.active || !this.hero.alive) return null;
+    if (deed.kind === 'target') return this.fight.tab(this.heroPose()) ? null : 'Nothing in sight to fight.';
+    if (deed.kind === 'search') return this.search();
+    return null;
   }
 
   /** Its spells for drawing (app/spellView.ts): the runner, the den's frame, the hero in it, what happened. */

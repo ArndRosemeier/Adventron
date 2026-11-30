@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bind, cleanBindings, Controls, DEFAULT_BINDINGS, keyLabel } from '../src/input/controls';
+import { bind, cleanBindings, Keys, DEFAULT_BINDINGS, keyLabel } from '../src/input/controls';
 
 test('controls: R toggles autorun; forward, back or R again stop it', () => {
-  const c = new Controls();
+  const c = new Keys();
   c.press('KeyR'); c.release('KeyR');
   assert.equal(c.autorun, true);
   c.press('KeyR');
@@ -27,7 +27,7 @@ test('controls: a key bound elsewhere moves to the new action', () => {
   assert.deepEqual(b.autorun, ['KeyW', 'NumLock']);
   assert.deepEqual(b.forward, ['', 'ArrowUp']);
   assert.deepEqual(DEFAULT_BINDINGS.forward, ['KeyW', 'ArrowUp'], 'defaults untouched');
-  const c = new Controls(b);
+  const c = new Keys(b);
   c.press('KeyW');
   assert.equal(c.autorun, true);
   assert.equal(c.held('forward'), false);
