@@ -4,12 +4,12 @@
  * fog (haze everywhere plus mist lying in the low ground), rings where raindrops hit still water, and the
  * falling rain and snow around the camera.
  */
-import { Color, DoubleSide, MeshBasicNodeMaterial, Vector2, Vector3, type Texture } from 'three/webgpu';
+import { Color, DataTexture, DoubleSide, FloatType, MeshBasicNodeMaterial, NearestFilter, RedFormat, Vector2, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { skyToward } from '@futuremagic/sky/node';
 import { fullSky } from '@futuremagic/sky/rig';
 import {
   Fn, attribute, cameraPosition, clamp, cross, dot, exp, float, fog, fract, length, max, mix, mod, normalize, positionGeometry,
-  positionWorld, select, sin, smoothstep, uniform, vec2, vec3, vec4,
+  positionWorld, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { inRenderGroup } from '../renderGroup';
 
@@ -108,6 +108,24 @@ export function rainRings(p) {
 /** Box of falling drops around the camera: half width and height (m). */
 export const PRECIP_HALF = 18, PRECIP_HEIGHT = 22;
 
+/** The shelter map's texels across (it covers the box of drops and a little more), and a texel's size (m). */
+export const SHELTER_N = 64, SHELTER_CELL = 0.6;
+/** No roof over a texel: drops fall all the way down. */
+export const OPEN_SKY = -1e5;
+
+/**
+ * Where drops stop falling round the camera: the underside of the roofs over each texel (world y; OPEN_SKY under the
+ * open sky), so no rain falls inside a house seen through its door. WeatherView fills it as the camera moves.
+ */
+export const SHELTER = {
+  map: new DataTexture(new Float32Array(SHELTER_N * SHELTER_N).fill(OPEN_SKY), SHELTER_N, SHELTER_N, RedFormat, FloatType),
+  /** The map's corner (x, z) relative to the floating origin, and 1 / its width (m). */
+  at: inRenderGroup(uniform(new Vector4(0, 0, 1 / (SHELTER_N * SHELTER_CELL), 0))),
+};
+SHELTER.map.magFilter = SHELTER.map.minFilter = NearestFilter;
+SHELTER.map.generateMipmaps = false;
+SHELTER.map.needsUpdate = true;
+
 /** `WEATHER.precipShift` for an origin at (x, z): its remainder in the box (the box's y is not shifted: the origin's y is 0). */
 export function precipShift(x: number, z: number, out: Vector3): Vector3 {
   const w = PRECIP_HALF * 2, r = (v: number) => ((v % w) + w) % w;
@@ -145,7 +163,10 @@ export function createPrecipMaterial(): MeshBasicNodeMaterial {
   const minW = dist.mul(0.0012);
   const rainW = max(float(0.006), minW), rainL = length(vel).mul(0.045);
   const flake = mix(0.035, 0.06, r);
-  const halfW = mix(rainW, max(flake, minW), snow), len = mix(rainL, flake.mul(2), snow);
+  // Under a roof (SHELTER) a drop is gone: nothing of it is drawn.
+  const roof = texture(SHELTER.map, centre.xz.sub(SHELTER.at.xy).mul(SHELTER.at.z)).level(0).x;
+  const open = select(centre.y.greaterThan(roof), float(1), float(0));
+  const halfW = mix(rainW, max(flake, minW), snow).mul(open), len = mix(rainL, flake.mul(2), snow).mul(open);
   const dir = mix(axis, down, snow);
   m.positionNode = centre.add(side.mul(across.mul(halfW))).add(dir.mul(along.sub(0.5).mul(len)));
   // Fragment: faint streaks; flakes soft round dots. Nothing right at the lens or underground of the box.

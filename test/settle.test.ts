@@ -101,6 +101,17 @@ test('the smithy stands open: one walks in through its doorway onto its floor, a
   assert.ok(town.furnished().things.find({ area: h.room }).some((t) => t.kind === 'cot'), 'her bed inside');
 });
 
+test('rain stops at the smithy\'s roof: under it the roof is overhead, in the street before its door the sky', () => {
+  const town = terrain.town('town:start')!;
+  const b = town.plan.buildings.find((x) => x.kind === 'smithy')!;
+  const S = town.openHouse(b.id)!.plan.storeys[0];
+  const at = (a: number, v: number): [number, number] => [b.cx + a * Math.cos(b.angle) + v * b.vx, b.cz + a * Math.sin(b.angle) + v * b.vz];
+  const head = b.floorY + S.y + 2;
+  for (const [a, v] of [[0, 0], [b.hu - 0.3, b.hv - 0.3], [-b.hu + 0.3, -b.hv + 0.3]]) assert.ok(town.roofOver(...at(a, v)) > head, `a roof over the room at ${a.toFixed(1)}, ${v.toFixed(1)}`);
+  assert.ok(terrain.roofOver(...at(0, 0)) > head, 'the land knows the town\'s roofs');
+  assert.equal(town.roofOver(...at(0, -b.hv - 3)), -Infinity, 'open sky in the street before the door');
+});
+
 test('people walk from the smithy to the inn along the streets, through no building', () => {
   const town = terrain.town('town:start')!;
   const ways = new TownWays(town.plan);

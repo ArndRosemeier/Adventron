@@ -3,7 +3,7 @@
  * (@futuremagic/settlement), and what the ground is at a point of it (street, building, yard) for
  * the terrain, the plants and later the ground's look. Pure, runs in workers.
  */
-import { buildingEntrance, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
+import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { Things } from '@futuremagic/things';
@@ -309,6 +309,37 @@ export class Town {
     return true;
   }
 
+  /** Each building's roof (by id), and the buildings by ROOF_CELL (made when first asked for). */
+  private roofs: Roof[] | null = null;
+  private roofGrid: Map<number, number[]> | null = null;
+
+  /**
+   * The underside of the roof over (x, z), world y: a building's slopes and their eaves (and a temple's), -Infinity
+   * where no roof is. What falls from the sky stops there (render/weather: no rain inside a house seen through its door).
+   */
+  roofOver(x: number, z: number): number {
+    if (!this.near(x, z, ROOF_EAVE)) return -Infinity;
+    if (!this.roofs) this.indexRoofs();
+    const ids = this.roofGrid!.get(roofSlot(Math.floor(x / ROOF_CELL), Math.floor(z / ROOF_CELL)));
+    let top = -Infinity;
+    if (ids) for (const id of ids) top = Math.max(top, roofAt(this.roofs![id], this.plan.buildings[id], x, z));
+    return top;
+  }
+
+  private indexRoofs(): void {
+    this.roofs = this.plan.buildings.map(roofOf);
+    this.roofGrid = new Map();
+    for (const b of this.plan.buildings) {
+      const r = Math.hypot(b.hu, b.hv) + 1 + ROOF_EAVE;
+      for (let i = Math.floor((b.cx - r) / ROOF_CELL); i <= Math.floor((b.cx + r) / ROOF_CELL); i++)
+        for (let j = Math.floor((b.cz - r) / ROOF_CELL); j <= Math.floor((b.cz + r) / ROOF_CELL); j++) {
+          const k = roofSlot(i, j);
+          const list = this.roofGrid.get(k);
+          if (list) list.push(b.id); else this.roofGrid.set(k, [b.id]);
+        }
+    }
+  }
+
   /** Is the point within reach of the town (its raster bounds grown by `margin`)? */
   near(x: number, z: number, margin: number): boolean {
     return x > this.x0 - margin && z > this.z0 - margin && x < this.x0 + this.nx * TOWN_RASTER + margin && z < this.z0 + this.nz * TOWN_RASTER + margin;
@@ -404,6 +435,44 @@ function hull(pts: number[], grow: number): number[] {
 
 /** A town's plan (AG settlement planTown, the one planner for every size), on the land as settled. */
 /** The town of this id among `towns` (undefined: none). */
+/** A building's roof in its own frame (u along the street, v into the plot; houseShape's a and b). */
+interface Roof {
+  /** The walls' top (world y), the slopes' rise per metre, and the roof's reach either way along u and v. */
+  readonly y: number;
+  readonly pitch: number;
+  readonly u0: number;
+  readonly u1: number;
+  readonly v0: number;
+  readonly v1: number;
+  readonly ridgeAlongU: boolean;
+  readonly hip: boolean;
+  /** How far the eaves stand out past the walls (m). */
+  readonly eave: number;
+}
+
+/** The widest eave and verge (m) past a building's walls (thatch's; settlement's building.ts), and the roofs' index cell (m). */
+const ROOF_EAVE = 0.6, ROOF_CELL = 16;
+const roofSlot = (i: number, j: number): number => (i + 32768) * 65536 + (j + 32768);
+
+function roofOf(b: TownBuilding): Roof {
+  const S = houseShape(b), eave = b.cover === 'thatch' ? 0.6 : 0.42, verge = 0.3;
+  const ue = b.ridgeAlongU ? verge : eave, ve = b.ridgeAlongU ? eave : verge;
+  const P = b.ridgeAlongU ? b.hu : (S.back - S.front) / 2, Q = b.ridgeAlongU ? (S.back - S.front) / 2 : b.hu;
+  return { y: b.floorY + S.top, pitch: b.pitch, u0: -b.hu - ue, u1: b.hu + ue, v0: S.front - ve, v1: S.back + ve, ridgeAlongU: b.ridgeAlongU, hip: b.roof === 'hip' && P > Q * 0.6, eave };
+}
+
+/** The roof's underside at (x, z) (world y; the slopes rise from the walls' top), -Infinity off it. */
+function roofAt(r: Roof, b: TownBuilding, x: number, z: number): number {
+  const [u, v] = toLocalOf(b, x, z);
+  if (u < r.u0 || u > r.u1 || v < r.v0 || v > r.v1) return -Infinity;
+  const cu = (r.u0 + r.u1) / 2, cv = (r.v0 + r.v1) / 2, hu = (r.u1 - r.u0) / 2, hv = (r.v1 - r.v0) / 2;
+  // Up from the eaves (q: across the ridge) to the ridge; a hip roof also from its ends (p: along it).
+  const [p, P, q, Q] = r.ridgeAlongU ? [u - cu, hu, v - cv, hv] : [v - cv, hv, u - cu, hu];
+  const rise = Math.min(Q - Math.abs(q), r.hip ? P - Math.abs(p) : Infinity);
+  // (The slopes start at the eave's edge, below the walls' top by the eave's drop.)
+  return r.y + (rise - r.eave) * r.pitch;
+}
+
 export function townById(towns: readonly Town[], id: string): Town | undefined {
   return towns.find((t) => t.decision.id === id);
 }

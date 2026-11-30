@@ -39,7 +39,7 @@ function that builds a material must have a row here, and every row must still e
 | Shader | File | What it draws | Its knobs |
 | --- | --- | --- | --- |
 | `createGrassMaterial()` | src/render/materials/grass.ts | Grass blades round the camera, instanced, in the wind | `GRASS` uniforms (mask, time, wind); attributes `gBlade`, `gPatch` |
-| `createPrecipMaterial()` | src/render/materials/weather.ts | Rain and snow, one shader | `WEATHER` uniforms (snow share, wind); attribute `pDrop` |
+| `createPrecipMaterial()` | src/render/materials/weather.ts | Rain and snow, one shader | `WEATHER` uniforms (snow share, wind); `SHELTER` map (the roofs' undersides round the camera: no drops under a roof); attribute `pDrop` |
 
 ## From packages (not ours to add to)
 

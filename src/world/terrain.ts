@@ -284,6 +284,13 @@ export class Terrain {
     return TownGround.None;
   }
 
+  /** The underside of the roof over (x, z), world y (Town.roofOver); -Infinity under the open sky. */
+  roofOver(x: number, z: number): number {
+    let top = -Infinity;
+    for (const town of this.towns) if (town.near(x, z, 1)) top = Math.max(top, town.roofOver(x, z));
+    return top;
+  }
+
   /** Whether (x, z) is within a town's wall (Town.walled). */
   townWalled(x: number, z: number): boolean {
     for (const town of this.towns) if (town.near(x, z, 0) && town.walled(x, z)) return true;

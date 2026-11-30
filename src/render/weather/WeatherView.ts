@@ -7,7 +7,7 @@ import { Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeomet
 import { Rng, damp, deriveSeed, lerp, lerpAngle } from '@futuremagic/core';
 import { vegetationUniforms } from '@futuremagic/vegetation';
 import { calm, lightning, type Flash, type Weather, type WeatherState } from '../../world/weather';
-import { WEATHER, createPrecipMaterial, precipShift } from '../materials/weather';
+import { OPEN_SKY, SHELTER, SHELTER_CELL, SHELTER_N, WEATHER, createPrecipMaterial, precipShift } from '../materials/weather';
 import { ORIGIN } from '../origin';
 import { WATER } from '../materials/waterInputs';
 import { GRASS } from '../materials/grass';
@@ -33,8 +33,11 @@ export class WeatherView {
   private first = true;
   private readonly mistAt = new Vector3(Infinity, 0, 0);
   private mistBase = 0;
+  /** The shelter map's corner (world x, z) as last filled. */
+  private readonly shelterAt = { x: NaN, z: NaN };
 
-  constructor(private readonly weather: Weather, private readonly height: (x: number, z: number) => number) {
+  /** `roofOver`: the underside of the roof over (x, z), world y (-Infinity under the open sky); none: no roofs. */
+  constructor(private readonly weather: Weather, private readonly height: (x: number, z: number) => number, private readonly roofOver?: (x: number, z: number) => number) {
     const g = new InstancedBufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3));
     g.setIndex([0, 1, 2, 2, 1, 3]);
@@ -103,6 +106,23 @@ export class WeatherView {
     const n = Math.round(Math.min(1, s.rain * 1.15) * DROPS);
     this.precip.visible = n > 0 && !sky.underwater && !sky.indoors && !sky.sheltered;
     this.precip.geometry.instanceCount = Math.max(1, n);
+    if (this.precip.visible) this.shelter(cam);
+  }
+
+  /** The roofs round the camera into the shelter map (SHELTER), filled again when the camera has moved a texel. */
+  private shelter(cam: Vector3): void {
+    const half = (SHELTER_N * SHELTER_CELL) / 2;
+    const x0 = Math.floor((cam.x - half) / SHELTER_CELL) * SHELTER_CELL, z0 = Math.floor((cam.z - half) / SHELTER_CELL) * SHELTER_CELL;
+    SHELTER.at.value.set(x0 - ORIGIN.at.x, z0 - ORIGIN.at.z, 1 / (SHELTER_N * SHELTER_CELL), 0);
+    if (!this.roofOver || (x0 === this.shelterAt.x && z0 === this.shelterAt.z)) return;
+    this.shelterAt.x = x0;
+    this.shelterAt.z = z0;
+    const data = SHELTER.map.image.data as Float32Array;
+    for (let j = 0; j < SHELTER_N; j++) for (let i = 0; i < SHELTER_N; i++) {
+      const y = this.roofOver(x0 + (i + 0.5) * SHELTER_CELL, z0 + (j + 0.5) * SHELTER_CELL);
+      data[j * SHELTER_N + i] = y > OPEN_SKY ? y : OPEN_SKY;
+    }
+    SHELTER.map.needsUpdate = true;
   }
 
   /** The lowest ground around the camera (mist pools there), not below the sea. */

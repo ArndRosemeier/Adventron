@@ -223,7 +223,7 @@ export async function start(b: Boot): Promise<void> {
       console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ground textures made`);
     })();
 
-    const wx = new WeatherView(weather, (x, z) => terrain.height(x, z));
+    const wx = new WeatherView(weather, (x, z) => terrain.height(x, z), (x, z) => terrain.roofOver(x, z));
     const hours = () => view.sky.day * 24 + view.sky.hour;
     wx.apply(0, view.camera.position, hours(), view.sky);
     view.sky.update(0, view.camera);
