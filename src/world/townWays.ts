@@ -1,0 +1,164 @@
+/**
+ * The ways people walk in a settlement (plan 2e: a day at its places): its streets as a graph, and a route from one
+ * door to another along them. Off the street at both ends straight to the door, as people step out of a house onto the
+ * lane before it. Pure, laid out from the plan; the same in every worker.
+ */
+import type { TownPlan } from '@futuremagic/settlement';
+
+/** Street points this close are one crossing (m). */
+const JOIN = 1;
+/** A street's end this near another street (beyond its half width) meets it there (m). */
+const MEETS = 2.5;
+
+interface Seg {
+  readonly a: number;
+  readonly b: number;
+}
+
+export class TownWays {
+  /** Node positions, x, z pairs. */
+  private readonly xz: number[] = [];
+  private readonly adj: number[][] = [];
+  private readonly segs: Seg[] = [];
+
+  constructor(plan: TownPlan) {
+    const key = new Map<string, number[]>();
+    const node = (x: number, z: number): number => {
+      const i = Math.floor(x / JOIN), j = Math.floor(z / JOIN);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        for (const n of key.get(`${i + di},${j + dj}`) ?? []) if (Math.hypot(this.xz[n * 2] - x, this.xz[n * 2 + 1] - z) < JOIN) return n;
+      }
+      const id = this.xz.length / 2;
+      this.xz.push(x, z);
+      this.adj.push([]);
+      const k = `${i},${j}`;
+      (key.get(k) ?? key.set(k, []).get(k)!).push(id);
+      return id;
+    };
+    const ends: { n: number; street: number; half: number }[] = [];
+    const segOf: number[] = [];
+    plan.streets.forEach((s, si) => {
+      const n = s.pts.length >> 1;
+      if (n < 2) return;
+      const ids = Array.from({ length: n }, (_, i) => node(s.pts[i * 2], s.pts[i * 2 + 1]));
+      for (let i = 0; i + 1 < n; i++) { this.link(ids[i], ids[i + 1]); segOf.push(si); }
+      if (s.closed) { this.link(ids[n - 1], ids[0]); segOf.push(si); }
+      else ends.push({ n: ids[0], street: si, half: s.width / 2 }, { n: ids[n - 1], street: si, half: s.width / 2 });
+    });
+    // A street that ends against another (a lane off a road) joins it where it meets it.
+    for (const e of ends) {
+      const [x, z] = this.pointAt(e.n);
+      const near = this.nearestSeg(x, z, (i) => segOf[i] !== e.street);
+      if (near && near.d < e.half + MEETS) {
+        const m = this.split(near.seg, near.x, near.z);
+        this.link(e.n, m);
+      }
+    }
+  }
+
+  private pointAt(n: number): [number, number] {
+    return [this.xz[n * 2], this.xz[n * 2 + 1]];
+  }
+
+  private link(a: number, b: number): void {
+    if (a === b || this.adj[a].includes(b)) return;
+    this.adj[a].push(b);
+    this.adj[b].push(a);
+    this.segs.push({ a, b });
+  }
+
+  /** A new node on segment `i` at (x, z), the segment split there. */
+  private split(i: number, x: number, z: number): number {
+    const { a, b } = this.segs[i];
+    const id = this.xz.length / 2;
+    this.xz.push(x, z);
+    this.adj.push([]);
+    this.adj[a] = this.adj[a].filter((n) => n !== b);
+    this.adj[b] = this.adj[b].filter((n) => n !== a);
+    this.segs[i] = { a, b: id };
+    this.adj[a].push(id);
+    this.adj[id].push(a);
+    this.link(id, b);
+    return id;
+  }
+
+  /** The nearest point on any segment (that `keep` keeps). */
+  private nearestSeg(x: number, z: number, allow: (i: number) => boolean = () => true): { seg: number; x: number; z: number; d: number } | null {
+    let best: { seg: number; x: number; z: number; d: number } | null = null;
+    this.segs.forEach((s, i) => {
+      if (!allow(i)) return;
+      const [ax, az] = this.pointAt(s.a), [bx, bz] = this.pointAt(s.b);
+      const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+      const t = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+      if (!best || d < best.d) best = { seg: i, x: px, z: pz, d };
+    });
+    return best;
+  }
+
+  /**
+   * The way from (ax, az) to (bx, bz): flat x, z pairs from the one to the other, onto the nearest street, along the
+   * streets, and off it again. Straight across when they are nearer to each other than to any street.
+   */
+  route(ax: number, az: number, bx: number, bz: number): number[] {
+    const on = this.nearestSeg(ax, az), off = this.nearestSeg(bx, bz);
+    const straight = Math.hypot(bx - ax, bz - az);
+    if (!on || !off || straight <= on.d + off.d) return [ax, az, bx, bz];
+    // Dijkstra from the two ends of the start's segment (entered where one steps onto it) to those of the goal's.
+    const n = this.xz.length / 2, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+    const S = this.segs[on.seg], G = this.segs[off.seg];
+    for (const s of [S.a, S.b]) { const [x, z] = this.pointAt(s); dist[s] = Math.hypot(x - on.x, z - on.z); }
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+      if (u < 0) break;
+      done[u] = 1;
+      const [ux, uz] = this.pointAt(u);
+      for (const v of this.adj[u]) {
+        const [vx, vz] = this.pointAt(v), d = dist[u] + Math.hypot(vx - ux, vz - uz);
+        if (d < dist[v]) { dist[v] = d; prev[v] = u; }
+      }
+    }
+    // The goal's segment entered from whichever end comes out shorter (or walked along directly when both are one).
+    const out = [ax, az, on.x, on.z];
+    if (on.seg !== off.seg) {
+      const ends = [G.a, G.b].map((g) => { const [x, z] = this.pointAt(g); return { g, d: dist[g] + Math.hypot(x - off.x, z - off.z) }; });
+      const last = ends[0].d <= ends[1].d ? ends[0].g : ends[1].g;
+      if (dist[last] === Infinity) return [ax, az, bx, bz];
+      const chain: number[] = [];
+      for (let v = last; v >= 0; v = prev[v]) chain.unshift(v);
+      for (const v of chain) out.push(...this.pointAt(v));
+    }
+    out.push(off.x, off.z, bx, bz);
+    return dedupe(out);
+  }
+}
+
+/** Points closer than 5 cm to the one before dropped. */
+function dedupe(p: number[]): number[] {
+  const out = [p[0], p[1]];
+  for (let i = 2; i < p.length; i += 2) {
+    if (Math.hypot(p[i] - out[out.length - 2], p[i + 1] - out[out.length - 1]) > 0.05) out.push(p[i], p[i + 1]);
+  }
+  return out;
+}
+
+/** How long a way is (m). */
+export function wayLength(p: readonly number[]): number {
+  let L = 0;
+  for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+  return L;
+}
+
+/** The point `d` metres along a way, and the way it heads there (x, z, heading as atan2(dx, dz)). */
+export function alongWay(p: readonly number[], d: number): { x: number; z: number; dx: number; dz: number } {
+  for (let i = 2; i < p.length; i += 2) {
+    const sx = p[i] - p[i - 2], sz = p[i + 1] - p[i - 1], L = Math.hypot(sx, sz);
+    if (d <= L || i === p.length - 2) {
+      const t = L > 0 ? Math.min(1, Math.max(0, d / L)) : 1;
+      return { x: p[i - 2] + sx * t, z: p[i - 1] + sz * t, dx: L > 0 ? sx / L : 0, dz: L > 0 ? sz / L : 1 };
+    }
+    d -= L;
+  }
+  return { x: p[0], z: p[1], dx: 0, dz: 1 };
+}

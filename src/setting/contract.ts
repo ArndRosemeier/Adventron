@@ -1478,6 +1478,28 @@ export interface SettingModule {
   readonly camps?: CampsDef;
   /** What stands in homes and workshops, as tagged things (plan 2b; classic/homes.ts). None: buildings stay empty. */
   readonly homes?: HomesDef;
+  /** The land's hand-made people (plan A13; classic/inhabitants.ts): each their own home, trade, kin and nature. */
+  readonly inhabitants?: readonly InhabitantDef[];
+}
+
+/** One hand-made person of the land (A13): who they are, where they live, who they are to the others. */
+export interface InhabitantDef {
+  /** Stable lowercase id (the save identity; their mind's id). */
+  readonly id: string;
+  /** Their given name; others name them by it once they know them. */
+  readonly name: string;
+  /** How a stranger would name them ("the smith", "the smith's girl"). */
+  readonly known: string;
+  /** Their home: the first building of this kind in this settlement (by layout id). */
+  readonly home: { readonly town: string; readonly building: BuildingKind };
+  /** What they are, for what things offer them (`smith`, `adult`, `child`). */
+  readonly tags: readonly string[];
+  /** The habits of their days, by kind of life (src/people/day.ts `DAYS`: `smith`, `household`). */
+  readonly day: string;
+  /** Their nature, 0..1 each (@futuremagic/mind Big Five); ordinary where not given. */
+  readonly traits: { readonly openness?: number; readonly conscientiousness?: number; readonly extraversion?: number; readonly agreeableness?: number; readonly neuroticism?: number };
+  /** Who they already know and how (kin, a neighbour): liking, trust, respect -1..1, familiarity 0..1 as a floor. */
+  readonly knows: readonly { readonly other: string; readonly ties: readonly string[]; readonly liking: number; readonly trust: number; readonly respect: number; readonly familiarity: number }[];
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */

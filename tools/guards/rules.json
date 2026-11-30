@@ -101,6 +101,15 @@
       "why": "the world simulation is pure: it runs in a worker and in headless tests (plan 9.3)"
     },
     {
+      "from": "src/people",
+      "deny": [
+        "three",
+        "src/render",
+        "src/app"
+      ],
+      "why": "people's minds and days are pure: they run in workers and headless tests, near the hero or far from it alike (plan 2g)"
+    },
+    {
       "from": "src/game",
       "deny": [
         "three",

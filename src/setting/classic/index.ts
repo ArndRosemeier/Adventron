@@ -26,6 +26,7 @@ import { caves } from './formedCaves';
 import { structures } from './structures';
 import { camps } from './camps';
 import { homes } from './homes';
+import { inhabitants } from './inhabitants';
 import { abilities, effects, schools } from './abilities';
 
 export const classic: SettingModule = {
@@ -97,6 +98,7 @@ export const classic: SettingModule = {
   structures,
   camps,
   homes,
+  inhabitants,
   // Golden late light, a cooler blue dusk, a blue night; neutral by day (the sun's own colour does the rest).
   look: {
     grade: [

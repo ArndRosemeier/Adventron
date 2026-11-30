@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { parseSeed } from '@futuremagic/core';
+import { audit } from '@futuremagic/mind';
+import { openLand } from '../src/world/land';
+import { classic } from '../src/setting/classic/index';
+import { Society, type SocietyWorld } from '../src/people/society';
+import { SMALL } from './small';
+
+const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const town = terrain.town('town:start')!;
+const DAY = 1440;
+/** A shower on the second day from ten to half past eleven; daylight from six to eighteen. */
+const world: SocietyWorld = {
+  rain: (_x, _z, t) => (t >= DAY + 600 && t < DAY + 690 ? 0.8 : 0),
+  light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)),
+  height: (x, z) => terrain.height(x, z),
+};
+const make = (start = 0) => new Society(1234, town, classic.inhabitants!, world, start);
+
+/** What each is doing every quarter hour of `days` days. */
+function diary(s: Society, from: number, to: number, step = 15): Record<string, string[]> {
+  const out: Record<string, string[]> = { brannoc: [], wenna: [] };
+  for (let t = from; t < to; t += step) {
+    s.advance(t);
+    for (const id of Object.keys(out)) { const w = s.whereabouts(id, t); out[id].push(`${(t / 60 % 24).toFixed(2)} ${w.activity}${w.walking ? '>' : ''} ${w.act}`); }
+  }
+  return out;
+}
+
+test('the smith and his daughter live their day: work, meals, the inn, rest', () => {
+  const s = make();
+  const d = diary(s, 0, DAY);
+  const hours = (id: string, what: (l: string) => boolean) => d[id].filter(what).length / 4;
+  const at = (id: string, h: number) => d[id][h * 4];
+  assert.ok(hours('brannoc', (l) => / work hammer$/.test(l)) >= 6, `${hours('brannoc', (l) => / work hammer$/.test(l))} h at the anvil\n${d.brannoc.join('\n')}`);
+  assert.match(at('brannoc', 3), /sleep/);
+  assert.match(at('brannoc', 10), /work/);
+  assert.ok(d.brannoc.some((l) => / eat eat$/.test(l)), 'he eats at the table');
+  assert.ok(d.brannoc.some((l) => /^(19|20|21)\.\d+ inn /.test(l)), 'the inn in the evening');
+  assert.ok(hours('wenna', (l) => / chores /.test(l)) >= 2, `${d.wenna.join('\n')}`);
+  assert.ok(d.wenna.some((l) => / market /.test(l)), 'the market in the afternoon');
+  assert.ok(!d.wenna.some((l) => /hammer/.test(l)), 'she is no smith');
+  assert.match(at('wenna', 2), /sleep/);
+});
+
+test('rain sends the daughter in from her chores outside, and she goes back out when it stops', () => {
+  const s = make();
+  const where = (t: number) => { s.advance(t); const w = s.whereabouts('wenna', t); return { activity: w.activity, place: w.view.place, outside: !!w.view.from || /well|market|garden|woodpile|yard/.test(w.view.place) }; };
+  const before = where(DAY + 595);
+  assert.ok(before.outside && before.activity === 'chores', `out at her chores before the shower: ${JSON.stringify(before)}`);
+  for (let t = DAY + 615; t < DAY + 690; t += 5) {
+    const w = where(t);
+    assert.ok(!/well|market|garden|woodpile|yard/.test(w.place), `under the roof at ${(t / 60 - 24).toFixed(2)}: ${JSON.stringify(w)}`);
+  }
+  let back = false;
+  for (let t = DAY + 690; t < DAY + 780; t += 5) back ||= where(t).activity === 'chores';
+  assert.ok(back, 'back at her chores within an hour and a half of the rain stopping');
+});
+
+test('nothing known that was not perceived, and the follow test: watched every minute, left alone, or saved and restored, the day ends the same', () => {
+  const end = 2 * DAY;
+  const watched = make();
+  for (let t = 0; t <= end; t += 1) { watched.advance(t); watched.whereabouts('brannoc', t); watched.whereabouts('wenna', t); }
+  const alone = make();
+  alone.advance(end);
+  const first = make();
+  first.advance(DAY + 333.5);
+  const restored = new Society(1234, town, classic.inhabitants!, world, 0, JSON.parse(JSON.stringify(first.snapshot())));
+  restored.advance(end);
+  const hash = (s: Society) => createHash('sha1').update(JSON.stringify(s.snapshot())).digest('hex');
+  assert.equal(hash(watched), hash(alone));
+  assert.equal(hash(restored), hash(alone));
+  assert.deepEqual(audit(alone.community).problems, []);
+});
+
+test('a fight in the lane takes the smith from his anvil, and he goes back to work after', () => {
+  const s = make();
+  const t = DAY + 14 * 60;
+  s.advance(t);
+  const w = s.whereabouts('brannoc', t);
+  assert.equal(w.activity, 'work');
+  const witnesses = s.happen(
+    { id: 'brawl', atoms: [{ predicate: 'fight_at', args: { who: 'carter', foe: 'drunkards', place: 'lane' } }], place: 'lane' },
+    { x: w.x + 9, y: w.y, z: w.z + 9, loud: 60, size: 3 },
+    t, { kind: 'fight', until: t + 15, data: { near: 0.9 } },
+  );
+  assert.ok(witnesses.includes('brannoc'), 'he hears it');
+  s.advance(t + 5);
+  const during = s.whereabouts('brannoc', t + 5).activity;
+  assert.notEqual(during, 'work', 'he stops hammering');
+  let back = false;
+  for (let m = t + 20; m < t + 90; m += 5) back ||= s.whereabouts('brannoc', (s.advance(m), m)).activity === 'work';
+  assert.ok(back, `back at the anvil after (during: ${during})`);
+});

@@ -5,6 +5,7 @@ import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
 import type { CampSite, RoadSite, TownSite } from '../src/world/layout';
 import { TownGround } from '../src/world/town';
+import { TownWays, alongWay, wayLength } from '../src/world/townWays';
 import { SMALL } from './small';
 
 // The land with its settlements and roads, laid out once (step 1d).
@@ -98,4 +99,21 @@ test('the smithy stands open: one walks in through its doorway onto its floor, a
   const forge = h.plan.fixtures.find((f) => f.kind === 'forge')!;
   assert.ok(town.solid(...at(forge.a, forge.b), 0.3), 'the forge');
   assert.ok(town.furnished().things.find({ area: h.room }).some((t) => t.kind === 'cot'), 'her bed inside');
+});
+
+test('people walk from the smithy to the inn along the streets, through no building', () => {
+  const town = terrain.town('town:start')!;
+  const ways = new TownWays(town.plan);
+  const door = (k: string) => { const b = town.plan.buildings.find((x) => x.kind === k)!; return [b.door[0], b.door[1]] as const; };
+  const [ax, az] = door('smithy'), [bx, bz] = door('inn');
+  const t0 = performance.now();
+  const p = ways.route(ax, az, bx, bz);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 50, `${ms.toFixed(1)} ms`);
+  assert.deepEqual([p[0], p[1], p.at(-2), p.at(-1)], [ax, az, bx, bz]);
+  const L = wayLength(p), straight = Math.hypot(bx - ax, bz - az);
+  assert.ok(L >= straight - 1e-6 && L < straight * 2, `${L.toFixed(0)} m for ${straight.toFixed(0)} m as the crow flies`);
+  let blocked = 0;
+  for (let d = 1.5; d < L - 1.5; d += 0.5) { const q = alongWay(p, d); if (town.solid(q.x, q.z, 0.25)) blocked++; }
+  assert.equal(blocked, 0, 'no stretch runs through a wall');
 });

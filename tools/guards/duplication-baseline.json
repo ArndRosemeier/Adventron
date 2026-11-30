@@ -104,7 +104,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.cos .sin .yaw Math] in adventron/world/cave/dress.ts + adventron/world/cave/loose.ts + adventron/world/dungeon/site.ts",
+    "key": "idiom: [.cos .sin .yaw Math] in adventron/people/society.ts + adventron/world/cave/dress.ts + adventron/world/cave/loose.ts + adventron/world/dungeon/site.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -120,7 +120,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.from Array] in adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts",
+    "key": "idiom: [.from Array] in adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -266,6 +266,14 @@
   {
     "key": "same name: adventron/main.ts#water + adventron/world/settle.ts#water",
     "reason": "The way router's ground (@futuremagic/settlement RouteSite) names its members height, water and blocked; main.ts's walker world has its own members of those names, unrelated."
+  },
+  {
+    "key": "same name: adventron/main.ts#weather + adventron/people/society.ts#weather",
+    "reason": "Society's weather is @futuremagic/aims' World callback (rain a person stands in); main's is the game's weather state. Different things, the name is the package's."
+  },
+  {
+    "key": "same name: adventron/people/society.ts#start + adventron/render/followedMask.ts#start",
+    "reason": "Society's start is @futuremagic/aims' World callback (a person begins at a thing); the mask's starts a draw. The name is the package's."
   },
   {
     "key": "same name: adventron/render/flora/FloraView.ts#placeStart + adventron/render/rocks/RockView.ts#placeStart",

@@ -1,0 +1,37 @@
+/**
+ * What Adventron's people can know (plan 2c): the predicates of their beliefs, in @futuremagic/mind's schema. Each
+ * claim has its roles, how much it matters (salience), how soon it goes out of date (staleness, game minutes) and
+ * how it feels to learn it (appraisal). The things' own predicates (what a thing is, where, whose, its state) come
+ * from @futuremagic/things.
+ *
+ * Entities: people by their id (`brannoc`), the hero as `hero`, places by their area or settlement id, things by
+ * their id. Kinds of creature and weather are plain strings.
+ */
+import type { Schema } from '@futuremagic/mind';
+import { THING_PREDICATES } from '@futuremagic/things';
+
+/** How threatening a kind of foe is to learn of, near at hand (0..1). */
+const FOE_THREAT: Readonly<Record<string, number>> = { wolf: 0.35, goblin: 0.55, bandit: 0.6, undead: 0.75, troll: 0.9 };
+
+export const PEOPLE_SCHEMA: Schema = {
+  ...THING_PREDICATES,
+  /** Where someone is, last seen. People move about: it is out of date in two hours. */
+  located_at: { roles: { subject: 'entity', place: 'entity' }, keyRoles: ['subject'], salience: 0.1, staleness: 120 },
+  /** What the sky does over a place (`rain`, `clear`, `storm`): out of date within the hour. */
+  weather_at: {
+    roles: { place: 'entity', kind: 'string' }, keyRoles: ['place'], salience: 0.05, staleness: 45,
+    appraisal: { valence: (a) => (a.kind === 'storm' ? -0.2 : a.kind === 'rain' ? -0.05 : 0.05) },
+  },
+  /** A fight: someone (`who`) against foes of a kind at a place. Frightening by the foe and how near it is. */
+  fight_at: {
+    roles: { who: 'entity', foe: 'string', place: 'entity' }, keyRoles: ['who', 'place'], salience: 0.7, staleness: 60,
+    appraisal: { threat: (a) => FOE_THREAT[String(a.foe)] ?? 0.4 },
+  },
+  /** Foes of a kind seen at a place. */
+  foes_at: {
+    roles: { foe: 'string', place: 'entity' }, keyRoles: ['foe', 'place'], salience: 0.6, staleness: 24 * 60,
+    appraisal: { threat: (a) => FOE_THREAT[String(a.foe)] ?? 0.4 },
+  },
+  /** Someone not from here came by (the hero, a carter). */
+  stranger_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.25, staleness: 6 * 60 },
+};

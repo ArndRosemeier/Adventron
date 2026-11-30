@@ -1,0 +1,446 @@
+/**
+ * The land's people as one simulation (plan phase 2): their minds (@futuremagic/mind: what they saw, heard and were
+ * told, whom they know and how they feel), their days (@futuremagic/aims: needs weighed against what the things they
+ * know of offer, habits, reactions), the things they use (@futuremagic/things), and their walks along the streets.
+ *
+ * This is the ground truth of where each person is and what they do, in game minutes, whether anyone watches or not:
+ * the body near the hero (app/residents.ts) only shows it. Everything happens at event times, never at call times,
+ * so advancing every frame, once an hour or across a save ends the same (plan 2g, the follow test). Pure.
+ */
+import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
+import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
+import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type ThingsSnapshot, type User } from '@futuremagic/things';
+import { deriveSeed, hashToFloat } from '@futuremagic/core';
+import { roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
+import type { InhabitantDef } from '../setting/contract';
+import type { Town } from '../world/town';
+import type { Furnished } from '../world/furnish';
+import { toLocalOf, toWorldOf } from '../world/furnish';
+import { TownWays, alongWay, wayLength } from '../world/townWays';
+import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, type Act } from './day';
+import { PEOPLE_SCHEMA } from './schema';
+import { perceivers, type SenseWorld, type Source } from './senses';
+
+/** An ordinary walk, metres a minute (1.3 m/s); a person's bearing (mood) makes it brisker or slower. */
+export const WALK_PER_MINUTE = 78;
+/** Rain is looked at on this grid of game minutes, and counts from this much. */
+const RAIN_STEP = 10, RAINING = 0.25;
+/** How far ahead a shower's end is looked for (minutes). */
+const RAIN_AHEAD = 8 * 60;
+
+/** A place on the land a person can be at: where they stand and face (the walker's yaw), and in which building. */
+export interface Spot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Facing, as the walker's yaw (0 faces −z). */
+  readonly yaw: number;
+  readonly posture: 'stand' | 'sit' | 'lie' | 'kneel';
+  /** Inside this open building (its id), or inside a closed one (out of sight: `hidden`). */
+  readonly inside?: number;
+  readonly hidden?: boolean;
+}
+
+/** Where a person is at a time, and what their body is doing. */
+export interface Whereabouts {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly walking: boolean;
+  /** The way they walk (flat x, z pairs) and how far along it (m), while walking. */
+  readonly way?: readonly number[];
+  readonly along?: number;
+  /** What the body does once there (and there it is, unless walking). */
+  readonly act: Act;
+  readonly posture: Spot['posture'];
+  /** Inside a building one cannot see into. */
+  readonly hidden: boolean;
+  readonly activity: string;
+  readonly view: View;
+}
+
+/** What the world tells the people's simulation, all pure functions of place and time. */
+export interface SocietyWorld {
+  /** Rain over (x, z) at game minute `t`, 0..1. */
+  rain(x: number, z: number, t: number): number;
+  /** Daylight 0..1 at game minute `t`. */
+  light(t: number): number;
+  /** The ground's height (yards, streets). */
+  height(x: number, z: number): number;
+}
+
+export interface SocietySnapshot {
+  readonly t: number;
+  readonly community: CommunitySnapshot;
+  readonly people: Record<string, unknown>;
+  readonly things: ThingsSnapshot;
+}
+
+interface Resident {
+  readonly def: InhabitantDef;
+  readonly home: Furnished;
+  readonly user: Omit<User, 'x' | 'z' | 'needs'>;
+}
+
+const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
+const placeOfChance = (c: { thing: string; offer: number; spot: number }) => `spot:${c.thing}|${c.offer}|${c.spot}`;
+
+export class Society implements World {
+  readonly community: Community;
+  readonly people: People;
+  readonly things: Things;
+  readonly residents: ReadonlyMap<string, Resident>;
+  readonly ways: TownWays;
+  private readonly places = new Map<string, Spot>();
+  private readonly walks = new Map<string, number[]>();
+  /** Rain spans told to everyone, by their start (minutes). */
+  private told = new Set<number>();
+  /** Happenings of the sky already recorded. */
+  private seen = new Set<string>();
+  private time: number;
+
+  constructor(
+    readonly seed: number, readonly town: Town, readonly inhabitants: readonly InhabitantDef[], readonly world: SocietyWorld,
+    start: number, saved?: SocietySnapshot,
+  ) {
+    const f = town.furnished();
+    // Its own copy of the town's things: what people do changes them (a spot held, the forge lit).
+    this.things = new Things(f.things.catalogue, saved?.things ?? f.things.snapshot());
+    this.ways = new TownWays(town.plan);
+    const homes = new Map<string, Furnished>();
+    for (const h of f.open.values()) homes.set(h.building.kind, h);
+    const residents = new Map<string, Resident>();
+    for (const d of inhabitants) {
+      const home = d.home.town === town.decision.id ? homes.get(d.home.building) : undefined;
+      if (!home) continue;
+      residents.set(d.id, { def: d, home, user: { id: d.id, tags: d.tags, groups: [home.household] } });
+    }
+    this.residents = residents;
+    this.community = new Community({ seed: deriveSeed(seed, 'minds'), schema: PEOPLE_SCHEMA }, saved?.community);
+    this.time = saved?.t ?? start;
+    const known = new Set(residents.keys());
+    if (!saved) {
+      for (const r of residents.values()) {
+        this.community.addPerson({ id: r.def.id, traits: r.def.traits, haunts: [r.home.room, r.home.yard], acquaintances: r.def.knows.filter((k) => known.has(k.other)).map((k) => ({ ...k, ties: [...k.ties] })) }, start);
+      }
+      // Each has their own bed: the first the household's big one, the next the narrow one, and so on.
+      for (const h of new Set([...residents.values()].map((r) => r.home))) {
+        const beds = this.things.find({ area: h.room }).filter((t) => this.things.is(t, 'bed')).sort((a, b) => this.things.kindOf(b).size!.w - this.things.kindOf(a).size!.w || (a.id < b.id ? -1 : 1));
+        [...residents.values()].filter((r) => r.home === h).forEach((r, i) => { if (beds[i]) beds[i].owner = r.def.id; });
+      }
+      // Each knows their own house and what stands in it, from living there.
+      for (const h of new Set([...residents.values()].map((r) => r.home))) {
+        const atoms = this.things.find({ area: h.room }).concat(this.things.find({ area: h.yard })).flatMap((t) => sightOf(this.things, t.id));
+        const id = `home:${h.room}`;
+        this.community.record({ id, time: start, atoms, kind: 'home', place: h.room, salience: 0.05 });
+        for (const r of residents.values()) if (r.home === h) this.community.witness(r.def.id, id, { sense: 'sight', time: start });
+      }
+    }
+    this.people = new People([...residents.values()].map((r) => new Person({
+      id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: DAYS[r.def.day] ?? {}, reactions: REACTIONS,
+    }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
+    if (saved) for (let t = Math.floor((saved.t - RAIN_AHEAD) / RAIN_STEP) * RAIN_STEP; t <= saved.t; t += RAIN_STEP) this.told.add(t);
+  }
+
+  /** The game minute the society has been advanced to. */
+  get now(): number { return this.time; }
+
+  // ---- the world as the people's days see it (aims' World)
+
+  walk(from: string, to: string): number {
+    return wayLength(this.wayBetween(from, to)) / WALK_PER_MINUTE;
+  }
+
+  opportunities(id: string, t: number): readonly Opportunity[] {
+    const r = this.residents.get(id)!;
+    const out: Opportunity[] = [];
+    // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
+    const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing));
+    for (const c of chances(this.things, { ...r.user, x: 0, z: 0 }, { t, among, trespass: false })) {
+      const o = OFFERED[c.activity];
+      if (!o) continue;
+      const area = this.things.get(c.thing).area;
+      out.push({
+        activity: o.activity, place: placeOfChance(c), minutes: o.minutes, relieves: o.relieves, costs: o.costs, lawful: c.lawful,
+        outdoors: area === r.home.yard, thing: c.thing, data: { offer: c.offer, spot: c.spot, act: o.act },
+      });
+    }
+    const home = this.homePlace(r);
+    // Out in the town: the inn (its doors shut: phase 3 opens it), the well, the market.
+    out.push({ activity: 'inn', place: 'inn', minutes: 60, relieves: { company: 0.3, rest: 0.03 }, data: { act: 'idle' } });
+    out.push({ activity: 'market', place: 'market', minutes: 45, outdoors: true, relieves: { company: 0.3 }, data: { act: 'talk' } });
+    out.push({ activity: 'chores', place: 'well', minutes: 25, outdoors: true, relieves: { work: 0.12 }, data: { act: 'fetch' } });
+    // A chore just done needs less doing again: one wants water once a morning, not all morning.
+    const done = this.lately(id, t);
+    for (let i = 0; i < out.length; i++) {
+      const o = out[i], n = o.activity === 'chores' || o.activity === 'market' ? done.get(o.place) ?? 0 : 0;
+      if (n) out[i] = { ...o, data: { ...o.data, done: n } };
+    }
+    // Responses: under the roof (the doorway, looking out), home.
+    out.push({ activity: 'shelter', place: home, minutes: 30, data: { act: 'idle' } }, { activity: 'flee', place: home, minutes: 40, data: { act: 'idle' } });
+    return out;
+  }
+
+  beliefs(_id: string, _t: number): Beliefs {
+    return {};
+  }
+
+  weather(id: string, t: number): Readonly<Record<string, number>> {
+    const s = this.placeOf(this.homePlace(this.residents.get(id)!));
+    return { rain: this.rainOn(s.x, s.z, t) };
+  }
+
+  leanings(id: string, t: number): Readonly<Record<string, number>> {
+    return { ...this.community.expression(id, t).leanings };
+  }
+
+  perform(_id: string, _step: DoStep, _t: number): boolean {
+    return true;
+  }
+
+  start(id: string, d: Doing, t: number): boolean {
+    const c = this.chanceOf(d, t);
+    return !c || begin(this.things, this.userAt(id, c), c, t);
+  }
+
+  end(id: string, d: Doing, t: number, how: 'done' | 'stopped'): void {
+    const c = this.chanceOf(d, t);
+    if (c) {
+      if (how === 'done') finish(this.things, this.userAt(id, c), c, t, deriveSeed(this.seed, 'use', id, Math.round(t)));
+      else this.things.release(c.thing, spotIndex(c.offer, c.spot), id);
+    }
+    // A meal or a rest at home with the others there: they talk (and pass on what they know).
+    if (how === 'done' && (d.activity === 'eat' || d.activity === 'rest' || d.activity === 'inn' || d.activity === 'market')) this.meetAt(id, d, t);
+  }
+
+  // ---- running
+
+  /** Advance everyone to game minute `to`: their days, the rain they notice, who meets whom. */
+  advance(to: number): void {
+    if (to <= this.time) return;
+    // The rain's spans start on a fixed grid of minutes, so everyone notices a shower at the same time however
+    // often this is called.
+    for (let t = Math.ceil(this.time / RAIN_STEP) * RAIN_STEP; t <= to; t += RAIN_STEP) {
+      if (this.told.has(t)) continue;
+      this.told.add(t);
+      const start = this.rainStart(t);
+      if (start === null) continue;
+      this.people.advance(t);
+      for (const r of this.residents.values()) {
+        const p = this.people.get(r.def.id), s = this.whereabouts(r.def.id, t);
+        if (s.hidden) continue;
+        p.notice({ id: `rain:${t}`, kind: 'rain', t, until: start });
+        this.witnessWeather(r.def.id, s, t);
+      }
+    }
+    this.people.advance(to);
+    this.time = to;
+  }
+
+  /** Something happened at `src` at game minute `t` that people may see or hear (a fight, a stranger passing). */
+  happen(h: Omit<Happening, 'time'>, src: Source, t: number, react?: { kind: string; until?: number; data?: Record<string, number | string> }): string[] {
+    this.advance(t);
+    this.community.record({ ...h, time: t });
+    const light = this.world.light(t);
+    const sense: SenseWorld = { light, clear: (ax, az, bx, bz) => this.town.sightClear(ax, az, bx, bz) };
+    const sensors = [...this.residents.keys()].map((id) => {
+      const w = this.whereabouts(id, t);
+      return { id, x: w.x, y: w.y, z: w.z, asleep: w.activity === 'sleep' };
+    });
+    const got = perceivers(sensors, src, sense);
+    for (const p of got) {
+      this.community.witness(p.holder, h.id, { sense: p.sense, clarity: p.clarity, time: t });
+      if (react) this.people.get(p.holder).notice({ id: `${h.id}:${p.holder}`, kind: react.kind, t, until: react.until, place: h.place, data: react.data });
+    }
+    return got.map((p) => p.holder);
+  }
+
+  /** Where person `id` is at game minute `t` (at or after the society's time; the body shows this). */
+  whereabouts(id: string, t: number = this.time): Whereabouts {
+    const view = this.people.get(id).now(t);
+    const act = this.actAt(view);
+    const to = this.placeOf(view.place);
+    if (view.walking) {
+      const way = this.wayBetween(view.from, view.place), L = wayLength(way), along = L * view.progress;
+      const p = alongWay(way, along), y = this.groundAt(p.x, p.z, to);
+      return { x: p.x, y, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), walking: true, way, along, act, posture: 'stand', hidden: false, activity: view.activity, view };
+    }
+    return { x: to.x, y: to.y, z: to.z, yaw: to.yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
+  }
+
+  snapshot(): SocietySnapshot {
+    return { t: this.time, community: this.community.snapshot(this.time), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot() };
+  }
+
+  // ---- places and ways
+
+  private homePlace(r: Resident): string {
+    return `home:${r.home.building.id}`;
+  }
+
+  /** Where a place is. */
+  placeOf(place: string): Spot {
+    const had = this.places.get(place);
+    if (had) return had;
+    const s = this.locate(place);
+    this.places.set(place, s);
+    return s;
+  }
+
+  private locate(place: string): Spot {
+    const m = SPOT.exec(place);
+    if (m) {
+      const thing = this.things.get(m[1]), kind = this.things.kindOf(thing), offer = kind.offers[Number(m[2])];
+      const spot = offerSpots(kind, offer)[Number(m[3])];
+      const pose = this.poseOf(thing, kind, offer, Number(m[3]));
+      const house = [...this.town.furnished().open.values()].find((h) => h.room === thing.area);
+      return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture: spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand'), ...(house ? { inside: house.building.id } : {}) };
+    }
+    const plan = this.town.plan;
+    if (place.startsWith('home:')) {
+      const h = this.town.openHouse(Number(place.slice(5)))!;
+      // Just inside the doorway, looking out.
+      const S = h.plan.storeys[0], [x, z] = toWorldOf(h.building, 0, S.b0 + 0.9);
+      return { x, y: h.building.floorY + S.y, z, yaw: Math.atan2(h.building.vx, h.building.vz), posture: 'stand', inside: h.building.id };
+    }
+    if (place === 'inn') {
+      const b = plan.buildings.find((x) => x.kind === 'inn') ?? plan.buildings[0];
+      return { x: b.door[0], y: this.world.height(b.door[0], b.door[1]), z: b.door[1], yaw: 0, posture: 'stand', hidden: true };
+    }
+    if (place === 'well') {
+      const [mx, mz] = plan.centre, w = plan.fixtures.filter((f) => f.kind === 'well').sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz))[0];
+      if (w) {
+        const x = w.x - Math.cos(w.yaw) * 1.2, z = w.z - Math.sin(w.yaw) * 1.2;
+        return { x, y: this.world.height(x, z), z, yaw: Math.atan2(-Math.cos(w.yaw), -Math.sin(w.yaw)), posture: 'stand' };
+      }
+    }
+    // The market: a little off its middle.
+    const [mx, mz] = plan.centre, a = hashToFloat(deriveSeed(this.seed, 'market', place)) * Math.PI * 2;
+    const x = mx + Math.cos(a) * 4, z = mz + Math.sin(a) * 4;
+    return { x, y: this.world.height(x, z), z, yaw: a, posture: 'stand' };
+  }
+
+  /** A spot's pose as a walker stands there (the walker faces −z at yaw 0; a thing's spot faces +z at yaw 0). */
+  private poseOf(thing: { x: number; z: number; yaw: number }, kind: ReturnType<Things['kindOf']>, offer: ReturnType<Things['kindOf']>['offers'][number], spot: number) {
+    const s = offerSpots(kind, offer)[spot], c = Math.cos(thing.yaw), sn = Math.sin(thing.yaw);
+    const x = thing.x + s.x * c + s.z * sn, z = thing.z - s.x * sn + s.z * c;
+    // Facing the thing's middle unless the spot says its own way.
+    const face = s.yaw !== undefined ? thing.yaw + Math.PI + s.yaw : Math.atan2(thing.x - x, thing.z - z);
+    return { x, z, yaw: face + Math.PI };
+  }
+
+  /** The way from one place to another: out of a house by its doorway, along the streets, in at the other's. */
+  wayBetween(from: string, to: string): number[] {
+    const key = `${from}>${to}`;
+    const had = this.walks.get(key);
+    if (had) return had;
+    const a = this.placeOf(from), b = this.placeOf(to);
+    let way: number[];
+    if (a.inside !== undefined && a.inside === b.inside) way = this.inRoom(a.inside, a, b);
+    else {
+      const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : [a.x, a.z];
+      const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : [b.x, b.z];
+      const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
+      way = [...out.slice(0, -2), ...street, ...into.slice(2)];
+    }
+    this.walks.set(key, way);
+    return way;
+  }
+
+  /** Across a room round what stands in it. */
+  private inRoom(id: number, a: Spot, b: Spot): number[] {
+    const h = this.town.openHouse(id)!;
+    const p = roomPath(h.plan, toLocalOf(h.building, a.x, a.z), toLocalOf(h.building, b.x, b.z));
+    if (!p) return [a.x, a.z, b.x, b.z];
+    return worldPath(h.building, p);
+  }
+
+  /** From a spot in a room out through its doorway to the step before it (`out`), or the other way. */
+  private toDoor(id: number, s: Spot, out: boolean): number[] {
+    const h = this.town.openHouse(id)!, b = h.building, plan: InteriorPlan = h.plan;
+    const doorstep: [number, number] = [0, -b.hv - 1.2];
+    const p = roomPath(plan, out ? toLocalOf(b, s.x, s.z) : doorstep, out ? doorstep : toLocalOf(b, s.x, s.z));
+    const local = p ?? (out ? [...toLocalOf(b, s.x, s.z), ...doorstep] : [...doorstep, ...toLocalOf(b, s.x, s.z)]);
+    return worldPath(b, local);
+  }
+
+  private groundAt(x: number, z: number, near: Spot): number {
+    return this.town.stand(x, z) ?? (near.inside !== undefined && Math.hypot(near.x - x, near.z - z) < 1 ? near.y : this.world.height(x, z));
+  }
+
+  // ---- helpers
+
+  /** How many times `id` set about something at each place in the last three hours (from their own log). */
+  private lately(id: string, t: number): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const e of this.people.get(id).snapshot().log) {
+      if ((e.what === 'do' || e.what === 'resume') && e.place && e.t > t - 180) out.set(e.place, (out.get(e.place) ?? 0) + 1);
+    }
+    return out;
+  }
+
+  /** What the body does at a view's place (read from the place, so a restored day shows the same). */
+  private actAt(v: View): Act {
+    const m = SPOT.exec(v.place);
+    if (m && this.things.has(m[1])) {
+      const offer = this.things.kindOf(m[1]).offers[Number(m[2])];
+      const o = offer && OFFERED[offer.activity];
+      if (o && o.activity === v.activity) return o.act;
+    }
+    return v.activity === 'market' || v.activity === 'greet' ? 'talk' : v.activity === 'chores' && v.place === 'well' ? 'fetch' : 'idle';
+  }
+
+  private chanceOf(d: Doing, t: number): Chance | null {
+    const m = SPOT.exec(d.place);
+    if (!m || !d.opportunity.thing) return null;
+    const s = this.placeOf(d.place);
+    return { thing: m[1], activity: '', offer: Number(m[2]), spot: Number(m[3]), x: s.x, z: s.z, yaw: s.yaw, posture: s.posture, minutes: Math.max(1, d.end - t), value: 0, distance: 0, lawful: true } as Chance;
+  }
+
+  private userAt(id: string, c: Chance): User {
+    return { ...this.residents.get(id)!.user, x: c.x, z: c.z };
+  }
+
+  /** Rain over a home at a time, on the rain grid. */
+  private rainOn(x: number, z: number, t: number): number {
+    return this.world.rain(x, z, Math.floor(t / RAIN_STEP) * RAIN_STEP);
+  }
+
+  /** If a shower starts at `t` (raining now, not the step before) over the town: when it ends; else null. */
+  private rainStart(t: number): number | null {
+    const [x, z] = this.town.plan.centre;
+    if (this.world.rain(x, z, t) < RAINING || this.world.rain(x, z, t - RAIN_STEP) >= RAINING) return null;
+    let end = t + RAIN_STEP;
+    while (end < t + RAIN_AHEAD && this.world.rain(x, z, end) >= RAINING) end += RAIN_STEP;
+    return end;
+  }
+
+  private witnessWeather(id: string, s: Whereabouts, t: number): void {
+    const hid = `sky:${Math.round(t)}`;
+    if (!this.seen.has(hid)) {
+      this.seen.add(hid);
+      this.community.record({ id: hid, time: t, atoms: [{ predicate: 'weather_at', args: { place: this.town.decision.id, kind: 'rain' } }], kind: 'weather', place: this.town.decision.id });
+    }
+    this.community.witness(id, hid, { sense: 'sight', time: t, clarity: s.view.walking ? 1 : 0.8 });
+  }
+
+  /** `id` finished `d` among others there doing the same: they talked while at it. */
+  private meetAt(id: string, d: Doing, t: number): void {
+    for (const other of this.residents.keys()) {
+      if (other >= id) continue;
+      const o = this.people.get(other).now(t);
+      if (o.walking || o.activity !== d.activity) continue;
+      const a = this.placeOf(d.place), b = this.placeOf(o.place);
+      if (Math.hypot(a.x - b.x, a.z - b.z) > 6) continue;
+      this.community.meet({ a: id, b: other, time: t, minutes: Math.min(20, d.minutes), place: d.place });
+    }
+  }
+}
+
+/** A path in a building's frame (flat a, b pairs) to the world. */
+function worldPath(b: TownBuilding, p: readonly number[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < p.length; i += 2) out.push(...toWorldOf(b, p[i], p[i + 1]));
+  return out;
+}

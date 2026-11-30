@@ -294,6 +294,21 @@ export class Town {
     return Math.abs(a) >= h.plan.doorW - r * 0.5;
   }
 
+  /**
+   * Can one see from (ax, az) to (bx, bz) at eye height, past the buildings (an open building's doorway lets the eye
+   * through)? Sampled every half metre, the ends left out (the two stand where they stand).
+   */
+  sightClear(ax: number, az: number, bx: number, bz: number): boolean {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.floor(d / 0.5);
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      if (t * d < 0.4 || (1 - t) * d < 0.4) continue;
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      if (this.groundAt(x, z) === TownGround.Building && this.solid(x, z, 0)) return false;
+    }
+    return true;
+  }
+
   /** Is the point within reach of the town (its raster bounds grown by `margin`)? */
   near(x: number, z: number, margin: number): boolean {
     return x > this.x0 - margin && z > this.z0 - margin && x < this.x0 + this.nx * TOWN_RASTER + margin && z < this.z0 + this.nz * TOWN_RASTER + margin;
