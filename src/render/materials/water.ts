@@ -42,7 +42,10 @@ export const WATER_KIND = defineKind('water', ['position'], () => {
   // Waves on the sea; lakes get small ones, rivers none (their surface moves by its flow).
   const sea = float(1).sub(smoothstep(0.5, 2.0, abs(here.x)));
   const still = float(1).sub(smoothstep(0.05, 0.3, length(here.zw)));
-  const k = W.amp.mul(smoothstep(0.3, 9.0, depthV)).mul(float(1).sub(smoothstep(250.0, 800.0, dist))).mul(mix(float(0.12), float(1), sea)).mul(still);
+  // Out past the basin's safe water the waves rise (A10, world/basin.ts Basin.roughness).
+  const bu = dot(wp.xz.sub(W.basinAt.xy), W.basinAt.zw), bv = dot(wp.xz.sub(W.basinAt.xy), vec2(W.basinAt.w.negate(), W.basinAt.z));
+  const rough = float(1).add(W.basinWaves.w.mul(smoothstep(-200.0, W.basinWaves.z, max(bu.sub(W.basinWaves.x), abs(bv).sub(W.basinWaves.y)))));
+  const k = W.amp.mul(rough).mul(smoothstep(0.3, 9.0, depthV)).mul(float(1).sub(smoothstep(250.0, 800.0, dist))).mul(mix(float(0.12), float(1), sea)).mul(still);
   const wd = normalize(W.wind), wpp = vec2(wd.y.negate(), wd.x);
   let disp: Node<'vec3'> = vec3(0), tan: Node<'vec3'> = vec3(1, 0, 0), bin: Node<'vec3'> = vec3(0, 0, 1);
   // The same waves the swimmers ride (world/swell.ts).

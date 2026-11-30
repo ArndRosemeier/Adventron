@@ -8,6 +8,7 @@
 import { Noise, deriveSeed, clamp, smoothstep, lerp, smax, hash2i, hashToFloat } from '@futuremagic/core';
 import { spiralFind } from './spiral';
 import type { BiomeDef, IslandsDef, LandscapeKindDef, MesaDef, WorldShape } from '../setting/contract';
+import type { Basin } from './basin';
 
 /** Everything the skeleton knows about one point. */
 export interface SkeletonSample {
@@ -47,6 +48,8 @@ export const SHORE = {
  * and how far below the coast it falls at its rim, so its shore lies at some 0.6 of its radius whatever the depth.
  */
 const ISLE_TOP = 0.04, ISLE_FOOT = 0.07;
+/** How far (m) from the basin's square an island keeps (world/basin.ts). */
+const ISLE_CLEAR = 9000;
 /** An island's rim wanders in and out this share of its radius. */
 const ISLE_RAGGED = 0.22;
 
@@ -105,7 +108,8 @@ export class Skeleton {
   private readonly seedZ9 = new Float64Array(9);
   private readonly kinds9 = new Int32Array(9);
 
-  constructor(readonly seed: number, readonly shape: WorldShape) {
+  /** `basin`: the bounded land the fields are shaped into (plan A10); unbounded without. */
+  constructor(readonly seed: number, readonly shape: WorldShape, readonly basin: Basin | null = null) {
     this.continentNoise = new Noise(deriveSeed(seed, 'skeleton', 'continent'));
     this.warpNoise = new Noise(deriveSeed(seed, 'skeleton', 'warp'));
     this.rangeNoise = new Noise(deriveSeed(seed, 'skeleton', 'range'));
@@ -348,6 +352,8 @@ export class Skeleton {
       const x = i * d.cell + m + hashToFloat(hash2i(h, 1, 7)) * span, z = j * d.cell + m + hashToFloat(hash2i(h, 2, 11)) * span;
       const r = lerp(d.radius[0], d.radius[1], hashToFloat(hash2i(h, 3, 13)));
       const c0 = this.mainland(x, z), D = 50;
+      // None in the basin's waters: its sea is the edge of the world (world/basin.ts).
+      if (this.basin && this.basin.clearance(x, z) < ISLE_CLEAR + r) { this.isles.set(key, null); return null; }
       // How far the mainland's shore is: its field over its slope (none in the open ocean, where the field is flat).
       const g = Math.hypot(this.mainland(x + D, z) - c0, this.mainland(x, z + D) - c0) / D;
       if (c0 < -0.005 && -c0 > g * (d.off + r)) isle = { x, z, r };
@@ -375,15 +381,16 @@ export class Skeleton {
     // Domain warp: coasts with bays and peninsulas instead of round blobs.
     const wx = this.warpNoise.fbm2(x * s * 2, z * s * 2, 3) * 0.35;
     const wz = this.warpNoise.fbm2(x * s * 2 + 41.3, z * s * 2 - 17.9, 3) * 0.35;
-    const c = this.continentNoise.fbm2(x * s + wx, z * s + wz, 6, 2.1, 0.52) - this.coast;
-    return clamp(c * 4, -1, 1);
+    const c = clamp((this.continentNoise.fbm2(x * s + wx, z * s + wz, 6, 2.1, 0.52) - this.coast) * 4, -1, 1);
+    return this.basin ? this.basin.continentField(x, z, c) : c;
   }
 
   /** 0..1: where mountain ranges rise. Long chains, more of them inland than at the coast. */
   range(x: number, z: number, continent: number): number {
     const s = 1 / this.shape.rangeSpacing;
     const chain = this.rangeNoise.ridged2(x * s, z * s, 3, 2, 0.5, 2.2);
-    return smoothstep(0.42, 0.8, chain) * smoothstep(0.02, 0.25, continent);
+    const r = smoothstep(0.42, 0.8, chain) * smoothstep(0.02, 0.25, continent);
+    return this.basin ? this.basin.rangeField(x, z, r) : r;
   }
 
   elevation(x: number, z: number): number {
@@ -410,7 +417,13 @@ export class Skeleton {
     return c / Math.max(g, 1e-7) + coves;
   }
 
+  /** The height at (x, z) with the basin's ring standing on it (`bareHeight`). */
   private heightAt(x: number, z: number, c: number, r: number): number {
+    const h = this.bareHeight(x, z, c, r);
+    return this.basin ? h + this.basin.rise(x, z) : h;
+  }
+
+  private bareHeight(x: number, z: number, c: number, r: number): number {
     const w = this.shape;
     const s = (this.lastShore = this.shoreDistance(x, z, c));
     this.lastMesa.u = -Infinity;
@@ -453,7 +466,8 @@ export class Skeleton {
 
   /** Relief amplitude: some country is gentle, some rugged, changing over tens of kilometres. */
   private relief(x: number, z: number): number {
-    return smoothstep(-0.35, 0.55, this.hillNoise.fbm2(x / 40_000 + 5.3, z / 40_000 - 2.1, 3));
+    const r = smoothstep(-0.35, 0.55, this.hillNoise.fbm2(x / 40_000 + 5.3, z / 40_000 - 2.1, 3));
+    return this.basin ? this.basin.reliefField(x, z, r) : r;
   }
 
   /** The land before it meets the coast and the mountains: lowlands, ridged hills, terraces. */
@@ -472,9 +486,10 @@ export class Skeleton {
       land = lerp(land, terraced, w.drama * 0.7 * smoothstep(0.45, 0.8, relief));
     }
     // Each kind's own big shapes (downs' rounded hills, badlands' knife ridges), as much as the kind is here.
-    if (this.swells) land += this.swellAt(x, z);
+    if (this.swells) land += this.swellAt(x, z) * (this.basin ? this.basin.plateauShare(x, z) : 1);
     // Mesa country: broad, gentler valley floors and the plateaus over them.
-    const k = this.mesa ? this.mesaWeight(x, z) : 0;
+    // (The basin keeps its ring and its passes clear of plateaus, world/basin.ts.)
+    const k = this.mesa ? this.mesaWeight(x, z) * (this.basin ? this.basin.plateauShare(x, z) : 1) : 0;
     this.lastRise = 0;
     if (k > 0) {
       const floor = plains + Math.min(amp, 160) * (0.3 * ridges + 0.6 * rolling);

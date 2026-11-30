@@ -38,6 +38,8 @@ export class WaterView {
   readonly mesh: Mesh;
   private readonly masks: FollowedMask[];
   private time = 0;
+  /** How many times higher the waves run at a point (the basin's sea far out, A10); as the shader's `basinWaves`. */
+  private rough: (x: number, z: number) => number = () => 1;
 
   /** `mask`: a water mask over a square, made in a worker (`res` samples a side); `seed`: the world's (for its wind). */
   constructor(seed: number, mask: (x0: number, z0: number, side: number, res: number) => Promise<Float32Array>) {
@@ -54,6 +56,14 @@ export class WaterView {
   }
 
   get ready(): boolean { return this.masks.every((m) => m.ready); }
+
+  /** The basin's sea (A10): its waves rise far out, drawn and ridden alike. */
+  useBasin(b: { readonly at: { x: number; z: number; sx: number; sz: number }; waves(): readonly number[]; roughness(x: number, z: number): number }): void {
+    WATER.basinAt.value.set(b.at.x, b.at.z, b.at.sx, b.at.sz);
+    const [out, side, set, more] = b.waves();
+    WATER.basinWaves.value.set(out, side, set, more);
+    this.rough = (x, z) => b.roughness(x, z);
+  }
 
   /** Water surface level and depth at a point (nearest mask sample), or null where no mask has data. */
   waterAt(x: number, z: number): { level: number; depth: number } | null {
@@ -80,7 +90,7 @@ export class WaterView {
     const at = this.sample(x, z);
     if (!at || !(at.d[at.p + 1] > 0)) return null;
     const { d, p } = at, w = WATER.wind.value;
-    const scale = swellScale(WATER.amp.value, d[p], d[p + 1], Math.hypot(d[p + 2], d[p + 3]));
+    const scale = swellScale(WATER.amp.value * this.rough(x, z), d[p], d[p + 1], Math.hypot(d[p + 2], d[p + 3]));
     return d[p] + swellHeight(x, z, this.time, w.x, w.y, scale);
   }
 

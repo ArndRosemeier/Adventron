@@ -6,7 +6,8 @@
  */
 import { Rng, deriveSeed, type Ground } from '@futuremagic/core';
 import { distToPoly, ensureCCW, pointInPoly, rect, type BuildingMesh, type Poly } from '@futuremagic/settlement';
-import type { CampSite } from './layout';
+import type { CampSite, PassSite } from './layout';
+import { layOutPass } from './passGate';
 import { MOUND, sealedBarrowMesh } from './dungeon/barrowMesh';
 import { onLand } from './dungeon/site';
 import { BuildingMat, CellarMat, MeshKit, WildMat, varyTint, type PlacedMesh, type Tint } from './dungeon/meshKit';
@@ -44,10 +45,11 @@ export function layOutCamp(d: CampSite, height: (x: number, z: number) => number
 export const campPiece = (d: CampSite): boolean => d.landmark in CAMP_PIECES;
 
 /** What to lay out, for a terrain worker: laying out a barrow takes tens of milliseconds. */
-export type SiteJob = { readonly camp: CampSite };
+export type SiteJob = { readonly camp: CampSite } | { readonly pass: PassSite };
 
-/** A camp's landmark laid out (null: nothing stands there); `ruinOf`: a camp's great ruin, as the terrain planned it. */
+/** A camp's landmark or a pass's gate laid out (null: nothing stands there); `ruinOf`: a camp's great ruin, as the terrain planned it. */
 export function layOut(job: SiteJob, height: (x: number, z: number) => number, ruinOf?: (id: string) => CampRuin | null): SiteLayout | null {
+  if ('pass' in job) return layOutPass(job.pass, height);
   return layOutCamp(job.camp, height, ruinOf?.(job.camp.id));
 }
 

@@ -2,21 +2,26 @@
  * The land of a seed (plan A2, A10): the terrain, where the game begins and the layout of what stands on it, laid out
  * once and the same on the main thread and in every worker. Pure.
  *
- * Phase 0: MasterWorld's land as it is (unbounded), the start at the setting's start place, and one monster camp a
- * short walk from it. Phase 1 replaces this with the bounded basin (docs/design/implementation-plan.md).
+ * The land is the bounded basin (plan A10, world/basin.ts) where the setting has one: it is laid round the place the
+ * unbounded world would begin at, so the land the game begins on is the setting's kind of start country.
  */
 import { Rng, deriveSeed } from '@futuremagic/core';
 import type { CampDef, CampPiece, SettingModule } from '../setting/contract';
-import type { CampPost, CampSite, Layout } from './layout';
+import type { CampPost, CampSite, Layout, PassSite } from './layout';
 import { findStart, type StartPlace } from './start';
 import { Terrain } from './terrain';
-import type { HydroOptions } from './hydro';
+import { BROOKS, type HydroOptions } from './hydro';
+import { Skeleton } from './skeleton';
+import { Basin } from './basin';
+import { spiralFind } from './spiral';
 
 /** A world ready to play on: the land, its layout, and where the game begins. */
 export interface LaidLand {
   readonly terrain: Terrain;
   readonly layout: Layout;
   readonly home: StartPlace;
+  /** The bounded land (plan A10); null for a setting without one. */
+  readonly basin: Basin | null;
 }
 
 /** The first camp's kind and level (phase 0: a goblin den a fresh hero can take on). */
@@ -31,12 +36,43 @@ const STEEP = 0.35;
  * the game the default.
  */
 export function openLand(seed: number, setting: SettingModule, hydro?: HydroOptions): LaidLand {
-  const land = new Terrain(seed, setting, hydro);
-  const home = findStart(land.skeleton, setting);
+  const { terrain: land, basin, home } = basinLand(seed, setting, hydro);
   const first = firstCamp(land, home, seed);
-  const layout: Layout = first ? [first] : [];
+  const layout: Layout = [...(basin ? passSites(land, basin) : []), ...(first ? [first] : [])];
   land.settle(layout);
-  return { terrain: land, layout, home };
+  return { terrain: land, layout, home, basin };
+}
+
+/**
+ * The land of a seed before anything stands on it: the basin laid round the unbounded world's start (A10), and where
+ * the game begins in it. Without a basin, the unbounded land and its start.
+ */
+export function basinLand(seed: number, setting: SettingModule, hydro?: HydroOptions): { terrain: Terrain; basin: Basin | null; home: StartPlace } {
+  const def = setting.world.basin;
+  if (!def) {
+    const land = new Terrain(seed, setting, hydro);
+    return { terrain: land, basin: null, home: findStart(land.skeleton, setting) };
+  }
+  const start = findStart(new Skeleton(seed, setting.world), setting);
+  const basin = Basin.laidRound(seed, def, start, def.inland);
+  const land = new Terrain(seed, setting, hydro, BROOKS, basin);
+  return { terrain: land, basin, home: homeIn(land, basin, start.biome) };
+}
+
+/** The basin's passes as places of the layout (step 1b): where each one's seal stands. */
+export function passSites(t: Terrain, b: Basin): PassSite[] {
+  return b.passes.map((p, i) => {
+    const s = b.sealOf(p), x = cm(s.x), z = cm(s.z);
+    return { kind: 'pass', id: `pass:${i}:${p.seal}`, seal: p.seal, x, z, y: cm(t.height(x - s.ox, z - s.oz)), ox: cm(s.ox), oz: cm(s.oz), half: p.def.half };
+  });
+}
+
+/** Where the game begins in the basin: the nearest dry, gentle ground to the spot `inland` of the coast on its middle line. */
+function homeIn(t: Terrain, b: Basin, biome: string): StartPlace {
+  const want = b.world(b.coastAt(0) - b.def.inland, 0);
+  const at = fits(t, want.x, want.z, 12) ? want : spiralFind(want.x, want.z, (x, z) => (fits(t, x, z, 12) ? { x, z } : null), 30, 60, 30, 2000) ?? want;
+  const x = cm(at.x), z = cm(at.z);
+  return { x, z, elevation: t.height(x, z), biome: t.biomeIdAt(x, z) ?? biome };
 }
 
 /**

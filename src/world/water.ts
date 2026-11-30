@@ -107,7 +107,8 @@ export function waterMask(t: Terrain, job: MaskJob): Float32Array {
     // Where a river meets a lake at the lake's level, its current dies away towards the shore and the lake's still
     // water takes over at the water's edge (its channel, as wide as the river, reaches past its end there).
     const still = !Number.isNaN(w.lake) && h < w.lake && w.river && w.level <= w.lake + 0.3 ? stillBy(t.hydro.lakeNear(x, z), x, z) : 0;
-    if (still < 1 && inChannel(w, step / 2) && 2 * w.half >= step && h < w.level + 0.3) {
+    // (None where a basin's rock holds: its rivers run under ground there, world/basin.ts.)
+    if (still < 1 && inChannel(w, step / 2) && 2 * w.half >= step && h < w.level + 0.3 && !((t.skeleton.basin?.rockHold(x, z) ?? 0) > 0.5)) {
       // Rivers rush over a fall's lip and away from its foot.
       const v = (flowSpeed(w.slope) + (w.fallAt > -15 ? 2.7 * Math.exp(-Math.max(0, w.fallAt) / 25) : 0)) * (1 - still);
       level = w.level; fx = w.fx * v; fz = w.fz * v;

@@ -21,7 +21,7 @@ function that builds a material must have a row here, and every row must still e
 | `cave rock` | src/render/materials.ts | Cave walls, floors and roofs cut into the land's own rock (late) | attribute `tint` (silt, damp, darker stretches) |
 | `sky` | src/render/materials.ts | The sky dome (@futuremagic/sky) | `skyUniforms` (sun, weather, time of day) |
 | `building` | src/render/materials/building.ts | Buildings, structures, camp landmarks, dungeon masonry and props | attributes `mat` (which material: stone, plaster, wood, thatch, ...), `tint`, `uv` |
-| `water` | src/render/materials/water.ts | Sea, rivers and lakes | water mask textures and uniforms (src/render/materials/waterInputs.ts) |
+| `water` | src/render/materials/water.ts | Sea, rivers and lakes | water mask textures and uniforms (src/render/materials/waterInputs.ts); `basinAt`, `basinWaves`: the basin sea's waves rising far out (A10) |
 | `flame` | src/render/materials/flame.ts | Torches, camp fires, braziers | `uv`, vertex colour (heat) |
 | `critter` | src/render/materials/creatures.ts | Small life and stylised creature bodies | vertex colour, attribute `look` |
 | `critter eye` | src/render/materials/creatures.ts | Their eyes | vertex colour |

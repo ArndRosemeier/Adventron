@@ -18,6 +18,7 @@ import type { Field, TownPlan } from '@futuremagic/settlement';
 import { Town, TownGround } from './town';
 import { Landforms, type Landform } from './landforms';
 import type { Lake } from './lakes';
+import type { Basin } from './basin';
 import { Volcanoes, lavaIn, lowestCrest, nearVent, scorched, type Volcano } from './volcano';
 
 /**
@@ -33,6 +34,8 @@ const POND_MIN_DEPTH = 0.8;
 /** From how far past a brook's edge (m) to how far the land's small shapes ease in beside it. */
 const BROOK_CLEAR = [4, 40] as const;
 const formsOut = (radius: number): number => radius * 2.5 + 130;
+/** How far in from the basin's ring (m) a mesa wall stops offering holds: the ring's cliff and the rock near it are sheer. */
+const RING_HOLDLESS = 400;
 
 export class Terrain {
   readonly skeleton: Skeleton;
@@ -48,9 +51,9 @@ export class Terrain {
   /** The active volcanoes of volcanic country (K7d). */
   readonly volcanoes: Volcanoes;
 
-  /** `hydro`, `brooks`: tile sizes for drainage (tests use small tiles; null: no brooks). */
-  constructor(readonly seed: number, readonly setting: SettingModule, hydro: HydroOptions = HYDRO, brooks: HydroOptions | null = BROOKS) {
-    this.skeleton = new Skeleton(seed, setting.world);
+  /** `hydro`, `brooks`: tile sizes for drainage (tests use small tiles; null: no brooks). `basin`: the bounded land (plan A10; world/land.ts). */
+  constructor(readonly seed: number, readonly setting: SettingModule, hydro: HydroOptions = HYDRO, brooks: HydroOptions | null = BROOKS, basin: Basin | null = null) {
+    this.skeleton = new Skeleton(seed, setting.world, basin);
     this.detail = new Noise(deriveSeed(seed, 'terrain', 'detail'));
     this.hydro = new Hydrology(this.skeleton, hydro, brooks);
     this.biomes = setting.world.biomes;
@@ -307,6 +310,8 @@ export class Terrain {
   climbable(x: number, z: number): { readonly nx: number; readonly nz: number } | null {
     const sk = this.skeleton;
     if (sk.mesaWeight(x, z) < 0.5) return null;
+    // The basin's ring offers no holds (A10: no walker leaves the land over the mountains).
+    if (sk.basin && !sk.basin.inside(x, z, RING_HOLDLESS)) return null;
     sk.mesaRise(x, z);
     const m = sk.lastMesa;
     if (m.climb < 0.5 || m.u < -5) return null;
@@ -375,7 +380,11 @@ export class Terrain {
    * (W2) and the brooks' valleys carved into it (W4b).
    */
   private erodedLand(x: number, z: number, big = this.skeleton.elevation(x, z)): number {
-    return big > 0 ? Math.min(this.hydro.onFloors(x, z, big), this.hydro.valeAt(x, z)) : big;
+    if (big <= 0) return big;
+    const worn = Math.min(this.hydro.onFloors(x, z, big), this.hydro.valeAt(x, z));
+    // The basin's seals hold: no brook wears its way through them, nor fills the valley behind them (A10).
+    const hold = this.skeleton.basin?.rockHold(x, z) ?? 0;
+    return hold > 0 ? lerp(worn, big, hold) : worn;
   }
 
   private landShape(x: number, z: number, r: WaterHere | null, bk: WaterHere | null, lake: Lake | null = null): number {
@@ -390,6 +399,10 @@ export class Terrain {
     let calm = Math.max(smoothstep(SHORE.berm + 0.6, SHORE.berm + 5, e), smoothstep(350, 700, shore));
     // Landforms keep further from the beach, and out of towns altogether.
     let forms = Math.max(smoothstep(SHORE.berm + 3, SHORE.berm + 10, e), smoothstep(350, 700, shore));
+    // A basin's pass is a way up: its floor is calm; its ring and seals are bare rock, faces kept whole (A10).
+    const b = this.skeleton.basin;
+    const way = b ? Math.max(b.passFloor(x, z), b.rockHold(x, z)) : 0;
+    if (way > 0) { calm *= 1 - 0.85 * way; forms *= 1 - way; }
     let level = e;
     for (const s of this.townSpots) {
       // A town calms its ground: most of the small relief goes, and the market is level.
@@ -450,8 +463,11 @@ export class Terrain {
     const land = level;
     // Rivers shape their valleys, then brooks theirs in the land the rivers left (their levels come from it, D50),
     // each blending out to the edge of its own valley, so where two meet the land stays whole.
-    const byRiver = shapeByWater(r, level);
+    let byRiver = shapeByWater(r, level);
     level = shapeByWater(bk, byRiver);
+    // A basin's seal holds: the water comes out from under it, it does not cut through it (A10).
+    const hold = this.skeleton.basin?.rockHold(x, z) ?? 0;
+    if (hold > 0) { byRiver = lerp(byRiver, land, hold); level = lerp(level, land, hold); }
     // A brook coming down into a river's gorge never banks the land up in the river's bed: from the river's edge it
     // may raise it at most as steeply as it rises away from it (else it dams the river).
     if (r.river && level > byRiver) level = Math.min(level, byRiver + Math.max(0, r.dist - r.half - 1));

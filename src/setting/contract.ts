@@ -155,6 +155,44 @@ export interface WorldShape {
   readonly kinds?: readonly LandscapeKindDef[];
   /** Islands out at sea (S7); none if absent. */
   readonly islands?: IslandsDef;
+  /** The bounded basin the game is played in (plan A10, world/basin.ts); the land runs on without end if absent. */
+  readonly basin?: BasinDef;
+}
+
+/** The bounded basin (plan A10): a square of land ringed by mountains on three sides and open to the sea on the fourth. */
+export interface BasinDef {
+  /** Side of the square, metres. */
+  readonly size: number;
+  /** Where the coast runs across it, as a share of the half side out from the middle towards the sea. */
+  readonly coast: number;
+  /** How far inland of the coast (m) the game begins, on the square's middle line. */
+  readonly inland: number;
+  /** Height of the cliff along the inside of the ring, metres: least and most, varied over kilometres. */
+  readonly wall: readonly [number, number];
+  /** Rise of the cliff's face per metre (the hero walks up no more than 1.25, and not at all, however slanting, up ground steeper than twice that). */
+  readonly steep: number;
+  /** How high the massif behind the cliff stands over its foot, metres (the range's peaks rise on it). */
+  readonly massif: number;
+  /** The floor's relief (0 gentle … 1 rugged): in the middle and towards the mountains. */
+  readonly relief: readonly [number, number];
+  /** The passes through the ring, each closed (A10: doors for later); one to a wall of the ring, at most three. */
+  readonly passes: readonly PassDef[];
+}
+
+/** What closes a pass: a landslide's heap of rock, a fortified gate, or a wall of snow high up. */
+export type PassSeal = 'landslide' | 'gate' | 'snow';
+
+/** A pass through the basin's ring (world/basin.ts): a valley cut into the mountains, climbing to its seal. */
+export interface PassDef {
+  readonly seal: PassSeal;
+  /** How long the valley runs into the mountains to its seal (m), and how far it climbs on the way. */
+  readonly length: number;
+  readonly climb: number;
+  /** Half the valley floor's width, m. */
+  readonly half: number;
+  /** The seal's step (m) and the rise of its face per metre (none for a gate: its wall closes it). */
+  readonly step: number;
+  readonly steep: number;
 }
 
 /**

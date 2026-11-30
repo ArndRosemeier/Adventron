@@ -139,16 +139,42 @@ export function talusOf(t: Terrain, x0: number, z0: number, size: number): numbe
   return out;
 }
 
+/** Spacing of the spots where blocks of a landslide may lie (metres), and how far before and past its seal they lie. */
+const SLIDE_STEP = 6, SLIDE_FROM = -30, SLIDE_TO = 60;
+
 /**
- * The rocks of the landforms whose middle lies in the square [x0, x0 + size)², and the blocks fallen from mesa
- * walls in it (ROCK_STRIDE floats each), set on the ground; none in water or on a road.
+ * The blocks of a landslide that shuts a pass of the basin (step 1b) in the square [x0, x0 + size)² (as `rocksOf`):
+ * thick over its heap, big ones rolled out in front of it. From the square's own seed, so they never move.
+ */
+export function slideOf(t: Terrain, x0: number, z0: number, size: number): number[] {
+  const b = t.skeleton.basin, out: number[] = [];
+  const slide = b?.passes.find((p) => p.seal === 'landslide');
+  if (!b || !slide) return out;
+  const seal = b.sealOf(slide);
+  if (Math.hypot(seal.x - x0 - size / 2, seal.z - z0 - size / 2) > size * 0.71 + slide.def.half + SLIDE_TO) return out;
+  const rng = new Rng(hash2i(0x511de, Math.floor(x0 / size), Math.floor(z0 / size)) ^ t.skeleton.seed);
+  for (let z = z0; z < z0 + size; z += SLIDE_STEP) for (let x = x0; x < x0 + size; x += SLIDE_STEP) {
+    const px = x + rng.float() * SLIDE_STEP, pz = z + rng.float() * SLIDE_STEP, roll = rng.float(), size1 = rng.float(), kindRoll = rng.float(), yaw = rng.float() * Math.PI * 2, variant = rng.int(0, ROCK_VARIANTS - 1);
+    const at = b.passAt(px, pz);
+    if (!at || at.pass.seal !== 'landslide' || at.a < SLIDE_FROM || at.a > SLIDE_TO || Math.abs(at.b) > at.pass.def.half + 6) continue;
+    // Thickest on the heap itself, thinning out in front of it.
+    if (roll > (at.a < 0 ? 0.25 * (1 + at.a / -SLIDE_FROM) : 0.7)) continue;
+    const shape: RockShape = kindRoll < 0.6 ? 'block' : kindRoll < 0.9 ? 'boulder' : 'slab';
+    out.push(px, pz, 0.8 + 2.4 * size1 * size1, yaw, ROCK_SHAPES.indexOf(shape) * ROCK_VARIANTS + variant);
+  }
+  return out;
+}
+
+/**
+ * The rocks of the landforms whose middle lies in the square [x0, x0 + size)², the blocks fallen from mesa walls in it
+ * and a landslide's blocks (ROCK_STRIDE floats each), set on the ground; none in water or on a road.
  */
 export function rockPlacement(t: Terrain, x0: number, z0: number, size: number): Float32Array {
   const ks = rockKinds(), ground = drawnOf(t);
   const out: number[] = [];
   const lots = t.landforms.within(x0 + size / 2, z0 + size / 2, size * 0.71)
     .filter((f) => f.x >= x0 && f.x < x0 + size && f.z >= z0 && f.z < z0 + size).map(rocksOf);
-  lots.push(talusOf(t, x0, z0, size));
+  lots.push(talusOf(t, x0, z0, size), slideOf(t, x0, z0, size));
   for (const rs of lots) {
     for (let k = 0; k < rs.length; k += 5) {
       const x = rs[k], z = rs[k + 1], scale = rs[k + 2], yaw = rs[k + 3], kind = rs[k + 4], m = ks[kind];

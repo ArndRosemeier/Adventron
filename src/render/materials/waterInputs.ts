@@ -39,6 +39,10 @@ export const WATER = inRenderGroup({
   wind: uniform(new Vector2(1, 0)),
   /** Wave height scale (calm 0.3 .. stormy 2). */
   amp: uniform(1),
+  /** The basin's sea (A10): its middle (x, z) and the unit way out to sea (sx, sz), world/basin.ts. */
+  basinAt: uniform(new Vector4(0, 0, 1, 0)),
+  /** Where its waves rise (Basin.waves): out from u, to the side from |v|, over metres, times more (0: they never do). */
+  basinWaves: uniform(new Vector4(0, 0, 1, 0)),
   sunDir: uniform(new Vector3(0, 1, 0)),
   sunColor: uniform(new Color(1, 1, 1)),
   /** Light falling into the water from the sky (ambient). */

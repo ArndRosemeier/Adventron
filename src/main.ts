@@ -44,7 +44,7 @@ import { WEATHER_KINDS, Weather, type WeatherKind } from './world/weather';
 import { WeatherView } from './render/weather/WeatherView';
 import { onKeyDown } from './input/keys';
 import { openLand } from './world/land';
-import type { CampSite } from './world/layout';
+import type { CampSite, PassSite } from './world/layout';
 import { tracedTiles } from './world/hydro';
 import { DrawnGround, drawnSource } from './world/drawnGround';
 import { Notes } from './app/notes';
@@ -116,7 +116,7 @@ export async function start(b: Boot): Promise<void> {
     const worldPool = createWorldPool();
     void worldPool.run({ kind: 'mask', seed, setting: setting.id, x0: 0, z0: 0, size: 1, res: 1 }).catch(() => {});
     // The land and its layout (A2): laid out once from the seed, the same here and in every worker.
-    const { terrain, layout, home } = openLand(seed, setting);
+    const { terrain, layout, home, basin } = openLand(seed, setting);
     const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
     const weather = new Weather(seed, setting.world.weather, (x, z) => terrain.skeleton.sample(x, z));
     const hour = title && !params.hourSet ? title.draw.hour : params.hour;
@@ -142,6 +142,7 @@ export async function start(b: Boot): Promise<void> {
     let campSites: CampSites | null = null;
     // The living bodies of the camps: walked round, never through (set once they stand).
     let bodiesBlock: NonNullable<WalkWorld['bodies']> = () => false;
+    const flow = { x: 0, z: 0 };
     const world: WalkWorld = {
       height: (x, z) => drawn.footing(x, z),
       floor: () => null,
@@ -149,6 +150,8 @@ export async function start(b: Boot): Promise<void> {
       sightSurface: (x, y, z) => terrain.rockSurface(x, y, z),
       // The surface as drawn, waves and all: a swimmer rides the swell.
       waterLevel: (x, _y, z) => water?.surfaceAt(x, z) ?? null,
+      // The sea far out carries a swimmer back to the land (A10).
+      ...(basin ? { current: (x: number, z: number) => basin.current(x, z, flow) } : {}),
       // Rock faces with holds (D56).
       climbable: (x, z) => terrain.climbable(x, z),
       wall: (x, z, r, y) => trunks.blocks(x, z, r) || rocks.blocks(x, z, r, y) || !!campSites?.standsIn(x, z, r),
@@ -218,8 +221,9 @@ export async function start(b: Boot): Promise<void> {
     const tilesShared = terrainJobs.shareTiles(terrain.hydro, (rx - 1) * rootSide - TILE_PAD, (rz - 1) * rootSide - TILE_PAD, (rx + 2) * rootSide + TILE_PAD, (rz + 2) * rootSide + TILE_PAD)
       .catch((e: unknown) => console.error('[load] tracing the tiles failed', e));
     void Promise.all([painted, tilesShared]).then(() => ground.prefetch(view.camera));
-    campSites = new CampSites(view.stage, terrain, camps, (j) => terrainJobs.site(j));
+    campSites = new CampSites(view.stage, terrain, camps, (j) => terrainJobs.site(j), layout.filter((p): p is PassSite => p.kind === 'pass'));
     const sea = new WaterView(seed, (x0, z0, side, res) => terrainJobs.water(x0, z0, side, res));
+    if (basin) sea.useBasin(basin);
     water = sea;
     compileEarly([sea.mesh]);
     const seas = sea.prime(view.camera.position, 1);

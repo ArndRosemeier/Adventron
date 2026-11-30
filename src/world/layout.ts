@@ -3,11 +3,11 @@
  * was put there for the player: it is the ground truth every participant of the world shares. Plain data, the same
  * on the main thread and in every worker, since each lays it out from the same seed.
  *
- * Phase 0 places only the first monster camp (world/land.ts). The bounded basin with its towns, villages, roads and
- * passes comes in phase 1 (docs/design/implementation-plan.md).
+ * world/land.ts lays it out: the basin's sealed passes and the monster camps (phase 1, docs/design/implementation-plan.md).
  */
 import type { SettlementSize } from '@futuremagic/settlement';
 import type { ArchSite } from './volumes';
+import type { PassSeal } from '../setting/contract';
 
 /** Where a harbour meets the sea: a spot on the shore and the unit direction pointing out over the water. */
 export interface HarbourAt {
@@ -127,8 +127,26 @@ export interface CampSite {
   readonly seed: number;
 }
 
+/**
+ * A pass through the basin's ring (plan A10, step 1b), shut by its seal: a door for later. Its valley is cut into the
+ * mountains by the land itself (world/basin.ts); this is where the seal stands.
+ */
+export interface PassSite {
+  readonly kind: 'pass';
+  readonly id: string;
+  readonly seal: PassSeal;
+  /** The seal's middle on the valley floor (world metres), the ground there, and the valley's way out (unit x, z). */
+  readonly x: number;
+  readonly z: number;
+  readonly y: number;
+  readonly ox: number;
+  readonly oz: number;
+  /** Half the valley floor's width there, m. */
+  readonly half: number;
+}
+
 /** Everything the layout can hold. */
-export type Placed = TownSite | VolumeSite | RoadSite | HoldSite | DungeonSite | CampSite;
+export type Placed = TownSite | VolumeSite | RoadSite | HoldSite | DungeonSite | CampSite | PassSite;
 
 /** The land's whole layout. */
 export type Layout = readonly Placed[];

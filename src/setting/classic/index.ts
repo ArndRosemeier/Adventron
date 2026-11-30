@@ -38,6 +38,14 @@ export const classic: SettingModule = {
     seaDepth: 3500,
     // Islands out at sea (S7): one in every few 5 km squares of open sea, 0.3-1 km of land each.
     islands: { cell: 5000, chance: 0.4, radius: [600, 1400], off: 2500 },
+    // The first land (A10): 8 by 8 km, the coast a little past the middle, a cliff of 160-420 m all round the rest.
+    basin: { size: 8000, coast: 0.62, inland: 900, wall: [160, 420], steep: 3.2, massif: 900, relief: [0.12, 0.5],
+      // Three doors for later, each shut: a landslide over the old road, the Wardens' gate, and a col deep in snow.
+      passes: [
+        { seal: 'landslide', length: 1300, climb: 260, half: 45, step: 34, steep: 3 },
+        { seal: 'gate', length: 1000, climb: 140, half: 38, step: 0, steep: 0 },
+        { seal: 'snow', length: 3400, climb: 1750, half: 110, step: 30, steep: 3 },
+      ] },
     mountainHeight: 3600,
     rangeSpacing: 70_000,
     drama: 0.75,

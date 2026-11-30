@@ -1,10 +1,11 @@
 /**
- * The landmarks of the layout's monster camps in the game (world/sites.ts): laid out in a terrain worker once the hero
- * comes within a walk, drawn with the one building shader, let go again far behind. The walker cannot go through them.
+ * The landmarks of the layout's monster camps and the gates that shut its passes in the game (world/sites.ts): laid
+ * out in a terrain worker once the hero comes within a walk, drawn with the one building shader, let go again far
+ * behind. The walker cannot go through them.
  */
 import type { Mesh } from 'three/webgpu';
 import type { Stage } from '@futuremagic/stage';
-import type { CampSite } from '../world/layout';
+import type { CampSite, PassSite } from '../world/layout';
 import { hitsSolid, type SiteJob, type SiteLayout, type Solid } from '../world/sites';
 import { ruinSolids } from '../world/campRuin';
 import { buildingMeshAt } from '../render/materials/building';
@@ -31,8 +32,9 @@ interface Site {
 export class CampSites {
   private readonly sites: Site[];
 
-  constructor(private readonly stage: Stage, private readonly terrain: Terrain, camps: readonly CampSite[], private readonly lay: (job: SiteJob) => Promise<SiteLayout | null>) {
-    this.sites = camps.map((d) => ({ at: { x: d.x, z: d.z, r: d.r + RUIN_MARGIN }, label: `${d.landmark} ${d.id}`, job: { camp: d }, layout: undefined, laying: false, mesh: null }));
+  constructor(private readonly stage: Stage, private readonly terrain: Terrain, camps: readonly CampSite[], private readonly lay: (job: SiteJob) => Promise<SiteLayout | null>, passes: readonly PassSite[] = []) {
+    this.sites = camps.map((d): Site => ({ at: { x: d.x, z: d.z, r: d.r + RUIN_MARGIN }, label: `${d.landmark} ${d.id}`, job: { camp: d }, layout: undefined, laying: false, mesh: null }));
+    for (const p of passes) if (p.seal === 'gate') this.sites.push({ at: { x: p.x, z: p.z, r: p.half + 20 }, label: p.id, job: { pass: p }, layout: undefined, laying: false, mesh: null });
   }
 
   /** Every frame, where the hero is: near landmarks are laid out and drawn (one a frame), far ones let go. */
@@ -72,7 +74,7 @@ export class CampSites {
   /** A camp's great ruin stands in the way as soon as the terrain has it (the same walls its layout will have). */
   private earlyOf(s: Site): readonly Solid[] | null {
     if (s.early !== undefined) return s.early;
-    if (s.job.camp.landmark !== 'great-ruin') return (s.early = null);
+    if (!('camp' in s.job) || s.job.camp.landmark !== 'great-ruin') return (s.early = null);
     const r = this.terrain.ruinOf(s.job.camp.id);
     return r ? (s.early = ruinSolids(r).map((poly) => ({ poly }))) : null;
   }

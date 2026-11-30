@@ -33,6 +33,8 @@ export interface WalkWorld {
   sightSurface?(x: number, y: number, z: number): number | null;
   /** Walls (buildings, furniture): does a body of radius `r` at (x, z), its feet at `y` (the storey it is on), touch one? */
   wall?(x: number, z: number, r: number, y?: number): boolean;
+  /** The water's own current at (x, z), m/s (the sea far out pushing back, plan A10): it carries a swimmer along. */
+  current?(x: number, z: number): { readonly x: number; readonly z: number };
   /** A rock face with holds to climb by at (x, z): the way into it (a unit vector); null where none (D56). */
   climbable?(x: number, z: number): { readonly nx: number; readonly nz: number } | null;
   /** The rock itself offers holds wherever it stands as a wall (a cave's broken rock): climbed by its faces in `rockSurface`. */
@@ -259,8 +261,10 @@ export class Walker {
     const speed = (swim ? (intent.walk ? this.spec.swimSlow : this.spec.swim) : intent.walk ? this.spec.walk : this.spec.run) * (intent.forward < 0 ? this.spec.back : 1) * (intent.pace ?? 1);
     // Quick to answer on the ground, slow to change course in the air, smooth in the water.
     const a = damp(this.mode === 'ground' ? this.spec.grip : swim ? 3.5 : 1.2, dt);
-    v.x += (fx * speed - v.x) * a;
-    v.z += (fz * speed - v.z) * a;
+    // A swimmer goes where the water carries it as well as where it swims.
+    const flow = swim ? this.world.current?.(p.x, p.z) : undefined;
+    v.x += (fx * speed + (flow?.x ?? 0) - v.x) * a;
+    v.z += (fz * speed + (flow?.z ?? 0) - v.z) * a;
 
     // Across: blocked by rock (try each axis alone, to slide along a wall) and by too steep a slope. A body
     // already in something (placed against a tree) may move, so it can walk out.
@@ -300,9 +304,10 @@ export class Walker {
         if (run > 1e-6 && rise > this.spec.step && rise / run > this.spec.maxSlope) return false;
         // The height field alone is too steep here (a step up of slope, not a ledge), unless a floor stands
         // over it (a bridge's deck over a brook's steep bank).
-        // Steep is steep whichever way one goes up it (no zigzag up a cliff): the ground's own slope there.
+        // Steep is steep whichever way one goes up it (no zigzag up a cliff): the ground's own slope there. Up a face
+        // twice as steep as is walked, no slant at all (else a long traverse at a gentle slant still crept up a cliff).
         const hf = this.world.height(nx, nz) - this.world.height(p.x, p.z);
-        if (run > 1e-6 && hf > 0 && (hf / run > this.spec.maxSlope || (hf / run > this.spec.maxSlope * 0.25 && this.groundSlope(nx, nz) > this.spec.maxSlope)) && this.world.rockSurface(nx, p.y, nz) === null && !this.onFloor(nx, nz)) return false;
+        if (run > 1e-6 && hf > 0 && (hf / run > this.spec.maxSlope || (hf / run > this.spec.maxSlope * 0.25 ? this.groundSlope(nx, nz) > this.spec.maxSlope : hf > run * 0.02 && this.groundSlope(nx, nz) > this.spec.maxSlope * 2)) && this.world.rockSurface(nx, p.y, nz) === null && !this.onFloor(nx, nz)) return false;
       }
       p.x = nx; p.z = nz;
       return true;
