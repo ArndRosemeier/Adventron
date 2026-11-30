@@ -9,7 +9,7 @@
  */
 import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
 import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
-import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type ThingsSnapshot, type User } from '@futuremagic/things';
+import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
 import { roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import type { InhabitantDef } from '../setting/contract';
@@ -307,6 +307,11 @@ export class Society implements World {
       const pose = this.poseOf(thing, kind, offer, Number(m[3]));
       const houses = [...this.town.furnished().open.values()];
       const house = houses.find((h) => h.room === thing.area), yard = houses.find((h) => h.yard === thing.area);
+      // A meal at a table is eaten sitting: on the stool drawn up at that place (each place its own stool).
+      if (offer.activity === 'eat' && spot?.posture !== 'sit') {
+        const seat = this.seatAt(thing, kind, offer, Number(m[3]));
+        if (seat) return { ...seat, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
+      }
       const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
       const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
       const work = posture === 'stand' && kind.size ? { work: { x: thing.x, y: thing.y + kind.size.h, z: thing.z } } : {};
@@ -334,6 +339,29 @@ export class Society implements World {
     const [mx, mz] = plan.centre, a = hashToFloat(deriveSeed(this.seed, 'market', place)) * Math.PI * 2;
     const x = mx + Math.cos(a) * 4, z = mz + Math.sin(a) * 4;
     return { x, y: this.world.height(x, z), z, yaw: a, posture: 'stand' };
+  }
+
+  /**
+   * The stool drawn up at place `spot` of a table's meal: the table's places take the seats round it nearest first,
+   * in order, each its own. Seated there facing the table, the table's top before them. Null when no seat is near.
+   */
+  private seatAt(table: Thing, kind: ReturnType<Things['kindOf']>, offer: ReturnType<Things['kindOf']>['offers'][number], spot: number): Spot | null {
+    const seats = this.things.find({ area: table.area }).filter((t) => this.things.is(t, 'seat') && Math.hypot(t.x - table.x, t.z - table.z) < 1.6);
+    const taken = new Set<string>();
+    let mine: Thing | null = null;
+    for (let i = 0; i <= spot && i < offerSpots(kind, offer).length; i++) {
+      const p = this.poseOf(table, kind, offer, i);
+      const best = seats.filter((t) => !taken.has(t.id)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z) || (a.id < b.id ? -1 : 1))[0];
+      if (!best) return null;
+      taken.add(best.id);
+      if (i === spot) mine = best;
+    }
+    if (!mine) return null;
+    const sk = this.things.kindOf(mine), top = kind.size ? table.y + kind.size.h : table.y + 0.75;
+    return {
+      x: mine.x, y: mine.y, z: mine.z, yaw: Math.atan2(table.x - mine.x, table.z - mine.z) + Math.PI, posture: 'sit',
+      surface: mine.y + (sk.size?.h ?? 0.45), work: { x: table.x, y: top, z: table.z },
+    };
   }
 
   /** A spot's pose as a walker stands there (the walker faces −z at yaw 0; a thing's spot faces +z at yaw 0). */
