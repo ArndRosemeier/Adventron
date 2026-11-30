@@ -11,9 +11,11 @@ import { horizonMap, type HorizonSpec } from '../world/horizon';
 import { serve } from './serve';
 import type { BuildingMesh } from '@futuremagic/settlement';
 import { layOut, type SiteJob, type SiteLayout } from '../world/sites';
+import { readyMesh, townMeshBuffers, townMeshes, type TownCellMesh } from '../world/townMesh';
+import { townMaskData } from '../world/townMask';
 
-export type TerrainJob = { seed: number; setting: string } & (({ kind: 'chunk' } & ChunkSpec) | { kind: 'volumes' } | ({ kind: 'horizon' } & HorizonSpec) | { kind: 'site'; site: SiteJob } | { kind: 'tiles'; tiles: readonly TracedTile[] } | { kind: 'land'; given: GivenLayout } | { kind: 'trace'; brook: boolean; tx: number; tz: number } | ({ kind: 'water' } & Omit<MaskJob, 'seed' | 'setting'>));
-export type TerrainResult = TracedTile | Float32Array | Uint8Array | ChunkMesh | VolumeMesh[] | SiteLayout | null;
+export type TerrainJob = { seed: number; setting: string } & (({ kind: 'chunk' } & ChunkSpec) | { kind: 'volumes' } | ({ kind: 'horizon' } & HorizonSpec) | { kind: 'site'; site: SiteJob } | { kind: 'tiles'; tiles: readonly TracedTile[] } | { kind: 'land'; given: GivenLayout } | { kind: 'town'; id: string } | { kind: 'townMask'; id: string; w: number; h: number; i0: number; j0: number } | { kind: 'trace'; brook: boolean; tx: number; tz: number } | ({ kind: 'water' } & Omit<MaskJob, 'seed' | 'setting'>));
+export type TerrainResult = TracedTile | Float32Array | Uint8Array | ChunkMesh | VolumeMesh[] | SiteLayout | TownCellMesh[] | null;
 
 const meshBuffers = (m: BuildingMesh): ArrayBuffer[] => Object.values(m).flatMap((v) => (ArrayBuffer.isView(v) ? [v.buffer as ArrayBuffer] : []));
 
@@ -40,6 +42,17 @@ serve<TerrainJob, TerrainResult>((job) => {
   if (job.kind === 'site') {
     const t = terrain, laid = layOut(job.site, (x, z) => t.height(x, z), (id) => t.ruinOf(id));
     return { result: laid, transfer: laid ? meshBuffers(laid.mesh) : [] };
+  }
+  // A settlement's buildings, merged per cell, made ready for the GPU here (seconds for a town, off the main thread).
+  if (job.kind === 'town') {
+    const t = terrain, town = t.town(job.id);
+    const cells = (town ? townMeshes(town, new Map(), (x, z) => t.height(x, z)) : []).map((c) => ({ ...c, near: readyMesh(c.near), far: readyMesh(c.far) }));
+    return { result: cells, transfer: townMeshBuffers(cells) };
+  }
+  // A settlement's ground masks (world/townMask.ts) at the size the terrain shader's texture has.
+  if (job.kind === 'townMask') {
+    const town = terrain.town(job.id), data = town ? townMaskData(town, job.w, job.h, job.i0, job.j0) : new Uint8Array(job.w * 2 * job.h * 4);
+    return { result: data, transfer: [data.buffer] };
   }
   if (job.kind === 'horizon') {
     const t = terrain;

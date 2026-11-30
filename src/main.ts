@@ -36,7 +36,11 @@ import { WaterView } from './render/water/WaterView';
 import { FloraView } from './render/flora/FloraView';
 import { GrassView } from './render/grass/GrassView';
 import { useWaterEnvironment } from './render/materials/water';
-import { loadGroundTextures } from './render/terrain/groundTextures';
+import { loadGroundTextures, loadTownTextures } from './render/terrain/groundTextures';
+import { useTownTextures } from './render/materials/townGround';
+import { ROAD } from './render/materials/roads';
+import { FollowedMask } from './render/followedMask';
+import { Settlements } from './app/settlements';
 import { useGroundTextures } from './render/materials';
 import { settingById } from './setting/index';
 import { abilityOf, validateSetting } from './setting/contract';
@@ -142,6 +146,8 @@ export async function start(b: Boot): Promise<void> {
     const drawn = new DrawnGround(drawnSource(terrain));
     // The camps' landmarks (set once the terrain workers run).
     let campSites: CampSites | null = null;
+    // The settlements' buildings, drawn near the camera (set once the terrain workers run).
+    let settlements: Settlements | null = null;
     // The living bodies of the camps: walked round, never through (set once they stand).
     let bodiesBlock: NonNullable<WalkWorld['bodies']> = () => false;
     const flow = { x: 0, z: 0 };
@@ -156,7 +162,7 @@ export async function start(b: Boot): Promise<void> {
       ...(basin ? { current: (x: number, z: number) => basin.current(x, z, flow) } : {}),
       // Rock faces with holds (D56).
       climbable: (x, z) => terrain.climbable(x, z),
-      wall: (x, z, r, y) => trunks.blocks(x, z, r) || rocks.blocks(x, z, r, y) || !!campSites?.standsIn(x, z, r),
+      wall: (x, z, r, y) => trunks.blocks(x, z, r) || rocks.blocks(x, z, r, y) || !!campSites?.standsIn(x, z, r) || !!settlements?.standsAgainst(x, z, r, y, (fx, fz) => terrain.height(fx, fz)),
       bodies: (x, z, r, y, ax, az, bigger) => bodiesBlock(x, z, r, y, ax, az, bigger),
     };
     const player = new Player(view.camera, canvas, world, params.fly);
@@ -192,6 +198,8 @@ export async function start(b: Boot): Promise<void> {
     const painted = (async () => {
       const texPool = createTexturePool();
       useGroundTextures(await loadGroundTextures(texPool));
+      // The buildings' and streets' layers (materials/townGround.ts), before the warm-up builds their shaders.
+      useTownTextures(await loadTownTextures(texPool));
       texPool.dispose();
       console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ground textures made`);
     })();
@@ -218,6 +226,11 @@ export async function start(b: Boot): Promise<void> {
     void terrainPool.broadcast({ kind: 'land', given, seed, setting: setting.id }).catch(() => {});
     void terrainPool.broadcast({ kind: 'tiles', tiles: tracedTiles(terrain.skeleton), seed, setting: setting.id }).catch(() => {});
     const terrainJobs = new TerrainJobs(terrainPool, seed, setting.id);
+    // The settlements (step 1d): their masks before the warm-up builds the terrain shader, which samples them.
+    settlements = new Settlements(view.stage, terrain, terrainJobs);
+    settlements.useMasks();
+    // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
+    const roadMask = new FollowedMask(ROAD.mask, (x0, z0, side, res) => jobs.roadMask(x0, z0, side, res), ROAD.mask.side / 2 - 300, 16);
     const ground = new TerrainView(view.stage, terrainJobs, (x, z) => terrain.height(x, z));
     const rootSide = chunkSize(ROOT_LEVEL), cam = view.camera.position;
     const rx = Math.floor(cam.x / rootSide), rz = Math.floor(cam.z / rootSide);
@@ -260,13 +273,14 @@ export async function start(b: Boot): Promise<void> {
     sea.update(0, view.camera.position, view.sky.light, view.sky.gain);
     const rock = Promise.all([new VolumeView(view.stage, terrainJobs).raise(), rockView.raise()]);
     const landReady = ground.ready(view.camera);
+    const roadsReady = roadMask.start(view.camera.position);
     loading.set('Preparing shaders');
     compileEarly(grass ? [grass.group] : []);
     await Promise.all(compiling);
     await Promise.all([...(grass ? [grass.group] : []), hero.object, wx.precip].map((o) => view.stage.prepare(o)));
     const shown = () => { view.stage.cap.share = capShare; view.stage.monitor.phase = 'run'; };
     loading.set('Raising the land');
-    await Promise.all([wideSeas, landReady, rock]);
+    await Promise.all([wideSeas, landReady, rock, roadsReady]);
     await view.stage.add(view.sky.dome);
     await view.stage.add(sea.mesh);
     if (grass) await view.stage.add(grass.group);
@@ -300,7 +314,7 @@ export async function start(b: Boot): Promise<void> {
       waterDepth: (x, z) => terrain.waterDepth(x, z),
       surface: (x, z) => sea.surfaceAt(x, z),
       // Trunks only near the hero (farther off they would be placed on the spot, a cell at a time).
-      blocked: (x, z, r) => !!campSites?.standsIn(x, z, r) || (Math.hypot(x - player.walker.pos.x, z - player.walker.pos.z) < 60 && trunks.blocks(x, z, r)),
+      blocked: (x, z, r) => !!campSites?.standsIn(x, z, r) || !!settlements?.standsAgainst(x, z, r) || (Math.hypot(x - player.walker.pos.x, z - player.walker.pos.z) < 60 && trunks.blocks(x, z, r)),
     };
     const campLand = new Camps({
       stage: view.stage, renderer: view.renderer, camera: view.camera, canvas, player, notes, setting, character, seed, hud: fightHud, fight: fightHost,
@@ -515,6 +529,8 @@ export async function start(b: Boot): Promise<void> {
       campLand.near(w.pos.x, w.pos.z);
       campLand.keep(dt, w.pos);
       campSites?.around(w.pos.x, w.pos.z);
+      settlements.drawNear(view.camera.position);
+      roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();
         if (seen) {
@@ -594,7 +610,7 @@ export async function start(b: Boot): Promise<void> {
       part('hud+ready');
       if (hud && showHud) {
         const p = view.camera.position, t = ground.stats;
-        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''}${sounds ? `\n${sounds.summary}` : ''}`;
+        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${sounds ? `\n${sounds.summary}` : ''}`;
       }
       last = now;
       if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }

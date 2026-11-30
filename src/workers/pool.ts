@@ -134,6 +134,16 @@ export class TerrainJobs {
   }
 
 
+  /** The buildings of the settlement of this id, merged per cell (world/townMesh.ts). */
+  townMeshes(id: string): Promise<import('../world/townMesh').TownCellMesh[]> {
+    return this.job({ kind: 'town', id });
+  }
+
+  /** The ground masks of the settlement of this id (world/townMask.ts), `w` × `h` texels each from cell (i0, j0) of its raster. */
+  townMask(id: string, w: number, h: number, i0 = 0, j0 = 0): Promise<Uint8Array> {
+    return this.job({ kind: 'townMask', id, w, h, i0, j0 });
+  }
+
   chunk(x0: number, z0: number, size: number, segs: number): Promise<import('../world/chunkMesh').ChunkMesh> {
     return this.job({ kind: 'chunk', x0, z0, size, segs });
   }
