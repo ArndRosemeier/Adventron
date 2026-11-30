@@ -74,11 +74,12 @@ export function buildArm(defId: string): Object3D {
     case 'shield.round': k.cylinder(0, -0.02, 0, 0.32, 0.03, 16, M.Oak, OAK); k.cylinder(0, 0.01, 0, 0.07, 0.035, 10, M.Slate, DARK); break;
     case 'hammer': haft(k, 0.36, 0.08); k.box(0, 0.26, 0.015, 0.042, 0.042, 0.13, 0, M.Slate, DARK); break;
     // Two reins to a rivet, the jaws closed on a bar whose far end (where the blows land, src/people/body/strike.ts
-    // TONGS_WORK) glows; the jaws close across grip z, the bar's thickness.
+    // TONGS_WORK) glows. The jaws close on the bar's sides (grip x), so nothing of the tongs comes lower than the bar
+    // lying on the anvil (grip z is up: the bar's thickness, WORK_TOP).
     case 'tongs':
-      for (const z of [-0.008, 0.008]) k.box(0, -0.06, z, 0.012, 0.36, 0.008, 0, M.Slate, DARK);
-      k.box(0, 0.28, 0, 0.02, 0.025, 0.03, 0, M.Slate, DARK);
-      for (const z of [-0.016, 0.016]) k.box(0, 0.3, z, 0.016, 0.1, 0.01, 0, M.Slate, DARK);
+      for (const x of [-0.008, 0.008]) k.box(x, -0.06, 0, 0.008, 0.36, 0.012, 0, M.Slate, DARK);
+      k.box(0, 0.28, 0, 0.03, 0.025, 0.02, 0, M.Slate, DARK);
+      for (const x of [-0.016, 0.016]) k.box(x, 0.3, 0, 0.01, 0.1, 0.02, 0, M.Slate, DARK);
       k.box(0, 0.34, 0, 0.022, 0.08, 0.022, 0, M.Slate, DARK);
       k.box(0, 0.42, 0, 0.022, 0.2, 0.022, 0, M.Slate, HOT);
       break;

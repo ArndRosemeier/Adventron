@@ -67,9 +67,11 @@ export function refAt(curve: readonly number[], s: number): number {
 
 /** The trunk's bend into a full blow, times the reference's (a generated smith's moderate blows bend it 8 deg). */
 const TRUNK = 1.5;
-/** How far the hand is from the shoulder as a blow lands, at most (times the arm's length: the elbow about 145 deg),
+/** How far the hand is from the shoulder as a blow lands (times the arm's length: the elbow nearly straight, as in a blow),
  * and the furthest the hips go down to get it there (m, at the database's size). */
-const BLOW_REACH = 0.95, MAX_DROP = 0.09;
+const BLOW_REACH = 0.98, MAX_DROP = 0.09;
+/** The furthest the hips go back off the work for the arm to come straight onto it (m, at the database's size). */
+const MAX_BACK = 0.1;
 /** Where across the anvil the blows land: this share of the way from in front of the hammer-side shoulder to the face's middle. */
 const STRIKE_IN = 0.4;
 /** The phase held between runs: just after a blow, the hammer resting on the work. */
@@ -128,6 +130,8 @@ export function hammerHead(wr: Float64Array, wp: Float64Array, hand: number, out
 const GRIP_AT_L = [0.02, 0.05, 0.05];
 const TONGS_WAY = (() => { const v = [-0.5, -0.06, 0.86], l = Math.hypot(v[0], v[1], v[2]); return v.map((x) => x / l); })();
 export const TONGS_WORK = 0.48;
+/** The work's top over the anvil's face (m): the bar in the tongs (arms.ts), lying on the face. The blows land on it. */
+export const WORK_TOP = 0.022;
 
 /** Which way the left elbow bends holding the tongs: out, down and back. */
 const ELBOW_L = [0.6, -0.4, -1];
@@ -160,8 +164,15 @@ export class Strike {
   private readonly armRest = new Float64Array(32);
   /** Where the hips are (x, z, at the database's size) in the chop at rest. */
   private readonly restHip: number[];
-  /** How hard this blow is (1 a full blow, about a third a light finishing tap). */
+  /** How hard this blow is (1 a full blow, about a third a light finishing tap), and how hard the body goes now (eased
+   * over to the next blow's force as the hammer lifts, never at once). */
   private force = 1;
+  private soft = 1;
+  /** How far the hips stand back off the work for a straight arm at the blow (m), and the last step's length (s). */
+  private back = 0;
+  private dt = 0;
+  /** The run's last blow has landed: the hammer comes up off the work to the rest, and the pause begins there. */
+  private ending = false;
 
   constructor(skeleton: Skeleton, db: Database, seed: number) {
     this.rng = new Rng(seed);
@@ -183,6 +194,7 @@ export class Strike {
       head: b('head'), pelvis: b('pelvis'), s1: b('spine_01'), s2: b('spine_02'), s3: b('spine_03'), root: skeleton.root,
     };
     this.newRun();
+    this.soft = this.force;
     // Begun at rest after a blow, a moment over the work before the first (each person's moment their own).
     this.s = REST;
     this.pause = this.pauseLen = this.rng.range(0.6, 1.6);
@@ -207,21 +219,25 @@ export class Strike {
   drive(dt: number, frames: number): { at: number; rest: number; k: number } {
     this.beat(dt);
     const scale = frames / CHOP_FRAMES, rest = refAt(CHOP_KEYS, REST) * scale;
-    if (this.pause > 0) return { at: rest, rest, k: 1 };
-    return { at: (refAt(CHOP_KEYS, this.s) * scale) % frames, rest, k: this.force };
+    return { at: (refAt(CHOP_KEYS, this.s) * scale) % frames, rest, k: this.soft };
   }
 
   /** Steps the blows on by dt. */
   private beat(dt: number): void {
+    this.dt = dt;
+    this.soft += clamp(this.force - this.soft, -dt / 0.25, dt / 0.25);
     if (this.pause > 0) { this.pause -= dt; return; }
     let t = dt / this.pace;
     while (t > 0) {
-      const part = Math.min(3, Math.floor(this.s)), d = REF.durations[part], rest = (part + 1 - this.s) * d;
+      // After the run's last blow, up off the work to the rest after a blow, and the pause there.
+      const end = this.ending ? REST : Math.floor(this.s) + 1;
+      const part = Math.min(3, Math.floor(this.s)), d = REF.durations[part], rest = (Math.min(end, part + 1) - this.s) * d;
       if (t < rest) { this.s += t / d; break; }
-      t -= rest; this.s = part + 1;
+      t -= rest; this.s = Math.min(end, part + 1);
+      if (this.ending && this.s >= REST) { this.ending = false; this.newRun(); this.pause = this.pauseLen = this.rng.range(1.2, 3); return; }
       if (this.s >= 4) {
         this.s = 0; this.strikes++;
-        if (--this.left <= 0) { this.newRun(); this.pause = this.pauseLen = this.rng.range(1.2, 3); this.s = REST; return; }
+        if (--this.left <= 0) { this.ending = true; continue; }
         // Each blow a little unlike the last.
         this.pace = clamp(this.pace * this.rng.range(0.95, 1.05), 0.95, 1.25);
         this.newBlow();
@@ -237,7 +253,7 @@ export class Strike {
    */
   apply(pose: Pose, turner: PoseTurner, size: number, k: number, work: ArrayLike<number> | null, legs = k, hips = legs): void {
     if (k <= 0) return;
-    const B = this.bones, f = this.pause > 0 ? 0 : this.force, s = this.pause > 0 ? REST : this.s, t = turner;
+    const B = this.bones, f = this.soft, s = this.s, t = turner;
     // A curve of the reference now: a tap goes only part of the way from the rest after a blow.
     const at = (c: readonly number[]) => lerp(refAt(c, REST), refAt(c, s), f);
     t.fk(pose);
@@ -256,7 +272,7 @@ export class Strike {
     this.restFeet(pose, t, size, legs);
     // The hips kept over the feet where they are at rest (the chop lunges into its blow), and moved as the reference's.
     const hp = t.wp, pel = B.pelvis * 3;
-    this.moveHips(pose, t, (this.restHip[0] * size - hp[pel]) * hips, -down * hips, (this.restHip[1] * size + fwd - hp[pel + 2]) * hips);
+    this.moveHips(pose, t, (this.restHip[0] * size - hp[pel]) * hips, -down * hips, (this.restHip[1] * size + fwd - this.back - hp[pel + 2]) * hips);
     // Never on straight legs (the chop stretches up at the top of its swing): a straight knee has no side to bend to.
     this.moveHips(pose, t, 0, -this.softKnees(t.wp) * hips, 0);
     t.fk(pose);
@@ -284,14 +300,14 @@ export class Strike {
     const onPath = (): void => {
       target[0] = wp[sh] - 0.02 * size; target[1] = wp[sh + 1] + at(REF.handU) * arm; target[2] = wp[sh + 2] + at(REF.handF) * arm;
       if (!work) return;
-      const land = [lerp(wp[sh], work[0], STRIKE_IN) - face[0] - ga[0], work[1] - face[1] - ga[1], work[2] - face[2] - ga[2]];
+      const land = [lerp(wp[sh], work[0], STRIKE_IN) - face[0] - ga[0], work[1] + WORK_TOP - face[1] - ga[1], work[2] - face[2] - ga[2]];
       const ref = [wp[sh] - 0.02 * size, wp[sh + 1] + REF.handU[0] * arm, wp[sh + 2] + REF.handF[0] * arm];
       for (let i = 0; i < 3; i++) target[i] += (land[i] - ref[i]) * low;
     };
     onPath();
     if (work) {
       // Down to the work: where the arm would have to straighten to reach it, the knees bend further and the hips go
-      // down (a smith bends into the blow; the elbow keeps the reference's give at the blow, about 145 deg).
+      // down (a smith bends into the blow; the arm all but straight as the blow lands).
       const dx = target[0] - wp[sh], dy = target[1] - wp[sh + 1], dz = target[2] - wp[sh + 2], d = Math.hypot(dx, dy, dz);
       const over = d - BLOW_REACH * full;
       if (over > 0) {
@@ -299,8 +315,15 @@ export class Strike {
         this.moveHips(pose, t, 0, -drop * hips, 0);
         onPath();
       }
+      // Near enough to strike with the elbow bent: the hips stand back off the work a little (the trunk leaning
+      // further over it), so the arm comes nearly straight onto it, as a blow does. Found blow by blow and eased
+      // (`back`, used over the whole blow), never moved within one.
+      if (low > 0.95 && dz > 0) {
+        const step = clamp(-over / Math.max(0.4, dz / d), -this.dt * 0.15, this.dt * 0.15);
+        this.back = clamp(this.back + step, 0, MAX_BACK * size);
+      }
       // Never through the anvil: the face kept on or over its face.
-      const under = work[1] - (target[1] + ga[1] + face[1]);
+      const under = work[1] + WORK_TOP - (target[1] + ga[1] + face[1]);
       if (under > 0) target[1] += under;
     }
     this.clearHead(target, H, wp, size);
@@ -325,7 +348,7 @@ export class Strike {
       qMul(GL, 0, T, 0, HL, 0);
       const at = v.subarray(12, 15);
       qRotate(HL, 0, GRIP_AT_L, 0, at, 0);
-      const hold = [strikeX - d[0] * mid - at[0], work[1] + 0.012 + 0.05 * turnOver - d[1] * mid - at[1], work[2] - d[2] * mid - at[2]];
+      const hold = [strikeX - d[0] * mid - at[0], work[1] + WORK_TOP / 2 + 0.05 * turnOver - d[1] * mid - at[1], work[2] - d[2] * mid - at[2]];
       clampReach(hold, wp, shL, armL);
       this.reachFaded(pose, t, B.uaL, B.laL, B.handL, hold, ELBOW_L, HL, k);
     }

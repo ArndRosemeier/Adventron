@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boneIndex, forward } from '@futuremagic/motion';
-import { ACTS, HEAD_ROOM, SKULL, actClips, bodyRig, hammerHead, type BodyState, PersonBody, SlideMeter, SnapMeter, bodyYaw, dataTurnRate, toFullPose } from '../src/people/body';
+import { ACTS, HEAD_ROOM, SKULL, WORK_TOP, actClips, bodyRig, hammerHead, type BodyState, PersonBody, SlideMeter, SnapMeter, bodyYaw, dataTurnRate, toFullPose } from '../src/people/body';
 import { PEOPLE_CLIPS, PEOPLE_CUTS } from '../src/people/body/clips';
 import { fitted, synthMotion } from './bodySynth';
 
@@ -60,11 +60,11 @@ test('a body told to walk walks where the game holds it, its planted feet held a
 const ANVIL = { id: 'hammer', posture: 'stand' as const, x: 3, y: 0, z: 0.5, yaw: 0, work: { x: 3, y: 0.8, z: -0.05 } };
 
 /** The hammer's face (its head's lowest point, near enough) and the head's middle against the skull, model frame. */
-function hammerNow(b: PersonBody): { head: number[]; room: number } {
+function hammerNow(b: PersonBody): { head: number[]; face: number[]; room: number } {
   const sk = b.rig.skeleton, wr = new Float64Array(sk.names.length * 4), wp = new Float64Array(sk.names.length * 3);
   forward(sk, b.pose.rotations, 0, b.pose.root, 0, wr, wp);
   const h = hammerHead(wr, wp, boneIndex(sk, 'hand_r')), head = boneIndex(sk, 'head') * 3;
-  return { head: h, room: Math.hypot(h[0] - wp[head], h[1] - wp[head + 1] - SKULL * b.size, h[2] - wp[head + 2]) };
+  return { head: h, face: hammerHead(wr, wp, boneIndex(sk, 'hand_r'), [0, 0, 0], true), room: Math.hypot(h[0] - wp[head], h[1] - wp[head + 1] - SKULL * b.size, h[2] - wp[head + 2]) };
 }
 
 test('a body walks onto the anvil spot, faces it, hammers onto the anvil with the hammer in hand, and walks off again', () => {
@@ -72,7 +72,7 @@ test('a body walks onto the anvil spot, faces it, hammers onto the anvil with th
   let low = Infinity, carried = false;
   const { frames, slide, held, snap, data } = run(14, (t, b) => {
     const at = t < 9;
-    if (b.mode === 'act' && b.strike && b.holding) low = Math.min(low, hammerNow(b).head[1] - b.rig.soles);
+    if (b.mode === 'act' && b.strike && b.holding) low = Math.min(low, hammerNow(b).face[1] - b.rig.soles);
     if (b.mode === 'walk' && b.holding && t > 0.1 && Math.hypot(b.place.x - 3, b.place.z - 0.5) > 0.3) carried = true;
     return { x: at ? 2.4 : b.place.x + 0.02, y: 0, z: 0.5, yaw: EAST, act: at ? spot : null, hold: 'hammer', want: at ? null : { vx: 1.2, vz: 0, yaw: EAST }, look: { x: 3, y: 0.8, z: -0.3 } };
   });
@@ -83,8 +83,9 @@ test('a body walks onto the anvil spot, faces it, hammers onto the anvil with th
   assert.ok(Math.abs(Math.sin((on.yaw - bodyYaw(0)) / 2)) < 0.1, `facing the anvil: ${on.yaw}`);
   const hands = acting.map((f) => f.hand);
   assert.ok(Math.max(...hands) - Math.min(...hands) > 0.15, `the hammer is raised and brought down: ${Math.min(...hands)}..${Math.max(...hands)}`);
-  // The head lands on the anvil's face (its middle 2 cm over the face, the haft level), not in the air over it.
-  assert.ok(Math.abs(low - 0.82) < 0.05, `the hammer's head comes down to ${low.toFixed(2)} m, the anvil's face is at 0.8`);
+  // The face lands on the work on the anvil (its top WORK_TOP over the anvil's face), not in the air over it nor
+  // into it.
+  assert.ok(low > 0.8 + WORK_TOP - 0.01 && low < 0.8 + WORK_TOP + 0.04, `the hammer's face comes down to ${low.toFixed(3)} m, the work's top is at ${0.8 + WORK_TOP}`);
   assert.ok(!carried, 'the hammer is not carried about');
   assert.equal(frames.at(-1)!.mode, 'walk', 'walks off');
   assert.ok(held.worst < HELD && slide.worst < DOWN, `a planted foot slid ${held.worst.toFixed(3)} m held, ${slide.worst.toFixed(3)} m down`);
@@ -129,6 +130,20 @@ test('a body sits down onto a seat and stands up again', () => {
   assert.ok(Math.hypot(mid.x - 2, mid.z) < 0.04, `on the seat: ${mid.x}, ${mid.z}`);
   assert.equal(frames.at(-1)!.mode, 'walk', 'up again');
   assert.ok(snap.worst < data * 1.5, `snap ${snap.worst.toFixed(1)} rad/s (${snap.where}) against the data's ${data.toFixed(1)}`);
+});
+
+test('a body the game has gone on without (still getting up) walks after it, never jumping there', () => {
+  const seat = { id: 'sit', posture: 'sit' as const, x: 2, y: 0, z: 0, yaw: EAST };
+  // Seated, then the game's place is 4 m on at once while the body still stands up; seen, so never put there.
+  const { frames } = run(12, (t) => (t < 6 ? { x: 1.3, y: 0, z: 0, yaw: EAST, act: seat } : { x: 6, y: 0, z: 0, yaw: EAST, seen: true }));
+  let jump = 0;
+  for (let i = 1; i < frames.length; i++) jump = Math.max(jump, Math.hypot(frames[i].x - frames[i - 1].x, frames[i].z - frames[i - 1].z));
+  assert.ok(jump < 0.15, `moved ${jump.toFixed(3)} m in a frame`);
+  const last = frames.at(-1)!;
+  assert.ok(Math.hypot(last.x - 6, last.z) < 0.5, `caught up: ${last.x.toFixed(2)}, ${last.z.toFixed(2)}`);
+  // Unseen and far: put there.
+  const { frames: put } = run(1, (t) => ({ x: t < 0.5 ? 0 : 20, y: 0, z: 0, yaw: EAST }));
+  assert.ok(Math.abs(put.at(-1)!.x - 20) < 0.3, 'put where the game has it');
 });
 
 test('a body sits on a high seat at its height, and stands back down onto the floor', () => {

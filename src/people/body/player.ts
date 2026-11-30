@@ -174,10 +174,10 @@ export class ActivityPlayer {
       // On the bed's edge at the height it sits at, then lying on the bed's top, not on the floor under it.
       const edge = { ...this.bedEdge(spot), y: this.seatY(spot) }, lying = { ...this.lyingPlace(loop, spot), y: spot.surface ?? spot.y };
       this.stages.push({ stretch: this.stretchOf(def.enter![0]), to: edge, part: 'enter', halflife: 0.15 });
-      this.stages.push({ stretch: loop, dur: 1.6, to: lying, part: 'enter', halflife: 0.3, pivot: 'up' });
+      this.stages.push({ stretch: loop, dur: 2.0, to: lying, part: 'enter', halflife: 0.45, pivot: 'up' });
       this.stages.push({ stretch: loop, to: lying, part: 'loop', halflife: 0.2 });
       const sit = this.stretchOf({ clip: 'sit', hold: true });
-      this.exitStages.push({ stretch: sit, dur: 1.4, to: edge, part: 'exit', halflife: 0.25, pivot: 'down' });
+      this.exitStages.push({ stretch: sit, dur: 2.2, to: edge, part: 'exit', halflife: 0.5, pivot: 'down' });
       this.exitStages.push({ stretch: this.stretchOf(def.exit![0]), to: null, part: 'exit', halflife: 0.15 });
     } else {
       const at = posture === 'sit' ? { ...spot, y: this.seatY(spot) } : spot;
@@ -297,14 +297,14 @@ export class ActivityPlayer {
     const k = smoothstep(0, 1, Math.min(1, this.age / span)) - smoothstep(0, 1, Math.min(1, was / span));
     if (st.pivot && st.to) {
       // The hips from where they were to where they go, the body turned round them as the pose goes over.
-      const u = Math.min(1, this.age / span), a = st.pivot === 'up' ? smoothstep(0.3, 1, u) : smoothstep(0, 0.3, u), f = this.from, to = st.to, hf = this.hipsFrom, ht = this.hipsTo;
+      const u = Math.min(1, this.age / span), a = st.pivot === 'up' ? smoothstep(0.3, 1, u) : smoothstep(0, 0.65, u), f = this.from, to = st.to, hf = this.hipsFrom, ht = this.hipsTo;
       const [fx, fz] = toWorld(f.x, f.z, f.yaw, hf[0], hf[1]), [tx, tz] = toWorld(to.x, to.z, to.yaw, ht[0], ht[1]);
       const yaw = f.yaw + this.fix[2] * a, hx = hf[0] + (ht[0] - hf[0]) * a, hz = hf[1] + (ht[1] - hf[1]) * a;
       const [ox, oz] = toWorld(0, 0, yaw, hx, hz);
       this.place.x = fx + (tx - fx) * a - ox; this.place.z = fz + (tz - fz) * a - oz; this.place.yaw = yaw;
       // Up onto the bed or down off it as quickly as the pose goes over from sitting to lying (the jump into the
       // stage smoothed with its half-life): the hips stay at the bed's height, the feet leave the floor with them.
-      const h = st.pivot === 'down' ? 0.5 : st.halflife, over = (s2: number) => (1 - 2 ** (-s2 / h)) / (1 - 2 ** (-span / h));
+      const h = st.pivot === 'down' ? 0.9 : st.halflife, over = (s2: number) => (1 - 2 ** (-s2 / h)) / (1 - 2 ** (-span / h));
       this.place.y = f.y + this.fix[3] * over(Math.min(span, this.age));
     } else {
       this.place.x += this.fix[0] * k; this.place.z += this.fix[1] * k; this.place.yaw += this.fix[2] * k; this.place.y += this.fix[3] * k;

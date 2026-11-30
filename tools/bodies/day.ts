@@ -14,11 +14,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '@futuremagic/core';
-import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, type Span, StrikeMeter, hammerHead, SlideMeter, SnapMeter, bodyRig, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
+import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, WORK_TOP, type Span, StrikeMeter, hammerHead, SlideMeter, SnapMeter, bodyRig, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
 import { boneIndex, cpuSearch, forward } from '@futuremagic/motion';
 
 const PACK = join(process.cwd(), 'public/packs/human');
 const DT = 1 / 60;
+/** The fastest a foot may move going into or out of an activity (m/s): a quick step's swing. */
+const SWING = 4;
 /** The anvil's face: 0.55 m before the spot, 0.8 m up (the smithy's anvil on its stump). */
 const ANVIL_AHEAD = 0.55, ANVIL_TOP = 0.8;
 
@@ -50,7 +52,7 @@ async function main(): Promise<void> {
   const data = dataTurnRate(built.db, 1, faults), data999 = dataTurnRate(built.db, 0.999, faults), own = dataSlide(built.db);
   const ownGround = dataGround(built.db);
   let strikeOk = true;
-  let worstThrough = 0, worstRoom = Infinity, worstHeld = 0, worstSnap = 0, worstShare = 0, worstSkate = 0, worstTurning = 0;
+  let worstJump = 0, worstSwing = 0, worstThrough = 0, worstRoom = Infinity, worstHeld = 0, worstSnap = 0, worstShare = 0, worstSkate = 0, worstTurning = 0;
   for (const [who, scale, seed] of [['smith', 1.04, 11], ['daughter', 0.93, 12], ['a short one', 0.85, 13]] as const) {
     const rig = bodyRig(scaled(built.fitted, scale));
     const body = new PersonBody(shared, rig, { seed });
@@ -63,6 +65,11 @@ async function main(): Promise<void> {
     forward(sk, sk.rotations, 0, sk.offsets.subarray(sk.root * 3, sk.root * 3 + 3), 0, hr, hp);
     const heel = hp[heels[0] * 3 + 1];
     let through = 0, throughWhat = '', top = 0;
+    // The hips' furthest move in a frame (a body put somewhere at once), and the feet's fastest going into or out of
+    // an activity (a leg swung off a bed): each with what played.
+    let jump = 0, jumpWhat = '', swing = 0, swingWhat = '';
+    const prevAt: number[][] = [];
+    const hipsFeet = [boneIndex(sk, 'pelvis'), ...heels];
     const pelvis = boneIndex(sk, 'pelvis');
     const blows = new StrikeMeter(sk, hammerHead, SKULL);
     const tick = (st: BodyState) => {
@@ -82,6 +89,15 @@ async function main(): Promise<void> {
         const under = st.y + heel - (body.place.y + hp[b * 3 + 1]);
         if (under > through) { through = under; throughWhat = `${body.playing} @${frames}`; }
       }
+      hipsFeet.forEach((b, i) => {
+        const c = Math.cos(body.place.yaw), sn = Math.sin(body.place.yaw), x = hp[b * 3], z = hp[b * 3 + 2];
+        const w = [body.place.x + c * x + sn * z, body.place.y + hp[b * 3 + 1], body.place.z - sn * x + c * z], p = prevAt[i];
+        prevAt[i] = w;
+        if (!p || frames === 0) return;
+        const d = Math.hypot(w[0] - p[0], w[1] - p[1], w[2] - p[2]);
+        if (i === 0 && d > jump) { jump = d; jumpWhat = `${body.playing} @${frames}`; }
+        if (i > 0 && body.mode === 'act' && !body.player.loopsNow && d / DT > swing) { swing = d / DT; swingWhat = `${body.playing} @${frames}`; }
+      });
       // Lying: the hips over the floor (the ankle is about 7 cm over the ground standing).
       if (body.mode === 'act' && body.player.posture === 'lie' && body.player.loopsNow) top = Math.max(top, body.place.y + hp[pelvis * 3 + 1] - (heel - 0.073 * scale) - st.y);
       // The hammer's head against the person's own (the skull's middle, a little over the head bone).
@@ -90,7 +106,7 @@ async function main(): Promise<void> {
         const h = hammerHead(hr, hp, hand);
         headRoom = Math.min(headRoom, Math.hypot(h[0] - hp[head * 3], h[1] - hp[head * 3 + 1] - SKULL * scale, h[2] - hp[head * 3 + 2]));
       }
-      if (body.holding === 'hammer' && body.working > 0.99) blows.see(body, ANVIL_TOP, rig.soles, DT);
+      if (body.holding === 'hammer' && body.working > 0.99) blows.see(body, ANVIL_TOP + WORK_TOP, rig.soles, DT);
       const was = snap.worst;
       snap.see(body.pose, DT);
       if (snap.worst > was) snapWhat = `${body.playing}, ${body.mode}`;
@@ -130,6 +146,8 @@ async function main(): Promise<void> {
     console.log(`  lying in bed (its top 55 cm up): the hips ${(top * 100).toFixed(0)} cm over the floor`);
     console.log(`  a heel went ${(through * 100).toFixed(1)} cm through the floor at most (${throughWhat})`);
     worstThrough = Math.max(worstThrough, through);
+    console.log(`  the hips moved ${(jump * 100).toFixed(1)} cm in a frame at most (${jumpWhat}); feet going into or out of an activity at most ${swing.toFixed(1)} m/s (${swingWhat})`);
+    worstJump = Math.max(worstJump, jump); worstSwing = Math.max(worstSwing, swing);
     console.log(`  the hammer's head came within ${(headRoom * 100).toFixed(0)} cm of the middle of the head`);
     worstRoom = Math.min(worstRoom, headRoom);
     console.log(`  fastest joint ${snap.worst.toFixed(1)} rad/s (${snap.where}, ${snapWhat})`);
@@ -141,11 +159,13 @@ async function main(): Promise<void> {
   }
   console.log(`the motion capture's feet on the ground: ${ownGround.stays} stays, ${((100 * ownGround.over2cm) / Math.max(1, ownGround.stays)).toFixed(0)}% skating over 2 cm, at most ${(ownGround.worst * 100).toFixed(1)} cm (${ownGround.where})`);
   console.log(`the motion capture itself: fastest joint ${data.toFixed(1)} rad/s (99.9th percentile ${data999.toFixed(1)}); its feet down: ${own.contacts} contacts, ${share(own)} over 2 cm, at most ${(own.worst * 100).toFixed(1)} cm (${own.where})`);
+  // (A foot swung off a bed or into a step onto a seat: no faster than a quick step's swing.)
   // Held feet do not slide; joints turn no faster than the capture's; feet slip no more often than the capture's; no
   // foot seen on the ground skates further than the capture's own do, and none turning on the spot over 2 cm; the
   // raised hammer stays clear of the head, a short smith's too; no heel goes through the floor.
   const ok = worstHeld < 0.02 && worstSnap <= data * 1.05 && worstShare <= own.over2cm / Math.max(1, own.contacts)
-    && worstSkate <= ownGround.worst && worstTurning <= 0.02 && worstRoom >= HEAD_ROOM - 0.02 && worstThrough < 0.02 && strikeOk;
+    && worstSkate <= ownGround.worst && worstTurning <= 0.02 && worstRoom >= HEAD_ROOM - 0.02 && worstThrough < 0.02 && strikeOk
+    && worstJump < 0.15 && worstSwing < SWING;
   console.log(ok ? 'ok' : 'MISSED');
   process.exit(ok ? 0 : 1);
 }
@@ -161,11 +181,13 @@ function reportBlows(m: StrikeMeter, scale: number): boolean {
   const r = (x: Span) => `${x.lo.toFixed(0)}..${x.hi.toFixed(0)}`, mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
   const ref = (c: readonly number[]) => `${Math.min(...c).toFixed(0)}..${Math.max(...c).toFixed(0)}`;
   const land = m.landing, worstLand = Math.max(0, ...land.map(Math.abs)), knee = mean(m.knees), period = mean(m.periods);
-  console.log(`  blows: ${land.length}, the face landing ${(Math.min(...land) * 100).toFixed(1)}..${(Math.max(...land) * 100).toFixed(1)} cm against the anvil's face`);
+  console.log(`  blows: ${land.length}, the face landing ${(Math.min(...land) * 100).toFixed(1)}..${(Math.max(...land) * 100).toFixed(1)} cm against the work's top (the anvil's face and the bar in the tongs), the elbow bent ${mean(m.bends).toFixed(0)} deg as it lands (${Math.min(...m.bends).toFixed(0)}..${Math.max(...m.bends).toFixed(0)})`);
   console.log(`    shoulder ${r(m.shoulder)} deg (reference ${ref(REF.shoulder)}), elbow ${r(m.elbow)} (${ref(REF.elbow)}), wrist ${r(m.wrist)} (${ref(REF.wrist)})`);
   console.log(`    trunk lean ${r(m.lean)} deg (reference ${ref(REF.lean)}), turn ${r(m.twist)}; knees as a blow lands ${knee.toFixed(0)} deg (reference front ${REF.kneeFront[0]}, back ${REF.kneeBack[0]}); hips forward and back over the feet ${(mean(m.shifts) * 100).toFixed(1)} cm a blow`);
   console.log(`    ${period.toFixed(2)} s a blow (reference ${REF.durations.reduce((a, b) => a + b, 0).toFixed(2)}); the head came within ${(m.room * 100).toFixed(0)} cm of the head`);
-  const sh = m.shoulder.hi - m.shoulder.lo, ok = land.length > 10 && worstLand < 0.03 && sh >= 60 && Math.abs(m.shoulder.hi - Math.max(...REF.shoulder)) < 30
+  // The face lands on the work, never under its top (into the tongs' bar), the arm nearly straight (10 to 20 deg in
+  // a real blow; an anvil at a smith's height: a shorter body reaches up to it, its elbow bent).
+  const sh = m.shoulder.hi - m.shoulder.lo, ok = land.length > 10 && worstLand < 0.03 && Math.min(...land) > -0.01 && (scale < 1 || mean(m.bends) <= 25) && sh >= 60 && Math.abs(m.shoulder.hi - Math.max(...REF.shoulder)) < 30
     && m.elbow.hi - m.elbow.lo >= 40 && m.wrist.hi - m.wrist.lo >= 20 && m.lean.hi - m.lean.lo >= 8 && m.twist.hi - m.twist.lo >= 3 && knee >= 10
     && mean(m.shifts) >= 0.015 * scale && period > 0.75 && period < 1.3 && m.room >= HEAD_ROOM - 0.02;
   if (!ok) console.log('    the blows MISSED');

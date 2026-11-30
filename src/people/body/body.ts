@@ -62,6 +62,11 @@ export interface BodyState {
   bearing?: BodyBearing;
   /** What the right hand holds at its work (a hammer is in hand only while at the anvil). */
   hold?: 'hammer' | null;
+  /**
+   * Whether the body can be seen now (in the camera's view): one left far behind the game's place (FAR) is put there
+   * only while unseen, else it walks after it. Absent: unseen.
+   */
+  seen?: boolean;
 }
 
 export interface BodyOptions {
@@ -90,8 +95,12 @@ const ARRIVE = 0.12;
 export const APPROACH = 1.2;
 /** How far round a body keeps from solid things (m). */
 const BODY_R = 0.18;
-/** Back onto the game's place: this share of the gap a second (1/s), at most this fast (m/s), never further than LEASH (m). */
-const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8;
+/**
+ * Back onto the game's place: this share of the gap a second (1/s), at most PULL_MAX (m/s) while within LEASH (m);
+ * further behind (the game's place went on while the body was still getting up), a brisk walk after it, up to CATCH
+ * (m/s). Never put there at once while it can be seen; unseen, beyond FAR (m).
+ */
+const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8, CATCH = 1.8, FAR = 8;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
@@ -292,14 +301,19 @@ export class PersonBody {
     } else {
       // The game's way, and a pull back onto the game's place: the body keeps near where the game holds it, on its own
       // feet (put there outright, it lags at every start and stop and the pull drags its planted feet).
-      const w = st.want, gx = st.x / s - m.x, gz = st.z / s - m.z, gd = Math.hypot(gx, gz);
-      const pull = Math.min(PULL * gd, PULL_MAX / s) / Math.max(gd, 1e-6);
+      const w = st.want, gx = st.x / s - m.x, gz = st.z / s - m.z, gd = Math.hypot(gx, gz), gap = gd * s;
+      if (gap > FAR && !st.seen) { this.placeAt(st.x, st.y, st.z, st.yaw); this.first = false; return true; }
+      // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
+      const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
+      const pull = Math.min(PULL * gd, most / s) / Math.max(gd, 1e-6);
       goal = w ? { vx: w.vx / s + gx * pull, vz: w.vz / s + gz * pull, yaw: bodyYaw(w.yaw) } : { vx: gx * pull, vz: gz * pull, yaw: bodyYaw(st.yaw) };
+      // Caught up walking: never faster than the place goes or a brisk walk, whichever is more.
+      const sp = Math.hypot(goal.vx, goal.vz) * s, top = Math.max(CATCH, w ? Math.hypot(w.vx, w.vz) : 0);
+      if (sp > top) { goal.vx *= top / sp; goal.vz *= top / sp; }
+      // Far behind, facing the way it goes (not the place's facing: walking backwards after it).
+      if (gap > LEASH && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
       if (Math.hypot(goal.vx, goal.vz) * s < 0.12 && !w) { goal.vx = 0; goal.vz = 0; }
       stepMover(m, goal, dt, turning(m, goal, s));
-      // Never far from it.
-      const far = Math.hypot(st.x / s - m.x, st.z / s - m.z) * s;
-      if (far > LEASH) { const k = 1 - LEASH / far; m.x += (st.x / s - m.x) * k; m.z += (st.z / s - m.z) * k; }
     }
     const fast = Math.hypot(goal.vx, goal.vz) * s > 2.6;
     const mg: MatchGoal = { exclude: this.masks.act | (fast ? 0 : this.masks.run), future: (t, out) => { predictMover(m, goal, t, out, turning(m, goal, s)); } };

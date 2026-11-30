@@ -257,6 +257,8 @@ export class StrikeMeter {
   readonly shifts: number[] = [];
   /** Each blow's knees (both, deg) as it lands, its face's lowest against the anvil's face (m), and the seconds since the last. */
   readonly knees: number[] = []; readonly landing: number[] = []; readonly periods: number[] = [];
+  /** Each blow's elbow bend as it lands (deg from straight). */
+  readonly bends: number[] = [];
   /** The nearest the hammer's head came to the middle of the head (m). */
   room = Infinity;
   private readonly wr: Float64Array;
@@ -272,7 +274,7 @@ export class StrikeMeter {
     this.b = Object.fromEntries(['upperarm_r', 'upperarm_l', 'lowerarm_r', 'hand_r', 'pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'head'].map((x) => [x, boneIndex(sk, x)]));
   }
 
-  /** One frame of `body` hammering, the anvil's face `anvil` m over the ground (model frame: the ground at `soles`). */
+  /** One frame of `body` hammering, the work's top `anvil` m over the ground (model frame: the ground at `soles`). */
   see(body: Striking, anvil: number, soles: number, dt: number): void {
     const st = body.strike;
     if (!st) return;
@@ -303,6 +305,8 @@ export class StrikeMeter {
         if (!st.resting && this.since < 2) this.periods.push(this.since);
         const knee = (t: string, c: string, f: string) => side(sub(pt(c), pt(t)), sub(pt(f), pt(c)));
         this.knees.push((knee('thigh_l', 'calf_l', 'foot_l') + knee('thigh_r', 'calf_r', 'foot_r')) / 2);
+        const u = sub(la, ua), v = sub(h, la);
+        this.bends.push((Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / Math.hypot(...u) / Math.hypot(...v)))) * 180) / Math.PI);
       }
       if (this.blows >= 0) this.shifts.push(this.shift.hi - this.shift.lo);
       this.blows = st.strikes; this.low = Infinity; this.since = 0; this.shift = span();
