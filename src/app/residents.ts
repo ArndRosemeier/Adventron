@@ -18,6 +18,8 @@ const GREET_NEAR = 4.5, GREET_AGAIN = 120;
 const LOOK_NEAR = 7;
 /** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
 const ONTO_SPOT = 0.8;
+/** Within this of the hero a body counts as seen (m). */
+const SEEN = 150;
 /** The clock moved back or leapt ahead this far: lay their day out again from that day's start (game minutes). */
 const LEAP = 2 * DAY;
 
@@ -34,6 +36,8 @@ export interface ResidentBody {
   readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number; readonly work?: { readonly x: number; readonly y: number; readonly z: number } } | null;
   readonly look: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly bearing: Readonly<Record<string, number>>;
+  /** In view: the body then catches up by walking, never by a jump. */
+  readonly seen: boolean;
   readonly hold: 'hammer' | null;
 }
 
@@ -110,7 +114,9 @@ export class Residents {
     } else if (spot) {
       act = actAt(w.act, spot);
     }
-    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+    // Seen: near enough the hero to be in view (a body this far off is never moved in one step while seen).
+    const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
+    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
   }
 
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
