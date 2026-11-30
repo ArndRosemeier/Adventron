@@ -85,7 +85,7 @@ setting data (people, trades, words) stays here.
 | 3d | Talk: barks by rules, NPCs talking among themselves, guided talk with the player through Conversations, the local chat transcript (A8, A12) | Every line in character; a test scans for game-mechanic words |
 | 3e | Word spreading by who meets whom; travel to the villages and to and from the outside (A5) | News of an event reaches the far village late, and sometimes wrong |
 
-**Gate 3:** the start town reads as lived in under Arnd's watching; the smith's-daughter story can happen by itself.
+**Gate 3:** the start town reads as lived in under Arnd's watching; a trouble of one of its people (someone dear taken, a debt, a feud) can grow into something they set out to do, by itself, from their needs, beliefs and nature. No such story is scripted; the smith's daughter was only an example.
 
 ## Phase 4: adventurers and parties
 
@@ -94,7 +94,7 @@ setting data (people, trades, words) stays here.
 | 4a | Physics-driven bodies (XPBD, CPU first, a GPU backend tested to agree): hits, stumbles, falls | A struck NPC staggers and catches itself; a falling one shields the head |
 | 4b | The adventurer occupation (fewer than 10, A3): taking it up and giving it up | Over a seeded month, people start and stop adventuring for reasons that show |
 | 4c | Parties with the player and among NPCs, joining and leaving for their own reasons (A7) | An NPC leaves a party for a wound, a quarrel or word from home |
-| 4d | NPCs acting on their own troubles; the combat log | The smith asks around, may go himself, and can be talked out of it |
+| 4d | NPCs acting on their own troubles; the combat log | Any NPC with a trouble of their own (seeded in a test: someone they love taken, a threat to their trade) weighs it under the player's rules: asks around, seeks help, may take up arms or join a party, and can be talked out of it; different natures choose differently, and none of it is a script |
 
 **Gate 4:** an NPC asks Arnd for help in their own words, joins, fights alongside him, and leaves for a reason of
 their own.
