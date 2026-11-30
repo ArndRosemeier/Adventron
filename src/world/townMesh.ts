@@ -50,7 +50,12 @@ export function townMeshes(town: Town, signs: ReadonlyMap<number, [number, numbe
     const { i, j, list, props } = cell;
     const x = (i + 0.5) * TOWN_CELL, z = (j + 0.5) * TOWN_CELL;
     const meshes = (detail: boolean) => {
-      const parts = list.map((b) => buildingMesh(b, [x, 0, z], detail, { sign: signs.get(b.id) }));
+      const parts = list.map((b) => {
+        // A building that stands open (the smithy, plan 2b) is drawn near with its front open and its room furnished.
+        const open = detail ? town.openHouse(b.id) : undefined;
+        if (!open) return buildingMesh(b, [x, 0, z], detail, { sign: signs.get(b.id) });
+        return mergeMeshes([buildingMesh(b, [x, 0, z], true, { open: true, sign: signs.get(b.id) }), interiorMesh(open.plan, b, [x, 0, z], { lid: false, doors: false })]);
+      });
       const walls = wall ? [wallMesh(wall, [x, 0, z], detail, inCell(i, j))] : [];
       if (height) walls.push(fixtureMesh(town.plan.fixtures, (fx, fz) => town.fixtureGround(fx, fz, height), [x, 0, z], detail, inCell(i, j)));
       if (harbour && height && cell === harbourCell) {

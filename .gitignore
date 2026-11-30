@@ -5,3 +5,4 @@ dist/
 /public/packs/
 /public/wildmesh3d/
 /vendor/private-assets
+.scratch/

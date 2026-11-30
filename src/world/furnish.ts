@@ -1,0 +1,159 @@
+/**
+ * Homes and workshops as tagged things (plan step 2b): a building's rooms and yard become areas of a
+ * @futuremagic/things store, its plan's own fittings (the forge, the anvil, the beds; the anvil before the door, the
+ * woodpile behind) are laid as things where the plan put them, and the rest of what the setting furnishes it with
+ * (a daughter's bed, a table and its stools, shelves) is placed by the kinds' own rules. Every one is a thing in the
+ * ground truth with an owner, a state and offers, so a person learns what it is for from its tags alone.
+ *
+ * What is drawn of them is drawn from the same place: the added furniture goes into the building's interior plan as
+ * its fittings, so the mesh, the walls a body walks round and the things are one and the same. Pure; the same in
+ * every worker, since it is laid out from the seed.
+ *
+ * Frames: the building's own (a across the front, b from the front to the back; `Town.local`), the world's (x, z),
+ * and a thing's yaw as @futuremagic/things has it (yaw 0 faces +z).
+ */
+import { Catalogue, dress, type Thing, type Things } from '@futuremagic/things';
+import type { Fixture, InteriorFixture, InteriorFixtureKind, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
+import { deriveSeed } from '@futuremagic/core';
+import type { HomesDef } from '../setting/contract';
+
+/** A building furnished: its plan with the furniture added, its areas in the store. */
+export interface Furnished {
+  readonly building: TownBuilding;
+  /** The interior plan, the setting's furniture added as fittings (drawn and walked round like the plan's own). */
+  readonly plan: InteriorPlan;
+  /** Its ground-floor room and the yard before its door (area ids in the store). */
+  readonly room: string;
+  readonly yard: string;
+  /** The household its things belong to (a group people are in). */
+  readonly household: string;
+}
+
+/** The household of building `b` of town `town` (a group: who lives there owns its things). */
+export const householdOf = (town: string, b: TownBuilding): string => `household:${town}#${b.id}`;
+
+/** A catalogue of the setting's home kinds. */
+export function homeCatalogue(homes: HomesDef): Catalogue {
+  return new Catalogue(homes.kinds.map((k) => k.kind));
+}
+
+/** Building-local (a, b) to world (x, z). */
+export function toWorldOf(b: TownBuilding, a: number, bb: number): [number, number] {
+  return [b.cx + a * Math.cos(b.angle) + bb * b.vx, b.cz + a * Math.sin(b.angle) + bb * b.vz];
+}
+
+/** World (x, z) to building-local (a, b). */
+export function toLocalOf(b: TownBuilding, x: number, z: number): [number, number] {
+  const dx = x - b.cx, dz = z - b.cz;
+  return [dx * Math.cos(b.angle) + dz * Math.sin(b.angle), dx * b.vx + dz * b.vz];
+}
+
+/** The things' yaw of a building-local direction (da, db). */
+function yawOfLocal(b: TownBuilding, da: number, db: number): number {
+  const dx = da * Math.cos(b.angle) + db * b.vx, dz = da * Math.sin(b.angle) + db * b.vz;
+  return Math.atan2(dx, dz);
+}
+
+/** The building-local direction a thing's front faces. */
+function localFront(b: TownBuilding, yaw: number): [number, number] {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw);
+  return [dx * Math.cos(b.angle) + dz * Math.sin(b.angle), dx * b.vx + dz * b.vz];
+}
+
+/**
+ * The way one of the plan's fittings faces, square to the walls: turned so its kind's box (width across its front)
+ * lies as the plan's does, towards where its user stands (`toward`), else away from the wall it is nearest.
+ */
+function facing(f: InteriorFixture, size: { w: number; d: number }, S: InteriorPlan['storeys'][number], toward: [number, number] | null): [number, number] {
+  let best: [number, number] = [0, 1], score = Infinity;
+  for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    // Facing along a, its width lies along b.
+    const [across, deep] = da !== 0 ? [f.d, f.w] : [f.w, f.d];
+    const fit = Math.abs(size.w - across) + Math.abs(size.d - deep);
+    const room = da > 0 ? S.a1 - f.a : da < 0 ? f.a - S.a0 : db > 0 ? S.b1 - f.b : f.b - S.b0;
+    const want = toward ? -(da * toward[0] + db * toward[1]) / Math.hypot(toward[0], toward[1]) : -room / 100;
+    const sc = fit * 10 + want;
+    if (sc < score - 1e-9) [best, score] = [[da, db], sc];
+  }
+  return best;
+}
+
+/** Where a user of each of the plan's fittings stands (the plan's spot kind): the fitting faces it. */
+const SPOT_OF: Readonly<Record<string, string>> = { forge: 'stoke', anvil: 'smith', tub: 'quench', bed: 'sleep' };
+
+/**
+ * Furnish building `b` (its interior `plan`; `outside`: the plan's fixtures out of doors that are its own) into
+ * `things`: its room and yard as areas, its fittings laid by hand, the setting's furniture by the rules.
+ * `height`: the ground out of doors. The returned plan is a copy with the furniture as fittings.
+ */
+export function furnish(
+  things: Things, town: string, b: TownBuilding, plan: InteriorPlan, outside: readonly Fixture[], homes: HomesDef,
+  height: (x: number, z: number) => number, seed: number,
+): Furnished {
+  const household = householdOf(town, b);
+  const S = plan.storeys[0], floor = b.floorY + S.y;
+  const room = `${b.kind}:${town}#${b.id}`, yard = `${room}:yard`;
+  const outline = (a0: number, a1: number, b0: number, b1: number) => [toWorldOf(b, a0, b0), toWorldOf(b, a1, b0), toWorldOf(b, a1, b1), toWorldOf(b, a0, b1)];
+  // The doorway: between the door's leaves on the front wall (a double door for a workshop), into the room.
+  const leaves = plan.fixtures.filter((f) => f.kind === 'door' && f.storey === 0);
+  const da = leaves.length ? leaves.reduce((s, f) => s + f.a, 0) / leaves.length : 0;
+  const width = leaves.length > 1 ? Math.abs(leaves[1].a - leaves[0].a) : plan.doorW;
+  const [dx, dz] = toWorldOf(b, da, S.b0), inward = yawOfLocal(b, 0, 1);
+  things.addArea({
+    id: room, outline: outline(S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
+    tags: [b.kind, 'indoors', 'home'], doors: [{ id: `${room}:door`, x: dx, z: dz, width, yaw: inward, to: yard }],
+  });
+  // The yard: the plot round the house, a few steps before its front and its garden behind.
+  things.addArea({
+    id: yard, outline: outline(-b.hu - 2, b.hu + 2, -b.hv - 4, b.hv + 7), floor: height(dx, dz), height: Infinity, owner: household,
+    noun: 'yard', tags: [b.kind, 'outdoors', 'yard'], doors: [{ id: `${yard}:door`, x: dx, z: dz, width, yaw: inward + Math.PI, to: room }],
+  });
+
+  // The plan's fittings, where it put them, each facing where its user stands.
+  const layFitting = (kind: string, x: number, y: number, z: number, yaw: number, area: string) =>
+    things.create(kind, { id: `${kind}:${town}#${b.id}:${Math.round(x * 10)},${Math.round(z * 10)}`, x, y, z, yaw, area, owner: household });
+  for (const f of plan.fixtures) {
+    const kind = homes.fittings.inside[f.kind];
+    if (!kind || f.storey !== 0) continue;
+    const size = things.catalogue.kind(kind).size;
+    if (!size) continue;
+    const spot = plan.spots.find((s) => s.kind === SPOT_OF[f.kind] && s.storey === 0 && Math.hypot(s.a - f.a, s.b - f.b) < 2.5);
+    const [x, z] = toWorldOf(b, f.a, f.b);
+    const [fa, fb] = facing(f, size, S, spot && Math.hypot(spot.a - f.a, spot.b - f.b) > 0.2 ? [spot.a - f.a, spot.b - f.b] : null);
+    layFitting(kind, x, floor, z, yawOfLocal(b, fa, fb), room);
+  }
+  for (const f of outside) {
+    const kind = homes.fittings.outside[f.kind];
+    if (!kind) continue;
+    // A fixture's yaw is where its user looks (cos, sin); the thing's front faces the user.
+    layFitting(kind, f.x, height(f.x, f.z), f.z, Math.atan2(-Math.cos(f.yaw), -Math.sin(f.yaw)), yard);
+  }
+
+  // The setting's furniture by the kinds' rules, then drawn as the plan's fittings.
+  const items = homes.furnish[b.kind] ?? [];
+  const placed = items.length ? dress(things, room, items, { seed: deriveSeed(seed, 'furnish', town, b.id) }).placed : [];
+  const added: InteriorFixture[] = [];
+  for (const id of placed) {
+    const t = things.get(id), k = things.kindOf(t);
+    const drawn = drawnInside(homes, [k.id, ...k.lineage]);
+    if (!drawn || !k.size || t.on !== undefined) continue;
+    added.push(asFitting(b, t, drawn, k.size));
+  }
+  return { building: b, plan: { ...plan, fixtures: [...plan.fixtures, ...added] }, room, yard, household };
+}
+
+/** The interior fitting a kind (or the nearest kind it extends) is drawn as. */
+function drawnInside(homes: HomesDef, lineage: readonly string[]): InteriorFixtureKind | null {
+  for (const id of lineage) {
+    const d = homes.kinds.find((k) => k.kind.id === id)?.drawn;
+    if (d && 'inside' in d) return d.inside as InteriorFixtureKind;
+  }
+  return null;
+}
+
+/** A placed thing as an interior fitting: its box in the building's frame (a thing turned square to the walls). */
+function asFitting(b: TownBuilding, t: Thing, kind: InteriorFixtureKind, size: { w: number; d: number; h: number }): InteriorFixture {
+  const [a, bb] = toLocalOf(b, t.x, t.z), [fa, fb] = localFront(b, t.yaw);
+  const alongA = Math.abs(fa) > Math.abs(fb);
+  return { kind, storey: 0, a, b: bb, w: alongA ? size.d : size.w, d: alongA ? size.w : size.d, h: size.h };
+}

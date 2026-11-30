@@ -96,11 +96,21 @@ export class Settlements {
     for (const p of this.places) {
       const t = p.town;
       if (x < t.x0 - r || z < t.z0 - r || x > t.x0 + t.nx * TOWN_RASTER + r || z > t.z0 + t.nz * TOWN_RASTER + r) continue;
-      if (t.groundAt(x, z) === TownGround.Building || t.groundAt(x + r, z) === TownGround.Building || t.groundAt(x - r, z) === TownGround.Building
-        || t.groundAt(x, z + r) === TownGround.Building || t.groundAt(x, z - r) === TownGround.Building) return true;
+      // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
+      if ((t.groundAt(x, z) === TownGround.Building || t.groundAt(x + r, z) === TownGround.Building || t.groundAt(x - r, z) === TownGround.Building
+        || t.groundAt(x, z + r) === TownGround.Building || t.groundAt(x, z - r) === TownGround.Building) && t.solid(x, z, r)) return true;
       if (t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r)) return true;
     }
     return false;
+  }
+
+  /** The floor built at (x, z): steps before a door, an open building's floor inside, the quay (null: the land's). */
+  floorAt(x: number, z: number): number | null {
+    for (const p of this.places) {
+      const f = p.town.stand(x, z);
+      if (f !== null) return f;
+    }
+    return null;
   }
 
   /** The HUD's part: settlements drawn. */

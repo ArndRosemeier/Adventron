@@ -3,9 +3,15 @@
  * (@futuremagic/settlement), and what the ground is at a point of it (street, building, yard) for
  * the terrain, the plants and later the ground's look. Pure, runs in workers.
  */
-import { buildingEntrance, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
+import { buildingEntrance, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
+import { Things } from '@futuremagic/things';
+import { furnish, homeCatalogue, toLocalOf, type Furnished } from './furnish';
+import type { HomesDef } from '../setting/contract';
+
+/** The kinds of building that stand open (plan 2b): a smithy's front is open to the street, its forge in sight. */
+const OPEN_KINDS: ReadonlySet<TownBuilding['kind']> = new Set(['smithy']);
 
 /** Ground of a town, per square metre of its raster. */
 export const TownGround = {
@@ -51,8 +57,14 @@ export class Town {
    * `t`: the land, already settled (its heights calmed for this town). `plan`: the town's plan if it was
    * planned elsewhere (a worker plans a settlement founded while playing: it takes too long for a frame).
    */
+  /** The setting's homes (what stands in them), and the land's height (where yards stand). */
+  private readonly homes: HomesDef | undefined;
+  private readonly landHeight: (x: number, z: number) => number;
+
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
     this.plan = plan ?? townPlanOf(decision, t);
+    this.homes = t.setting.homes;
+    this.landHeight = t.height.bind(t);
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
     for (const s of this.plan.streets) {
       const b = polyBounds(s.pts);
@@ -186,11 +198,14 @@ export class Town {
       if (s && Math.hypot(x - s.cx, z - s.cz) < s.r + r) return true;
       const reach = Math.max(b.hu, b.hv) * 1.5 + 3 + r; // the porch stands out before the door
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
-      if (pointInPoly(b.poly, x, z) || distToPoly(b.poly, x, z) < r) return true;
+      if (pointInPoly(b.poly, x, z) || distToPoly(b.poly, x, z) < r) {
+        const open = this.openHouse(b.id);
+        if (!open || this.openBlocks(open, x, z, r)) return true;
+      }
       // The temple porch's columns.
       const posts = this.entrance(b).posts;
       if (posts.length) {
-        const [u, v] = Town.local(b, x, z);
+        const [u, v] = toLocalOf(b, x, z);
         for (const p of posts) if (Math.hypot(Math.max(p.u0 - u, 0, u - p.u1), Math.max(p.v0 - v, 0, v - p.v1)) < r) return true;
       }
     }
@@ -200,11 +215,6 @@ export class Town {
   /** What stands before each building's door (steps, the temple's porch), by building. */
   private entrances: Entrance[] | null = null;
 
-  /** Where (x, z) lies in a building's frame: u across, v from the front to the back. */
-  private static local(b: TownBuilding, x: number, z: number): [number, number] {
-    const dx = x - b.cx, dz = z - b.cz;
-    return [dx * Math.cos(b.angle) + dz * Math.sin(b.angle), dx * b.vx + dz * b.vz];
-  }
 
   private entrance(b: TownBuilding): Entrance {
     this.entrances ??= this.plan.buildings.map(buildingEntrance);
@@ -237,12 +247,51 @@ export class Town {
     for (const b of this.plan.buildings) {
       const reach = Math.max(b.hu, b.hv) + 4;
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
-      const [u, v] = Town.local(b, x, z);
+      const [u, v] = toLocalOf(b, x, z);
+      const open = this.openHouse(b.id);
+      if (open && Math.abs(u) <= b.hu && Math.abs(v) <= b.hv) top = Math.max(top ?? -Infinity, b.floorY + open.plan.storeys[0].y);
       for (const f of this.entrance(b).floors) {
         if (u >= f.u0 && u <= f.u1 && v >= f.v0 && v <= f.v1) top = Math.max(top ?? -Infinity, b.floorY + f.top);
       }
     }
     return top;
+  }
+
+  private houses: { things: Things; open: Map<number, Furnished> } | null = null;
+
+  /**
+   * The town's furnished buildings (plan 2b): those that stand open (the smithy), each furnished with the setting's
+   * tagged things, all in one store. Laid out from the seed when first asked, the same in every worker.
+   */
+  furnished(): { readonly things: Things; readonly open: ReadonlyMap<number, Furnished> } {
+    if (this.houses) return this.houses;
+    const homes = this.homes, open = new Map<number, Furnished>();
+    const things = new Things(homes ? homeCatalogue(homes) : homeCatalogue({ kinds: [], fittings: { inside: {}, outside: {} }, furnish: {} }));
+    if (homes) {
+      for (const b of this.plan.buildings) {
+        if (!OPEN_KINDS.has(b.kind)) continue;
+        const plan = planInterior(b, { hatch: false, hall: false });
+        const outside = this.plan.fixtures.filter((f) => f.building === b.id);
+        open.set(b.id, furnish(things, this.decision.id, b, plan, outside, homes, this.landHeight, this.decision.seed ?? 0));
+      }
+    }
+    return (this.houses = { things, open });
+  }
+
+  /** Building `id` stands open and furnished (undefined: shut). */
+  openHouse(id: number): Furnished | undefined {
+    return OPEN_KINDS.has(this.plan.buildings[id]?.kind) ? this.furnished().open.get(id) : undefined;
+  }
+
+  /**
+   * Does a body of radius `r` at (x, z), in or at the walls of an open building, touch them or what stands inside?
+   * Through the doorway one walks in.
+   */
+  private openBlocks(h: Furnished, x: number, z: number, r: number): boolean {
+    const [a, bb] = toLocalOf(h.building, x, z), S = h.plan.storeys[0];
+    if (bb >= S.b0) return interiorBlocked(h.plan, a, bb, r);
+    // The front wall, and before it: only the doorway is open.
+    return Math.abs(a) >= h.plan.doorW - r * 0.5;
   }
 
   /** Is the point within reach of the town (its raster bounds grown by `margin`)? */

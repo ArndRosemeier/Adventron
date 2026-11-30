@@ -164,7 +164,7 @@ export async function start(b: Boot): Promise<void> {
     const flow = { x: 0, z: 0 };
     const world: WalkWorld = {
       height: (x, z) => drawn.footing(x, z),
-      floor: () => null,
+      floor: (x, z) => settlements?.floorAt(x, z) ?? null,
       rockSurface: (x, y, z) => terrain.rockSurface(x, y, z),
       sightSurface: (x, y, z) => terrain.rockSurface(x, y, z),
       // The surface as drawn, waves and all: a swimmer rides the swell.

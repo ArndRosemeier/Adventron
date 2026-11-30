@@ -7,6 +7,8 @@
  */
 
 import type { GradeKey } from '@futuremagic/stage';
+import type { DressItem, KindSpec } from '@futuremagic/things';
+import type { BuildingKind } from '@futuremagic/settlement';
 
 export const CONTRACT_VERSION = 18;
 
@@ -1474,6 +1476,25 @@ export interface SettingModule {
   readonly structures?: StructuresDef;
   /** The fixed camps of the land, and the zones they are laid out in (D69, Z2, Z3). None: no camps, no zones. */
   readonly camps?: CampsDef;
+  /** What stands in homes and workshops, as tagged things (plan 2b; classic/homes.ts). None: buildings stay empty. */
+  readonly homes?: HomesDef;
+}
+
+/** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */
+export type Drawn = { readonly inside: string } | { readonly outside: string };
+
+export interface HomeKind {
+  readonly kind: KindSpec;
+  /** How it is drawn; abstract kinds have none. */
+  readonly drawn?: Drawn;
+}
+
+/** The kinds, and what each kind of building is furnished with beyond its plan's own fittings. */
+export interface HomesDef {
+  readonly kinds: readonly HomeKind[];
+  /** The plan's fittings, by their plan kind (inside: the interior's; outside: the fixtures out of doors): the kind each is. */
+  readonly fittings: { readonly inside: Readonly<Record<string, string>>; readonly outside: Readonly<Record<string, string>> };
+  readonly furnish: Partial<Record<BuildingKind, readonly DressItem[]>>;
 }
 
 /** How big a camp is (Z5: about six in ten small, three in ten middle, one in ten big). */

@@ -81,3 +81,21 @@ test("no camp's aggro reaches a road, and none stands in a settlement", () => {
     assert.equal(terrain.townGround(c.x, c.z), TownGround.None, `${c.id} is out of every settlement`);
   }
 });
+
+test('the smithy stands open: one walks in through its doorway onto its floor, and its walls and forge stand in the way', () => {
+  const town = terrain.town('town:start')!;
+  const b = town.plan.buildings.find((x) => x.kind === 'smithy')!;
+  const h = town.openHouse(b.id)!;
+  assert.ok(h, 'the smithy is furnished');
+  const S = h.plan.storeys[0];
+  const at = (a: number, v: number): [number, number] => [b.cx + a * Math.cos(b.angle) + v * b.vx, b.cz + a * Math.sin(b.angle) + v * b.vz];
+  // Straight in through the doorway, from a step before it to the middle of the room.
+  for (let v = -b.hv - 1; v <= 0; v += 0.1) assert.ok(!town.solid(...at(0, v), 0.3), `free at v ${v.toFixed(1)}`);
+  assert.ok(Math.abs(town.stand(...at(0, 0))! - (b.floorY + S.y)) < 1e-9, 'on its floor inside');
+  // Beside the doorway the front wall stands; the side walls and the forge too.
+  assert.ok(town.solid(...at(b.hu - 0.5, -b.hv), 0.3), 'the front wall');
+  assert.ok(town.solid(...at(S.a1 - 0.1, 0), 0.3), 'a side wall from inside');
+  const forge = h.plan.fixtures.find((f) => f.kind === 'forge')!;
+  assert.ok(town.solid(...at(forge.a, forge.b), 0.3), 'the forge');
+  assert.ok(town.furnished().things.find({ area: h.room }).some((t) => t.kind === 'cot'), 'her bed inside');
+});
