@@ -23,12 +23,12 @@ jobs:
       # Read access to the private ArndRosemeier/PrivateAssets (the library animals); without it the game draws Actors' animals.
       PRIVATE_ASSETS_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           # The whole history: the version counts the commits on main (tools/release).
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -39,7 +39,7 @@ jobs:
           path: node_modules/.cache/actors
           key: actors-packs-${{ hashFiles('package-lock.json') }}
       # The library animals (licensed for Arnd's games: shipped inside the built game, never committed here).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: env.PRIVATE_ASSETS_TOKEN != ''
         with:
           repository: ArndRosemeier/PrivateAssets
