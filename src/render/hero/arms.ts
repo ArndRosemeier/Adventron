@@ -90,12 +90,12 @@ export function buildArm(defId: string): Object3D {
     // the origin in the fist. A mug or a jug by its handle, the vessel just in front of the fist with its mouth up.
     case 'mug': k.cylinder(0, -0.06, 0.06, 0.04, 0.1, 10, M.Oak, OAK); k.box(0, -0.04, 0.014, 0.012, 0.07, 0.012, 0, M.Oak, OAK); break;
     case 'jug': k.cylinder(0, -0.14, 0.09, 0.065, 0.2, 12, M.Slate, [176, 150, 118], 0.3); k.box(0, -0.06, 0.016, 0.014, 0.12, 0.014, 0, M.Slate, [176, 150, 118]); break;
-    // A broom held at the hip, its haft down through the fist to the bristles on the floor a hand's height below it.
-    case 'broom': k.box(0, -0.98, 0, 0.028, 1.28, 0.028, 0, M.Oak, OAK); k.box(0, -1.0, 0, 0.1, 0.2, 0.06, 0, M.Thatch, [150, 120, 70]); break;
+    // A broom in the hanging hand, its haft down through the fist to the bristles on the floor below it.
+    case 'broom': k.box(0, -0.74, 0, 0.028, 1.24, 0.028, 0, M.Oak, OAK); k.box(0, -0.78, 0, 0.1, 0.2, 0.06, 0, M.Thatch, [150, 120, 70]); break;
     // A scrubbing brush under the palm, its bristles down.
     case 'brush': k.box(0, -0.06, 0.02, 0.06, 0.035, 0.15, 0, M.Oak, OAK); k.box(0, -0.09, 0.02, 0.055, 0.03, 0.14, 0, M.Thatch, [150, 120, 70]); break;
     // Hung from the fist by its bow, the basket below.
-    case 'basket': k.box(0, -0.14, 0, 0.012, 0.16, 0.012, 0, M.Oak, OAK); k.cylinder(0, -0.32, 0, 0.16, 0.18, 12, M.Thatch, [160, 126, 80]); break;
+    case 'basket': k.box(0, -0.1, 0, 0.012, 0.12, 0.012, 0, M.Oak, OAK); k.cylinder(0, -0.26, 0, 0.15, 0.16, 12, M.Thatch, [160, 126, 80]); break;
     case 'torch': haft(k, 0.38, 0.12); k.box(0, 0.24, 0, 0.06, 0.08, 0.06, 0, M.Thatch, [90, 70, 40]); break;
     default: break;
   }

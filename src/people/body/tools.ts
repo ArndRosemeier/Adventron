@@ -15,7 +15,11 @@ export type { HeldThing, RestLayout, Rests, ToolRest } from '@futuremagic/body';
  * keep their own up whatever the wrist does, turned with the body; the number leans its foot forward, rad). Without it
  * the thing turns with the hand (a hammer, an axe).
  */
-export interface Held extends HeldThing { readonly upright?: number }
+export interface Held extends HeldThing {
+  readonly upright?: number;
+  /** Swung from side to side about the hand while held upright (rad either way; a broom sweeping). */
+  readonly swing?: number;
+}
 
 /** Everything held, by id. */
 export const THINGS: Readonly<Record<string, Held>> = Object.fromEntries(([
@@ -24,7 +28,7 @@ export const THINGS: Readonly<Record<string, Held>> = Object.fromEntries(([
   { id: 'axe', model: 'hatchet', hand: 'right' },
   { id: 'mug', model: 'mug', hand: 'right', upright: 0 },
   { id: 'jug', model: 'jug', hand: 'right', upright: 0 },
-  { id: 'broom', model: 'broom', hand: 'right', upright: 0.35 },
+  { id: 'broom', model: 'broom', hand: 'right', upright: 0.4, swing: 0.35 },
   { id: 'brush', model: 'brush', hand: 'right', upright: 0 },
   { id: 'basket', model: 'basket', hand: 'left', upright: 0 },
 ] as Held[]).map((t) => [t.id, t]));

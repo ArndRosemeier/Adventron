@@ -30,15 +30,23 @@ await page.addStyleTag({ content: '#loading{display:none!important}' });
 let failed = false;
 const fail = (line) => { failed = true; console.log(`FAIL ${line}`); };
 const ID = 'bodies:smith';
-/** The free camera `d` m from the body's chest, `turn` rad round from its front, looking at its hands. */
-const look = (turn, d) => page.evaluate(([id, turn, d]) => {
-  const g = window.game, b = g.people.bodyOf(id), p = b.place, y = p.y + 1.05;
-  const a = p.yaw + turn, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+/**
+ * The free camera `d` m from the thing in hand, `turn` rad round from the body's front, a little above it and looking
+ * at it; the hero sent off out of the way.
+ */
+const look = (thing, turn, d) => page.evaluate(([id, thing, turn, d]) => {
+  const g = window.game, b = g.people.bodyOf(id), p = b.place, o = g.people.shown.get(id).things.get(thing), O = g.origin.at;
+  const m = o.matrixWorld.elements, tx = m[12] + O.x, ty = m[13], tz = m[14] + O.z;
+  g.player.teleport(p.x + Math.sin(p.yaw) * 12, undefined, p.z + Math.cos(p.yaw) * 12, 0);
+  const a = p.yaw + turn, x = tx + Math.sin(a) * d, z = tz + Math.cos(a) * d, y = ty + 0.3;
   g.player.flying = true;
-  g.player.fly.place(x, z, y + 0.35, true);
-  const dx = p.x - x, dz = p.z - z;
-  g.player.fly.setLook((Math.atan2(dx, -dz) * 180) / Math.PI, (Math.atan2(-0.35, Math.hypot(dx, dz)) * 180) / Math.PI);
-}, [ID, turn, d]);
+  g.player.fly.place(x, z, y, true);
+  const dx = tx - x, dz = tz - z;
+  g.player.fly.setLook((Math.atan2(dx, -dz) * 180) / Math.PI, (Math.atan2(ty - y, Math.hypot(dx, dz)) * 180) / Math.PI);
+}, [ID, thing, turn, d]);
+
+// Only the picture: no HUD over the hands.
+await page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none'; });
 
 for (const [, act, thing] of ROUND) {
   try {
@@ -49,8 +57,10 @@ for (const [, act, thing] of ROUND) {
     continue;
   }
   await page.waitForTimeout(1500);
-  for (const [name, turn] of [['front', 0.35], ['side', 1.4]]) {
-    await look(turn, 1.5);
+  // (Seen from the front, and from the side of the hand that holds it: the body's right is -x of its facing.)
+  const right = await page.evaluate(([id, thing]) => window.game.people.bodyOf(id).holding === thing, [ID, thing]);
+  for (const [name, turn] of [['front', right ? -0.5 : 0.5], ['side', right ? -1.5 : 1.5]]) {
+    await look(thing, turn, 1.2);
     await page.waitForTimeout(400);
     const file = join(dir, `${thing}-${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 });

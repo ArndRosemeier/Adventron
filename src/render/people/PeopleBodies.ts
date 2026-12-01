@@ -43,6 +43,8 @@ interface Shown {
   /** What is in each hand now (thing ids). */
   holding: string | null;
   holdingLeft: string | null;
+  /** How long a held thing has been swung (s). */
+  swingT: number;
   readonly eye: Vector3;
   /** The work place whose things are in hand (its key in `anvils`), while they are. */
   anvil: string | null;
@@ -171,7 +173,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, eye: new Vector3(), anvil: null });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, eye: new Vector3(), anvil: null });
   }
 
   /**
@@ -230,7 +232,7 @@ export class PeopleBodies {
     this.handTools(s, state);
     s.ch.update(dt);
     this.toolsInHand(s);
-    this.upright(s);
+    this.upright(s, dt);
   }
 
   /**
@@ -270,14 +272,17 @@ export class PeopleBodies {
   }
 
   /** Things that hang from the hand (a mug, a jug, a basket, a broom: tools.ts `upright`) kept upright, turned with the body. */
-  private upright(s: Shown): void {
+  private upright(s: Shown, dt: number): void {
     for (const id of [s.holding, s.holdingLeft]) {
       const lean = id ? THINGS[id]?.upright : undefined, o = id ? s.things.get(id) : undefined;
       if (lean === undefined || !o?.parent) continue;
       o.parent.updateWorldMatrix(true, false);
       o.parent.matrixWorld.decompose(pA, qA, sA);
       // (The body's facing; the foot leaned forward about its right.)
-      qB.setFromEuler(euler.set(-lean, s.place.rotation.y, 0, 'YXZ'));
+      // (A broom's foot swung from side to side as it sweeps.)
+      const sw = THINGS[id!]?.swing ?? 0;
+      s.swingT += sw ? dt : 0;
+      qB.setFromEuler(euler.set(-lean, s.place.rotation.y + sw * Math.sin(s.swingT * 4.5), 0, 'YXZ'));
       s.place.parent?.getWorldQuaternion(turned);
       o.quaternion.copy(qA.invert()).multiply(turned).multiply(qB);
       o.updateMatrix();
