@@ -1,0 +1,377 @@
+[
+ {
+  "hour": 4.5,
+  "hud": "Brannoc: sleep · sleep",
+  "hudEnd": "Brannoc: sleep · sleep",
+  "frames": 1292,
+  "maxJumpXZ": 0,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "slideAt": null,
+  "plantedFramesOver015": 0,
+  "movingFrac": 0,
+  "headMin": 0.17,
+  "headMax": 0.19,
+  "tools": [],
+  "pos": [
+   42.7,
+   14.5,
+   8406.6
+  ],
+  "errors": []
+ },
+ {
+  "hour": 5.6,
+  "hud": "Brannoc: chores · mend",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1393,
+  "maxJumpXZ": 0.016,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.03,
+  "slideAt": {
+   "t": 19.19,
+   "foot": "foot_r",
+   "h": 0.109,
+   "rootSpeed": 0.02,
+   "dtMs": 11.1,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.07,
+  "headMin": 0.9,
+  "headMax": 1.53,
+  "tools": [],
+  "pos": [
+   46.8,
+   13.95,
+   8407.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 6.2,
+  "hud": "Brannoc: eat · eat",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1342,
+  "maxJumpXZ": 0.036,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.35,
+  "slideAt": {
+   "t": 5.24,
+   "foot": "foot_r",
+   "h": 0.113,
+   "rootSpeed": 0.16,
+   "dtMs": 11.2,
+   "over015": 0
+  },
+  "plantedFramesOver015": 4,
+  "movingFrac": 0.57,
+  "headMin": 0.89,
+  "headMax": 1.57,
+  "tools": [
+   "arm tongs"
+  ],
+  "pos": [
+   48,
+   13.95,
+   8411
+  ],
+  "errors": []
+ },
+ {
+  "hour": 7.2,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1348,
+  "maxJumpXZ": 0.003,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 6.36,
+   "foot": "foot_l",
+   "h": 0.064,
+   "rootSpeed": 0,
+   "dtMs": 11,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.11,
+  "headMin": 1.36,
+  "headMax": 1.44,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   47.9,
+   13.95,
+   8410
+  ],
+  "errors": []
+ },
+ {
+  "hour": 9,
+  "hud": "Brannoc: work · stoke",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1331,
+  "maxJumpXZ": 0.025,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.12,
+  "slideAt": {
+   "t": 2.71,
+   "foot": "foot_l",
+   "h": 0.089,
+   "rootSpeed": 0.27,
+   "dtMs": 11.7,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.14,
+  "headMin": 1.18,
+  "headMax": 1.53,
+  "tools": [
+   "arm tongs"
+  ],
+  "pos": [
+   47.6,
+   13.95,
+   8411.1
+  ],
+  "errors": []
+ },
+ {
+  "hour": 12,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1339,
+  "maxJumpXZ": 0.042,
+  "maxStepY": 0.039,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 5.91,
+   "foot": "foot_l",
+   "h": 0.007,
+   "rootSpeed": 0,
+   "dtMs": 11.5,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.5,
+  "headMin": 1.15,
+  "headMax": 1.57,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   48.2,
+   13.95,
+   8407.2
+  ],
+  "errors": []
+ },
+ {
+  "hour": 13.2,
+  "hud": "Brannoc: work · stoke",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1306,
+  "maxJumpXZ": 0.019,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.02,
+  "slideAt": {
+   "t": 2.73,
+   "foot": "foot_l",
+   "h": 0.088,
+   "rootSpeed": 0.09,
+   "dtMs": 20.7,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.14,
+  "headMin": 1.18,
+  "headMax": 1.53,
+  "tools": [
+   "arm tongs"
+  ],
+  "pos": [
+   47.6,
+   13.95,
+   8411.1
+  ],
+  "errors": []
+ },
+ {
+  "hour": 15,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1377,
+  "maxJumpXZ": 0.002,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 8.24,
+   "foot": "foot_l",
+   "h": 0.064,
+   "rootSpeed": 0.01,
+   "dtMs": 12.1,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0.12,
+  "headMin": 1.27,
+  "headMax": 1.44,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   47.9,
+   13.95,
+   8410
+  ],
+  "errors": []
+ },
+ {
+  "hour": 17.8,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1316,
+  "maxJumpXZ": 0.041,
+  "maxStepY": 0.049,
+  "maxPlantedSlide": 0.3,
+  "slideAt": {
+   "t": 6.6,
+   "foot": "foot_l",
+   "h": 0.137,
+   "rootSpeed": 0.09,
+   "dtMs": 20.1,
+   "over015": 0
+  },
+  "plantedFramesOver015": 1,
+  "movingFrac": 0.63,
+  "headMin": 1.11,
+  "headMax": 1.57,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   53.2,
+   12.82,
+   8406.9
+  ],
+  "errors": []
+ },
+ {
+  "hour": 18.6,
+  "hud": "Brannoc: eat · eat",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1364,
+  "maxJumpXZ": 0,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 5.99,
+   "foot": "foot_l",
+   "h": 0.08,
+   "rootSpeed": 0,
+   "dtMs": 11.1,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 0,
+  "headMin": 1.16,
+  "headMax": 1.17,
+  "tools": [],
+  "pos": [
+   46.7,
+   13.95,
+   8408.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 20,
+  "hud": "Brannoc: inn (walking) · idle",
+  "hudEnd": "Brannoc: inn (walking) · idle",
+  "frames": 1355,
+  "maxJumpXZ": 0.053,
+  "maxStepY": 0.002,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 0.24,
+   "foot": "foot_r",
+   "h": 0.101,
+   "rootSpeed": 0.28,
+   "dtMs": 27.5,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 1,
+  "headMin": 1.36,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   104.2,
+   12.85,
+   8425.6
+  ],
+  "errors": []
+ },
+ {
+  "hour": 21.4,
+  "hud": "Brannoc: inn (walking) · idle",
+  "hudEnd": "Brannoc: inn · idle",
+  "frames": 763,
+  "maxJumpXZ": 0.037,
+  "maxStepY": 0.039,
+  "maxPlantedSlide": 0.66,
+  "slideAt": {
+   "t": 10.07,
+   "foot": "foot_r",
+   "h": 0.106,
+   "rootSpeed": 0.29,
+   "dtMs": 27.6,
+   "over015": 0
+  },
+  "plantedFramesOver015": 1,
+  "movingFrac": 1,
+  "headMin": 1.05,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   198.9,
+   1.4,
+   8592.5
+  ],
+  "errors": []
+ },
+ {
+  "hour": 22.4,
+  "hud": "Brannoc: sleep (walking) · sleep",
+  "hudEnd": "Brannoc: sleep (walking) · sleep",
+  "frames": 1497,
+  "maxJumpXZ": 0.065,
+  "maxStepY": 0.039,
+  "maxPlantedSlide": 0,
+  "slideAt": {
+   "t": 3.35,
+   "foot": "foot_r",
+   "h": 0.086,
+   "rootSpeed": 0.2,
+   "dtMs": 10.4,
+   "over015": 0
+  },
+  "plantedFramesOver015": 0,
+  "movingFrac": 1,
+  "headMin": 0.96,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   208.6,
+   1.17,
+   8576.9
+  ],
+  "errors": []
+ }
+]
