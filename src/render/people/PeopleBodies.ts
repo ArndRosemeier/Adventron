@@ -21,6 +21,7 @@ import type { PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
 import { GRIPS, grip } from '../hero/grips';
 import { HUMAN_PACK, castShadows, eachMesh, packLead, preparePeople } from '../hero/play';
+import { freeMesh } from '../materials';
 import { mover } from '../moverShadow';
 import { ORIGIN } from '../origin';
 import { FarFigures } from './farFigures';
@@ -96,6 +97,14 @@ function buildThing(id: string): Object3D {
   const o = buildArm(THINGS[id]?.model ?? id);
   o.castShadow = true;
   return o;
+}
+
+/** Thing `o` let go of for good: out of the scene, its own geometry freed, its material (the shared building one) kept. */
+function freeThing(o: Object3D): void {
+  o.removeFromParent();
+  const meshes: Mesh[] = [];
+  eachMesh(o, (m) => meshes.push(m));
+  for (const m of meshes) freeMesh(m);
 }
 
 const turned = new Quaternion(), euler = new Euler(), gripTurn = new Euler();
@@ -273,7 +282,7 @@ export class PeopleBodies {
     place.add(hammer);
     await preparePeople(this.stage, place);
     hammer.removeFromParent();
-    if (!this.loading.delete(id)) { ch.dispose(); return; }
+    if (!this.loading.delete(id)) { ch.dispose(); freeThing(hammer); return; }
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
@@ -429,6 +438,10 @@ export class PeopleBodies {
     const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
     if (on) { if (on.right) on.right.visible = true; if (on.left) on.left.visible = true; }
     s.place.removeFromParent();
+    // Things in hand come out of the hands first: they hang from a hand's bone, and the body's dispose frees every
+    // material under it, so a hammer in hand freed the one building shader every town's houses share (their render
+    // bundle then drew freed objects: a null texture, broken shaders, a frozen view; flying off from the smithy).
+    for (const o of s.things.values()) freeThing(o);
     s.ch.dispose();
   }
 }
