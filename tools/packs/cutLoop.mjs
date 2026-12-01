@@ -173,10 +173,11 @@ export function findStill(def, frames, { secs = [2, 4], seam = 0.08, travel = 0.
 }
 
 /**
- * The loop as clip data (frameCount len + 1, the last frame the first again): facing +z, on the spot, the seam
- * closed by spreading the ends' difference over the loop, the root lifted by `lift` hip heights.
+ * The loop as clip data (frameCount len + 1, the last frame the first again): facing +z, on the spot (or, `travel`,
+ * walking on along +z as the take walks: a loop for the people's motion matching, which learns where a body goes from
+ * it), the seam closed by spreading the ends' difference over the loop, the root lifted by `lift` hip heights.
  */
-export function cutLoop(def, frames, loop, lift = 0) {
+export function cutLoop(def, frames, loop, lift = 0, travel = false) {
   const { start, len } = loop, nb = def.bones.length, stride = nb * 4 + 3;
   const A = frames[start], B = frames[start + len];
   const turn = (f) => A.yaw + ((B.yaw - A.yaw) * (f - start)) / len;
@@ -188,8 +189,9 @@ export function cutLoop(def, frames, loop, lift = 0) {
     out.push({ q: fr.q.map((q) => mul(t, q)), root: [r[0], fr.root[1], r[2]] });
   }
   // On the spot: the travel taken out evenly (what is left is the body's own surge and sway).
+  // (Walking on: only the sideways drift taken out, the way forward kept.)
   const end = out[len].root;
-  out.forEach((fr, i) => { fr.root[0] -= (end[0] * i) / len; fr.root[2] -= (end[2] * i) / len; });
+  out.forEach((fr, i) => { fr.root[0] -= (end[0] * i) / len; if (!travel) fr.root[2] -= (end[2] * i) / len; });
   // The seam: the last frame's difference to the first, undone a share a frame.
   const fix = out[len].q.map((q, b) => mul(out[0].q[b], inv(q)));
   const dy = out[0].root[1] - out[len].root[1];

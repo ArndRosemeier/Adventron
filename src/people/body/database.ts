@@ -58,6 +58,7 @@ export function motionClip(fitted: FittedLike, rig: BodyRig, c: ClipIn): MotionC
   }
   // A loop whose last frame is its first again (Actors' cut loops) loses it: the loop runs on into its first frame.
   if (def.loop && n > 2 && sameRotations(poses[0].rotations, poses[n - 1].rotations)) { poses.pop(); n--; }
+  smoothToes(poses, TOES.map((b) => boneIndex(sk, b)), !!def.loop);
   // On the ground: the feet's lowest (a low percentile over the clip, of the ankles' and balls' height against their
   // bind height) brought to zero.
   const wr = new Float64Array(nb * 4), wp = new Float64Array(nb * 3), bindR = new Float64Array(nb * 4), bindP = new Float64Array(nb * 3);
@@ -80,6 +81,33 @@ export function motionClip(fitted: FittedLike, rig: BodyRig, c: ClipIn): MotionC
   return clipFromPoses(c.name, def.fps, poses, { loop: !!def.loop, tags: c.tags });
 }
 
+/**
+ * The toes' turns smoothed over a few frames (Gaussian, TOE_SIGMA frames): the motion capture's toe markers are the
+ * least steady of all (CMU's toes flick by up to 30 rad/s from one frame to the next, the rest of the body under 11),
+ * which shows as feet twitching at every step. A loop is smoothed round its seam.
+ */
+function smoothToes(poses: { rotations: Float32Array }[], toes: readonly number[], loop: boolean): void {
+  const n = poses.length, r = Math.ceil(3 * TOE_SIGMA), w: number[] = [];
+  for (let i = -r; i <= r; i++) w.push(Math.exp(-(i * i) / (2 * TOE_SIGMA * TOE_SIGMA)));
+  for (const b of toes) {
+    const was = poses.map((p) => p.rotations.slice(b * 4, b * 4 + 4));
+    for (let f = 0; f < n; f++) {
+      const ref = was[f], sum = [0, 0, 0, 0];
+      for (let i = -r; i <= r; i++) {
+        const g = loop ? (((f + i) % n) + n) % n : Math.max(0, Math.min(n - 1, f + i)), q = was[g];
+        // (Each turn on the same side of the sphere as this frame's before it is weighed in.)
+        const sign = q[0] * ref[0] + q[1] * ref[1] + q[2] * ref[2] + q[3] * ref[3] < 0 ? -1 : 1;
+        for (let k = 0; k < 4; k++) sum[k] += w[i + r] * sign * q[k];
+      }
+      const l = Math.hypot(sum[0], sum[1], sum[2], sum[3]) || 1;
+      for (let k = 0; k < 4; k++) poses[f].rotations[b * 4 + k] = sum[k] / l;
+    }
+  }
+}
+
+/** How far the toes' turns are smoothed (Gaussian sigma, frames of the clip's own rate). */
+const TOE_SIGMA = 1.5;
+
 function sameRotations(a: Float32Array, b: Float32Array): boolean {
   let m = 0;
   for (let i = 0; i < a.length; i += 4) {
@@ -99,8 +127,15 @@ export function buildBodyDatabase(fitted: FittedLike, clips: readonly ClipIn[]):
   return { db, rig };
 }
 
-/** The tags each of the people's clips gets: activity clips `act`, running takes `run`. */
+/**
+ * Clips the walking search may also play, though acts play them too: standing about (without it, a body that stops
+ * stands in the few still frames of one take after another, a jump every few tenths of a second).
+ */
+export const WALK_TOO: readonly string[] = ['idle'];
+
+/** The tags each of the people's clips gets: activity clips `act`, running takes `run`, standing about `stand`. */
 export function tagsOf(name: string, description = '', actClips: readonly string[] = []): string[] {
+  if (WALK_TOO.includes(name)) return ['stand'];
   if (actClips.includes(name)) return ['act'];
   return /\brun|sprint|jog/i.test(description) ? ['run'] : [];
 }
