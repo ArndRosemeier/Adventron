@@ -62,17 +62,17 @@ export class Speech {
 
   /** Each frame: follow the speakers; out of view or far, hidden; each fades at its end; none over another. */
   hover(dt: number): void {
-    const shown: { b: Bubble; key: string; x: number; y: number; w: number; h: number; d: number }[] = [];
+    const shown: { b: Bubble; key: string; x: number; y: number; w: number; h: number; far: number }[] = [];
     for (const [key, b] of this.bubbles) {
       b.left = Math.max(0, b.left - dt);
       const p = b.left > 0 ? b.who() : null;
-      const d = p ? this.camera.position.distanceTo(this.at.set(p.x, p.y, p.z)) : Infinity;
-      if (!p || d > FAR) { b.el.style.display = 'none'; continue; }
+      const far = p ? this.camera.position.distanceTo(this.at.set(p.x, p.y, p.z)) : Infinity;
+      if (!p || far > FAR) { b.el.style.display = 'none'; continue; }
       const v = this.at.set(p.x, p.y + OVER_HEAD, p.z).project(this.camera);
       if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
       b.el.style.opacity = String(Math.min(1, b.left / 0.6));
-      shown.push({ b, key, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, w: b.el.offsetWidth, h: b.el.offsetHeight, d });
+      shown.push({ b, key, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, w: b.el.offsetWidth, h: b.el.offsetHeight, far });
     }
     // The hero's head on screen, and the chat's box: others' words keep off both.
     const hp = this.hero?.();
@@ -80,7 +80,7 @@ export class Speech {
     const hx = head && head.z <= 1 ? ((head.x + 1) / 2) * innerWidth : NaN, hy = head ? ((1 - head.y) / 2) * innerHeight : NaN;
     const chat = document.querySelector('.chat')?.getBoundingClientRect();
     // Nearest first: theirs stays where it is; those behind give way upwards.
-    shown.sort((a, c) => a.d - c.d);
+    shown.sort((a, c) => a.far - c.far);
     const placed: { l: number; r: number; t: number; b: number }[] = [];
     for (const s of shown) {
       let { x, y } = s;
