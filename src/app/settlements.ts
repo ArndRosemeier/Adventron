@@ -97,16 +97,19 @@ export class Settlements {
       const t = p.town;
       if (x < t.x0 - r || z < t.z0 - r || x > t.x0 + t.nx * TOWN_RASTER + r || z > t.z0 + t.nz * TOWN_RASTER + r) continue;
       // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
-      if (t.againstBuilding(x, z, r)) return true;
+      if (t.againstBuilding(x, z, r, y)) return true;
       if (t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r)) return true;
     }
     return false;
   }
 
-  /** The floor built at (x, z): steps before a door, an open building's floor inside, the quay (null: the land's). */
-  floorAt(x: number, z: number): number | null {
+  /**
+   * The floor built at (x, z): steps before a door, an open building's floor and stairs inside, the quay (null: the
+   * land's). With the feet at `y`, upstairs the storey they have climbed to.
+   */
+  floorAt(x: number, z: number, y?: number): number | null {
     for (const p of this.places) {
-      const f = p.town.stand(x, z);
+      const f = p.town.stand(x, z, y);
       if (f !== null) return f;
     }
     return null;

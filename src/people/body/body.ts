@@ -103,8 +103,20 @@ function masks(db: Database): { act: number; run: number; stand: number } {
 const ARRIVE = 0.12;
 /** The body walks onto an act's spot by itself only from this near (m); further off it keeps to where the game holds it. */
 export const APPROACH = 1.2;
+/** An activity this near the spot of the one the body is at (m), in the same posture, follows it there without getting up. */
+const SAME_SPOT = 0.2;
 /** How far round a body keeps from solid things (m). */
 const BODY_R = 0.18;
+/**
+ * A body already in something solid (stood up on a bench's footprint) steps out of it, never deeper (m: no more than
+ * this deeper a step); the clear floor it is out to is at least ESCAPE_R round (not the hand's breadth between a bench
+ * and its table).
+ */
+const DEEPER = 0.01, ESCAPE_R = 0.1;
+/** Stepping off a bench's footprint onto the free floor (m/s): an unhurried step. */
+const STEP_OFF = 0.7;
+/** The game's place this far (m) from the spot the body just got up from is no longer on it: the body goes after it. */
+const LEFT = 0.3;
 /** The points a body goes round by to the place before an act's spot (to its side, behind it; m, its own frame). */
 const DETOURS: readonly (readonly [number, number])[] = [[0, 0.7], [0.7, 0.5], [-0.7, 0.5], [0.9, 0], [-0.9, 0], [0.9, -0.6], [-0.9, -0.6]];
 /**
@@ -316,6 +328,7 @@ export class PersonBody {
     // not getting into bed or taking up the tools before the watcher's eyes.
     if (this.first && act && !st.want && Math.hypot(act.x - st.x, act.z - st.z) < AT_ONCE) { this.actKey = key; this.enterAct(act, true); }
     this.first = false;
+    if (this.followOn(act, key)) switched = true;
     // Leave an activity when the game no longer has the body at it (or at another).
     if (this.mode === 'act' && key !== this.actKey) this.player.leave();
     if (this.mode === 'act' && this.player.done) {
@@ -338,7 +351,7 @@ export class PersonBody {
       switched = this.walk(dt, st, act) || switched;
     } else {
       this.setDrive();
-      this.player.step(dt);
+      this.stepAct(dt);
       this.raw.rotations.set(this.player.pose.rotations);
       this.raw.root.set(this.player.pose.root);
       Object.assign(this.place, this.player.place);
@@ -408,7 +421,7 @@ export class PersonBody {
       // feet (put there outright, it lags at every start and stop and the pull drags its planted feet).
       // The game's place still at the spot just left (getting up from a bed or seat and walking off): the body goes its
       // own way from where it stood up, not back onto the spot, till that place moves off it.
-      if (this.leftAt && Math.hypot(st.x - this.leftAt[0], st.z - this.leftAt[1]) > 1) this.leftAt = null;
+      if (this.leftAt && Math.hypot(st.x - this.leftAt[0], st.z - this.leftAt[1]) > LEFT) this.leftAt = null;
       const held = !!this.leftAt;
       let w = st.want, gx = held ? 0 : st.x / s - m.x, gz = held ? 0 : st.z / s - m.z;
       const gd = Math.hypot(gx, gz), gap = gd * s;
@@ -418,7 +431,13 @@ export class PersonBody {
       // side of a flight of steps, a corner).
       // (Also once the place is on its spot at the way's end: the body still behind takes the way there, round the
       // house to its door, not straight at the spot through a wall; at the way's own heading.)
-      if (st.way && !held && gap > LEASH) {
+      // (Still in what it stood up from, a bench's footprint, off its seat: first out of it the shortest way, onto the
+      // free floor, never along the bench or on across the table at the place.)
+      const out = !held && this.blocked?.(this.place.x, this.place.z, BODY_R) ? this.escapeOf(this.place.x, this.place.z, st.x, st.z) : null;
+      if (out) {
+        const tx = out.x / s - m.x, tz = out.z / s - m.z, td = Math.max(Math.hypot(tx, tz), 1e-6);
+        gx = (tx / td) * Math.max(gd, STEP_OFF / s); gz = (tz / td) * Math.max(gd, STEP_OFF / s); w = null;
+      } else if (st.way && !held && gap > LEASH) {
         // (Where a wall's corner stands between it and that stride ahead, a short step ahead along the way: round the
         // corner as the way goes, never across it.)
         const mine = nearestAlong(st.way, this.place.x, this.place.z), end = nearestAlong(st.way, st.x, st.z);
@@ -436,7 +455,7 @@ export class PersonBody {
       const following = !!(w && st.way && !held && gap <= LEASH);
       if (w || held || gap > LEASH) this.standAt = null;
       // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
-      const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
+      const most = out ? STEP_OFF : gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
       const pull = Math.min(PULL * gd, most / s) / Math.max(gd, 1e-6);
       goal = w ? { vx: w.vx / s + gx * pull, vz: w.vz / s + gz * pull, yaw: bodyYaw(w.yaw) } : { vx: gx * pull, vz: gz * pull, yaw: bodyYaw(st.yaw) };
       if (following && w && st.way) {
@@ -463,9 +482,9 @@ export class PersonBody {
       // floor beyond already, walked at a flat walk's pace).
       this.stairCap(goal);
       // Far behind, facing the way it goes (not the place's facing: walking backwards after it).
-      if (gap > LEASH && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
+      if ((gap > LEASH || out) && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
       // (Near enough and still: no shuffle for the last few centimetres.)
-      if (!w && gap < STILL_GAP && Math.hypot(m.vx, m.vz) * s < 0.1) { goal.vx = 0; goal.vz = 0; steer = null; }
+      if (!w && !out && gap < STILL_GAP && Math.hypot(m.vx, m.vz) * s < 0.1) { goal.vx = 0; goal.vz = 0; steer = null; }
       stepMover(m, goal, dt, turning(m, goal, s));
     }
     const fast = Math.hypot(goal.vx, goal.vz) * s > 2.6;
@@ -504,6 +523,29 @@ export class PersonBody {
       }
     }
     return false;
+  }
+
+  /**
+   * Another activity on the same seat or spot, in the same posture (sitting on to talk after a drink): straight from
+   * the one into the other, not up off the seat and round the bench to sit down on it again. Whether it did.
+   */
+  private followOn(act: BodyState['act'], key: string): boolean {
+    const sp = this.player.spot;
+    if (this.mode !== 'act' || !act || key === this.actKey || this.player.leaving || act.posture !== this.player.posture || act.posture === 'lie') return false;
+    if (!sp || Math.hypot(act.x - sp.x, act.z - sp.z) >= SAME_SPOT) return false;
+    this.actKey = key;
+    this.enterAct(act, true);
+    return true;
+  }
+
+  /**
+   * The activity on by dt. Getting up, the way out's own steps never carry the body into what stands before it (up off
+   * a bench and forward into the table): it stands up where it sat, and walks out of the bench's footprint after.
+   */
+  private stepAct(dt: number): void {
+    const pp = this.player.place, ox = pp.x, oz = pp.z, b = this.blocked;
+    this.player.step(dt);
+    if (this.player.leaving && b && (pp.x !== ox || pp.z !== oz) && b(pp.x, pp.z, BODY_R) && this.depthIn(pp.x, pp.z) > this.depthIn(ox, oz) + DEEPER) { pp.x = ox; pp.z = oz; }
   }
 
   /** Into the activity `act` from where the body stands (`already`: first seen at it, in its loop at once). */
@@ -629,7 +671,14 @@ export class PersonBody {
 
   private keepOut(x0: number, z0: number): void {
     const b = this.blocked, mm = this.matcher, s = this.size, m = this.mover;
-    if (!b || !b(mm.x * s, mm.z * s, BODY_R) || b(x0 * s, z0 * s, BODY_R)) return;
+    if (!b) return;
+    if (!b(mm.x * s, mm.z * s, BODY_R)) return;
+    // Already in something (stood up from a seat on its bench, put there unseen): out of it, never on through it
+    // (else a body that once stood in a bench's footprint walked through the table beyond as if it were not there).
+    if (b(x0 * s, z0 * s, BODY_R)) {
+      if (this.depthIn(mm.x * s, mm.z * s) > this.depthIn(x0 * s, z0 * s) + DEEPER) { mm.x = x0; mm.z = z0; m.x = x0; m.z = z0; m.vx = 0; m.vz = 0; }
+      return;
+    }
     if (!b(mm.x * s, z0 * s, BODY_R)) mm.z = z0;
     else if (!b(x0 * s, mm.z * s, BODY_R)) mm.x = x0;
     else {
@@ -643,6 +692,38 @@ export class PersonBody {
       }
     }
     m.x = mm.x; m.z = mm.z; m.vx = 0; m.vz = 0;
+  }
+
+  /**
+   * The nearest floor clear for the whole body round a body standing in something solid at (x, z) (off a bench's
+   * footprint: behind it, not along it), towards (px, pz) where two are as near; null when none is within reach.
+   */
+  private escapeOf(x: number, z: number, px: number, pz: number): { x: number; z: number } | null {
+    const b = this.blocked!;
+    for (let d = 0.05; d <= 1.5; d += 0.05) {
+      let best: { x: number; z: number } | null = null, bd = Infinity;
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8, ex = x + Math.cos(a) * d, ez = z + Math.sin(a) * d;
+        if (b(ex, ez, BODY_R)) continue;
+        const to = Math.hypot(px - ex, pz - ez);
+        if (to < bd) { best = { x: ex, z: ez }; bd = to; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  /** How deep a body at (x, z) stands in something solid (m): BODY_R less the widest round that is clear there. */
+  private depthIn(x: number, z: number): number {
+    const b = this.blocked!;
+    let lo = 0, hi = BODY_R;
+    // (Its middle inside: deeper the further it is to the nearest clear floor.)
+    if (b(x, z, 0)) {
+      for (let d = 0.05; d <= 1.5; d += 0.05) for (let k = 0; k < 8; k++) if (!b(x + Math.cos(k * Math.PI / 4) * d, z + Math.sin(k * Math.PI / 4) * d, ESCAPE_R)) return BODY_R + d;
+      return BODY_R + 1.5;
+    }
+    for (let i = 0; i < 6; i++) { const r = (lo + hi) / 2; if (b(x, z, r)) hi = r; else lo = r; }
+    return BODY_R - lo;
   }
 
   /** The raw pose (matcher or activity) through the body's own inertializer: a jump in what plays fades out. */

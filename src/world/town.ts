@@ -7,7 +7,7 @@ import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { Things } from '@futuremagic/things';
-import { furnish, homeCatalogue, layDoorway, laySquare, layYard, toLocalOf, type Furnished } from './furnish';
+import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef } from '../setting/contract';
 import { furnishInn } from './inn';
 import { paddockFences } from './townWays';
@@ -212,17 +212,20 @@ export class Town {
    * Is a body of radius `r` at (x, z) against a building (its walls; an open one's doorway and floor inside are walked
    * through and on)? Looked for only where a building's ground is near: its cells are those whose middle is in it, so
    * at the corner of a house set slantwise the nearest is up to a cell and a half off (else the hero walks into the
-   * wall there).
+   * wall there). With its feet at `y` (world), inside an open building the walls of the storey it is on.
    */
-  againstBuilding(x: number, z: number, r: number): boolean {
+  againstBuilding(x: number, z: number, r: number, y?: number): boolean {
     const k = r + BUILDING_CELL_SLACK;
     let near = false;
     for (const a of [-k, 0, k]) for (const c of [-k, 0, k]) if (this.groundAt(x + a, z + c) === TownGround.Building) near = true;
-    return near && this.solid(x, z, r);
+    return near && this.solid(x, z, r, -1, y);
   }
 
-  /** Does a body of radius `r` standing at (x, z) touch a building's walls (or the temple's sanctuary, a fence, or the town wall away from its gates)? */
-  solid(x: number, z: number, r: number, skip = -1): boolean {
+  /**
+   * Does a body of radius `r` standing at (x, z) touch a building's walls (or the temple's sanctuary, a fence, or the town
+   * wall away from its gates)? With its feet at `y` (world), inside an open building the walls of the storey it is on.
+   */
+  solid(x: number, z: number, r: number, skip = -1, y?: number): boolean {
     if (!this.near(x, z, r)) return false;
     if (this.fenced(x, z, r)) return true;
     if (this.plan.wall && wallBlocks(this.plan.wall, x, z, r)) return true;
@@ -234,7 +237,7 @@ export class Town {
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
       if (pointInPoly(b.poly, x, z) || distToPoly(b.poly, x, z) < r) {
         const open = this.openHouse(b.id);
-        if (!open || this.openBlocks(open, x, z, r)) return true;
+        if (!open || this.openBlocks(open, x, z, r, y)) return true;
       }
       // The temple porch's columns.
       const posts = this.entrance(b).posts;
@@ -296,8 +299,12 @@ export class Town {
     return this.standGrid.get(roofSlot(Math.floor(x / STAND_CELL), Math.floor(z / STAND_CELL))) ?? NO_BUILDINGS;
   }
 
-  /** The highest step or porch floor at (x, z) (world y), the quay and the piers too, or null where there is none. */
-  stand(x: number, z: number): number | null {
+  /**
+   * The highest step or porch floor at (x, z) (world y), the quay and the piers too, an open building's floor and its
+   * stairs' treads, or null where there is none. With the feet at `y` (world), an upper storey's floor once they are up
+   * the stairs (`floorIn`).
+   */
+  stand(x: number, z: number, y?: number): number | null {
     // (The piers reach out past the town's raster.)
     const quay = this.harbourFloor(x, z);
     if (!this.near(x, z, 0)) return quay;
@@ -307,7 +314,7 @@ export class Town {
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
       const [u, v] = toLocalOf(b, x, z);
       const open = this.openHouse(b.id);
-      if (open && Math.abs(u) <= b.hu && Math.abs(v) <= b.hv) top = Math.max(top ?? -Infinity, b.floorY + open.plan.storeys[0].y);
+      if (open && Math.abs(u) <= b.hu && Math.abs(v) <= b.hv) top = Math.max(top ?? -Infinity, b.floorY + floorIn(open.plan, u, v, y === undefined ? undefined : y - b.floorY));
       // (A flight's top step reaches the floor it leads up to: the hand's breadth between them is not a hole down to the
       // ground. A step lower than the ground before it is buried there, not stood on.)
       for (const f of this.entrance(b).floors) {
@@ -372,9 +379,11 @@ export class Town {
    * Does a body of radius `r` at (x, z), in or at the walls of an open building, touch them or what stands inside?
    * Through the doorway one walks in.
    */
-  private openBlocks(h: Furnished, x: number, z: number, r: number): boolean {
-    const [a, bb] = toLocalOf(h.building, x, z), S = h.plan.storeys[0];
-    if (bb >= S.b0) return interiorBlocked(h.plan, a, bb, r);
+  private openBlocks(h: Furnished, x: number, z: number, r: number, y?: number): boolean {
+    const [a, bb] = toLocalOf(h.building, x, z), k = storeyOf(h.plan, y === undefined ? undefined : y - h.building.floorY), S = h.plan.storeys[k];
+    if (bb >= S.b0) return interiorBlocked(h.plan, a, bb, r, k) || (y !== undefined && stairBlocks(h.plan, a, bb, r, y - h.building.floorY));
+    // (Upstairs there is no door.)
+    if (k > 0) return true;
     // The front wall, and before it: only the doorway is open.
     return Math.abs(a) >= h.plan.doorW - r * 0.5;
   }

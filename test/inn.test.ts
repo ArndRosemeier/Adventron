@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Things, begin, chances, finish, type User } from '@futuremagic/things';
+import { Things, begin, chances, finish, offerSpots, spotPose, type User } from '@futuremagic/things';
 import { planInterior, roomPath, type TownBuilding } from '@futuremagic/settlement';
 import { homeCatalogue, toLocalOf } from '../src/world/furnish';
 import { furnishInn } from '../src/world/inn';
@@ -28,12 +28,14 @@ const lay = (b: TownBuilding, seed = 77) => {
 };
 const count = (things: Things, room: string, kind: string) => things.find({ area: room }).filter((t) => t.kind === kind).length;
 
-for (const [name, B] of [['hearth on a side wall', SIDE], ['hearth on the back wall', BACK]] as const) {
+// (The fewest long tables each lays: the side-hearth inn is a small one, as inns were before they were grown (town.ts
+// GROW), and a way kept behind every bench by a wall leaves room for two there.)
+for (const [name, B, least] of [['hearth on a side wall', SIDE, 2], ['hearth on the back wall', BACK, 3]] as const) {
   test(`the inn's taproom (${name}): bar, shelves and fire, long tables with a bench either side, all inside, none in another, the door clear`, () => {
     const { things, f } = lay(B);
     for (const k of ['bar', 'back-shelf', 'hearth', 'notice-board', 'peg-rail']) assert.equal(count(things, f.room, k), 1, k);
     const tables = count(things, f.room, 'long-table');
-    assert.ok(tables >= 3, `${tables} tables`);
+    assert.ok(tables >= least, `${tables} tables`);
     assert.equal(count(things, f.room, 'bench'), 2 * tables);
     const S = f.plan.storeys[0];
     const floor = things.find({ area: f.room }).filter((t) => t.on === undefined && things.kindOf(t).solid !== false && things.kindOf(t).place?.stand !== 'hang');
@@ -46,6 +48,15 @@ for (const [name, B] of [['hearth on a side wall', SIDE], ['hearth on the back w
     for (const p of boxes) {
       assert.ok(p.a - p.ha > S.a0 - 0.05 && p.a + p.ha < S.a1 + 0.05 && p.b - p.hb > S.b0 - 0.05 && p.b + p.hb < S.b1 + 0.05, `${p.id} inside the walls`);
       for (const q of boxes) if (q.id < p.id) assert.ok(!(Math.abs(p.a - q.a) < p.ha + q.ha - 0.02 && Math.abs(p.b - q.b) < p.hb + q.hb - 0.02), `${p.id} in ${q.id}`);
+    }
+    // Every seat's own place on it can be walked to from the door (from the free floor beside it, behind a bench by
+    // a wall too, not only round its end).
+    for (const t of floor.filter((x) => things.is(x, 'seat'))) {
+      const k = things.kindOf(t);
+      for (const o of k.offers) offerSpots(k, o).forEach((_, i) => {
+        const sp = spotPose(t, k, o, i);
+        assert.ok(roomPath(f.plan, [0, S.b0 + 0.4], toLocalOf(B, sp.x, sp.z)) !== null, `${t.id} spot ${i} reached`);
+      });
     }
     // Every bench and stool can be walked to from the door.
     const door: [number, number] = [0, S.b0 + 0.4];

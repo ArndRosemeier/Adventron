@@ -6,20 +6,25 @@
  * fixes, and the plan walked round holds every piece standing on the floor as a block. Pure; laid out from the seed,
  * the same in every worker.
  */
-import { dress, type Thing, type Things } from '@futuremagic/things';
-import type { InteriorFixture, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
+import { dress, offerSpots, spotPose, type Thing, type Things } from '@futuremagic/things';
+import { roomPath, type InteriorFixture, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import { deriveSeed } from '@futuremagic/core';
 import type { InnDef, InnPiece } from '../setting/contract';
-import { asFitting, houseAreas, toWorldOf, yawOfLocal, type Furnished } from './furnish';
+import { asFitting, houseAreas, toLocalOf, toWorldOf, yawOfLocal, type Furnished } from './furnish';
 
 /** The plan's own furniture on the ground floor, which the hand-laid taproom replaces. */
 const REPLACED: ReadonlySet<string> = new Set(['counter', 'barrel', 'table', 'bench', 'hearth']);
 /** Kept clear before the doorway, into the room (m), and at least this far round the stairs' foot. */
 const DOOR_CLEAR = 1.4, STAIR_CLEAR = 0.9;
 /** Floor kept at a table's ends (m), and between a table and the benches drawn up to it. */
-const END_CLEAR = 0.3, SEAT_GAP = 0.08;
+const END_CLEAR = 0.45, SEAT_GAP = 0.08;
 /** Pieces stand this far in from the walls at least (m; a hand's breadth). */
 const WALL_GAP = 0.03;
+/**
+ * Behind a bench by a wall, at least this much more floor than a table's `clear` (m): a way to walk behind it to one's
+ * seat (a person 0.6 m across, roomPath's grid 0.2 m), not a gap only a cat gets through.
+ */
+const WALL_WAY = 0.45;
 
 /** A box in the building's frame: middle, half extents along a and b. */
 interface Box { a: number; b: number; ha: number; hb: number }
@@ -94,9 +99,9 @@ export function furnishInn(
     const need: Box = clear
       ? { a, b: bb, ha: ka + (alongA ? clear : END_CLEAR), hb: kb + (alongA ? END_CLEAR : clear) }
       : { a: a + fa * front / 2, b: bb + fb * front / 2, ha: ka + Math.abs(fa) * front / 2, hb: kb + Math.abs(fb) * front / 2 };
-    // (A table's ends may come up to a wall; never its sides.)
-    const slack = clear ? END_CLEAR : 0;
-    const fits = Math.abs(need.a - ma) + need.ha <= ha + (alongA ? 0.05 : slack) && Math.abs(need.b - mb) + need.hb <= hb + (alongA ? slack : 0.05) && !blocked.some((q) => meets(need, q));
+    // (A table's ends may come up to a wall; never its sides, and a bench along a side has a way behind it.)
+    const slack = clear ? END_CLEAR : 0, sides = clear && p.seats ? -WALL_WAY : 0.05;
+    const fits = Math.abs(need.a - ma) + need.ha <= ha + (alongA ? sides : slack) && Math.abs(need.b - mb) + need.hb <= hb + (alongA ? slack : sides) && !blocked.some((q) => meets(need, q));
     return { a, bb, fa, fb, ka, kb, alongA, need, fits };
   };
   const layPiece = (p: InnPiece, i: number, at: Placed): void => {
@@ -147,11 +152,20 @@ export function furnishInn(
   dress(things, room, inn.dress, { seed: deriveSeed(seed, 'inn', town, b.id) });
 
   // Every piece standing on the floor is walked round as a block; only the plan's own fittings are drawn by the plan.
-  const blocks: InteriorFixture[] = [];
-  for (const t of things.find({ area: room })) {
-    const k = things.kindOf(t);
-    if (!k.size || t.on !== undefined || k.solid === false || k.place?.stand === 'hang') continue;
-    blocks.push(asFitting(b, t, 'table', k.size));
-  }
-  return { building: b, plan: { ...plan, fixtures: [...kept, ...blocks] }, drawn: { ...plan, fixtures: kept }, room, yard, household };
+  const blocksOf = (): InteriorFixture[] => {
+    const out: InteriorFixture[] = [];
+    for (const t of things.find({ area: room })) {
+      const k = things.kindOf(t);
+      if (!k.size || t.on !== undefined || k.solid === false || k.place?.stand === 'hang') continue;
+      out.push(asFitting(b, t, 'table', k.size));
+    }
+    return out;
+  };
+  // A seat nobody can walk to from the door (shut in behind a bench by a keg or a stool laid after it) is not laid:
+  // else whoever chose it would walk at it through the furniture, or press against it.
+  const walked = { ...plan, fixtures: [...kept, ...blocksOf()] }, door: [number, number] = [0, S.b0 + 0.4];
+  const shut = things.find({ area: room }).filter((t) => t.on === undefined && things.is(t, 'seat') && (things.kindOf(t).offers ?? []).some((o) =>
+    offerSpots(things.kindOf(t), o).some((_, i) => { const sp = spotPose(t, things.kindOf(t), o, i); return !roomPath(walked, door, toLocalOf(b, sp.x, sp.z)); })));
+  for (const t of shut) things.remove(t.id);
+  return { building: b, plan: { ...plan, fixtures: [...kept, ...(shut.length ? blocksOf() : walked.fixtures.slice(kept.length))] }, drawn: { ...plan, fixtures: kept }, room, yard, household };
 }

@@ -203,7 +203,7 @@ export async function start(b: Boot): Promise<void> {
     let cameraRoom = (_x: number, _y: number, _z: number): { floor: number; ceiling: number } | null => null;
     const world: WalkWorld = {
       height: (x, z) => drawn.footing(x, z),
-      floor: (x, z) => settlements?.floorAt(x, z) ?? null,
+      floor: (x, z, y) => settlements?.floorAt(x, z, y) ?? null,
       rockSurface: (x, y, z) => terrain.rockSurface(x, y, z),
       // What the camera keeps clear of: rock, and the town's walls (it ended in the inn's wall, or out in the street).
       sightSurface: (x, y, z) => cameraSight(x, y, z),
@@ -343,9 +343,9 @@ export async function start(b: Boot): Promise<void> {
       } else if (y < terrain.roofOver(x, z) + CAMERA_CLEAR && settlements?.standsAgainst(x, z, 0.05)) return 0;
       return terrain.rockSurface(x, y, z);
     };
-    cameraRoom = (_x, y, _z) => {
+    cameraRoom = (x, y, z) => {
       const h = heroRoom();
-      return h ? { floor: roomFloor(h, y), ceiling: roomCeiling(h, y) } : null;
+      return h ? { floor: roomFloor(h, y), ceiling: roomCeiling(h, y, x, z) } : null;
     };
     const drawThings = (x: number, z: number, dt: number, hero: { x: number; y: number; z: number }) => {
       if (!things) return;

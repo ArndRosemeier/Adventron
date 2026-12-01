@@ -50,6 +50,8 @@ const PACE_STRIDE = 0.5;
 const PACES = new WeakMap<SocietyWorld, Map<string, Float64Array>>();
 /** How much of a bench one sitter takes (m). */
 const SITTER = 0.6;
+/** Two people's places indoors at least this far apart (m): nearer is one seat, one spot. */
+const APART = 0.45;
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
 /** How far ahead a shower's end is looked for (minutes). */
@@ -260,6 +262,16 @@ export class Society implements World {
       const had = this.things.areas();
       for (const a of f.things.areas()) if (!had.some((x) => x.id === a.id)) { this.things.addArea(structuredClone(a)); fresh.add(a.id); }
       for (const t of [...f.things.find({ tags: 'ground' }), ...[...fresh].flatMap((a) => f.things.find({ area: a }))]) if (!this.things.has(t.id)) this.things.add(structuredClone(t));
+      // (Or before a room was laid out anew, its tables moved for a way behind the benches: the furniture stands where
+      // the town lays it now, which is what one walks round, with what stands on it.)
+      for (const h of f.open.values()) {
+        for (const t of this.things.find({ area: h.room })) {
+          const k = this.things.kindOf(t);
+          if (t.on !== undefined || !k.size || k.solid === false || k.place?.stand === 'hang' || !f.things.has(t.id)) continue;
+          const now = f.things.get(t.id);
+          if (now.x !== t.x || now.z !== t.z || now.yaw !== t.yaw) this.things.move(t.id, { x: now.x, z: now.z, yaw: now.yaw });
+        }
+      }
     }
     this.square = this.things.find({ area: squareOf(town.decision.id) }).map((t) => t.id);
     this.ways = new TownWays(town.plan);
@@ -530,6 +542,9 @@ export class Society implements World {
     for (const c of few(id, chances(this.things, { ...user, x: 0, z: 0 }, { t, among, trespass: false }), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
       const o = OFFERED[c.activity];
       if (!o || (strip !== undefined && c.thing !== strip && this.things.is(c.thing, 'field'))) continue;
+      // (Not where another already is or is going: a table's places for a meal and for a drink are its seats alike,
+      // a bench's own seat one of them, and who serves stands where a guest's place is.)
+      if (this.heldByOther(id, placeOfChance(c), t)) continue;
       const area = this.things.get(c.thing).area, by = this.things.kindOf(c.thing).offers[c.offer]?.by;
       // Work taken on (hands hired at the inn) is done in the hours one gave it, not as one's own trade.
       const help = o.activity === 'work' && !!hired && by !== undefined && !tagsMatch(new Set(r.user.tags), by);
@@ -849,6 +864,7 @@ export class Society implements World {
       }
     }
     this.troubles?.started(id, d, t);
+    this.held = null;
     const c = this.chanceOf(d, t);
     return !c || begin(this.things, this.userAt(id, c), c, t);
   }
@@ -1757,6 +1773,30 @@ export class Society implements World {
     });
   }
 
+  /**
+   * Is a spot `place` where someone other than `id` already is, or is on the way to, at `t`: another place that comes
+   * to the same floor (within APART of it, in the same room)? Two are never given one seat.
+   */
+  private heldByOther(id: string, place: string, t: number): boolean {
+    const p = this.placeOf(place);
+    if (p.inside === undefined) return false;
+    if (!this.held || this.held.t !== t) {
+      const at: { x: number; z: number; inside: number; who: string; place: string }[] = [];
+      for (const other of this.residents.keys()) {
+        if (this.captives.has(other)) continue;
+        const v = this.people.get(other).now(t);
+        if (!SPOT.test(v.place)) continue;
+        const q = this.placeOf(v.place);
+        if (q.inside !== undefined) at.push({ x: q.x, z: q.z, inside: q.inside, who: other, place: v.place });
+      }
+      this.held = { t, at };
+    }
+    return this.held.at.some((q) => q.who !== id && q.place !== place && q.inside === p.inside && Math.hypot(q.x - p.x, q.z - p.z) < APART);
+  }
+
+  /** Where everyone is or is going indoors at a time (`heldByOther`), made anew when the time moves or someone sets out. */
+  private held: { t: number; at: { x: number; z: number; inside: number; who: string; place: string }[] } | null = null;
+
   /** Which spots one can stand at (`standable`), by thing, offer and spot. */
   private readonly clear = new Map<string, boolean>();
 
@@ -1964,7 +2004,7 @@ export class Society implements World {
 
   private roomWay(id: number, a: Spot, b: Spot): number[] {
     const h = this.town.openHouse(id)!;
-    const p = roomPath(h.plan, toLocalOf(h.building, a.x, a.z), toLocalOf(h.building, b.x, b.z));
+    const p = roomWayOf(h.plan, toLocalOf(h.building, a.x, a.z), toLocalOf(h.building, b.x, b.z));
     if (!p) return [a.x, a.z, b.x, b.z];
     return worldPath(h.building, p);
   }
@@ -1981,7 +2021,7 @@ export class Society implements World {
   private doorWay(id: number, s: Spot, out: boolean): number[] {
     const h = this.town.openHouse(id)!, b = h.building, plan: InteriorPlan = h.plan;
     const doorstep: [number, number] = [0, -b.hv - 1.2];
-    const p = roomPath(plan, out ? toLocalOf(b, s.x, s.z) : doorstep, out ? doorstep : toLocalOf(b, s.x, s.z));
+    const p = roomWayOf(plan, out ? toLocalOf(b, s.x, s.z) : doorstep, out ? doorstep : toLocalOf(b, s.x, s.z));
     const local = p ?? (out ? [...toLocalOf(b, s.x, s.z), ...doorstep] : [...doorstep, ...toLocalOf(b, s.x, s.z)]);
     // Straight down the steps before the door and off them (or straight up them): never onto the floor from the side
     // of the flight, a man's height up from the ground beside it.
@@ -2134,7 +2174,7 @@ export class Society implements World {
     const inn = [...this.town.furnished().open.values()].find((h) => h.building.kind === 'inn')!;
     const among = this.things.find({ area: inn.room }).map((x) => x.id);
     const free = chances(this.things, { ...this.userOf(id), x: 0, z: 0 }, { t, among, trespass: false })
-      .filter((c) => OFFERED[c.activity]?.activity === 'inn' && OFFERED[c.activity]?.act === 'sit')
+      .filter((c) => OFFERED[c.activity]?.activity === 'inn' && OFFERED[c.activity]?.act === 'sit' && !this.heldByOther(id, placeOfChance(c), t))
       .sort((a, b) => (a.thing < b.thing ? -1 : a.thing > b.thing ? 1 : a.offer - b.offer || a.spot - b.spot));
     // (Which free seat turns from person to person, so two travellers do not make for the same bench.)
     const c = free[Math.floor(hashToFloat(deriveSeed(this.seed, 'visit-seat', id, Math.round(t))) * free.length)];
@@ -2289,3 +2329,14 @@ function worldPath(b: TownBuilding, p: readonly number[]): number[] {
   for (let i = 0; i < p.length; i += 2) out.push(...toWorldOf(b, p[i], p[i + 1]));
   return out;
 }
+
+/**
+ * A way across a room (roomPath) between two spots; where either is further than a step from free floor (a seat
+ * reached round the end of its bench), from the free floor nearest it further off, never straight through the room.
+ */
+function roomWayOf(plan: InteriorPlan, from: readonly [number, number], to: readonly [number, number]): number[] | null {
+  return roomPath(plan, from, to) ?? roomPath(plan, from, to, 0, 0.3, ROOM_REACH);
+}
+
+/** How far (m) a spot may be from the free floor a way across a room comes to it from, at most. */
+const ROOM_REACH = 2.5;

@@ -11,7 +11,7 @@ import { type ActDef, type Posture, type Segment, actOf } from './acts';
 import { type ClipMarks, clipRange } from './database';
 import type { Place } from './gaze';
 import { boneQuat } from './rig';
-import { toWorld } from '@futuremagic/things';
+import { toLocal, toWorld } from '@futuremagic/things';
 
 /** A body's activity at a spot: what, how, where its place is to be (world; yaw: facing, 0 along +z). */
 /** How high the sit clips sit (m, the database's body): the thighs' underside over the ground, the pelvis 0.51 m up
@@ -75,6 +75,34 @@ export function stretchTravel(db: Database, s: Stretch): { dx: number; dz: numbe
 }
 
 /** `at` moved by (dx, dz) in its own frame (scaled by `k`). */
+/**
+ * Where a way in starts, out of what stands round its spot: a seat's way in a short step before it falls inside the
+ * bench it is on (or the table behind), where no body can stand, and a body sent there pushed against them till it
+ * gave up. Then from as far back from the spot as the body first stands clear (behind the bench), else as far to a
+ * side (past its end); the way in's own travel makes up the rest as it sits down.
+ */
+function clearOf(at: Place, spot: Place, blocked: (x: number, z: number, r: number) => boolean): Place {
+  if (!blocked(at.x, at.z, CLEAR_R)) return at;
+  // Back from the spot (behind the seat, the way one sits down onto it), to either side, and the way in's own way back
+  // (in the spot's frame: +z ahead); the nearest clear, the back a little sooner than a side (past a bench's end).
+  const [lx, lz] = toLocal(spot.x, spot.z, spot.yaw, at.x, at.z), ld = Math.hypot(lx, lz);
+  const ways: [number, number, number][] = [[0, -1, 1], [1, 0, CLEAR_ASIDE], [-1, 0, CLEAR_ASIDE]];
+  if (ld > 0.05) ways.push([lx / ld, lz / ld, 1]);
+  let best: Place = at, far = Infinity;
+  for (const [ux, uz, cost] of ways) {
+    for (let d = CLEAR_STEP; d <= CLEAR_MOST && d * cost < far; d += CLEAR_STEP) {
+      const [x, z] = toWorld(spot.x, spot.z, spot.yaw, ux * d, uz * d);
+      if (!blocked(x, z, CLEAR_R)) { best = { ...at, x, z }; far = d * cost; break; }
+    }
+  }
+  return best;
+}
+
+/** A body's round kept clear of what stands (body.ts BODY_R), how far back or aside a way in's start is looked for, by what steps (m). */
+const CLEAR_R = 0.18, CLEAR_MOST = 1.2, CLEAR_STEP = 0.05;
+/** A side (past a bench's end) counts this much further than behind (the way one sits down). */
+const CLEAR_ASIDE = 1.5;
+
 function moved(at: Place, dx: number, dz: number, k: number): Place {
   const [x, z] = toWorld(at.x, at.z, at.yaw, dx * k, dz * k);
   return { x, y: at.y, z, yaw: at.yaw };
@@ -184,7 +212,8 @@ export class ActivityPlayer {
     if (!enter) return { ...end };
     const tr = stretchTravel(this.db, this.stretchOf(enter));
     const startYaw = end.yaw - tr.dyaw;
-    return moved({ ...end, yaw: startYaw }, -tr.dx, -tr.dz, this.size);
+    const at = moved({ ...end, yaw: startYaw }, -tr.dx, -tr.dz, this.size);
+    return blocked ? clearOf(at, end, blocked) : at;
   }
 
   /** Which side of a bed the body gets in and out on (1: the lying spot's right, -1 its left). */

@@ -250,7 +250,7 @@ export function layDoorway(things: Things, h: Furnished): void {
 export function roomClearance(h: Furnished, x: number, y: number, z: number, feetY: number): number {
   const b = h.building, P = h.plan, k = storeyAt(P, feetY - b.floorY), S = P.storeys[k];
   const [u, v] = toLocalOf(b, x, z), ly = y - b.floorY;
-  let m = Math.min(u - S.a0, S.a1 - u, v - S.b0, S.b1 - v, ly - S.y, S.y + S.height - ly);
+  let m = Math.min(u - S.a0, S.a1 - u, v - S.b0, S.b1 - v, ly - S.y, ceilingIn(P, k, u, v) - ly);
   if (m <= 0) return 0;
   for (const f of P.fixtures) {
     if (f.storey !== k || !(f.kind === 'hearth' || f.kind === 'flue' || f.kind === 'forge' || f.kind === 'oven')) continue;
@@ -263,10 +263,14 @@ export function roomClearance(h: Furnished, x: number, y: number, z: number, fee
   return m;
 }
 
-/** The underside of the ceiling over the storey of feet at `feetY` in room `h` (world y). */
-export function roomCeiling(h: Furnished, feetY: number): number {
-  const b = h.building, P = h.plan, S = P.storeys[storeyAt(P, feetY - b.floorY)];
-  return b.floorY + S.y + S.height;
+/**
+ * The underside of the ceiling over the storey of feet at `feetY` in room `h` (world y); at (x, z) under the hole the
+ * stairs go up through, the ceiling of the storey above.
+ */
+export function roomCeiling(h: Furnished, feetY: number, x?: number, z?: number): number {
+  const b = h.building, P = h.plan, k = storeyAt(P, feetY - b.floorY);
+  const [u, v] = x === undefined || z === undefined ? [NaN, NaN] : toLocalOf(b, x, z);
+  return b.floorY + ceilingIn(P, k, u, v);
 }
 
 /** The floor of that storey (world y). */
@@ -274,3 +278,63 @@ export function roomFloor(h: Furnished, feetY: number): number {
   const b = h.building, P = h.plan;
   return b.floorY + P.storeys[storeyAt(P, feetY - b.floorY)].y;
 }
+
+/** Feet this far under a storey's floor or higher (m, over the building's floor) may stand on it: off the stairs' top step. */
+const ON_STOREY = 1.2;
+
+/** Is (a, b) over the hole in storey `k`'s floor that the stairs from below come up through? */
+function overWell(P: InteriorPlan, k: number, a: number, b: number): boolean {
+  for (const f of P.fixtures) if (f.storey === k && f.kind === 'well' && Math.abs(a - f.a) <= f.w / 2 && Math.abs(b - f.b) <= f.d / 2) return true;
+  return false;
+}
+
+/** The ceiling over storey `k` at (a, b) (over the building's floor): the storey above's own over the stairs' hole. */
+function ceilingIn(P: InteriorPlan, k: number, a: number, b: number): number {
+  const S = P.storeys[k], up = P.storeys[k + 1];
+  return up && overWell(P, k + 1, a, b) ? up.y + up.height : S.y + S.height;
+}
+
+/**
+ * What one stands on at (a, b) inside (the building's frame; y over its floor): the ground floor; a flight's tread
+ * (a flight is solid down to its floor, so on its footprint the tread is what is under the feet, and a high one is a
+ * wall to walk round); with the feet at `ly`, an upper storey's boards once the feet come near them (off the stairs'
+ * top step), not over the hole the stairs come up through. Without `ly`: the ground floor and its flight (people below).
+ */
+export function floorIn(P: InteriorPlan, a: number, b: number, ly?: number): number {
+  let top = P.storeys[0].y;
+  const on = (k: number) => (ly === undefined ? k === 0 : k === 0 || ly >= P.storeys[k].y - ON_STOREY);
+  for (const s of P.stairs) {
+    if (!on(s.storey)) continue;
+    const t = (a - s.a) * s.da + (b - s.b) * s.db, c = (a - s.a) * s.db - (b - s.b) * s.da;
+    if (t < 0 || Math.abs(c) > s.w / 2) continue;
+    const i = Math.floor(t / s.tread);
+    if (i < s.steps) top = Math.max(top, P.storeys[s.storey].y + (i + 1) * s.riser);
+  }
+  for (let k = 1; k < P.storeys.length; k++) if (ly !== undefined && on(k) && !overWell(P, k, a, b)) top = Math.max(top, P.storeys[k].y);
+  return top;
+}
+
+/**
+ * Does a body of radius `r` at (a, b), its feet at `ly` (over the building's floor), press into the side of a flight
+ * of stairs: a tread within its reach higher than a step over its feet (it walks up the flight from its foot, or onto
+ * its low end from the side, never into it under the high end)?
+ */
+export function stairBlocks(P: InteriorPlan, a: number, b: number, r: number, ly: number): boolean {
+  for (const s of P.stairs) {
+    const run = s.steps * s.tread;
+    const t = (a - s.a) * s.da + (b - s.b) * s.db, c = (a - s.a) * s.db - (b - s.b) * s.da;
+    if (t < -r || t > run + r || Math.abs(c) > s.w / 2 + r) continue;
+    // (The highest tread the body's round reaches: the nearest point of the flight along it and as far up as it reaches.)
+    const tc = Math.max(0, t), dc = Math.max(0, Math.abs(c) - s.w / 2);
+    if (tc - t > r || dc > r) continue;
+    const reach = Math.min(run - 1e-6, tc + Math.sqrt(Math.max(0, r * r - dc * dc - (tc - t) * (tc - t))));
+    if (P.storeys[s.storey].y + (Math.floor(reach / s.tread) + 1) * s.riser > ly + STAIR_SIDE) return true;
+  }
+  return false;
+}
+
+/** A tread higher than this over the feet (m) is the flight's side, not a step onto it. */
+const STAIR_SIDE = 0.45;
+
+/** The storey a body with its feet at `ly` (over the building's floor) is walled in on; without `ly`, the ground floor. */
+export const storeyOf = (P: InteriorPlan, ly?: number): number => (ly === undefined ? 0 : storeyAt(P, ly));
