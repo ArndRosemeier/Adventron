@@ -13,6 +13,18 @@ const WOOD = /^(oak|top|seat|board|boards|panel|stave|handle|wheel|frame|endgrai
 const STONE = /^(stone|flag|mortar|hearthstone)/;
 const SLATE = /^slate/;
 
+/**
+ * The tint (sRGB) on a slot drawn with a textured material, whose texture already has its colour (the oak's is dark
+ * oak, about 6.6 % reflectance): as the settlement tints its own timbers and stones. The baked colour then only shades
+ * it (its occlusion, its darker and lighter parts), by how it stands to LIT_WOOD.
+ */
+const ON_TEXTURE: Partial<Record<BuildingMat, readonly [number, number, number]>> = {
+  [BuildingMat.Oak]: [255, 240, 225], [BuildingMat.Ashlar]: [214, 206, 194], [BuildingMat.Slate]: [200, 200, 205],
+};
+
+/** A well-lit board's baked brightness (linear mean of its colour): drawn as the settlement's own timber. */
+const LIT_WOOD = 0.18;
+
 /** The building material a prop's slot is drawn with. */
 export function slotMat(name: string): BuildingMat {
   return WOOD.test(name) ? BuildingMat.Oak : STONE.test(name) ? BuildingMat.Ashlar : SLATE.test(name) ? BuildingMat.Slate : BuildingMat.Plaster;
@@ -36,9 +48,18 @@ export function propMesh(m: PropModel, x = 0, y = 0, z = 0, yaw = 0): BuildingMe
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
     const [u, v] = ay >= ax && ay >= az ? [px, pz] : ax >= az ? [pz, py] : [px, py];
     uv[i * 2] = u; uv[i * 2 + 1] = v;
-    mat[i] = mats[m.slots[i]] ?? BuildingMat.Plaster;
-    // The baked colour is linear: the tint is sRGB.
-    for (let k = 0; k < 3; k++) tint[i * 3 + k] = Math.round(Math.sqrt(Math.max(0, Math.min(1, m.colors[i * 3 + k]))) * 255);
+    const slot = m.slots[i], mi = mats[slot] ?? BuildingMat.Plaster, base = ON_TEXTURE[mi];
+    mat[i] = mi;
+    if (base) {
+      // Shaded by the baked colour against a well-lit board's (linear): a table top as the settlement's timber, the
+      // dark oak of a counter's frame as its dark wood, the occlusion in a corner darker still.
+      const here = (m.colors[i * 3] + m.colors[i * 3 + 1] + m.colors[i * 3 + 2]) / 3;
+      const shade = Math.sqrt(Math.max(0.15, Math.min(1.2, here / LIT_WOOD)));
+      for (let k = 0; k < 3; k++) tint[i * 3 + k] = Math.min(255, Math.round(base[k] * shade));
+    } else {
+      // The baked colour is linear: the tint is sRGB.
+      for (let k = 0; k < 3; k++) tint[i * 3 + k] = Math.round(Math.sqrt(Math.max(0, Math.min(1, m.colors[i * 3 + k]))) * 255);
+    }
   }
   return { position, normal, uv, mat, tint, index: new Uint32Array(m.indices) };
 }

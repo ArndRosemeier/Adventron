@@ -17,6 +17,10 @@ import { mergeMeshes } from '../../world/townMesh';
 import { freeMesh } from '../materials';
 import { buildingMeshAt } from '../materials/building';
 import { propMesh } from './propMesh';
+import { flameMesh } from '../materials/flame';
+
+/** Where a hearth's fire burns in its own frame: this far out from its middle (m, +z its front), this high. */
+const HEARTH_FIRE = { back: -0.1, up: 0.3 };
 
 /** A building's things are drawn while the camera is this near it (m). */
 const NEAR = 70;
@@ -109,6 +113,18 @@ export class ThingsView {
       const mesh = buildingMeshAt(m, b.cx, 0, b.cz, t.id);
       d.group.add(mesh);
       d.loose.set(t.id, { key, mesh });
+    }
+    // A burning hearth's flames, over its logs (the torch's flame, three of them side by side).
+    for (const t of all) {
+      if (t.state.lit !== 1 || !things.is(t, 'hearth')) continue;
+      const id = `${t.id}#flames`, key = `flames|${t.x},${t.z},${t.yaw}`;
+      seen.add(id);
+      if (d.loose.get(id)?.key === key) continue;
+      const spots = [-0.28, 0, 0.28].map((a) => { const [x, z] = toWorld(t.x, t.z, t.yaw, a, HEARTH_FIRE.back); return { x: x - b.cx, y: t.y + HEARTH_FIRE.up, z: z - b.cz }; });
+      const mesh = flameMesh(spots, b.cx, 0, b.cz);
+      mesh.name = id;
+      d.group.add(mesh);
+      d.loose.set(id, { key, mesh });
     }
     for (const [id, l] of d.loose) if (!seen.has(id)) { d.group.remove(l.mesh); freeMesh(l.mesh); d.loose.delete(id); }
   }
