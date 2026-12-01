@@ -211,8 +211,10 @@ export const GOAL_DOMAIN: Domain = {
     stand_by: { kind: 'compound', methods: [{ name: 'go to them and go along', subtasks: (_b, a) => [{ task: 'offer', args: a }, { task: 'go_after', args: { who: a.who, by: a.by } }] }] },
     venture: { kind: 'compound', methods: [
       armFirst('venture'),
+      { name: 'with the others, from the inn', pre: (b) => !!b.party && !!str(b.asking), subtasks: (_b, a) => [{ task: 'muster', args: a }, { task: 'delve', args: a }] },
       { name: 'out to the camp', subtasks: (_b, a) => [{ task: 'delve', args: a }] },
     ] },
+    muster: { kind: 'primitive', activity: 'muster', place: (b) => String(b.asking), minutes: 20 },
     delve: { kind: 'primitive', activity: 'delve', place: (_b, a) => String(a.place), minutes: 120, outdoors: true },
     arm: { kind: 'primitive', activity: 'arm', place: (b) => String(b.home), minutes: 5, effects: () => ({ armed: true }) },
     free: { kind: 'primitive', activity: 'free', place: (b, a) => String(b[KEY.heldAt(a.who)]), minutes: 30, outdoors: true, pre: (b, a) => !!str(b[KEY.heldAt(a.who)]) },

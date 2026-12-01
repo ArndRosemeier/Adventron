@@ -26,6 +26,7 @@ import { Troubles, type TroubleWorld, type TroublesSnapshot } from './troubles';
 import { wordKey, type TravelWorld, type Trip } from './travel';
 import { CALLING_AT, MENDING, REACH, chooseOuting, givesItUp, outing, roomFor, settled, takesItUp, type Calling, type CallingSnapshot, type Nature, type Outing, type Retired } from './calling';
 import type { Wild } from '../world/wilds';
+import { PARTY_MOST, fallOut, throwsIn, type Leaving, type Party } from './party';
 
 /** Real seconds in a game minute: the game's day is an hour long (settings' day length), so 2.5 s. */
 export const SECONDS_PER_GAME_MINUTE = 2.5;
@@ -227,6 +228,8 @@ export class Society implements World {
   private readonly adventurers = new Map<string, Calling>();
   private readonly retired = new Map<string, Retired>();
   private readonly outings = new Map<string, Outing>();
+  /** Who goes out together (plan 4c), by party id. */
+  private readonly parties = new Map<string, Party>();
 
   constructor(
     readonly seed: number, readonly town: Town, readonly inhabitants: readonly InhabitantDef[], readonly world: SocietyWorld,
@@ -300,6 +303,7 @@ export class Society implements World {
       for (const id in saved.calling.adventurers) this.adventurers.set(id, { ...saved.calling.adventurers[id] });
       for (const id in saved.calling.retired) this.retired.set(id, { ...saved.calling.retired[id] });
       for (const id in saved.calling.outings ?? {}) this.outings.set(id, { ...saved.calling.outings![id] });
+      for (const id in saved.calling.parties ?? {}) { const p = saved.calling.parties![id]; this.parties.set(id, { ...p, members: [...p.members] }); }
     }
     // A day laid out anew finds those already on the road on their way (what they carried is not known).
     if (!saved) for (const trip of world.travel?.tripsAt(town.decision.id, start - 1, start) ?? []) if (trip.home === town.decision.id ? trip.leave < start : trip.arrive < start) this.onTheRoad(trip, start);
@@ -525,6 +529,7 @@ export class Society implements World {
     const r = this.residents.get(id)!, out: Record<string, Beliefs[string]> = {
       home: this.homePlace(r), able: !r.def.tags.includes('child'), asking: this.askingPlace(), board: this.troubleWorld().board()?.place ?? null,
       armed: this.believes(id, { predicate: 'armed', args: { who: id } }, t),
+      party: (this.partyOf(id)?.length ?? 0) > 1,
     };
     // The ways they walked the day before they missed a thing (their own memory of their day), the last three.
     for (const l of this.troubles?.lostOf(id) ?? []) out[KEY.walked(l.thing)] = this.walkedBefore(id, l.known).join('\n') || null;
@@ -864,14 +869,92 @@ export class Society implements World {
       this.takeUpAdventuring(id, why, t);
       room--;
     }
-    for (const [id, c] of [...this.adventurers].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-      const r = this.residents.get(id);
-      if (!r || this.captives.has(id) || this.absent(id, t)) continue;
-      const home = this.placeOf(this.homePlace(r));
-      const o = chooseOuting(this.seed, id, c, d, t, this.community.expression(id, t).leanings.boldness ?? 1, this.world.camps!(home.x, home.z, REACH), (f) => FOE_THREAT[f] ?? 0.4);
-      if (o) this.outings.set(id, o);
-      else this.outings.delete(id);
+    this.partiesAt(t);
+    // Where each goes today: a party where its leader (the first of them fit to go) chooses, the rest alone.
+    this.outings.clear();
+    const choose = (id: string) => {
+      const home = this.placeOf(this.homePlace(this.residents.get(id)!));
+      return chooseOuting(this.seed, id, this.adventurers.get(id)!, d, t, this.community.expression(id, t).leanings.boldness ?? 1, this.world.camps!(home.x, home.z, REACH), (f) => FOE_THREAT[f] ?? 0.4);
+    };
+    for (const p of [...this.parties.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      const going = p.members.filter((id) => this.fitToGo(id, t)), o = going.length ? choose(going[0]) : null;
+      if (o) for (const id of going) this.outings.set(id, { ...o });
     }
+    for (const id of [...this.adventurers.keys()].sort()) {
+      if (this.partyOf(id) || !this.fitToGo(id, t)) continue;
+      const o = choose(id);
+      if (o) this.outings.set(id, o);
+    }
+  }
+
+  /** An adventurer not laid up with a wound, not held, not away, not needed at home: fit to go out today. */
+  private fitToGo(id: string, t: number): boolean {
+    const c = this.adventurers.get(id);
+    return !!c && !(c.mending !== undefined && c.mending > t) && !this.captives.has(id) && !this.absent(id, t) && !this.troubleAtHome(id, t);
+  }
+
+  /** Those `id` goes out with (themselves among them), or null. */
+  partyOf(id: string): readonly string[] | null {
+    for (const p of this.parties.values()) if (p.members.includes(id)) return p.members;
+    return null;
+  }
+
+  /** Each morning: who leaves their party (a wound, word from home) and who throws in with whom. */
+  private partiesAt(t: number): void {
+    const d = Math.floor(t / DAY);
+    for (const p of [...this.parties.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      // (Word from home first: it calls them whether or not they are hurt too.)
+      for (const id of [...p.members]) if (!this.adventurers.has(id)) this.leaveParty(id, null, t);
+      for (const id of [...p.members]) if (this.troubleAtHome(id, t)) this.leaveParty(id, 'home', t);
+      for (const id of [...p.members]) {
+        const c = this.adventurers.get(id)!;
+        if (c.mending !== undefined && c.mending > t) this.leaveParty(id, 'hurt', t);
+      }
+    }
+    for (const a of [...this.adventurers.keys()].sort()) {
+      if (this.partyOf(a) || !this.fitToGo(a, t)) continue;
+      // The one they like best of those who would have them (and have room).
+      let best: { b: string; liking: number } | null = null;
+      for (const b of [...this.adventurers.keys()].sort()) {
+        if (b === a || !this.fitToGo(b, t) || (this.partyOf(b)?.length ?? 0) >= PARTY_MOST) continue;
+        const liking = this.community.relation(a, b, t)?.liking ?? 0;
+        if (!best || liking > best.liking) best = { b, liking };
+      }
+      if (!best) continue;
+      const b = best.b, ra = this.community.relation(a, b, t), rb = this.community.relation(b, a, t), tr = this.community.traits(a);
+      if (!throwsIn(this.seed, a, b, { liking: [ra?.liking ?? 0, rb?.liking ?? 0], familiarity: Math.min(ra?.familiarity ?? 0, rb?.familiarity ?? 0), extraversion: tr.extraversion, agreeableness: tr.agreeableness }, d)) continue;
+      const theirs = [...this.parties.values()].find((p) => p.members.includes(b));
+      if (theirs) theirs.members.push(a);
+      else this.parties.set(`party:${b}:${d}`, { id: `party:${b}:${d}`, members: [b, a], since: t });
+      const r = this.residents.get(a)!;
+      this.sayAtHome(`joined:${a}:${d}`, { predicate: 'joined', args: { who: a, with: b } }, r, t);
+      this.community.witness(b, `joined:${a}:${d}`, { sense: 'hearing', time: t });
+    }
+  }
+
+  /** `id` leaves their party (`why`: said at home; null: they gave up adventuring, said already). A party of one is none. */
+  private leaveParty(id: string, why: Leaving | null, t: number): void {
+    const p = [...this.parties.values()].find((x) => x.members.includes(id));
+    if (!p) return;
+    p.members.splice(p.members.indexOf(id), 1);
+    if (why) {
+      const hid = `left:${id}:${Math.round(t * 60)}`, other = p.members[0];
+      this.sayAtHome(hid, { predicate: 'left', args: { who: id, with: other, why: `why:${why === 'home' ? 'called_home' : why}` } }, this.residents.get(id)!, t);
+      for (const m of p.members) this.community.witness(m, hid, { sense: 'hearing', time: t });
+    }
+    if (p.members.length < 2) this.parties.delete(p.id);
+  }
+
+  /** Do they believe someone of their own house taken or gone missing (lately)? */
+  private troubleAtHome(id: string, t: number): boolean {
+    const house = this.residents.get(id)!.home.household;
+    for (const p of ['taken', 'missing']) {
+      for (const b of this.community.beliefs(id, { predicate: p }, t)) {
+        const r = this.residents.get(String(b.atom.args.who));
+        if (r && r.def.id !== id && r.home.household === house && b.atom.polarity !== false && b.confidence >= 0.5 && t - b.aboutTime < 3 * DAY) return true;
+      }
+    }
+    return false;
   }
 
   /** What the calling rules read of `r` (calling.ts `Nature`): their nature, their leanings, the trouble they believe near, their ties at home. */
@@ -892,7 +975,9 @@ export class Society implements World {
   /** Back from a day out at a camp: how it went (calling.ts `outing`), in the ground truth and in their mind. */
   private ventured(id: string, c: Calling, o: Outing, place: string, t: number): void {
     const r = this.residents.get(id)!;
-    const with_ = [id, ...this.nearby(id, place, t, 30).filter((x) => this.people.get(x).now(t).activity === 'delve')];
+    // Those out with them: their party at the same camp today, and anyone else there at it now.
+    const mates = (this.partyOf(id) ?? []).filter((x) => x !== id && this.outings.get(x)?.place === o.place && this.outings.get(x)?.day === o.day);
+    const with_ = [...new Set([id, ...mates, ...this.nearby(id, place, t, 30).filter((x) => this.people.get(x).now(t).activity === 'delve')])];
     const how = outing(this.seed, id, t, c, {
       level: o.level, threat: FOE_THREAT[o.foe] ?? 0.4, armed: this.believes(id, { predicate: 'armed', args: { who: id } }, t),
       strong: r.def.tags.includes('strong'), boldness: this.community.expression(id, t).leanings.boldness ?? 1, with: with_.length,
@@ -905,6 +990,20 @@ export class Society implements World {
       c.won++;
       this.note(`beat:${tag}`, [{ predicate: 'beat', args: { who: id, foe: o.foe, place } }], place, t, with_);
       for (const x of with_) if (x !== id) this.community.impress(x, id, { liking: 0.05, trust: 0.05 }, t);
+      // Back with the takings: those already back and they may fall out over them, and then they go their own way.
+      for (const x of mates) {
+        if (!this.outings.get(x)?.done || !this.partyOf(id)) continue;
+        const ta = this.community.traits(id), tb = this.community.traits(x);
+        if (!fallOut(this.seed, id, x, t, { agreeableness: [ta.agreeableness, tb.agreeableness], liking: [this.community.relation(id, x, t)?.liking ?? 0, this.community.relation(x, id, t)?.liking ?? 0] })) continue;
+        this.note(`quarrel:${tag}:${x}`, [{ predicate: 'quarrel', args: { a: id, b: x } }], this.homePlace(r), t, [id, x]);
+        this.community.impress(id, x, { liking: -0.2 }, t);
+        this.community.impress(x, id, { liking: -0.2 }, t);
+        this.leaveParty(id, 'quarrel', t);
+        break;
+      }
+    } else if (how === 'off') {
+      // Driven off, unhurt: they were seen fighting there, and nothing more.
+      this.note(`driven_off:${tag}`, [{ predicate: 'fight_at', args: { who: id, foe: o.foe, place } }], place, t, with_);
     } else {
       c.hurt++;
       c.mending = t + MENDING;
@@ -1299,6 +1398,7 @@ export class Society implements World {
         adventurers: Object.fromEntries([...this.adventurers].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => [k, { ...v }])),
         retired: Object.fromEntries([...this.retired].sort((a, b) => (a[0] < b[0] ? -1 : 1))),
         outings: Object.fromEntries([...this.outings].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => [k, { ...v }])),
+        parties: Object.fromEntries([...this.parties].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => [k, { ...v, members: [...v.members] }])),
       } } : {}),
       ...(this.outbox.size ? { word: Object.fromEntries([...this.outbox].sort((a, b) => (a[0] < b[0] ? -1 : 1))) } : {}),
       ...(this.troubled || this.minded.size ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: this.troubled, minded: [...this.minded].sort() } } : {}),

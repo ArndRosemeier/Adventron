@@ -7,6 +7,7 @@
  * rules hold for everyone, and the hero is one more adventurer by them. Pure.
  */
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
+import type { Party } from './party';
 
 const DAY = 1440;
 /** Each morning at this minute of the day, people make up their minds about it. */
@@ -14,7 +15,7 @@ export const CALLING_AT = 6 * 60 + 30;
 /** One adventurer for every this many people of a settlement, at most. */
 const PEOPLE_PER = 50;
 /** The most likely anyone is to take it up on a given morning, however it calls to them. */
-const MOST_A_DAY = 0.03;
+const MOST_A_DAY = 0.04;
 /** After giving it up, this long before it may call again (game minutes). */
 const SETTLED_FOR = 30 * DAY;
 /** Kinds of life that keep a house or a hall going: their keepers do not walk off from them. */
@@ -51,6 +52,8 @@ export interface CallingSnapshot {
   readonly adventurers: Readonly<Record<string, Calling>>;
   readonly retired: Readonly<Record<string, Retired>>;
   readonly outings?: Readonly<Record<string, Outing>>;
+  /** Who goes out together (plan 4c, people/party.ts), by party id. */
+  readonly parties?: Readonly<Record<string, Party>>;
 }
 
 /** How far from home an adventurer will go out for the day (m): there and back on foot by daylight. */
@@ -82,7 +85,7 @@ export function urge(n: Nature): { readonly pull: number; readonly why: string }
   const loose = LOOSE.has(n.day) ? 1 : 0;
   const cause = Math.min(1, n.trouble / 3);
   const pull = Math.max(0, Math.min(1,
-    0.35 * o + 0.2 * e - 0.35 * ne - 0.15 * c + 0.25 * loose + 0.3 * cause + 0.3 * (n.boldness - 1) - 0.35 * n.tie));
+    0.35 * o + 0.2 * e - 0.35 * ne - 0.15 * c + 0.25 * loose + 0.3 * cause + 0.3 * (n.boldness - 1) - 0.2 * n.tie));
   // The reason they give: what weighs most in them.
   const why = cause >= 0.5 ? 'cause' : loose && o < 0.6 ? 'coin' : e > 0.6 ? 'fame' : 'restless';
   return { pull, why };
@@ -91,7 +94,7 @@ export function urge(n: Nature): { readonly pull: number; readonly why: string }
 /** Do they take it up this morning (day `d`)? Seeded by who and the day. */
 export function takesItUp(seed: number, n: Nature, d: number): string | null {
   const u = urge(n);
-  return u.pull > 0 && hashToFloat(deriveSeed(seed, 'take-up', n.id, d)) < MOST_A_DAY * u.pull * u.pull * 4 ? u.why : null;
+  return u.pull > 0 && hashToFloat(deriveSeed(seed, 'take-up', n.id, d)) < MOST_A_DAY * u.pull * 2 ? u.why : null;
 }
 
 /** Has it ended for them this morning (day `d`), and why? Seeded by who and the day. */
@@ -108,11 +111,12 @@ export function givesItUp(seed: number, n: Nature, c: Calling, d: number): strin
 /** May it call them again yet, after giving it up? */
 export const settled = (r: Retired | undefined, t: number) => !!r && t - r.at < SETTLED_FOR;
 
-/** How an outing against `level` foes of threat `threat` (0..1) goes: won, or hurt. Seeded by who and when. */
-export function outing(seed: number, id: string, t: number, c: Calling, f: { readonly level: number; readonly threat: number; readonly armed: boolean; readonly strong: boolean; readonly boldness: number; readonly with: number }): 'won' | 'hurt' {
+/** How an outing against `level` foes of threat `threat` (0..1) goes: won, driven off unhurt, or hurt (the worse the foe, the likelier). Seeded by who and when. */
+export function outing(seed: number, id: string, t: number, c: Calling, f: { readonly level: number; readonly threat: number; readonly armed: boolean; readonly strong: boolean; readonly boldness: number; readonly with: number }): 'won' | 'off' | 'hurt' {
   const p = Math.max(0.05, Math.min(0.9,
     0.6 + 0.05 * Math.min(6, c.won) + (f.armed ? 0.1 : -0.15) + (f.strong ? 0.1 : 0) + 0.1 * (f.boldness - 1) + 0.12 * (f.with - 1) - 0.04 * (f.level - 1) - 0.35 * f.threat));
-  return hashToFloat(deriveSeed(seed, 'outing', id, Math.round(t * 60))) < p ? 'won' : 'hurt';
+  if (hashToFloat(deriveSeed(seed, 'outing', id, Math.round(t * 60))) < p) return 'won';
+  return hashToFloat(deriveSeed(seed, 'wound', id, Math.round(t * 60))) < 0.3 + 0.4 * f.threat ? 'hurt' : 'off';
 }
 
 /**

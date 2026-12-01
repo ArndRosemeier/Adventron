@@ -355,12 +355,14 @@ export const talk: TalkDef = {
     took_up: { says: '{who} has taken to adventuring, {why}', asks: 'Has anyone gone off adventuring?', not: '{who} keeps to home' },
     gave_up: { says: '{who} has given up adventuring, {why}', asks: 'Has anyone hung up their sword?' },
     beat: { says: '{who} saw off {foe} {place}', asks: 'Has anyone stood up to them out there?' },
+    joined: { says: '{who} has thrown in with {with}', asks: 'Who goes out together these days?' },
+    left: { says: '{who} has gone their own way from {with}, {why}', asks: 'Has anyone split from their fellows?' },
     wounded: { says: '{who} came home hurt by {by}', asks: 'Has anyone been hurt?', not: '{who} is mended' },
   },
   names: {
     hero: 'the stranger', inn: 'the inn', smithy: 'the smithy', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',
     'why:cause': 'what with the raiders about', 'why:coin': 'for the coin in it', 'why:fame': 'to make a name', 'why:restless': 'being restless at home',
-    'why:hurt': 'after a bad wound', 'why:made_name': 'having made a name', 'why:had_enough': 'having had enough of it', 'why:home': 'to stay at home',
+    'why:hurt': 'after a bad wound', 'why:made_name': 'having made a name', 'why:had_enough': 'having had enough of it', 'why:home': 'to stay at home', 'why:quarrel': 'after a quarrel over the takings', 'why:called_home': 'called home by trouble there',
     wolf: 'wolves', goblin: 'goblins', bandit: 'bandits', undead: 'the walking dead', troll: 'a troll',
   },
   // What lines claim about their moment (test/talk/inWorld.test.ts checks every line naming an hour or the weather

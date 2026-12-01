@@ -62,8 +62,50 @@ test('one who took it up goes out to a camp by day, comes back, and their house 
   assert.ok(c === null || c.ventures >= 1, 'and back with an outcome');
   const end = t + 600;
   s.advance(end);
-  const heard = s.community.beliefs(who, { predicate: c && c.won ? 'beat' : 'wounded' }, end);
+  const heard = s.community.beliefs(who, { predicate: c && c.won ? 'beat' : c && c.hurt ? 'wounded' : 'fight_at' }, end);
   assert.ok(heard.length, 'they know how it went');
   const again = new Society(SEED, town, folk, world, 0, s.snapshot());
   assert.deepEqual(again.calling(who), s.calling(who), 'saved and restored');
+});
+
+test('two who like each other go out together, and one leaves when someone of their house is taken', () => {
+  const town = terrain.town('town:start')!;
+  const all = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => d.day !== 'carter');
+  const [cx, cz] = town.plan.centre;
+  const camp = { place: `at:${(cx + 260).toFixed(2)},${cz.toFixed(2)}`, x: cx + 260, z: cz, foe: 'goblin', level: 1 };
+  const world: SocietyWorld = {
+    rain: () => 0, light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)), height: (x, z) => terrain.height(x, z),
+    camps: (x, z) => [{ ...camp, far: Math.hypot(camp.x - x, camp.z - z) }],
+  };
+  // Two grown friends of different houses, each with someone at home (a fixture: whoever the cast makes so).
+  const grown = all.filter((d) => !d.tags.includes('child'));
+  const pair = grown.flatMap((a) => a.knows.filter((k) => k.liking > 0.3 && !k.ties.includes('household') && !k.ties.includes('kin')).map((k) => [a, grown.find((b) => b.id === k.other)] as const))
+    .find(([a, b]) => b && b.knows.some((k) => k.other === a.id && k.liking > 0.3) && all.some((o) => o.id !== a.id && o.home.building === a.home.building))!;
+  const [a, b] = [pair[0], pair[1]!];
+  const kin = all.find((o) => o.id !== a.id && o.home.building === a.home.building)!;
+  const folk = [a, b, kin];
+  const s = new Society(SEED, town, folk, world, 0);
+  s.takeUpAdventuring(a.id, 'restless', 10);
+  s.takeUpAdventuring(b.id, 'restless', 10);
+  let t = 60, together = false;
+  for (; t <= 8 * DAY && !together; t += 60) {
+    s.advance(t);
+    const p = s.partyOf(a.id);
+    together = !!p && p.includes(b.id);
+  }
+  assert.ok(together, 'they threw in together');
+  assert.ok(s.community.belief(b.id, { predicate: 'joined' }, t), 'and both know it');
+  // Someone of the house taken: word of it calls them home from the party next morning.
+  const w = s.whereabouts(kin.id, t);
+  s.take(kin.id, 'goblin', w.x + 30, w.z, t);
+  s.community.witness(a.id, `taken:${kin.id}:${Math.round(t * 60)}`, { sense: 'hearing', time: t });
+  const next = (Math.floor(t / DAY) + 1) * DAY + 8 * 60;
+  s.advance(next);
+  assert.ok(s.community.belief(a.id, { predicate: 'taken', args: { who: kin.id } }, next), 'they heard');
+  {
+    assert.equal(s.partyOf(a.id), null, 'called home');
+    assert.ok(s.community.belief(b.id, { predicate: 'left', args: { who: a.id } }, next), 'the other knows why');
+  }
+  const again = new Society(SEED, town, folk, world, 0, s.snapshot());
+  assert.deepEqual(again.partyOf(b.id), s.partyOf(b.id), 'saved and restored');
 });
