@@ -25,7 +25,7 @@ export interface FittedLike {
  * is how no idle hand looks). About a quarter to half of a fist's curl.
  */
 const RELAXED: Readonly<Record<string, readonly [number, number, number]>> = {
-  index: [22, 35, 15], middle: [27, 40, 17], ring: [32, 45, 18], pinky: [37, 50, 20], thumb: [8, 20, 15],
+  index: [25, 40, 15], middle: [30, 45, 18], ring: [38, 50, 20], pinky: [45, 55, 22], thumb: [15, 25, 20],
 };
 /** And drawn in towards the middle finger at the knuckle (deg): a resting hand's fingers lie nearly side by side, not fanned. */
 const CLOSE_IN: Readonly<Record<string, number>> = { index: 6, ring: 4, pinky: 6 };
