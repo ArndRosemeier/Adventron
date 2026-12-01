@@ -43,7 +43,11 @@ const look = (turn, d) => page.evaluate(([id, turn, d]) => {
 for (const [, act, thing] of ROUND) {
   try {
     await page.waitForFunction(([id, thing]) => { const b = window.game.people.bodyOf(id); return !!b && b.mode === 'act' && (b.holding === thing || b.holdingLeft === thing); }, [ID, thing], { timeout: 60000 });
-  } catch { fail(`${thing} never in hand at ${act}`); continue; }
+  } catch {
+    const now = await page.evaluate((id) => { const b = window.game.people.bodyOf(id); return b && { mode: b.mode, clip: b.player.def?.loop[0]?.clip, holding: b.holding, left: b.holdingLeft, place: b.place }; }, ID);
+    fail(`${thing} never in hand at ${act}: ${JSON.stringify(now)}`);
+    continue;
+  }
   await page.waitForTimeout(1500);
   for (const [name, turn] of [['front', 0.35], ['side', 1.4]]) {
     await look(turn, 1.5);

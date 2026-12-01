@@ -58,13 +58,13 @@ function buildThing(id: string): Object3D {
   return o;
 }
 
-const turned = new Quaternion(), euler = new Euler();
+const turned = new Quaternion(), euler = new Euler(), gripTurn = new Euler();
 /** Thing `id` (`o`) in `hand` of `ch`, in its grip, and that hand closed on it as far as it closes. */
 function holdThing(o: Object3D, id: string, ch: Character, hand: 'hand_r' | 'hand_l', place: Object3D): void {
   grip(o, ch.actor.bones, hand, place);
   const g = THINGS[id]?.grip;
   if (g?.at) o.position.add(new Vector3(...g.at));
-  if (g?.turn) o.quaternion.multiply(turned.setFromEuler(euler.set(...g.turn)));
+  if (g?.turn) o.quaternion.multiply(turned.setFromEuler(gripTurn.set(...g.turn)));
   if (g) o.updateMatrix();
   ch.actor.setGrip(hand === 'hand_r' ? 'r' : 'l', THINGS[id]?.close ?? 1);
 }
@@ -230,6 +230,7 @@ export class PeopleBodies {
     this.handTools(s, state);
     s.ch.update(dt);
     this.toolsInHand(s);
+    this.upright(s);
   }
 
   /**
@@ -266,6 +267,21 @@ export class PeopleBodies {
     const r = s.holding ? s.things.get(s.holding) : undefined, l = s.holdingLeft ? s.things.get(s.holdingLeft) : undefined;
     if (r && br && rest.right) layFromHand(r, br, 'hand_r', rest.right, this.group, b.toolsDown);
     if (l && bl && rest.left) layFromHand(l, bl, 'hand_l', rest.left, this.group, b.toolsDown);
+  }
+
+  /** Things that hang from the hand (a mug, a jug, a basket, a broom: tools.ts `upright`) kept upright, turned with the body. */
+  private upright(s: Shown): void {
+    for (const id of [s.holding, s.holdingLeft]) {
+      const lean = id ? THINGS[id]?.upright : undefined, o = id ? s.things.get(id) : undefined;
+      if (lean === undefined || !o?.parent) continue;
+      o.parent.updateWorldMatrix(true, false);
+      o.parent.matrixWorld.decompose(pA, qA, sA);
+      // (The body's facing; the foot leaned forward about its right.)
+      qB.setFromEuler(euler.set(-lean, s.place.rotation.y, 0, 'YXZ'));
+      s.place.parent?.getWorldQuaternion(turned);
+      o.quaternion.copy(qA.invert()).multiply(turned).multiply(qB);
+      o.updateMatrix();
+    }
   }
 
   /** Person `id` is no longer drawn (gone indoors out of sight, or far away). */
