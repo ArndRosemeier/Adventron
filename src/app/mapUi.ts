@@ -116,40 +116,59 @@ export class MapUi extends KeyWindow {
     return this.paintMap(canvas, x, z, SPAN / across, true);
   }
 
+  /** Land tiles being inked a few rows at a time (by layer and tile key): a tile is never painted in one go. */
+  private readonly tileInk = new Map<string, TileInk>();
+
   /**
    * One tile of land: hill shade, water and contours (the land does not change, so once). It carries one sample more
-   * on every side, so the smoothed picture has no light seam where tiles meet.
+   * on every side, so the smoothed picture has no light seam where tiles meet. Inked a few rows at a time until
+   * `until` (ms, performance.now; at least one row each call): the tile once whole, else null (to be gone on with).
    */
-  private paintTile(ti: number, tj: number, tile: number, raster: number): HTMLCanvasElement {
-    const R = raster + 2, step = tile / raster, x0 = ti * tile - step, z0 = tj * tile - step;
-    const c = el('canvas', { width: R, height: R });
-    const g = c.getContext('2d')!;
-    const img = g.createImageData(R, R);
-    const h = new Float32Array((R + 1) * (R + 1));
-    for (let j = 0; j <= R; j++) for (let i = 0; i <= R; i++) h[j * (R + 1) + i] = this.map.height(x0 + i * step, z0 + j * step);
-    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
-      const k = j * (R + 1) + i, y = h[k];
-      const dx = h[k + 1] - y, dz = h[k + R + 1] - y;
-      // Light from the north-west; contours every 10 m.
-      const shade = Math.max(-0.35, Math.min(0.35, (-dx - dz) / step * 0.6));
-      const contour = Math.floor(y / 10) !== Math.floor(h[k + 1] / 10) || Math.floor(y / 10) !== Math.floor(h[k + R + 1] / 10);
-      const px = x0 + (i + 0.5) * step, pz = z0 + (j + 0.5) * step;
-      const wet = this.map.water(px, pz) > 0.05;
-      // Parchment, a touch greener low and browner high; the woods washed green over it; water blue-grey.
-      const up = Math.max(0, Math.min(1, y / 400));
-      let r = 222 + 10 * up, gr = 210 - 6 * up, b = 166 - 4 * up;
-      const wood = wet ? 0 : (this.map.woods?.(px, pz) ?? 0);
-      if (wood > 0) { const f = 0.6 * Math.min(1, wood * 1.3); r += (128 - r) * f; gr += (152 - gr) * f; b += (100 - b) * f; }
-      if (wet) { r = 128; gr = 160; b = 168; }
-      const f = 1 + shade;
-      const p = (j * R + i) * 4;
-      img.data[p] = r * f - (contour ? 40 : 0);
-      img.data[p + 1] = gr * f - (contour ? 45 : 0);
-      img.data[p + 2] = b * f - (contour ? 50 : 0);
-      img.data[p + 3] = 255;
+  private paintTile(ti: number, tj: number, tile: number, raster: number, until: number): HTMLCanvasElement | null {
+    const id = `${tile}:${ti},${tj}`;
+    let t = this.tileInk.get(id);
+    if (!t) {
+      const R = raster + 2, step = tile / raster, c = el('canvas', { width: R, height: R });
+      t = { R, step, x0: ti * tile - step, z0: tj * tile - step, c, img: c.getContext('2d')!.createImageData(R, R), h: new Float32Array((R + 1) * (R + 1)), hRow: 0, row: 0 };
+      this.tileInk.set(id, t);
     }
-    g.putImageData(img, 0, 0);
-    return c;
+    const { R, step, x0, z0, h, img } = t;
+    let first = true;
+    // The heights first (a row more than the pixels: each pixel's slope reads the next row), then the pixels.
+    while (t.hRow <= R && (first || performance.now() < until)) {
+      const j = t.hRow++;
+      for (let i = 0; i <= R; i++) h[j * (R + 1) + i] = this.map.height(x0 + i * step, z0 + j * step);
+      first = false;
+    }
+    while (t.hRow > R && t.row < R && (first || performance.now() < until)) {
+      const j = t.row++;
+      first = false;
+      for (let i = 0; i < R; i++) {
+        const k = j * (R + 1) + i, y = h[k];
+        const dx = h[k + 1] - y, dz = h[k + R + 1] - y;
+        // Light from the north-west; contours every 10 m.
+        const shade = Math.max(-0.35, Math.min(0.35, (-dx - dz) / step * 0.6));
+        const contour = Math.floor(y / 10) !== Math.floor(h[k + 1] / 10) || Math.floor(y / 10) !== Math.floor(h[k + R + 1] / 10);
+        const px = x0 + (i + 0.5) * step, pz = z0 + (j + 0.5) * step;
+        const wet = this.map.water(px, pz) > 0.05;
+        // Parchment, a touch greener low and browner high; the woods washed green over it; water blue-grey.
+        const up = Math.max(0, Math.min(1, y / 400));
+        let r = 222 + 10 * up, gr = 210 - 6 * up, b = 166 - 4 * up;
+        const wood = wet ? 0 : (this.map.woods?.(px, pz) ?? 0);
+        if (wood > 0) { const f = 0.6 * Math.min(1, wood * 1.3); r += (128 - r) * f; gr += (152 - gr) * f; b += (100 - b) * f; }
+        if (wet) { r = 128; gr = 160; b = 168; }
+        const f = 1 + shade;
+        const p = (j * R + i) * 4;
+        img.data[p] = r * f - (contour ? 40 : 0);
+        img.data[p + 1] = gr * f - (contour ? 45 : 0);
+        img.data[p + 2] = b * f - (contour ? 50 : 0);
+        img.data[p + 3] = 255;
+      }
+    }
+    if (t.row < R) return null;
+    this.tileInk.delete(id);
+    t.c.getContext('2d')!.putImageData(img, 0, 0);
+    return t.c;
   }
 
   private paintMap(canvas: HTMLCanvasElement, cx: number, cz: number, zoom: number, small = false): boolean {
@@ -172,8 +191,12 @@ export class MapUi extends KeyWindow {
         const key = (ti + 32768) * 65536 + (tj + 32768);
         let c = cache.get(key);
         if (c) { cache.delete(key); cache.set(key, c); }
-        else if (!painted++ || performance.now() - t0 <= INK_BUDGET) cache.set(key, (c = this.paintTile(ti, tj, tile, raster)));
-        else { missing = true; continue; }
+        else {
+          // (A few rows of one tile at least each drawing, more while there is time; the rest are drawn later.)
+          const ink = !painted++ || performance.now() - t0 <= INK_BUDGET ? this.paintTile(ti, tj, tile, raster, t0 + INK_BUDGET) : null;
+          if (!ink) { missing = true; continue; }
+          cache.set(key, (c = ink));
+        }
         const r = c.width - 2;
         g.drawImage(c, 1, 1, r, r, X(ti * tile), Z(tj * tile), tile * s, tile * s);
       }
@@ -185,6 +208,9 @@ export class MapUi extends KeyWindow {
     if (missing && !small && this.isOpen && !this.inking) this.inking = requestAnimationFrame(() => { this.inking = 0; if (this.isOpen) this.drawSheet(); });
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (const r of this.map.roadLines()) {
+      // (Only the roads that cross the sheet: the land's every road, every time, cost the minimap tens of ms.)
+      const [rx0, rz0, rx1, rz1] = roadBox(r);
+      if (rx1 < cx - half || rx0 > cx + half || rz1 < cz - half || rz0 > cz + half) continue;
       g.strokeStyle = '#8a7350';
       g.lineWidth = Math.max(1, (r.way === 'road' ? 5.5 : 3.6) * s * 0.8);
       g.beginPath();
@@ -267,4 +293,24 @@ function poly(g: CanvasRenderingContext2D, p: readonly number[], X: (x: number) 
   g.beginPath();
   for (let i = 0; i < p.length; i += 2) (i ? g.lineTo : g.moveTo).call(g, X(p[i]), Z(p[i + 1]));
   g.closePath();
+}
+
+/** A land tile being inked (MapUi.paintTile): its heights filled to `hRow`, its pixels to `row`. */
+interface TileInk {
+  readonly R: number; readonly step: number; readonly x0: number; readonly z0: number;
+  readonly c: HTMLCanvasElement; readonly img: ImageData; readonly h: Float32Array;
+  hRow: number; row: number;
+}
+
+const ROAD_BOXES = new WeakMap<MapRoad, readonly [number, number, number, number]>();
+
+/** A road's bounds on the land (x0, z0, x1, z1; made once). */
+function roadBox(r: MapRoad): readonly [number, number, number, number] {
+  let b = ROAD_BOXES.get(r);
+  if (!b) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < r.pts.length; i += 3) { x0 = Math.min(x0, r.pts[i]); x1 = Math.max(x1, r.pts[i]); z0 = Math.min(z0, r.pts[i + 2]); z1 = Math.max(z1, r.pts[i + 2]); }
+    ROAD_BOXES.set(r, b = [x0, z0, x1, z1]);
+  }
+  return b;
 }
