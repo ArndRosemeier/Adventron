@@ -47,8 +47,8 @@ export function furnishInn(
   // What already stands: the stairs (and room to step off them), the hearth, the way in at the door.
   const blocked: Box[] = [];
   for (const f of kept) if (f.kind === 'stair') blocked.push({ a: f.a, b: f.b, ha: f.w / 2 + STAIR_CLEAR * 0.5, hb: f.d / 2 + STAIR_CLEAR });
-  const doorA = (() => { const l = ground.filter((f) => f.kind === 'door'); return l.length ? l.reduce((s, f) => s + f.a, 0) / l.length : 0; })();
-  blocked.push({ a: doorA, b: S.b0 + DOOR_CLEAR / 2, ha: plan.doorW / 2 + 0.4, hb: DOOR_CLEAR / 2 });
+  // (The doorway is the middle of the front, `doorW` either side; a single leaf stands open against one jamb.)
+  blocked.push({ a: 0, b: S.b0 + DOOR_CLEAR / 2, ha: plan.doorW + 0.4, hb: DOOR_CLEAR / 2 });
 
   const layAt = (kind: string, a: number, bb: number, fa: number, fb: number, id: string): Thing => {
     const [x, z] = toWorldOf(b, a, bb);

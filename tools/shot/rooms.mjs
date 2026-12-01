@@ -7,7 +7,7 @@
  * the hero is drawn, and how much that distance jumps from one frame to the next.
  * Checks: no page errors; the camera never jumps more than JUMP m between frames while it swings (it popped into the
  * hero's eyes by a wall) and never shakes back and forth; the hero stays in view (not pulled into first person) in at least 90 % of
- * the frames. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
+ * the frames. SEEDS (default adventron) picks the worlds; last, a picture of the front from a few steps before the door. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +17,8 @@ const TIMEOUT = Number(process.env.SHOT_TIMEOUT ?? 240000);
 const dir = process.argv[2] ?? 'shots/rooms';
 mkdirSync(dir, { recursive: true });
 const ROOMS = (process.env.ROOMS ?? 'inn,smithy').split(',');
+/** The worlds (seeds) looked at: a new game draws a fresh one, so a few besides the docs' own. */
+const SEEDS = (process.env.SEEDS ?? 'adventron').split(',');
 const HOUR = Number(process.env.HOUR ?? 20);
 /**
  * The most the camera's distance from the head may change between two frames of a steady swing (m): a wall met at a
@@ -30,15 +32,16 @@ page.setDefaultTimeout(TIMEOUT);
 const errors = [], fails = [];
 page.on('pageerror', (e) => errors.push(`${e.message}\n${e.stack ?? ''}`));
 
-for (const room of ROOMS) {
-  await page.goto(`${base}?title=0&seed=adventron&hour=${HOUR}&weather=fair&room=${room}${process.env.SHOT_GPU ? '' : '&gl'}`);
+for (const seed of SEEDS) for (const room of ROOMS) {
+  const at = seed === 'adventron' ? room : `${seed}-${room}`;
+  await page.goto(`${base}?title=0&seed=${seed}&hour=${HOUR}&weather=fair&room=${room}${process.env.SHOT_GPU ? '' : '&gl'}`);
   await page.waitForFunction(() => window.__mwReady === true, null, { timeout: TIMEOUT });
   await page.addStyleTag({ content: '#loading{display:none!important}' });
   await page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none'; });
   // (The people settle: those come into view take up what they do.)
   await page.waitForTimeout(10000);
   const shoot = async (name) => {
-    const file = join(dir, `${room}-${name}.jpg`);
+    const file = join(dir, `${at}-${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
     console.log(file);
   };
@@ -80,11 +83,28 @@ for (const room of ROOMS) {
     }
     return out;
   }, base0);
+  // From the street: a few steps before the door, looking at the front (the shell, the door, the sign, what stands by).
+  await page.evaluate((kind) => {
+    const g = window.game, w = g.player.walker;
+    let best = null;
+    for (const t of g.terrain.towns) for (const b of t.plan.buildings) {
+      if (b.kind !== kind) continue;
+      const d = Math.hypot(b.cx - w.pos.x, b.cz - w.pos.z);
+      if (!best || d < best.d) best = { b, d };
+    }
+    const b = best.b, dx = b.door[0] - b.cx, dz = b.door[1] - b.cz, d = Math.hypot(dx, dz);
+    const x = b.door[0] + (dx / d) * 7, z = b.door[1] + (dz / d) * 7;
+    g.player.goTo([x, z], [(-Math.atan2(dx, dz) * 180) / Math.PI, -4]);
+  }, room);
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => { const c = window.game.player.heroCam; c.zoom = 7; c.pitch = -0.15; });
+  await page.waitForTimeout(1500);
+  await shoot('front');
   for (const r of m) {
-    console.log(`${room} swing pitch ${r.pitch}: ${r.frames} frames, biggest step ${r.worst} m, ${r.shakes} shakes, hero in view ${Math.round(r.seen * 100)} %`);
-    if (r.shakes > 2) fails.push(`${room}: the camera shook back and forth ${r.shakes} times at pitch ${r.pitch}`);
-    if (r.worst > JUMP) fails.push(`${room}: the camera jumped ${r.worst} m in a frame at pitch ${r.pitch}`);
-    if (r.seen < 0.9) fails.push(`${room}: the hero was in view in only ${Math.round(r.seen * 100)} % of the frames at pitch ${r.pitch}`);
+    console.log(`${at} swing pitch ${r.pitch}: ${r.frames} frames, biggest step ${r.worst} m, ${r.shakes} shakes, hero in view ${Math.round(r.seen * 100)} %`);
+    if (r.shakes > 2) fails.push(`${at}: the camera shook back and forth ${r.shakes} times at pitch ${r.pitch}`);
+    if (r.worst > JUMP) fails.push(`${at}: the camera jumped ${r.worst} m in a frame at pitch ${r.pitch}`);
+    if (r.seen < 0.9) fails.push(`${at}: the hero was in view in only ${Math.round(r.seen * 100)} % of the frames at pitch ${r.pitch}`);
   }
 }
 
