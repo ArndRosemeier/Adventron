@@ -61,7 +61,8 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
     const s = stops[stop], L = wayLength(way);
     if (body && along >= L && body.mode === 'act' && (left -= dt) <= 0) {
       const next = (stop + 1) % stops.length;
-      way = society.wayBetween(s.place, stops[next].place);
+      // (Two acts at one place in a row: no walk between them.)
+      way = s.place === stops[next].place ? [s.at.x, s.at.z] : society.wayBetween(s.place, stops[next].place);
       along = 0;
       stop = next;
       left = stops[next].secs;
