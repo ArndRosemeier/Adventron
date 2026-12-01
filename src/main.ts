@@ -353,7 +353,7 @@ export async function start(b: Boot): Promise<void> {
     if (grass) await view.stage.add(grass.group);
     await view.stage.add(mover(hero.object));
     await view.stage.add(wx.precip);
-    if (params.bodies && peopleTown) bodiesScene(peopleTown, people, params.bodies, seed, (x, z) => terrain.height(x, z), (x, z, yaw) => player.goTo([x, z], [(-yaw * 180) / Math.PI, -8]));
+    if (params.bodies && peopleTown) bodiesScene(peopleTown, people, params.bodies, seed, (x, z) => terrain.height(x, z), (x, z, yaw) => player.goTo([x, z], [(-yaw * 180) / Math.PI, -8]), params.round);
     // Spells are built once the game is playable, within the shader budget: until then a spell is reckoned but not drawn.
     const spellView = new SpellView(setting);
     // Portals (app/portals.ts): openings joining two places, walked through and looked through; the land is the one realm.
@@ -636,7 +636,7 @@ export async function start(b: Boot): Promise<void> {
       ],
       seed: seedText,
       game: {
-        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals,
+        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people,
         get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */

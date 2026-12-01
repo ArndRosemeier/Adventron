@@ -134,6 +134,8 @@ export const params = {
   ask: q.get('ask'),
   /** Someone walked round the smithy's spots, the hero at its door (src/app/bodiesScene.ts, plan 2f): `bodies` the smith, `bodies=wenna` another look. */
   bodies: q.has('bodies') ? q.get('bodies') || 'brannoc' : null,
+  /** Their round instead of the smith's (tools/shot/held.mjs): `round=anvil:sweep,table:drink`, a kind of thing and what is done there, 12 s each. */
+  round: q.get('round'),
   /** Who lives in the town's cellar (for looking at them): a cellar dweller's id, `dweller=goblins`. */
   dweller: q.get('dweller'),
   /** The first cellar was cleared long ago and others have moved in (`moved`, with `cellar` to look at them). */

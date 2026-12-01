@@ -10,17 +10,28 @@ import { type HeldThing, type Point, type RestLayout, type Rests, type ToolRest,
 export { WRIST_OVER_GRIP } from '@futuremagic/body';
 export type { HeldThing, RestLayout, Rests, ToolRest } from '@futuremagic/body';
 
+/**
+ * A thing held, and whether it hangs from the hand the way the world pulls it (`upright`: a mug, a jug, a basket, a broom
+ * keep their own up whatever the wrist does, turned with the body; the number leans its foot forward, rad). Without it
+ * the thing turns with the hand (a hammer, an axe).
+ */
+export interface Held extends HeldThing {
+  readonly upright?: number;
+  /** Swung from side to side about the hand while held upright (rad either way; a broom sweeping). */
+  readonly swing?: number;
+}
+
 /** Everything held, by id. */
-export const THINGS: Readonly<Record<string, HeldThing>> = Object.fromEntries(([
+export const THINGS: Readonly<Record<string, Held>> = Object.fromEntries(([
   { id: 'hammer', model: 'hammer', hand: 'right' },
   { id: 'tongs', model: 'tongs', hand: 'left' },
   { id: 'axe', model: 'hatchet', hand: 'right' },
-  { id: 'mug', model: 'mug', hand: 'right', close: 0.7 },
-  { id: 'jug', model: 'jug', hand: 'right', close: 0.8 },
-  { id: 'broom', model: 'broom', hand: 'right' },
-  { id: 'brush', model: 'brush', hand: 'right', close: 0.8 },
-  { id: 'basket', model: 'basket', hand: 'left', close: 0.6 },
-] as HeldThing[]).map((t) => [t.id, t]));
+  { id: 'mug', model: 'mug', hand: 'right', upright: 0 },
+  { id: 'jug', model: 'jug', hand: 'right', upright: 0 },
+  { id: 'broom', model: 'broom', hand: 'right', upright: 0.4, swing: 0.35 },
+  { id: 'brush', model: 'brush', hand: 'right', upright: 0 },
+  { id: 'basket', model: 'basket', hand: 'left', upright: 0 },
+] as Held[]).map((t) => [t.id, t]));
 
 /** How deep a forge's hearth is, from the smith's side to the wall (m; the setting's forge, homes.ts). */
 export const FORGE_DEPTH = 1.2;

@@ -26,12 +26,14 @@ const ROUND = [
 ] as const;
 
 /** Starts the round in `town`'s smithy on `people` for someone in `look` (its own rAF clock); `teleport` puts the hero (or the free camera) before the door. */
-export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed: number, height: (x: number, z: number) => number, teleport: (x: number, z: number, yaw: number) => void): void {
+export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed: number, height: (x: number, z: number) => number, teleport: (x: number, z: number, yaw: number) => void, round?: string | null): void {
   const society = new Society(seed, town, inhabitants, { rain: () => 0, light: () => 1, height }, 600);
   const house = [...town.furnished().open.values()].find((h) => h.building.kind === 'smithy');
   if (!house) { console.warn('bodies: no smithy in this town'); return; }
   const things = society.things, inside = things.find({ area: house.room }).concat(things.find({ area: house.yard }));
-  const stops = ROUND.flatMap((r) => {
+  // (A round given as `kind:act,...`, 12 s at each.)
+  const rounds = round ? round.split(',').map((r) => { const [kind, act] = r.split(':'); return { kind, act, secs: 12 }; }) : ROUND;
+  const stops = rounds.flatMap((r) => {
     const t = inside.find((x) => things.kindOf(x).id === r.kind || things.is(x, r.kind));
     if (!t) return [];
     const k = things.kindOf(t), offer = k.offers.findIndex((o) => offerSpots(k, o).length > 0);
@@ -59,7 +61,8 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
     const s = stops[stop], L = wayLength(way);
     if (body && along >= L && body.mode === 'act' && (left -= dt) <= 0) {
       const next = (stop + 1) % stops.length;
-      way = society.wayBetween(s.place, stops[next].place);
+      // (Two acts at one place in a row: no walk between them.)
+      way = s.place === stops[next].place ? [s.at.x, s.at.z] : society.wayBetween(s.place, stops[next].place);
       along = 0;
       stop = next;
       left = stops[next].secs;

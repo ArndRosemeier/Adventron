@@ -101,8 +101,8 @@ export const ACTS: ActLibrary = {
   chop: { stand: { loop: [{ clip: 'chop wood' }], hold: { right: 'axe' } } },
   // Bent over a bench or a counter, the hands at work on it: kneading, cutting, a carpenter's or a cobbler's work.
   bench: { stand: { ...AT_BENCH, mirror: true } },
-  // A broom swept over the floor before the body (the bench work's hands, lower).
-  sweep: { stand: { ...AT_BENCH, hold: { right: 'broom' } } },
+  // A broom swept over the floor before the body, its foot swung from side to side (tools.ts `swing`).
+  sweep: { stand: { loop: STAND, hold: { right: 'broom' } } },
   // Behind a counter or at a table with a jug, pouring now and then.
   serve: { stand: { loop: STAND, upper: 'pick up', upperRest: [5, 12], hold: { right: 'jug' } } },
 };
