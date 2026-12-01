@@ -32,12 +32,11 @@ const fail = (line) => { failed = true; console.log(`FAIL ${line}`); };
 const ID = 'bodies:smith';
 /**
  * The free camera `d` m from the thing in hand, `turn` rad round from the body's front, a little above it and looking
- * at it; the hero sent off out of the way.
+ * at it.
  */
 const look = (thing, turn, d) => page.evaluate(([id, thing, turn, d]) => {
   const g = window.game, b = g.people.bodyOf(id), p = b.place, o = g.people.shown.get(id).things.get(thing), O = g.origin.at;
   const m = o.matrixWorld.elements, tx = m[12] + O.x, ty = m[13], tz = m[14] + O.z;
-  g.player.teleport(p.x + Math.sin(p.yaw) * 12, undefined, p.z + Math.cos(p.yaw) * 12, 0);
   const a = p.yaw + turn, x = tx + Math.sin(a) * d, z = tz + Math.cos(a) * d, y = ty + 0.3;
   g.player.flying = true;
   g.player.fly.place(x, z, y, true);
@@ -45,8 +44,13 @@ const look = (thing, turn, d) => page.evaluate(([id, thing, turn, d]) => {
   g.player.fly.setLook((Math.atan2(dx, -dz) * 180) / Math.PI, (Math.atan2(ty - y, Math.hypot(dx, dz)) * 180) / Math.PI);
 }, [ID, thing, turn, d]);
 
-// Only the picture: no HUD over the hands.
-await page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none'; });
+// Only the picture: no HUD over the hands, and the hero not drawn (it stands about where the camera goes; moved away,
+// the town round the smithy would no longer be the near one the person walks in). Its own code sets `visible` every
+// frame, so it is pinned hidden.
+await page.evaluate(() => {
+  for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none';
+  window.game.view.scene.traverse((o) => { if (o.name === 'hero') Object.defineProperty(o, 'visible', { configurable: true, get: () => false, set: () => {} }); });
+});
 
 for (const [, act, thing] of ROUND) {
   try {
