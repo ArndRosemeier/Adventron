@@ -5,20 +5,25 @@
  * evidence (their mind's beliefs, @futuremagic/mind's bridge), and every word in the speaker's own voice.
  *
  * What people say among themselves is only shown: what they learn from each other is the society's affair
- * (`Community.meet`, the same watched or not, plan 2g). The hero talking to someone is a happening in the world: they
+ * (`Community.meet`, the same watched or not, plan 2g), and the news heard in their talk is what that passed on. The hero talking to someone is a happening in the world: they
  * stop to answer, and come to know the hero.
  */
 import { Barks } from '@futuremagic/barks';
-import { conversationFacts } from '@futuremagic/mind';
+import { conversationFacts, type Telling } from '@futuremagic/mind';
 import { deriveSeed } from '@futuremagic/core';
 import { assertSemanticAct, createConversationWorld, type Act, type ConversationWorld, type NPCConversation, type PartySession } from 'solarpolis-dialogue';
 import { createEnglishResources } from 'solarpolis-dialogue/english';
-import type { InhabitantDef, SayWhen, TalkDef } from '../../setting/contract';
+import type { InhabitantDef, Moment, SayWhen, TalkDef } from '../../setting/contract';
 import type { Society } from '../society';
 import { PEOPLE_SCHEMA } from '../schema';
-import { factsOf, type Cue } from './facts';
-import { conversationTemperament, linesOf, spoken, type Slots } from './voice';
+import { RAINING, factsOf, type Cue } from './facts';
+import { conversationTemperament, fitsMoment, linesOf, spoken, type Slots } from './voice';
 import { adventronEnglish, answer, readings, sentence, type Speaking } from './words';
+
+/** A line the hero heard is said again in their hearing only after this many game minutes, if another will do. */
+const HEARD_AGAIN = 6 * 60;
+/** How long before a telling a talk about it is set (game minutes): the hearer does not know it yet. */
+const BEFORE = 0.01;
 
 /** What people talk about: the predicates with words (the rest, where a bucket stands, is nobody's talk). */
 const TALKED = (talk: TalkDef) => Object.keys(talk.claims).filter((p) => PEOPLE_SCHEMA[p]);
@@ -49,6 +54,15 @@ export class Talks {
   private readonly predicates: string[];
   /** The game minute the current lines are said at (picks and memory read it). */
   private now = 0;
+  /** Where the hero stands (world x, z), when the game says: whether lines to them may say "come in". */
+  heroAt?: () => { readonly x: number; readonly z: number };
+  /** What the hero has heard lately (line as written, game minute): another line is said in its place where there is one. */
+  private readonly heard = new Map<string, number>();
+  /** The line as written that each text said came from. */
+  private readonly written = new Map<string, string>();
+
+  /** The hero heard `text` at game minute `t`. */
+  hear(text: string, t: number): void { this.heard.set(this.written.get(text) ?? text, t); }
 
   constructor(readonly society: Society, readonly talk: TalkDef, readonly seed: number) {
     const defs = new Map<string, InhabitantDef>();
@@ -71,16 +85,36 @@ export class Talks {
     for (const id of [...this.defs.keys(), 'hero']) this.entities.add(id);
   }
 
+  /** The moment person `id` speaks in at game minute `t` (to `to`, if anyone): the hour, the rain, who is out of doors. */
+  momentOf(id: string, t: number, to?: string): Moment {
+    const s = this.society, w = s.whereabouts(id, t);
+    const outdoors = w.walking || s.placeOf(w.view.place).inside === undefined;
+    let toOutdoors: boolean | undefined;
+    if (to === 'hero') { const h = this.heroAt?.(); if (h) toOutdoors = !s.insideAt(h.x, h.z); }
+    else if (to && s.residents.has(to)) { const o = s.whereabouts(to, t); toOutdoors = o.walking || s.placeOf(o.view.place).inside === undefined; }
+    return { hour: ((t / 60) % 24 + 24) % 24, wet: s.world.rain(w.x, w.z, t) >= RAINING, outdoors, ...(toOutdoors !== undefined ? { toOutdoors } : {}) };
+  }
+
+  /** The lines of `def` at `moment` that fit moment `m`, those the hero has not heard lately first (else all of them). */
+  private fitting(def: InhabitantDef, moment: SayWhen, m: Moment, t: number): readonly string[] {
+    const fit = linesOf(this.talk, def, moment, (l) => fitsMoment(l, this.talk.fits, m));
+    const fresh = fit.filter((l) => { const h = this.heard.get(l); return h === undefined || t - h > HEARD_AGAIN; });
+    return fresh.length ? fresh : fit;
+  }
+
   /** The words of person `id` at `moment`, slots filled, not said again too soon (recorded as said). */
   lineOf(id: string, moment: SayWhen, slots: Slots & { readonly to?: string } = {}): string {
     const def = this.defs.get(id);
     const them = slots.them ?? (slots.to ? this.addressOf(id, slots.to) : undefined);
-    const all = def ? linesOf(this.talk, def, moment) : [];
+    const m = this.momentOf(id, this.now, slots.to);
+    const all = def ? this.fitting(def, moment, m, this.now) : [];
     // With nobody to name, the lines that need no name ("Aye." rather than "Aye, {them}.").
     const fit = them ? all : all.filter((l) => !l.includes('{them}')).concat(all.filter((l) => l.includes('{them}') && /\w/.test(l.replace(/\{them\}/g, ''))));
     const picked = this.barks.pick(id, fit.length ? fit : all, this.now, moment) ?? '...';
     this.barks.mark(id, picked, this.now);
-    return spoken(picked, { ...slots, them });
+    const text = spoken(picked, { ...slots, them });
+    this.written.set(text, picked);
+    return text;
   }
 
   /**
@@ -92,11 +126,13 @@ export class Talks {
     const def = this.defs.get(id);
     if (!def) return null;
     const facts = factsOf(this.society, id, t, cue, near);
-    const got = this.barks.say(id, facts, t, (m) => linesOf(this.talk, def, m));
+    const at = this.momentOf(id, t, near);
+    const got = this.barks.say(id, facts, t, (m) => this.fitting(def, m, at, t));
     if (!got) return null;
     const worried = typeof facts.worriedFor === 'string' ? this.speaking.name(facts.worriedFor) : undefined;
     const foe = Array.isArray(facts.foes) && facts.foes.length ? this.speaking.name(String(facts.foes[0])) : undefined;
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
+    this.written.set(text, got.line);
     return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say };
   }
 
@@ -114,12 +150,23 @@ export class Talks {
     return !!rel && rel.familiarity > 0.05;
   }
 
-  /** People `a` and `b` talking among themselves from game minute `t`: about what one knows and the other not. */
-  among(a: string, b: string, t: number, maxTurns = 14): Among {
+  /** What of `told` is news people talk about (not where a mug stands). */
+  newsIn(told: readonly Telling[]): Telling[] {
+    return told.filter((x) => this.predicates.includes(x.atom.predicate));
+  }
+
+  /**
+   * People `a` and `b` talking among themselves at game minute `t`. The news in it is what the one told the other
+   * then (`told`, from the society's own talk, `Society.exchangesSince`): what is heard is what was passed on. With
+   * nothing told, small talk only.
+   */
+  among(a: string, b: string, t: number, told: readonly Telling[] = [], maxTurns = 14): Among {
     this.now = t;
     this.learn([a, b], t);
-    const session = this.session([a, b], t);
-    const topics = this.newsBetween(a, b, t).concat(this.newsBetween(b, a, t)).slice(0, 2);
+    // As they were just before: the hearer not yet knowing what they are about to be told.
+    const session = this.session([a, b], told.length ? t - BEFORE : t);
+    const topics = this.newsIn(told).slice(0, 2)
+      .map((x): Act => ({ function: 'ask', query: { predicate: x.atom.predicate, args: wildcard(x.atom.args, PEOPLE_SCHEMA[x.atom.predicate].keyRoles) } }));
     // Greetings, a topic of their own, and each piece of news with how they know it.
     const turns = Math.min(maxTurns, 7 + 4 * topics.length);
     const conversation = session.conversation({ seed: deriveSeed(this.seed, 'among', a, b), occasion: Math.floor(t), maxTurns: turns, topics });
@@ -145,16 +192,6 @@ export class Talks {
 
   /** Set the clock lines are picked by. */
   at(t: number): void { this.now = t; }
-
-  /** What `from` believes and `to` does not, as questions to put (most recent first). */
-  private newsBetween(from: string, to: string, t: number): Act[] {
-    const theirs = new Set(this.society.community.beliefs(to, undefined, t).map((b) => b.key));
-    return this.society.community.beliefs(from, undefined, t)
-      .filter((b) => this.predicates.includes(b.atom.predicate) && !theirs.has(b.key))
-      .sort((x, y) => y.aboutTime - x.aboutTime || (x.key < y.key ? -1 : 1))
-      .slice(0, 1)
-      .map((b) => ({ function: 'ask', query: { predicate: b.atom.predicate, args: wildcard(b.atom.args, PEOPLE_SCHEMA[b.atom.predicate].keyRoles) } }));
-  }
 
   /** Each of `who`'s talkable beliefs into Conversations' catalog, known by them, once each. */
   private learn(who: readonly string[], t: number): void {

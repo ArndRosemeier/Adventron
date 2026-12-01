@@ -1664,6 +1664,32 @@ export interface TalkDef {
   readonly claims: Readonly<Record<string, ClaimWords>>;
   /** Words for what is not a person or a place: the hero to those who do not know them, weather, kinds of foe (plural). */
   readonly names: Readonly<Record<string, string>>;
+  /**
+   * What lines claim about their moment: a line whose words match is said only when its moment fits ("Morning" not
+   * at eleven at night, "Come in out of the weather" only in the wet to someone out in it). people/talk/voice.ts.
+   */
+  readonly fits?: readonly LineFit[];
+}
+
+/** A claim a line makes about its moment, by its words (a case-blind regular expression), and when that holds. */
+export interface LineFit {
+  readonly words: string;
+  /** The hours of the day it holds in, from and to (to the next day when to < from). */
+  readonly hours?: readonly [number, number];
+  /** Raining where the speaker is (indoors or out). */
+  readonly wet?: boolean;
+  /** The speaker out of doors. */
+  readonly outdoors?: boolean;
+  /** The one spoken to out of doors (unknown when spoken to nobody: it holds). */
+  readonly toOutdoors?: boolean;
+}
+
+/** A line's moment as LineFit reads it. */
+export interface Moment {
+  readonly hour: number;
+  readonly wet: boolean;
+  readonly outdoors: boolean;
+  readonly toOutdoors?: boolean;
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */

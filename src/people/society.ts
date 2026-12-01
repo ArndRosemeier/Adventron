@@ -8,7 +8,7 @@
  * so advancing every frame, once an hour or across a save ends the same (plan 2g, the follow test). Pure.
  */
 import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
-import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
+import { Community, type CommunitySnapshot, type Happening, type Telling } from '@futuremagic/mind';
 import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, tagsMatch, tagsNamed, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashString, hashToFloat } from '@futuremagic/core';
 import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
@@ -63,6 +63,15 @@ export interface Spot {
   /** In the yard of this open building (its id): ways to it go round the house. */
   readonly yard?: number;
   readonly hidden?: boolean;
+}
+
+/** A talk two people had (`Community.meet`): when, where, and what was told (each piece as its hearer took it). */
+export interface Exchange {
+  readonly a: string;
+  readonly b: string;
+  readonly t: number;
+  readonly place: string;
+  readonly told: readonly Telling[];
 }
 
 /** Where a person is at a time, and what their body is doing. */
@@ -125,6 +134,8 @@ interface Resident {
 /** How many chances of each kind in each room one weighs (`few`). */
 const CHANCES_EACH = 4;
 
+/** How many of the last talks are kept for the game to show (`exchangesSince`). */
+const EXCHANGES_KEPT = 64;
 /** How many of those nearest one talks with over a meal, a rest or a mug (`meetAt`). */
 const TALK_WITH = 3;
 
@@ -715,6 +726,9 @@ export class Society implements World {
     return this.wayOf(this.spotAt(x, z), this.placeOf(to), false, to === 'inn');
   }
 
+  /** Whether the point (world x, z) is in an open house's room. */
+  insideAt(x: number, z: number): boolean { return this.spotAt(x, z).inside !== undefined; }
+
   /** A point (world x, z) as a spot: in the open house whose room it lies in, or by whose walls (its yard). */
   private spotAt(x: number, z: number): Spot {
     let inside: number | undefined, yard: number | undefined;
@@ -879,7 +893,19 @@ export class Society implements World {
       if (r <= reach) near.push([r, other]);
     }
     near.sort((p, q) => p[0] - q[0] || (p[1] < q[1] ? -1 : 1));
-    for (const [, other] of near.slice(0, TALK_WITH)) this.community.meet({ a: id, b: other, time: t, minutes: Math.min(20, d.minutes), place: d.place });
+    for (const [, other] of near.slice(0, TALK_WITH)) {
+      const told = this.community.meet({ a: id, b: other, time: t, minutes: Math.min(20, d.minutes), place: d.place });
+      this.exchanges.push({ a: id, b: other, t, place: d.place, told });
+      if (this.exchanges.length > EXCHANGES_KEPT) this.exchanges.shift();
+    }
+  }
+
+  /** The last talks people had (`meetAt`), oldest first: who with whom, when, and what each told the other. */
+  private readonly exchanges: Exchange[] = [];
+
+  /** The talks people had after game minute `t0` (of the last few; the game shows those within earshot). */
+  exchangesSince(t0: number): readonly Exchange[] {
+    return this.exchanges.filter((e) => e.t > t0);
   }
 }
 

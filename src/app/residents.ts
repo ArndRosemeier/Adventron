@@ -215,6 +215,12 @@ export class Residents {
     return b ? { x: b.x, y: w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
   }
 
+  /** Where person `id` is drawn (their feet), or null when their body is not drawn (out of sight, past the draw cap). */
+  drawnAt(id: string): { x: number; y: number; z: number } | null {
+    if (!this.bodies) return this.standing(id);
+    return this.bodies.where?.(id) ? this.standing(id) : null;
+  }
+
   /** For the hud, the `near` people nearest `at`: what they do, where (as the last frame's update left their day: it is not moved on here). */
   doings(at: { x: number; z: number }, near = 6): string {
     const s = this.society;

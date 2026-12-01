@@ -38,7 +38,10 @@ export class Voices {
   private readonly nextTick = new Map<string, number>();
   private readonly wasNear = new Map<string, boolean>();
   private readonly lastActivity = new Map<string, string>();
-  private gathering: { a: string; b: string; among: Among; wait: number } | null = null;
+  /** The talk among people being heard: `news` when it is one the society had (`Society.exchangesSince`), heard out even as they go. */
+  private gathering: { a: string; b: string; among: Among; wait: number; news: boolean } | null = null;
+  /** The game minute up to which the society's talks have been looked at. */
+  private exchangesSeen = -Infinity;
   private readonly parted = new Map<string, number>();
   private hero: HeroTalk | null = null;
   /** Those the hero has talked with: named in the chat by name, the rest as a stranger sees them ("The smith"). */
@@ -69,6 +72,8 @@ export class Voices {
     if (s !== this.society) {
       this.society = s;
       this.talks = new Talks(s, this.talk, this.seed);
+      this.talks.heroAt = () => this.heroAt;
+      this.exchangesSeen = this.now;
       this.gathering = null;
       this.endTalk(false);
     }
@@ -124,9 +129,19 @@ export class Voices {
   private among(dt: number, t: number, near: readonly string[]): void {
     const talks = this.talks!, s = talks.society;
     const g = this.gathering;
+    // The society's own talks near the hero: what they told each other is what is heard (one at a time).
+    const fresh = s.exchangesSince(this.exchangesSeen);
+    if (fresh.length) this.exchangesSeen = fresh[fresh.length - 1].t;
+    const heard = fresh.filter((e) => talks.newsIn(e.told).length && this.within(e.a, EARSHOT) && this.within(e.b, EARSHOT) && this.hero?.person !== e.a && this.hero?.person !== e.b).pop();
+    if (heard && !g?.news) {
+      if (g) this.part(g, t);
+      this.gathering = { a: heard.a, b: heard.b, among: talks.among(heard.a, heard.b, heard.t, heard.told), wait: 0, news: true };
+      return;
+    }
     if (g) {
       const wa = s.whereabouts(g.a, t), wb = s.whereabouts(g.b, t);
-      if (wa.walking || wb.walking || wa.activity !== wb.activity || !near.includes(g.a) || !near.includes(g.b)) { this.part(g, t); return; }
+      const apart = g.news ? !this.within(g.a, EDGE) || !this.within(g.b, EDGE) : wa.walking || wb.walking || wa.activity !== wb.activity || !near.includes(g.a) || !near.includes(g.b);
+      if (apart) { this.part(g, t); return; }
       if ((g.wait -= dt) > 0) return;
       const said = g.among.turn(t);
       if (!said) { this.part(g, t); return; }
@@ -139,9 +154,15 @@ export class Voices {
       const wa = s.whereabouts(a, t), wb = s.whereabouts(b, t);
       if (wa.walking || wb.walking || wa.activity !== wb.activity || wa.activity === 'sleep' || wa.hidden || wb.hidden) continue;
       if (Math.hypot(wa.x - wb.x, wa.z - wb.z) > TOGETHER) continue;
-      this.gathering = { a, b, among: talks.among(a, b, t), wait: 0 };
+      this.gathering = { a, b, among: talks.among(a, b, t), wait: 0, news: false };
       return;
     }
+  }
+
+  /** Whether person `id` is drawn within `r` of the hero. */
+  private within(id: string, r: number): boolean {
+    const at = this.residents.drawnAt(id);
+    return !!at && Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) <= r;
   }
 
   private part(g: NonNullable<Voices['gathering']>, t: number): void {
@@ -242,10 +263,12 @@ export class Voices {
     this.lately.set(said.text, this.now);
     const def = this.talks?.society.residents.get(said.speaker)?.def;
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
-    const at = this.residents.standing(said.speaker);
+    // Only those drawn are heard: nobody speaks from where no body is.
+    const at = this.residents.drawnAt(said.speaker);
     const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
     if (d > EDGE) return secs;
-    this.speech.say(said.text, () => this.residents.standing(said.speaker), `p:${said.speaker}`, secs);
+    this.talks?.hear(said.text, this.now);
+    this.speech.say(said.text, () => this.residents.drawnAt(said.speaker), `p:${said.speaker}`, secs);
     const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : def.known.replace(/^./, (c) => c.toUpperCase());
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
     return secs;

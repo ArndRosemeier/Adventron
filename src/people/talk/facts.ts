@@ -12,7 +12,7 @@ import { temperamentOf } from './voice';
 export type Cue = 'tick' | 'pass' | 'greet';
 
 /** Raining from this much on a person in the open. */
-const RAINING = 0.25;
+export const RAINING = 0.25;
 /** Fresh enough to fear (game minutes): word of foes this old still frightens. */
 const DANGER_FRESH = 6 * 60, FIGHT_FRESH = 60;
 /** Acts that are work with the hands. */
