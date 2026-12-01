@@ -353,9 +353,13 @@ export class PeopleBodies {
   /** Whether a body `r` round at (x, z) would stand in another drawn whole (not `id`'s own) or in the hero. */
   private crowdAt(id: string, x: number, z: number, r: number): boolean {
     const h = this.hero, own = this.shown.get(id)?.body.place, k = this.known.get(id);
+    // (Never into the hero, even in a hurry: they go round. One already too near may only step away.)
+    if (h && (!own || Math.abs(own.y - h.y) < 1.5)) {
+      const d = Math.hypot(h.x - x, h.z - z);
+      if (d < r + HERO_ROOM && (!own || d < Math.hypot(h.x - own.x, h.z - own.z))) return true;
+    }
     // (Held up well behind where their day has them, by someone in a narrow way: they squeeze by rather than jam.)
     if (own && k && Math.hypot(k.x - own.x, k.z - own.z) > SQUEEZE_BY) return false;
-    if (h && Math.hypot(h.x - x, h.z - z) < r + HERO_ROOM && (!own || Math.abs(own.y - h.y) < 1.5)) return true;
     for (const [other, s] of this.shown) {
       // (Only those on their feet and going: one sat at a table or at their work is walked past close, as in a full
       // taproom, else the aisles jam.)
