@@ -3,23 +3,35 @@
  * materials and the streets') and a mask of its ground for the terrain (R street, G market, B yard,
  * A under a building; world/town.ts), one texel a square metre, filtered so edges blend over a metre.
  */
-import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2, Vector4 } from 'three/webgpu';
-import { uniform, uniformArray } from 'three/tsl';
+import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, LinearFilter, NoColorSpace, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, Vector4, type TextureNode } from 'three/webgpu';
+import { texture, uniform, uniformArray } from 'three/tsl';
 import type { GroundTextures } from '../terrain/groundTextures';
 import { TOWN_TILE_METERS } from '../terrain/groundTextures';
 import { TOWN_RASTER, type Town } from '../../world/town';
 import { townMaskData } from '../../world/townMask';
 import { inRenderGroup } from '../renderGroup';
 
+/**
+ * The town's texture arrays, as the shaders sample them. A shader built before the arrays are made (the hero's
+ * weapon and the smith's tools are on the building shader, and they are dressed while the ground is still being
+ * painted) samples a blank stand-in; the arrays take its place when they come, with no new compile.
+ */
+let nodes: { readonly albedo: TextureNode; readonly normal: TextureNode } | null = null;
 let town: GroundTextures | null = null;
-/** The town's texture arrays; set at load, before the warm-up builds the terrain and building shaders. */
-export function useTownTextures(t: GroundTextures): void { town = t; }
-/** The town's texture arrays (a blank array if they were never loaded). */
-export function townTextures(): GroundTextures {
-  return town ?? (town = { albedo: blankArray(), normal: blankArray() });
+/** The town's texture arrays, made at load. */
+export function useTownTextures(t: GroundTextures): void {
+  town = t;
+  if (nodes) { nodes.albedo.value = t.albedo; nodes.normal.value = t.normal; }
 }
-function blankArray(): DataArrayTexture {
+/** The texture nodes the town's shaders sample (call `.sample(st)` on them): the arrays, or the stand-in until they come. */
+export function townTextureNodes(): { readonly albedo: TextureNode; readonly normal: TextureNode } {
+  const t = town ?? { albedo: blankArray(true), normal: blankArray(false) };
+  return (nodes ??= { albedo: texture(t.albedo), normal: texture(t.normal) });
+}
+/** A mid-grey stand-in, sampled as the arrays will be (the colour space is part of the compiled shader). */
+function blankArray(srgb: boolean): DataArrayTexture {
   const t = new DataArrayTexture(new Uint8Array(TOWN_TILE_METERS.length * 4).fill(128), 1, 1, TOWN_TILE_METERS.length);
+  t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   t.needsUpdate = true;
   return t;
 }

@@ -1,0 +1,260 @@
+/**
+ * The player's map (plan: src/app holds the map and minimap): a parchment of the land, drawn from the height field
+ * (hill shade and contours, the woods washed green, the water blue-grey) with the roads, the towns' streets and
+ * houses, the places that matter in them (the smithy, the inn, the temple, the hall) and where the hero stands and
+ * faces. The land is laid out once from the seed (A2), so the map draws all of it: the hero can find their way from
+ * the first minute. The map key (M) unrolls it; the wheel zooms, dragging pans. It always opens on the hero.
+ * The same sheet, small and without names, is the minimap's land (paintAround).
+ */
+import type { TownPlan } from '@futuremagic/settlement';
+import { el } from './dom';
+import { KeyWindow, type WindowHost } from './window';
+
+export interface MapHost extends WindowHost {
+  /** Ground height and water depth (> 0: water) at a point. */
+  height(x: number, z: number): number;
+  water(x: number, z: number): number;
+  /** How wooded the land is, 0 (open) .. 1 (closed wood): the woods are inked green. */
+  woods?(x: number, z: number): number;
+  /** Where the hero is and faces (yaw as the walker's: 0 north). */
+  heroAt(): { readonly x: number; readonly z: number; readonly yaw: number };
+  /** The places drawn on the sheet with their names. */
+  signs(): readonly MapSign[];
+  /** The roads on the land (points as x, y, z triples). */
+  roadLines(): readonly MapRoad[];
+}
+
+/** A road drawn on the map. */
+export interface MapRoad {
+  readonly pts: readonly number[];
+  readonly way: string;
+}
+
+/**
+ * A place on the map: `home` is where people one can meet live and work (drawn in red ink, its name in italics, and
+ * a stud on the minimap's rim when it lies beyond it); `place` a house everyone knows (a small shield of brown ink).
+ */
+export interface MapSign {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  readonly label: string;
+  readonly kind: 'home' | 'place';
+}
+
+/** Metres across the parchment at zoom 1, and its pixels per side. */
+const SPAN = 640;
+const SIZE = 640;
+/**
+ * The land is painted in tiles of TILE metres, FINE samples per side (3.2 m a sample); zoomed out until a tile is
+ * smaller than FINE_PIXELS on the sheet, COARSE samples (16 m) do.
+ */
+const TILE = 128;
+const FINE = 40;
+const COARSE = 8;
+const FINE_PIXELS = 48;
+/** Milliseconds of tile painting per drawing of the map; the rest follows in later frames. */
+const INK_BUDGET = 6;
+/** Zoom limits: about 10 km across the sheet at the widest, 80 m at the closest. */
+const ZOOM_MIN = 0.064;
+const ZOOM_MAX = 8;
+/** Names of the houses everyone knows are written from this zoom on (the homes' always). */
+const NAMES_FROM = 0.7;
+const INK = '#3a2c1c';
+
+export class MapUi extends KeyWindow {
+  private readonly canvas: HTMLCanvasElement;
+  /** Painted land, by tile key. */
+  private readonly tiles = new Map<number, HTMLCanvasElement>();
+  private inking = 0;
+  private zoom = 1.4;
+  private cx = 0;
+  private cz = 0;
+
+  /** `plans`: every town on the land, each drawn alike. */
+  constructor(private readonly plans: () => readonly TownPlan[], private readonly map: MapHost) {
+    const canvas = el('canvas', { width: SIZE, height: SIZE, className: 'parchment' });
+    super('Map', 'map', 'map', map, el('div', { className: 'body' }, canvas, el('p', { className: 'hint', textContent: 'Wheel: zoom. Drag: move.' })));
+    this.canvas = canvas;
+    this.canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, this.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); this.drawSheet(); }, { passive: false });
+    let drag: [number, number] | null = null;
+    this.canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; this.canvas.setPointerCapture(e.pointerId); });
+    this.canvas.addEventListener('pointerup', () => { drag = null; });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const k = SPAN / SIZE / this.zoom * (SIZE / this.canvas.clientWidth);
+      this.cx -= (e.clientX - drag[0]) * k; this.cz -= (e.clientY - drag[1]) * k;
+      drag = [e.clientX, e.clientY];
+      this.drawSheet();
+    });
+  }
+
+  protected closed(): void { cancelAnimationFrame(this.inking); this.inking = 0; }
+
+  protected opened(): void {
+    // The map always opens on the hero.
+    const hero = this.map.heroAt();
+    [this.cx, this.cz] = [hero.x, hero.z];
+    this.drawSheet();
+  }
+
+  private drawSheet(): void {
+    this.paintMap(this.canvas, this.cx, this.cz, this.zoom);
+  }
+
+  /**
+   * The minimap's sheet: the same land, roads, towns and places round (x, z), `across` metres across the canvas,
+   * north up; no names, no hero and no north (the minimap's own rim and arrow show those). False while some of the
+   * land is still to be inked.
+   */
+  paintAround(canvas: HTMLCanvasElement, x: number, z: number, across: number): boolean {
+    return this.paintMap(canvas, x, z, SPAN / across, true);
+  }
+
+  /**
+   * One tile of land: hill shade, water and contours (the land does not change, so once). It carries one sample more
+   * on every side, so the smoothed picture has no light seam where tiles meet.
+   */
+  private paintTile(ti: number, tj: number, raster: number): HTMLCanvasElement {
+    const R = raster + 2, step = TILE / raster, x0 = ti * TILE - step, z0 = tj * TILE - step;
+    const c = el('canvas', { width: R, height: R });
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(R, R);
+    const h = new Float32Array((R + 1) * (R + 1));
+    for (let j = 0; j <= R; j++) for (let i = 0; i <= R; i++) h[j * (R + 1) + i] = this.map.height(x0 + i * step, z0 + j * step);
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+      const k = j * (R + 1) + i, y = h[k];
+      const dx = h[k + 1] - y, dz = h[k + R + 1] - y;
+      // Light from the north-west; contours every 10 m.
+      const shade = Math.max(-0.35, Math.min(0.35, (-dx - dz) / step * 0.6));
+      const contour = Math.floor(y / 10) !== Math.floor(h[k + 1] / 10) || Math.floor(y / 10) !== Math.floor(h[k + R + 1] / 10);
+      const px = x0 + (i + 0.5) * step, pz = z0 + (j + 0.5) * step;
+      const wet = this.map.water(px, pz) > 0.05;
+      // Parchment, a touch greener low and browner high; the woods washed green over it; water blue-grey.
+      const up = Math.max(0, Math.min(1, y / 400));
+      let r = 222 + 10 * up, gr = 210 - 6 * up, b = 166 - 4 * up;
+      const wood = wet ? 0 : (this.map.woods?.(px, pz) ?? 0);
+      if (wood > 0) { const f = 0.6 * Math.min(1, wood * 1.3); r += (128 - r) * f; gr += (152 - gr) * f; b += (100 - b) * f; }
+      if (wet) { r = 128; gr = 160; b = 168; }
+      const f = 1 + shade;
+      const p = (j * R + i) * 4;
+      img.data[p] = r * f - (contour ? 40 : 0);
+      img.data[p + 1] = gr * f - (contour ? 45 : 0);
+      img.data[p + 2] = b * f - (contour ? 50 : 0);
+      img.data[p + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  private paintMap(canvas: HTMLCanvasElement, cx: number, cz: number, zoom: number, small = false): boolean {
+    const g = canvas.getContext('2d')!;
+    const size = canvas.width;
+    const s = (size / SPAN) * zoom, u = size / SIZE;
+    const X = (x: number) => size / 2 + (x - cx) * s, Z = (z: number) => size / 2 + (z - cz) * s;
+    g.fillStyle = '#d8c49a';
+    g.fillRect(0, 0, size, size);
+    const half = size / 2 / s;
+    const ti0 = Math.floor((cx - half) / TILE), ti1 = Math.floor((cx + half) / TILE);
+    const tj0 = Math.floor((cz - half) / TILE), tj1 = Math.floor((cz + half) / TILE);
+    const t0 = performance.now();
+    let missing = false;
+    const fine = TILE * s >= FINE_PIXELS ? 1 : 0;
+    g.imageSmoothingEnabled = true;
+    for (let tj = tj0; tj <= tj1; tj++) for (let ti = ti0; ti <= ti1; ti++) {
+      const key = ((ti + 32768) * 65536 + (tj + 32768)) * 2;
+      let tile = this.tiles.get(key + fine);
+      if (!tile && performance.now() - t0 <= INK_BUDGET) this.tiles.set(key + fine, (tile = this.paintTile(ti, tj, fine ? FINE : COARSE)));
+      if (!tile) missing = true;
+      // While the fine tile waits, the coarse one stands in.
+      tile ??= this.tiles.get(key);
+      if (!tile) continue;
+      const r = tile.width - 2;
+      g.drawImage(tile, 1, 1, r, r, X(ti * TILE), Z(tj * TILE), TILE * s, TILE * s);
+    }
+    if (missing && !small && this.isOpen && !this.inking) this.inking = requestAnimationFrame(() => { this.inking = 0; if (this.isOpen) this.drawSheet(); });
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const r of this.map.roadLines()) {
+      g.strokeStyle = '#8a7350';
+      g.lineWidth = Math.max(1, (r.way === 'road' ? 5.5 : 3.6) * s * 0.8);
+      g.beginPath();
+      for (let i = 0; i < r.pts.length; i += 3) (i ? g.lineTo : g.moveTo).call(g, X(r.pts[i]), Z(r.pts[i + 2]));
+      g.stroke();
+    }
+    for (const plan of this.plans()) {
+      // Far off the sheet: nothing of it to draw.
+      if (Math.abs(plan.centre[0] - cx) - plan.radius * 2 > half || Math.abs(plan.centre[1] - cz) - plan.radius * 2 > half) continue;
+      for (const st of plan.streets) {
+        g.strokeStyle = st.kind === 'track' ? '#8a7350' : '#6a5438';
+        g.lineWidth = Math.max(1, st.width * s * 0.8);
+        g.beginPath();
+        for (let i = 0; i < st.pts.length; i += 2) (i ? g.lineTo : g.moveTo).call(g, X(st.pts[i]), Z(st.pts[i + 1]));
+        if (st.closed) g.closePath();
+        g.stroke();
+      }
+      poly(g, plan.market, X, Z);
+      g.fillStyle = '#c9b48a'; g.fill();
+      for (const b of plan.buildings) {
+        poly(g, b.poly, X, Z);
+        g.fillStyle = b.kind === 'house' || b.kind === 'cottage' || b.kind === 'farmhouse' || b.kind === 'barn' ? INK : '#5a3a24';
+        g.fill();
+      }
+    }
+    const k = 6 * Math.max(1, u) * (small ? 1.6 : 1);
+    // Names written so far: a house's name that would run into one is left out (the homes' come first and always stand).
+    const written: [number, number, number, number][] = [];
+    const write = (text: string, x: number, z: number, always: boolean) => {
+      const w = g.measureText(text).width, h = 16 * Math.max(1, u), box: [number, number, number, number] = [x - 2, z - h, x + w + 2, z + 4];
+      if (!always && written.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) return;
+      written.push(box);
+      g.fillText(text, x, z);
+    };
+    for (const sg of this.map.signs()) {
+      const x = X(sg.x), z = Z(sg.z);
+      if (x < -60 || z < -60 || x > size + 60 || z > size + 60) continue;
+      if (sg.kind === 'home') {
+        // A ring of red ink and the name: where people one can meet live and work.
+        const r = 2 * k;
+        g.strokeStyle = '#a0281e'; g.lineWidth = (small ? 4 : 2.5) * Math.max(1, u);
+        g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.stroke();
+        if (!small) {
+          g.font = `italic 600 ${Math.round(15 * Math.max(1, u))}px Georgia, serif`; g.fillStyle = '#7a1e16'; g.textAlign = 'left';
+          write(sg.label, x + r + 4, z + 5, true);
+        }
+        continue;
+      }
+      // A small shield of brown ink, and the house's name close up.
+      g.fillStyle = '#5a3a24';
+      g.beginPath(); g.moveTo(x - k, z - k); g.lineTo(x + k, z - k); g.lineTo(x + k, z); g.quadraticCurveTo(x + k, z + k, x, z + k * 1.5); g.quadraticCurveTo(x - k, z + k, x - k, z); g.closePath(); g.fill();
+      if (!small && zoom >= NAMES_FROM) {
+        g.font = `${Math.round(13 * Math.max(1, u))}px Georgia, serif`; g.textAlign = 'left';
+        write(sg.label, x + k + 4, z + 4, false);
+      }
+    }
+    if (small) return !missing;
+    this.paintHero(g, X, Z);
+    // North.
+    g.fillStyle = INK; g.font = `600 ${Math.round(16 * u)}px Georgia, serif`; g.textAlign = 'center';
+    g.fillText('N', size - 28 * u, 30 * u);
+    g.beginPath(); g.moveTo(size - 28 * u, 36 * u); g.lineTo(size - 33 * u, 56 * u); g.lineTo(size - 23 * u, 56 * u); g.closePath(); g.fill();
+    return !missing;
+  }
+
+  /** The hero: a blue arrow where they stand, pointing the way they face. */
+  private paintHero(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number): void {
+    const hero = this.map.heroAt();
+    const hx = X(hero.x), hz = Z(hero.z), fx = -Math.sin(hero.yaw), fz = -Math.cos(hero.yaw);
+    g.fillStyle = '#1e4a8a';
+    g.beginPath();
+    g.moveTo(hx + fx * 12, hz + fz * 12);
+    g.lineTo(hx - fx * 7 + fz * 7, hz - fz * 7 - fx * 7);
+    g.lineTo(hx - fx * 7 - fz * 7, hz - fz * 7 + fx * 7);
+    g.closePath(); g.fill();
+  }
+}
+
+function poly(g: CanvasRenderingContext2D, p: readonly number[], X: (x: number) => number, Z: (z: number) => number): void {
+  g.beginPath();
+  for (let i = 0; i < p.length; i += 2) (i ? g.lineTo : g.moveTo).call(g, X(p[i]), Z(p[i + 1]));
+  g.closePath();
+}

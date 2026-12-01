@@ -11,7 +11,7 @@ import { Fn, If, vec2, abs, attribute, cameraPosition, cameraViewMatrix, modelWo
 import type { Node } from 'three/webgpu';
 import { NATURAL_NAMES, NATURAL_TILE_METERS } from '@futuremagic/texgen';
 import { TOWN_GROUND_LAYER, TOWN_TILE_METERS, type GroundTextures } from './terrain/groundTextures';
-import { CROP_LOOK, CROP_STEP, TOWN_MASKS, townTextures } from './materials/townGround';
+import { CROP_LOOK, CROP_STEP, TOWN_MASKS, townTextureNodes } from './materials/townGround';
 import type { Surface } from '../setting/contract';
 import { WATER, waterAt } from './materials/waterInputs';
 import { ROAD } from './materials/roads';
@@ -172,10 +172,10 @@ export const TERRAIN = defineKind('terrain', ['position', 'normal', 'color', 'su
   pert = mix(pert, vec3(tn(sand.n).x, 0, tn(sand.n).y), sandB); h = mix(h, sand.n.b, sandB);
 
   // The town's ground (materials/townGround.ts): cobbled streets, a paved market, trodden yards.
-  const town = townTextures();
+  const town = townTextureNodes();
   const tl = (k: number, scale: number) => {
     const st = p.xz.mul(1 / (TOWN_TILE_METERS[k] * scale));
-    return { a: texture(town.albedo).sample(st).depth(int(k)), n: texture(town.normal).sample(st).depth(int(k)) };
+    return { a: town.albedo.sample(st).depth(int(k)), n: town.normal.sample(st).depth(int(k)) };
   };
   // The town's two masks share one texture, side by side (materials/townGround.ts TOWN_MASKS); each read stays in its half.
   const tuv = clamp(p.xz.sub(TOWN_MASKS.origin).div(TOWN_MASKS.size), TOWN_MASKS.half, vec2(1).sub(TOWN_MASKS.half));

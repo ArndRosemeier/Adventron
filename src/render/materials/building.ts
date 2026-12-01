@@ -6,12 +6,12 @@
  * coordinates are in metres and scaled per layer. Rain darkens and wets the walls and roofs.
  */
 import { BufferAttribute, BufferGeometry, Color, MeshPhysicalNodeMaterial, Sphere, Vector3, type Mesh } from 'three/webgpu';
-import { attribute, dot, float, floor, fract, int, mix, normalMap, pow, round, sin, step, texture, uniform, uniformArray, varying, vec3 } from 'three/tsl';
+import { attribute, dot, float, floor, fract, int, mix, normalMap, pow, round, sin, step, uniform, uniformArray, varying, vec3 } from 'three/tsl';
 import { WORLD } from '../origin';
 import { BuildingMat, INSIDE_LEVELS, INSIDE_LIGHT, type BuildingMesh } from '@futuremagic/settlement';
 import { CAVE_ROCK, defineKind, kindMesh } from '../materials';
 import { TOWN_TILE_METERS } from '../terrain/groundTextures';
-import { townTextures } from './townGround';
+import { townTextureNodes } from './townGround';
 import { WEATHER } from './weather';
 import { floatsOf, sphereOf, type ReadyMesh } from '../../world/townMesh';
 import { inRenderGroup } from '../renderGroup';
@@ -32,7 +32,7 @@ export const WINDOWS = inRenderGroup({ glow: uniform(0), share: uniform(0.7) });
 export const ROOM_LIGHT = inRenderGroup({ gain: uniform(1), fill: uniform(0.05), bounce: uniform(new Color(0, 0, 0)) });
 
 export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat', 'tint'], () => {
-  const { albedo: A, normal: N } = townTextures();
+  const { albedo: A, normal: N } = townTextureNodes();
   const m = new MeshPhysicalNodeMaterial({ roughness: 0.9, metalness: 0, specularIntensity: 0.35 });
   // `mat` holds the material and, on inside faces, a daylight level (INSIDE_LIGHT): split per vertex, so the
   // material comes through unblended and the daylight smoothly.
@@ -42,7 +42,7 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   const inside = step(0.5 / INSIDE_LEVELS, level);
   const scale = uniformArray(TOWN_TILE_METERS.map((w) => 1 / w), 'float');
   const st = attribute('uv', 'vec2').mul(scale.element(layer));
-  const a = texture(A).sample(st).depth(layer), n = texture(N).sample(st).depth(layer);
+  const a = A.sample(st).depth(layer), n = N.sample(st).depth(layer);
   // Tint is sRGB (0..1 after normalising); the texture is already linear.
   const tint = pow(attribute('tint', 'vec3'), vec3(2.2));
   // Dry indoors.

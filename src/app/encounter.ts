@@ -28,6 +28,7 @@ import type { Notes } from './notes';
 import type { Player } from './player';
 import { SearchKneel } from './searchKneel';
 import type { Fallen } from './fallen';
+import { yawTowards } from '../game/walker';
 
 export interface FightHost {
   readonly bindings: Bindings;
@@ -268,7 +269,7 @@ export class Encounter {
     // Attacking a target close by: the hero turns to it.
     const t = this.fight.target;
     if (lead && this.fight.attacking && t && Math.hypot(t.x - pose.x, t.z - pose.z) < 3.5) {
-      const want = Math.atan2(-(t.x - pose.x), -(t.z - pose.z));
+      const want = yawTowards(t.x - pose.x, t.z - pose.z);
       const w = this.player.walker;
       let d = want - w.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));

@@ -87,6 +87,9 @@ export interface WalkSpec {
 
 /** Seconds to pull up over the top of a face (as @futuremagic/figure's ledge). */
 export const PULL_UP = 1.5;
+
+/** The yaw (the convention above) that faces along (dx, dz). */
+export const yawTowards = (dx: number, dz: number): number => Math.atan2(-dx, -dz);
 /** The top of a face comes to this share of the body's height over the feet when the pull-up starts. */
 const PULL_RISE = 0.5;
 /** The body hangs this far off the face (m). */

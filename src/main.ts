@@ -18,7 +18,7 @@ import { HITCHES, watchHitches } from './app/hitchLog';
 import { Menu } from './app/menu';
 import { Player } from './app/player';
 import type { SettingsStore } from './app/settings';
-import type { WalkWorld } from './game/walker';
+import { yawTowards, type WalkWorld } from './game/walker';
 import { Trunks } from './world/trunks';
 import { UNDER_LENS, updateVeil } from './render/underwater';
 import { Rocks } from './world/rocks';
@@ -84,6 +84,9 @@ import { Alone, blowOf, Recipes, type RecipeEvent } from './game/recipe';
 import { SpellView } from './app/spellView';
 import { CHEER, DRINK, LevelWatch } from './app/levelUp';
 import { Minimap, type SkyGlyph } from './app/minimap';
+import { MapUi } from './app/mapUi';
+import { townPlaces } from './world/places';
+import { woodsOf } from './world/flora';
 import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
 import type { Sound } from './app/sound';
@@ -185,7 +188,11 @@ export async function start(b: Boot): Promise<void> {
       bodies: (x, z, r, y, ax, az, bigger) => bodiesBlock(x, z, r, y, ax, az, bigger),
     };
     const player = new Player(view.camera, canvas, world, params.fly);
-    player.goTo(params.pos ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : null));
+    // The places the map names (the inhabitants' homes first). A new hero starts on the market looking towards the first.
+    const places = townPlaces(terrain.towns.map((t) => ({ id: t.decision.id, plan: t.plan })), setting.inhabitants ?? []);
+    const firstHome = places.find((p) => p.kind === 'home');
+    const towardsHome = firstHome ? [(-yawTowards(firstHome.x - home.x, firstHome.z - home.z) * 180) / Math.PI, -10] : null;
+    player.goTo(params.pos ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : towardsHome));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
     let followOrigin = params.origin;
     // Dialogs (and the title) hold the game's keys and mouse while open.
@@ -489,8 +496,22 @@ export async function start(b: Boot): Promise<void> {
         if (!why) { actionBar.draw(); book.redraw(); }
       },
     });
-    // The minimap: the land round the hero, turning with the camera (its parchment sheet comes with the map, phase 1).
-    const minimap = new Minimap(null);
+    // The map (M): the whole land, its roads and towns, the places in them and the hero.
+    const map = new MapUi(() => terrain.towns.map((t) => t.plan), {
+      paused,
+      get bindings() { return settings.current.bindings; },
+      height: (x, z) => terrain.height(x, z),
+      // The land's own water (rivers, lakes, the sea), everywhere.
+      water: (x, z) => terrain.waterDepth(x, z),
+      woods: woodsOf(terrain),
+      heroAt: () => ({ x: player.walker.pos.x, z: player.walker.pos.z, yaw: player.walker.yaw }),
+      signs: () => places,
+      roadLines: () => terrain.roads.roads,
+    });
+    // The minimap: the land round the hero on the map's own parchment, turning with the camera; the homes of the
+    // people one can meet ride its rim as studs while they lie beyond it.
+    const minimap = new Minimap((c, x, z, across) => map.paintAround(c, x, z, across));
+    const studs = places.filter((p) => p.kind === 'home');
     const skyGlyph = (): SkyGlyph => {
       const w = wx.shown;
       return w.rain > 0.1 ? (w.snow > 0.5 ? 'snow' : 'rain') : w.cover > 0.6 ? 'cloud' : 'clear';
@@ -687,7 +708,7 @@ export async function start(b: Boot): Promise<void> {
       part('minimap');
       if (minimap.showWhile(!title?.holding && !!window.__mwReady)) {
         const look = player.flying ? player.fly.yaw : player.heroCam.yaw;
-        minimap.read({ x: w.pos.x, z: w.pos.z, look, yaw: w.yaw, hour: view.sky.hour, sky: skyGlyph(), marks: [] });
+        minimap.read({ x: w.pos.x, z: w.pos.z, look, yaw: w.yaw, hour: view.sky.hour, sky: skyGlyph(), marks: studs });
       }
       part('notes+rest+bar');
       sounds?.hearTick(dt);

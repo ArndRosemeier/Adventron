@@ -5,6 +5,7 @@
 import { Vector3 } from 'three/webgpu';
 import type { Shot } from './heroCamera';
 import type { Puppet } from './player';
+import { yawTowards } from '../game/walker';
 
 /** Walking pace (m/s). */
 const PACE = 1.4;
@@ -51,7 +52,7 @@ export class WalkTo implements Puppet {
     // Seen from the front: the further round behind the doorway (into the mound or rock), the worse.
     this.shot = seen && { round: new Vector3(seen.round.x, seen.round.y, seen.round.z), at: new Vector3(from.x, from.y + CHEST, from.z), cost: (dx, dz) => (1 - (dx * fx + dz * fz)) * 4 };
     // Facing where it goes (a walker's yaw: forward is (-sin, -cos)).
-    this.yaw = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+    this.yaw = yawTowards(to.x - from.x, to.z - from.z);
   }
 
   step(dt: number): void {

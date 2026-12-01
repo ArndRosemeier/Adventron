@@ -16,6 +16,7 @@ import type { InhabitantDef } from '../setting/contract';
 import type { Town } from '../world/town';
 import type { Furnished } from '../world/furnish';
 import { toLocalOf, toWorldOf } from '../world/furnish';
+import { homeBuilding } from '../world/places';
 import { TownWays, alongWay, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, type Act } from './day';
 import { PEOPLE_SCHEMA } from './schema';
@@ -128,11 +129,10 @@ export class Society implements World {
     // Its own copy of the town's things: what people do changes them (a spot held, the forge lit).
     this.things = new Things(f.things.catalogue, saved?.things ?? f.things.snapshot());
     this.ways = new TownWays(town.plan);
-    const homes = new Map<string, Furnished>();
-    for (const h of f.open.values()) homes.set(h.building.kind, h);
     const residents = new Map<string, Resident>();
     for (const d of inhabitants) {
-      const home = d.home.town === town.decision.id ? homes.get(d.home.building) : undefined;
+      const b = d.home.town === town.decision.id ? homeBuilding(town.plan, d.home.building) : undefined;
+      const home = b && f.open.get(b.id);
       if (!home) continue;
       residents.set(d.id, { def: d, home, user: { id: d.id, tags: d.tags, groups: [home.household] } });
     }

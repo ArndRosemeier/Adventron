@@ -104,6 +104,8 @@ export class Residents {
   update(dt: number, t: number, rate: number, hero: Hero): void {
     const s = this.at(t);
     for (const def of this.inhabitants) {
+      // Only those with a home here live here (a town planned without a smithy has no smith).
+      if (!s.residents.has(def.id)) continue;
       const w = s.whereabouts(def.id, t);
       this.meet(s, def, w, t, hero);
       if (!this.bodies) continue;
@@ -202,7 +204,7 @@ export class Residents {
   doings(): string {
     const s = this.society;
     if (!s) return '';
-    return this.inhabitants.map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
+    return this.inhabitants.filter((d) => s.residents.has(d.id)).map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
   }
 }
 
