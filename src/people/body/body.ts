@@ -1051,8 +1051,10 @@ export class PersonBody {
       if (this.sewing) this.sew(dt, side, target, dx / d, dz / d);
       // A hand the clip lifts (to the mouth; the left in a mirrored meal) is let go of: the higher over the table, the less held.
       // (Eased: the hand goes up and comes down over a moment, not as fast as the clip lifts it.)
-      const rise = wp[hand * 3 + 1] - y, hw = this.handW;
-      hw[side] += clamp(1 - smoothstep(0.06 * s, 0.25 * s, rise) - hw[side], -dt / 0.35, dt / 0.35);
+      // (Over how far the mouth is over the table, not a fixed height: a short body sat at a table has its mouth
+      // nearer the top, and its hand going to it was held halfway down.)
+      const mouth = Math.max(0.12 * s, wp[sh + 1] - y), rise = wp[hand * 3 + 1] - y, hw = this.handW;
+      hw[side] += clamp(1 - smoothstep(0.2 * mouth, 0.7 * mouth, rise) - hw[side], -dt / 0.2, dt / 0.35);
       const w = k * smoothstep(0, 1, hw[side]);
       if (w <= 0) continue;
       const was = this.handWas, bones = [ua, la, hand];
