@@ -16,7 +16,7 @@ import { nodeMaterials } from '@actors/three/webgpu';
 import { cpuSearch } from '@futuremagic/motion';
 import type { Stage } from '@futuremagic/stage';
 import { createMotionPool } from '../../workers/pool';
-import { type BodyState, type FittedLike, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, anvilTools, bodyRig, toFullPose } from '../../people/body';
+import { type BodyState, type FittedLike, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, actOf, bodyRig, toFullPose, toolsAt } from '../../people/body';
 import { looks, type PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
 import { GRIPS, grip } from '../hero/grips';
@@ -43,12 +43,12 @@ interface Shown {
   holding: boolean;
   holdingLeft: boolean;
   readonly eye: Vector3;
-  /** The anvil whose hammer and tongs are in hand (its key in `anvils`), while they are. */
+  /** The anvil or forge whose tools are in hand (its key in `anvils`), while they are. */
   anvil: string | null;
 }
 
-/** An anvil's hammer and tongs lying on it (drawn while nobody has them in hand). */
-interface AnvilTools { readonly hammer: Object3D; readonly tongs: Object3D }
+/** An anvil's hammer and tongs lying on it, or a forge's tongs (drawn while nobody has them in hand). */
+interface AnvilTools { readonly hammer: Object3D | null; readonly tongs: Object3D }
 
 /** An anvil's key: where the work on it is, to the centimetre. */
 const anvilKey = (w: Point): string => `${Math.round(w.x * 100)},${Math.round(w.z * 100)}`;
@@ -164,13 +164,23 @@ export class PeopleBodies {
    * start.
    */
   anvil(spot: { readonly x: number; readonly z: number }, work: Point): void {
+    this.lieAt('hammer', spot, work);
+  }
+
+  /** A forge's tongs, lying on its hearth's edge (`spot` before it; `work` the middle of its top) till the smith takes them up. */
+  forge(spot: { readonly x: number; readonly z: number }, work: Point): void {
+    this.lieAt('tongs', spot, work);
+  }
+
+  /** The tools of work `kind` lying where they rest at `work` (once). */
+  private lieAt(kind: 'hammer' | 'tongs', spot: { readonly x: number; readonly z: number }, work: Point): void {
     const key = anvilKey(work);
     if (this.anvils.has(key)) return;
-    const rest = anvilTools(spot, work), hammer = buildArm('hammer'), tongs = buildArm('tongs');
-    hammer.castShadow = tongs.castShadow = true;
-    lay(hammer, rest.hammer);
+    const rest = toolsAt(kind, spot, work), hammer = rest.hammer ? buildArm('hammer') : null, tongs = buildArm('tongs');
+    tongs.castShadow = true;
     lay(tongs, rest.tongs);
-    this.group.add(hammer, tongs);
+    this.group.add(tongs);
+    if (hammer && rest.hammer) { hammer.castShadow = true; lay(hammer, rest.hammer); this.group.add(hammer); }
     this.anvils.set(key, { hammer, tongs });
   }
 
@@ -195,28 +205,35 @@ export class PeopleBodies {
     s.place.visible = true;
     // The eyes on what the head turned to (scene space: the world less the floating origin).
     s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);
-    // The hammer in the right hand, the fingers closed round it, taken up from the anvil (and laid down on it again).
-    const hold = b.holding === 'hammer', work = state.act?.id === 'hammer' ? state.act.work : undefined;
-    if (work) { this.anvil(state.act!, work); if (hold) s.anvil = anvilKey(work); }
+    this.handTools(s, state);
+    s.ch.update(dt);
+    this.toolsInHand(s);
+  }
+
+  /**
+   * The hammer in the right hand, the fingers closed round it, taken up from the anvil (and laid down on it again);
+   * the tongs in the left, holding the work on the anvil or in the forge's fire.
+   */
+  private handTools(s: Shown, state: PeopleState): void {
+    const b = s.body, hold = b.holding === 'hammer', holdL = b.holdingLeft === 'tongs', act = state.act, work = act?.work;
+    const kind = act && work ? actOf(act.id, act.posture as Posture).def.arm : undefined;
+    if (act && work && kind) { this.lieAt(kind, act, work); if (hold || holdL) s.anvil = anvilKey(work); }
     if (hold !== s.holding) {
       s.holding = hold;
-      const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
-      if (on) on.hammer.visible = on.tongs.visible = !hold;
-      if (!hold) s.anvil = null;
       if (hold) grip(s.hammer, s.ch.actor.bones, 'hand_r', s.place);
       else s.hammer.removeFromParent();
       s.ch.actor.setGrip('r', hold ? 1 : 0);
     }
-    // The tongs in the left, holding the work on the anvil.
-    const holdL = b.holdingLeft === 'tongs';
     if (holdL !== s.holdingLeft) {
       s.holdingLeft = holdL;
       if (holdL) grip(s.tongs, s.ch.actor.bones, 'hand_l', s.place);
       else s.tongs.removeFromParent();
       s.ch.actor.setGrip('l', holdL ? 1 : 0);
     }
-    s.ch.update(dt);
-    this.toolsInHand(s);
+    // (What is in hand is not also lying where it rests.)
+    const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
+    if (on) { if (on.hammer) on.hammer.visible = !hold; on.tongs.visible = !holdL; }
+    if (!hold && !holdL) s.anvil = null;
   }
 
   /** The hammer and tongs in `s`'s hands going into them from where they lie on the anvil, and back onto it. */
@@ -224,7 +241,7 @@ export class PeopleBodies {
     const b = s.body, rest = b.toolsRest, bones = s.ch.actor.bones;
     if (!rest || !(s.holding || s.holdingLeft)) return;
     const br = bones.find((x) => x.name === 'hand_r'), bl = bones.find((x) => x.name === 'hand_l');
-    if (s.holding && br) layFromHand(s.hammer, br, 'hand_r', rest.hammer, this.group, b.toolsDown);
+    if (s.holding && br && rest.hammer) layFromHand(s.hammer, br, 'hand_r', rest.hammer, this.group, b.toolsDown);
     if (s.holdingLeft && bl) layFromHand(s.tongs, bl, 'hand_l', rest.tongs, this.group, b.toolsDown);
   }
 
@@ -236,7 +253,7 @@ export class PeopleBodies {
     this.shown.delete(id);
     // (Tools in hand as the person goes are back on their anvil.)
     const on = s.anvil ? this.anvils.get(s.anvil) : undefined;
-    if (on) on.hammer.visible = on.tongs.visible = true;
+    if (on) { if (on.hammer) on.hammer.visible = true; on.tongs.visible = true; }
     s.place.removeFromParent();
     s.ch.dispose();
   }

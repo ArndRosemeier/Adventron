@@ -23,6 +23,8 @@ const SEAT = 0.43;
  * round, not dragged along it); they come down onto it as the body stands up.
  */
 const TURNED = 0.5;
+/** How long between plays of an act's `upper` clip unless it says (s, least and most). */
+const UPPER_REST: readonly [number, number] = [4, 11];
 
 export interface ActSpot extends Place {
   readonly id: string;
@@ -416,7 +418,7 @@ export class ActivityPlayer {
     }
     this.upperT += dt;
     const pos = this.upperT * this.db.fps;
-    if (pos >= s.frames - 1) { this.upperT = -1; this.upperNext = this.rng.range(4, 11); this.switched = true; this.halflife = 0.25; return; }
+    if (pos >= s.frames - 1) { this.upperT = -1; this.upperNext = this.rng.range(...(this.def?.upperRest ?? UPPER_REST)); this.switched = true; this.halflife = 0.25; return; }
     samplePose(this.db, s.start + Math.floor(pos), pos - Math.floor(pos), this.upper);
     for (const b of this.upperBones) this.pose.rotations.set(boneQuat(this.upper.rotations, b), b * 4);
   }

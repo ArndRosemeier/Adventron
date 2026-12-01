@@ -17,7 +17,6 @@ import {
 import type { Database } from '@futuremagic/motion';
 import type { ClipMarks } from './database';
 import { toWorld } from '@futuremagic/things';
-import { ArmStrokes } from './arm';
 import { Strike } from './strike';
 import { Forged } from './forged';
 import { type ActDef, actOf } from './acts';
@@ -26,7 +25,7 @@ import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
 import { ActivityPlayer, type ActSpot } from './player';
 import { type BodyRig, LEGS, boneQuat } from './rig';
-import { type ToolRest, anvilTools } from './tools';
+import { type ToolRest, toolsAt } from './tools';
 import { PoseTurner } from './turn';
 import { alongWay, nearestAlong, walkOn } from '../../world/townWays';
 
@@ -104,6 +103,8 @@ const ARRIVE = 0.12;
 export const APPROACH = 1.2;
 /** How far round a body keeps from solid things (m). */
 const BODY_R = 0.18;
+/** The points a body goes round by to the place before an act's spot (to its side, behind it; m, its own frame). */
+const DETOURS: readonly (readonly [number, number])[] = [[0, 0.7], [0.7, 0.5], [-0.7, 0.5], [0.9, 0], [-0.9, 0], [0.9, -0.6], [-0.9, -0.6]];
 /**
  * Back onto the game's place: this share of the gap a second (1/s), at most PULL_MAX (m/s) while within LEASH (m);
  * further behind (the game's place went on while the body was still getting up), a brisk walk after it, up to CATCH
@@ -114,6 +115,8 @@ const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8, CATCH = 1.8, FAR = 8;
 const STAIR_CLIMB = 0.4, STAIR_LOOK = 0.5;
 /** A body left behind on the game's way makes for the point this far ahead of it on the way (m). */
 const FOLLOW = 1;
+/** And this far ahead where a corner stands between it and the further point (m). */
+const FOLLOW_TIGHT = 0.25;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
@@ -158,8 +161,6 @@ export class PersonBody {
   mode: 'walk' | 'act' = 'walk';
   /** The person's size against the database's body. */
   readonly size: number;
-  /** The pulls of the right arm at the bellows, while it works. */
-  arm: ArmStrokes | null = null;
   /** The blows at the anvil, while at them. */
   strike: Strike | null = null;
   /** A smith's captured blows fitted to the anvil, while at them. */
@@ -326,8 +327,11 @@ export class PersonBody {
 
   private actSpot(a: NonNullable<BodyState['act']>): ActSpot {
     // A smith's captured blows: stood back off the spot so that they land on the work (forged.ts).
-    const forged = a.work ? this.forgedFor(actOf(a.id, a.posture, (c) => this.shared.db.clips.some((x) => x.name === c)).def) : null;
-    const at = forged && a.work ? forged.stance(a, a.work, this.rig.soles) : a;
+    const def = actOf(a.id, a.posture, (c) => this.shared.db.clips.some((x) => x.name === c)).def;
+    const forged = a.work ? this.forgedFor(def) : null;
+    // (A captured stance that steps in to the work: stood back from the spot, away from the work, as far as it steps.)
+    const w = a.work, wd = w ? Math.hypot(w.x - a.x, w.z - a.z) : 0, back = def.back && w && wd > 0 ? def.back / wd : 0;
+    const at = forged && w ? forged.stance(a, w, this.rig.soles) : back && w ? { x: a.x - (w.x - a.x) * back, z: a.z - (w.z - a.z) * back } : a;
     return { id: a.id, posture: a.posture, x: at.x, y: a.y, z: at.z, yaw: bodyYaw(a.yaw), ...(a.surface !== undefined ? { surface: a.surface } : {}) };
   }
 
@@ -354,7 +358,12 @@ export class PersonBody {
       // Walk onto the way in's start and face it, on the body's own (the game holds it near).
       // Facing the way it goes, and the spot's way for the last steps.
       const close = Math.hypot(a.x / s - m.x, a.z / s - m.z) * s < 0.3;
-      goal = arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, close ? a.yaw : undefined);
+      // (Round what stands between, the anvil itself coming at it from the far side: by a point beside or behind the
+      // way in that both legs of the way are open to.)
+      const via = this.detour(a);
+      goal = via ? arriveGoal(m, via.x / s, via.z / s, (1.25 * pace) / s, undefined) : arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, close ? a.yaw : undefined);
+      // (Onto a spot up or down steps, too: no quicker than a stair is walked.)
+      this.stairCap(goal);
       stepMover(m, goal, dt, turning(m, goal, s));
       this.trying += dt;
     } else {
@@ -371,7 +380,11 @@ export class PersonBody {
       // ahead at a time, at the way's own heading, not straight at the place across what the way goes round (the
       // side of a flight of steps, a corner).
       if (st.way && w && !held && gap > LEASH) {
-        const mine = nearestAlong(st.way, this.place.x, this.place.z), ahead = alongWay(st.way, Math.min(nearestAlong(st.way, st.x, st.z), mine + FOLLOW));
+        // (Where a wall's corner stands between it and that stride ahead, a short step ahead along the way: round the
+        // corner as the way goes, never across it.)
+        const mine = nearestAlong(st.way, this.place.x, this.place.z), end = nearestAlong(st.way, st.x, st.z);
+        let ahead = alongWay(st.way, Math.min(end, mine + FOLLOW));
+        if (!this.openBetween(this.place.x, this.place.z, ahead.x, ahead.z)) ahead = alongWay(st.way, Math.min(end, mine + FOLLOW_TIGHT));
         const tx = ahead.x / s - m.x, tz = ahead.z / s - m.z, td = Math.hypot(tx, tz);
         if (td > 1e-6) { gx = (tx / td) * gd; gz = (tz / td) * gd; }
         const here = alongWay(st.way, mine), v = Math.hypot(w.vx, w.vz);
@@ -386,8 +399,7 @@ export class PersonBody {
       if (sp > top) { goal.vx *= top / sp; goal.vz *= top / sp; }
       // Up or down steps no quicker than a stair is walked, after the place or not (the place may be on the level
       // floor beyond already, walked at a flat walk's pace).
-      const stair = this.stairPace(goal.vx, goal.vz), now = Math.hypot(goal.vx, goal.vz) * s;
-      if (now > stair) { goal.vx *= stair / now; goal.vz *= stair / now; }
+      this.stairCap(goal);
       // Far behind, facing the way it goes (not the place's facing: walking backwards after it).
       if (gap > LEASH && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
       if (Math.hypot(goal.vx, goal.vz) * s < 0.12 && !w) { goal.vx = 0; goal.vz = 0; }
@@ -430,13 +442,21 @@ export class PersonBody {
    * The quickest the body goes on along (vx, vz) over the ground under it (m/s): a flat walk's or more on the level,
    * slower where the ground rises or falls by steps, so that it climbs no quicker than STAIR_CLIMB.
    */
+  /** `goal` (model units) slowed to the stair's pace where it goes up or down steps (stairPace). */
+  private stairCap(goal: MoveGoal): void {
+    const stair = this.stairPace(goal.vx, goal.vz), now = Math.hypot(goal.vx, goal.vz) * this.size;
+    if (now > stair) { goal.vx *= stair / now; goal.vz *= stair / now; }
+  }
+
   private stairPace(vx: number, vz: number): number {
     const g = this.ground, v = Math.hypot(vx, vz);
     if (!g || v < 1e-6) return Infinity;
     const dx = vx / v, dz = vz / v, p = this.place, d = STAIR_LOOK;
-    // (Under it, and the stride after: slowed before the first step, not on it.)
-    const y = (k: number) => g(p.x + dx * k, p.z + dz * k);
-    const slope = Math.max(Math.abs(y(d) - y(-d)), Math.abs(y(2 * d) - y(0)), Math.abs(y(3 * d) - y(d))) / (2 * d);
+    // (Under it, and the stride after: slowed before the first step, not on it. Over half a stride too: a short steep
+    // flight, the first step a tall one off the ground, is not averaged out over the level either side.)
+    const y = (k: number) => g(p.x + dx * k, p.z + dz * k), y0 = y(0), y1 = y(d), y2 = y(2 * d);
+    // (And the stride after that, coming on quick to catch up: slowed in time.)
+    const slope = Math.max(Math.abs(y1 - y(-d)) / 2, Math.abs(y2 - y0) / 2, Math.abs(y(3 * d) - y1) / 2, Math.abs(y(4 * d) - y2) / 2, Math.abs(y1 - y0), Math.abs(y2 - y1)) / d;
     return slope > 1e-3 ? STAIR_CLIMB / slope : Infinity;
   }
 
@@ -453,6 +473,36 @@ export class PersonBody {
    * Never into something solid (`blocked`): a step that would go in is taken only as far along each way as stays out
    * (sliding along the thing), and the way the body was going stopped there.
    */
+  /**
+   * Whether nothing solid stands on the straight way from (x0, z0) to (x1, z1) (sampled every 10 cm), for a body BODY_R
+   * round.
+   */
+  private openBetween(x0: number, z0: number, x1: number, z1: number): boolean {
+    const b = this.blocked;
+    if (!b) return true;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.1);
+    for (let i = 1; i <= n; i++) if (b(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, BODY_R)) return false;
+    return true;
+  }
+
+  /**
+   * The way onto the place `a` before an act's spot when something solid stands straight between: by the nearest of a
+   * few points behind it and to its sides that is open both from the body and to `a`. Null when the way is open (or no
+   * such point is).
+   */
+  private detour(a: Place): { x: number; z: number } | null {
+    const p = this.place;
+    if (this.openBetween(p.x, p.z, a.x, a.z)) return null;
+    const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    let best: { x: number; z: number } | null = null, bestD = Infinity;
+    for (const [side, back] of DETOURS) {
+      const x = a.x - fz * side - fx * back, z = a.z + fx * side - fz * back;
+      const d = Math.hypot(x - p.x, z - p.z) + Math.hypot(a.x - x, a.z - z);
+      if (d < bestD && this.openBetween(p.x, p.z, x, z) && this.openBetween(x, z, a.x, a.z)) { best = { x, z }; bestD = d; }
+    }
+    return best;
+  }
+
   private keepOut(x0: number, z0: number): void {
     const b = this.blocked, mm = this.matcher, s = this.size, m = this.mover;
     if (!b || !b(mm.x * s, mm.z * s, BODY_R) || b(x0 * s, z0 * s, BODY_R)) return;
@@ -509,7 +559,7 @@ export class PersonBody {
       t.turn(pose, this.spine, 1, 0, 0, (0.5 - upright) * 0.28);
       t.turn(pose, this.neck, 1, 0, 0, (0.5 - upright) * 0.22);
     }
-    // The hands' work, faded in and out with the activity: the bellows' lever, or blows at the anvil.
+    // The hands' work, faded in and out with the activity: the forge's tongs, or blows at the anvil.
     const work = this.mode === 'act' ? this.player.def?.arm ?? null : null;
     // (A captured way in and out has its own moment the hands are at the tools: TOOLS_TAKEN then.)
     const tools = this.mode === 'act' ? this.player.def?.tools : undefined, pr = this.player.progress;
@@ -519,8 +569,6 @@ export class PersonBody {
     // more slowly still, the legs letting go of the stance.)
     const fadeIn = tools ? 0.3 : work === 'hammer' ? 0.9 : 0.4, fadeOut = tools ? 0.3 : this.strike ? 1.2 : 0.4;
     this.armK += clamp(goalK - this.armK, -dt / fadeOut, dt / fadeIn);
-    if (work === 'bellows' && !this.arm) this.arm = new ArmStrokes(this.rig.skeleton);
-    if (this.arm) { this.arm.apply(dt, pose, t, s, this.armK); if (work !== 'bellows' && this.armK <= 0) this.arm = null; }
     const spot = this.mode === 'act' ? this.player.spot : null, act = st.act;
     if (spot && act?.work) this.workWorld = act.work;
     const onWork = (this.strike || this.forged) && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
@@ -529,19 +577,20 @@ export class PersonBody {
       this.forged.fit(pose, t, smoothstep(0, 1, this.armK), this.player.frame, this.mode === 'act' ? pr?.part ?? null : null, onWork, dt);
       if (work !== 'hammer' && this.armK <= 0) this.forged = null;
     }
-    if (!this.strike && !this.forged && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
+    if (!this.strike && !this.forged && !work && this.armK <= 0) this.workWorld = null;
     if (this.mode === 'act' && act?.work) this.table = act.work;
     this.handsOnTable(dt, pose, this.table);
     // The hammer and tongs in hand only at the anvil: taken up from where they lie on it as the body gets to work
     // (the hands down to them, the body bending to them as far as the arms do not reach), laid down there as it leaves.
-    if (spot && work === 'hammer') this.toolSpot = spot;
+    // (Where the game's spot says they lie, as they are drawn there: not where a captured stance stands back to.)
+    if (spot && act && work) { this.toolSpot = { x: act.x, z: act.z }; this.toolKind = work; }
     // (No quicker than a hand goes from the work to the tools: the blows given up at once, the tools in hand would be
     // carried a good way towards where they lie in a frame or two.)
-    const reach = (work === 'hammer' || this.strike || this.forged) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
+    const reach = (work || this.strike || this.forged) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
     this.toolsDown += clamp(reach - this.toolsDown, -dt / TOOLS_REACH, dt / TOOLS_REACH);
-    if (this.toolsDown > 0) this.reachTools(pose, this.toolsDown, anvilTools(this.toolSpot!, this.workWorld!));
-    const atAnvil = (work === 'hammer' || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
-    this.holding = atAnvil ? st.hold ?? 'hammer' : null;
+    if (this.toolsDown > 0) this.reachTools(pose, this.toolsDown, toolsAt(this.toolKind, this.toolSpot!, this.workWorld!));
+    const atAnvil = (!!work || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
+    this.holding = atAnvil && this.toolKind === 'hammer' ? st.hold ?? 'hammer' : null;
     this.holdingLeft = atAnvil && (onWork || !this.blows) ? 'tongs' : null;
     this.grip = this.holding ? 1 : 0;
     // Gaze: on the work while at it.
@@ -664,13 +713,13 @@ export class PersonBody {
       const t = this.turner;
       t.fk(pose);
       const wp = t.wp;
-      // A foot shuffled over the floor while the body turns where it stands (the motion barely lifts it), or as it
-      // steps into its stance at a place of work or out of it (a smith up to his anvil), is lifted as far as a step that
-      // quick would lift it.
+      // A foot shuffled over the floor while the body turns where it stands (the motion barely lifts it), as it steps
+      // into its stance at a place of work or out of it (a smith up to his anvil), or steps about at it (in to the forge's
+      // fire and back), is lifted as far as a step that quick would lift it.
       const [fx, fz] = toWorld(this.place.x, this.place.z, this.place.yaw, wp[foot * 3], wp[foot * 3 + 2]), was = this.footWas[k];
       const speed = dt > 0 && was.length ? Math.hypot(fx - was[0], fz - was[1]) / dt : 0;
       this.footWas[k] = [fx, fz];
-      const still = this.mode === 'walk' ? this.matcher.speed() * this.size < 0.5 : this.player.posture === 'stand' && this.player.onFeet;
+      const still = this.mode === 'walk' ? this.matcher.speed() * this.size < 0.5 : this.player.posture === 'stand' && (this.player.onFeet || this.player.loopsNow);
       const shuffle = !this.heldNow[k] && still
         ? Math.max(0, Math.min(STEP_LIFT, 0.12 * speed) * this.size - (wp[foot * 3 + 1] - this.ankleStand)) / this.size : 0;
       const goal = Math.max(shuffle, this.stepped[k] ? Math.min(STEP_LIFT, 0.5 * this.gap[k]) : 0);
@@ -780,9 +829,12 @@ export class PersonBody {
    */
   toolsDown = 0;
   /** Where the hammer and tongs lie on the anvil the body works at (while it is at it). */
-  get toolsRest(): { hammer: ToolRest; tongs: ToolRest } | null {
-    return this.toolSpot && this.workWorld ? anvilTools(this.toolSpot, this.workWorld) : null;
+  get toolsRest(): { hammer: ToolRest | null; tongs: ToolRest } | null {
+    return this.toolSpot && this.workWorld ? toolsAt(this.toolKind, this.toolSpot, this.workWorld) : null;
   }
+
+  /** What the tools last worked with are: the anvil's hammer and tongs, or a forge's tongs. */
+  private toolKind: 'hammer' | 'tongs' = 'hammer';
 
   /** The spot before the anvil the body last worked at (where its hammer and tongs lie). */
   private toolSpot: { x: number; z: number } | null = null;
@@ -790,9 +842,10 @@ export class PersonBody {
   private readonly toolWas = new Float32Array(12);
 
   /** The hands down to the hammer and tongs lying on the anvil (`rest`), by `w`: the right to the hammer, the left to the tongs. */
-  private reachTools(pose: Pose, w: number, rest: { hammer: ToolRest; tongs: ToolRest }): void {
+  private reachTools(pose: Pose, w: number, rest: { hammer: ToolRest | null; tongs: ToolRest }): void {
     const t = this.turner, s = this.size, wp = t.wp;
-    const targets = [this.toModel(rest.hammer.hand, this.toolAt[0]), this.toModel(rest.tongs.hand, this.toolAt[1])];
+    // (No hammer, at a forge: the right hand stays as it is.)
+    const targets = [rest.hammer ? this.toModel(rest.hammer.hand, this.toolAt[0]) : null, this.toModel(rest.tongs.hand, this.toolAt[1])];
     t.fk(pose);
     // Bent forward at the waist as far as the arms are short of the tools (again, by what the first bend left short:
     // a smith standing back off his anvil reaches far).
@@ -801,6 +854,7 @@ export class PersonBody {
       let short = 0;
       for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
         const sh = ua * 3, g = targets[side];
+        if (!g) continue;
         const full = Math.hypot(wp[la * 3] - wp[sh], wp[la * 3 + 1] - wp[sh + 1], wp[la * 3 + 2] - wp[sh + 2]) + Math.hypot(wp[hand * 3] - wp[la * 3], wp[hand * 3 + 1] - wp[la * 3 + 1], wp[hand * 3 + 2] - wp[la * 3 + 2]);
         short = Math.max(short, Math.hypot(g[0] - wp[sh], g[1] - wp[sh + 1], g[2] - wp[sh + 2]) - 0.92 * full);
       }
@@ -810,9 +864,10 @@ export class PersonBody {
       bent += bend;
     }
     for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
-      const was = this.toolWas;
+      const was = this.toolWas, g = targets[side];
+      if (!g) continue;
       [ua, la, hand].forEach((b, i) => was.set(boneQuat(pose.rotations, b), i * 4));
-      t.reach(pose, ua, la, hand, targets[side], side === 0 ? ELBOW_R : ELBOW_L);
+      t.reach(pose, ua, la, hand, g, side === 0 ? ELBOW_R : ELBOW_L);
       [ua, la, hand].forEach((b, i) => qNlerp(was, i * 4, pose.rotations, b * 4, w, pose.rotations, b * 4));
       t.fk(pose);
     }

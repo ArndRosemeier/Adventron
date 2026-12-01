@@ -22,6 +22,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 /** Where the forge takes are in PrivateAssets. */
 export const FORGE_DIR = 'fab-rbstudio-survivors/BSA/100+Forge_Animations/Animations';
 const SLAG = 'Slag_Separation/AS_Slag_separation-';
+const HEAT = 'Heating_of_Metal/AS_Heating_of_metal-';
 
 /**
  * The clips the body plays (src/people/body/acts.ts names them). The hammer: the smith steps up to the anvil with the
@@ -36,6 +37,16 @@ export const FORGE_CLIPS = [
       '1_4', 'Single_Punch-1_3', '1_2', '1_4', 'Single_Punch-1_2', '1_3', '1_2', 'Single_Punch-1_4'].map((t) => `${SLAG}${t}`),
   },
   { name: 'forge hammer out', takes: [`${SLAG}1_6`] },
+  // At the forge, the tongs in hand (stance A): a step in pushing the iron into the fire, held there, drawn out (1_3,
+  // 1_4, 1_5); lifted to look it over and back (1_1 out to a stance with the iron raised, 1_2 back); down on the haunches
+  // to look into the fire from that stance and up again (Rest-1_2); a rest with the tongs held (Rest-1_1). Each take starts
+  // where the last ends, and the whole begins and ends in stance A; the smith leaves it only where a take starts in that
+  // stance (`seams`: the way out stands there).
+  {
+    name: 'forge heat', loop: true, leaveAt: ['1_3', '1_1', 'Rest-1_1_1'].map((t) => `${HEAT}${t}`),
+    takes: ['1_3', '1_4', '1_5', '1_1', 'Rest-1_2_1', 'Rest-1_2_2', 'Rest-1_2_3', '1_2', 'Rest-1_1_1', 'Rest-1_1_2', 'Rest-1_1_3',
+      '1_3', '1_4', '1_4', '1_5', '1_1', '1_2'].map((t) => `${HEAT}${t}`),
+  },
 ];
 
 /** The takes whose hand comes down onto the work (the rests lay the hammer down on the anvil's side: no blow). */
@@ -56,6 +67,8 @@ export function forgeClips(read, list = FORGE_CLIPS) {
       name: c.name, file, fps: all.fps, frameCount: all.frameCount, loop: !!c.loop, bones: all.bones, refDirs: all.refDirs.map((v) => +v.toFixed(5)),
       rootBone: all.rootBone, encoding: 'i16', category: 'Actions', source: 'RBStudio, 100+ Forge Animations (Fab), licensed for Arnd\'s games only',
       ...(c.blows ? { blows: all.marks, seams: all.seams ?? [0] } : {}),
+      // (No blows, but left only at some of its seams.)
+      ...(c.leaveAt ? { blows: [], seams: (all.seams ?? [0]).filter((_, i) => c.leaveAt.includes(c.takes[i])) } : {}),
     };
     return { def, bytes: new Uint8Array(encodeClipI16(all.bones.length, all.frameCount, all.data)) };
   });

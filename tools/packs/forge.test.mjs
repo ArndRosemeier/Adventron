@@ -99,9 +99,14 @@ test('the forge clips build from the takes: a plain clip and a loop of blows, re
   }
 });
 
-test('the forge clips are the ones the smith\'s captured hammer plays', async () => {
+test('the forge clips are the ones the smith\'s captured hammer and forge play', async () => {
   const { ACTS } = await import('../../src/people/body/acts.ts');
-  const c = ACTS.hammer.stand.captured;
-  const names = [...c.enter, ...c.loop, ...c.exit].map((s) => s.clip).sort();
-  assert.deepEqual(FORGE_CLIPS.map((x) => x.name).sort(), names);
+  const names = new Set([ACTS.hammer.stand.captured, ACTS.stoke.stand.captured].flatMap((c) => [...c.enter, ...c.loop, ...c.exit].map((s) => s.clip)));
+  assert.deepEqual(FORGE_CLIPS.map((x) => x.name).sort(), [...names].filter((n) => n.startsWith('forge')).sort());
+});
+
+test('a loop without blows is left only at the seams of the takes it names', () => {
+  const out = forgeClips(() => take(6), [{ name: 'forge heat', loop: true, leaveAt: ['a'], takes: ['a', 'b', 'a', 'c'] }]);
+  assert.deepEqual(out[0].def.blows, []);
+  assert.deepEqual(out[0].def.seams, [0, 10]);
 });

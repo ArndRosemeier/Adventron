@@ -50,6 +50,8 @@ export interface ResidentBodies {
   remove(id: string): void;
   /** The smith's tools laid on an anvil, standing at `spot` and working at `work`, before anyone takes them up. */
   anvil?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
+  /** The smith's tongs laid on a forge's hearth's edge, standing at `spot` and working at `work`. */
+  forge?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
 }
 
 export interface Hero {
@@ -125,15 +127,23 @@ export class Residents {
     return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, way: w.walking ? w.way ?? null : null, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
   }
 
-  /** Hammer and tongs lie on every anvil from the start (the body takes them up and lays them down with its hands). */
+  /**
+   * Hammer and tongs lie on every anvil from the start, and tongs on every forge's edge (the body takes them up and
+   * lays them down with its hands).
+   */
   private layTools(s: Society): void {
-    if (!this.bodies?.anvil) return;
+    const b = this.bodies;
+    if (!b) return;
     for (const t of s.things.find({})) {
-      s.things.kindOf(t).offers.forEach((o, i) => {
-        if (o.activity !== 'hammer at the anvil') return;
+      const offers = s.things.kindOf(t).offers;
+      const lay = (activity: string, at?: (spot: { x: number; z: number }, work: { x: number; y: number; z: number }) => void) => {
+        const i = offers.findIndex((o) => o.activity === activity);
+        if (i < 0 || !at) return;
         const spot = s.placeOf(`spot:${t.id}|${i}|0`);
-        if (spot.work) this.bodies!.anvil!({ x: spot.x, z: spot.z }, spot.work);
-      });
+        if (spot.work) at({ x: spot.x, z: spot.z }, spot.work);
+      };
+      lay('hammer at the anvil', b.anvil?.bind(b));
+      lay('work the bellows', b.forge?.bind(b));
     }
   }
 

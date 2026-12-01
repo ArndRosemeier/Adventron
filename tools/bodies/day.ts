@@ -1,20 +1,21 @@
 /**
  * The body's day check (`npm run check:bodies`, a slow check: needs `npm run packs`): the people's motion database
  * built from the real pack, then a smith, a daughter and a short one of their own sizes taken through a day at a smithy: to the
- * anvil and hammering, the forge and its bellows, the tub, the table to eat, a stool, the bed, the garden on their
+ * anvil and hammering, the forge with its tongs, the tub, the table to eat, a stool, the bed, the garden on their
  * knees, the woodpile, fetching, talking, and walks between, at the pace and with the turns a day has. Prints how far
  * a planted foot slid (aim: at most about 2 cm), how far a foot seen on the ground skated (turning on the spot
  * counted apart: aim none over 2 cm), how near the hammer's head came to the smith's own (a short smith too), the
  * fastest a joint turned against the fastest the motion capture itself turns (aim: no worse than the data), and the
  * smith's blows against the reference they are fitted to (strike.ts REF): where the hammer's face lands against the
  * anvil's, the ranges of the shoulder, elbow, wrist and trunk, the knees as a blow lands, the weight's shift and the
- * time between blows.
+ * time between blows. At the forge: the tongs in hand nearly all the time, the hands at work (never stood still) and the
+ * shoulders turned to the hearth.
  * Exits 1 when any is missed by far.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '@futuremagic/core';
-import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, WORK_TOP, type Span, StrikeMeter, hammerHead, SlideMeter, SnapMeter, anvilTools, bodyRig, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
+import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, WORK_TOP, type Span, StrikeMeter, hammerHead, SlideMeter, SnapMeter, bodyRig, toolsAt, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
 import { boneIndex, cpuSearch, forward } from '@futuremagic/motion';
 
 const PACK = join(process.cwd(), 'public/packs/human');
@@ -27,6 +28,8 @@ const FLOOR_SLIDE = 0.15;
 const TOOLS_OFF = 0.06;
 /** The anvil's face: 0.55 m before the spot, 0.8 m up (the smithy's anvil on its stump). */
 const ANVIL_AHEAD = 0.55, ANVIL_TOP = 0.8;
+/** The forge's hearth: its middle before the spot, and its top (homes.ts: 1.1 m, 0.9 m high). */
+const FORGE_AHEAD = 1.1, FORGE_TOP = 0.9;
 /** The table at a meal: its middle before the stool, and its top. */
 const TABLE_AHEAD = 0.5, TABLE_TOP = 0.75;
 
@@ -90,6 +93,10 @@ async function main(): Promise<void> {
     // Mending at the table: the frames with both hands at the work on its top (within 6 cm over it, or the right drawing
     // the thread: up to 20 cm), and how often the right one drew it.
     let mend = 0, atWork = 0, draws = 0, drawing = false;
+    // At the forge: the frames at it, with the tongs in hand, the hands' travel and the head's lowest and highest.
+    let forge = 0, forgeTongs = 0, forgeHands = 0, headLo = Infinity, headHi = -Infinity, forgeAway = 0;
+    const clavicles = [boneIndex(sk, 'clavicle_l'), boneIndex(sk, 'clavicle_r')];
+    const forgeWas: number[] = [];
     const hands = [boneIndex(sk, 'hand_l'), boneIndex(sk, 'hand_r')];
     const prevAt: number[][] = [];
     const hipsFeet = [boneIndex(sk, 'pelvis'), ...heels];
@@ -130,6 +137,19 @@ async function main(): Promise<void> {
           if (body.playing.startsWith('sleep/')) bedSlide = Math.max(bedSlide, v);
         }
       });
+      if (body.mode === 'act' && body.playing.startsWith('stoke/loop')) {
+        forward(sk, body.pose.rotations, 0, body.pose.root, 0, hr, hp);
+        const now = [...hands.flatMap((b) => [hp[b * 3], hp[b * 3 + 1], hp[b * 3 + 2]]), body.place.x, body.place.z];
+        if (forge > 0) forgeHands += Math.hypot(...now.map((v, i) => v - forgeWas[i]));
+        forgeWas.splice(0, now.length, ...now);
+        headLo = Math.min(headLo, hp[head * 3 + 1]); headHi = Math.max(headHi, hp[head * 3 + 1]);
+        forge++;
+        if (body.holdingLeft === 'tongs') forgeTongs++;
+        // How far the shoulders are turned from the hearth (the way they face: square to the line between them).
+        const [l, r] = clavicles, sx = hp[l * 3] - hp[r * 3], sz = hp[l * 3 + 2] - hp[r * 3 + 2], c = Math.cos(body.place.yaw), sn = Math.sin(body.place.yaw);
+        const w = st.act?.work, faces = Math.atan2(c * -sz + sn * sx, -sn * -sz + c * sx);
+        if (w) forgeAway += Math.abs(Math.atan2(Math.sin(faces - Math.atan2(w.x - body.place.x, w.z - body.place.z)), Math.cos(faces - Math.atan2(w.x - body.place.x, w.z - body.place.z))));
+      }
       if (body.mode === 'act' && body.playing.startsWith('mend/loop')) {
         mend++;
         const [l, r] = hands.map((b) => body.place.y + hp[b * 3 + 1] - rig.soles - TABLE_TOP);
@@ -156,13 +176,15 @@ async function main(): Promise<void> {
       }
       if (body.holding === 'hammer' && body.working > 0.99) blows.see(body, ANVIL_TOP + WORK_TOP, rig.soles, DT);
       // The hammer and tongs taken up from the anvil and laid down on it: the hands at them as they go into them or out.
-      const holds = !!body.holding, anvil = st.act?.work && st.act.id === 'hammer' ? st.act : lastAnvil;
-      if (st.act?.work && st.act.id === 'hammer') lastAnvil = st.act;
+      // (And the forge's tongs from its hearth's edge.)
+      const holds = !!body.holding || !!body.holdingLeft, tooled = st.act?.work && (st.act.id === 'hammer' || st.act.id === 'stoke'), anvil = tooled ? st.act : lastAnvil;
+      if (tooled) lastAnvil = st.act;
       if (holds !== held0 && anvil?.work) {
-        const rest = anvilTools(anvil, anvil.work);
+        const rest = toolsAt(anvil.id === 'hammer' ? 'hammer' : 'tongs', anvil, anvil.work);
         forward(sk, body.pose.rotations, 0, body.pose.root, 0, hr, hp);
         const c = Math.cos(body.place.yaw), sn = Math.sin(body.place.yaw);
-        for (const [b, at] of [[boneIndex(sk, 'hand_r'), rest.hammer.hand], [boneIndex(sk, 'hand_l'), rest.tongs.hand]] as const) {
+        for (const [b, at] of [[boneIndex(sk, 'hand_r'), rest.hammer?.hand], [boneIndex(sk, 'hand_l'), rest.tongs.hand]] as const) {
+          if (!at) continue;
           const x = hp[b * 3], z = hp[b * 3 + 2];
           const d = Math.hypot(body.place.x + c * x + sn * z - at.x, body.place.y + hp[b * 3 + 1] - rig.soles - at.y, body.place.z - sn * x + c * z - at.z);
           toolsOff = Math.max(toolsOff, d);
@@ -187,7 +209,7 @@ async function main(): Promise<void> {
       }
       // ... and hands it the spot: it walks on, goes in and stays.
       const ahead = (d: number, y: number) => ({ work: { x: step.x - Math.sin(step.yaw) * d, y, z: step.z - Math.cos(step.yaw) * d } });
-      const work = step.act === 'hammer' ? ahead(ANVIL_AHEAD, ANVIL_TOP) : step.act === 'eat' || step.act === 'mend' ? ahead(TABLE_AHEAD, TABLE_TOP) : {};
+      const work = step.act === 'hammer' ? ahead(ANVIL_AHEAD, ANVIL_TOP) : step.act === 'stoke' ? ahead(FORGE_AHEAD, FORGE_TOP) : step.act === 'eat' || step.act === 'mend' ? ahead(TABLE_AHEAD, TABLE_TOP) : {};
       const act = { id: step.act, posture: step.posture, x: step.x, y: 0, z: step.z, yaw: step.yaw, ...(step.surface ? { surface: step.surface } : {}), ...work };
       let went = false;
       for (let t = 0; t < step.secs; t += DT) {
@@ -218,12 +240,16 @@ async function main(): Promise<void> {
     mealOk = mealOk && meal > 0 && onTable / meal > 0.5 && lifts >= 1;
     console.log(`  mending at the table: both hands at the work ${((100 * atWork) / Math.max(1, mend)).toFixed(0)}% of the time, the thread drawn ${draws} times`);
     mealOk = mealOk && mend > 0 && atWork / mend > 0.8 && draws >= 3;
+    const forgeMoves = forgeHands / Math.max(1e-6, forge * DT);
+    const away = (forgeAway / Math.max(1, forge)) * 180 / Math.PI;
+    console.log(`  at the forge: the tongs in hand ${((100 * forgeTongs) / Math.max(1, forge)).toFixed(0)}% of the time, the hands moving ${forgeMoves.toFixed(2)} m/s, the head up and down ${((headHi - headLo) * 100).toFixed(0)} cm, the shoulders turned ${away.toFixed(0)} deg from the hearth`);
+    mealOk = mealOk && forge > 0 && forgeTongs / forge > 0.8 && forgeMoves > 0.15 && away < 40;
     console.log(`  the hammer's head came within ${(headRoom * 100).toFixed(0)} cm of the middle of the head`);
     worstRoom = Math.min(worstRoom, headRoom);
     console.log(`  fastest joint ${snap.worst.toFixed(1)} rad/s (${snap.where}, ${snapWhat})`);
     strikeOk = reportBlows(blows, scale, captured) && strikeOk;
-    console.log(`  the hammer and tongs taken up from the anvil or laid down on it ${toolMoves} times, a hand ${(toolsOff * 100).toFixed(1)} cm from them at most`);
-    strikeOk = strikeOk && toolMoves >= 4 && toolsOff < TOOLS_OFF;
+    console.log(`  the hammer and tongs taken up from the anvil, or the forge's tongs from its edge, or laid down there ${toolMoves} times, a hand ${(toolsOff * 100).toFixed(1)} cm from them at most`);
+    strikeOk = strikeOk && toolMoves >= 6 && toolsOff < TOOLS_OFF;
     const by = new Map<string, number[]>();
     for (const sl of slide.over) { const k = sl.what.replace(/ \(mirrored\)/, ''); by.set(k, [...(by.get(k) ?? []), sl.far]); }
     for (const [k, v] of [...by].sort((a, b) => Math.max(...b[1]) - Math.max(...a[1]))) console.log(`    ${v.length} x up to ${(Math.max(...v) * 100).toFixed(1)} cm: ${k}`);

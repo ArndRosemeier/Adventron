@@ -1,6 +1,6 @@
 /**
  * What a body does at a spot, by activity: the clips it plays going into it, while at it and coming out of it,
- * and what the hands add on top (a hammer's blows, the bellows' lever, a spoon now and then). Clip names are
+ * and what the hands add on top (a hammer's blows, the forge's tongs, a spoon now and then). Clip names are
  * Actors' (the pack the game ships: `PEOPLE_CLIPS`, src/render/people/clips.ts); times in seconds of the clip.
  * Pure data.
  */
@@ -27,9 +27,12 @@ export interface ActDef {
   readonly exit?: readonly Segment[];
   /**
    * What the hands do: 'hammer', hammer in the right hand and tongs holding the work in the left while at it (taken up
-   * as the body gets there, laid down as it leaves); 'bellows', the right hand working the bellows' lever over the clip.
+   * from the anvil as the body gets there, laid down on it as it leaves); 'tongs', the forge's tongs in the left (taken
+   * up from the hearth's edge and laid down there: tools.ts).
    */
-  readonly arm?: 'hammer' | 'bellows';
+  readonly arm?: 'hammer' | 'tongs';
+  /** The body stands this far further back from its spot than the spot says (m): a captured stance that steps in to the work. */
+  readonly back?: number;
   /**
    * The loop's clip played at the pace and reach of a procedural motion laid over it: 'strike', a smith's blows fitted
    * to the work (strike.ts). Without it the clips play as they are: a smith's own captured enter, blows and exit, when
@@ -38,6 +41,8 @@ export interface ActDef {
   readonly drive?: 'strike';
   /** Now and then the arms and head play this clip over the rest (a spoon to the mouth). */
   readonly upper?: string;
+  /** How long between plays of `upper` (s, least and most; else 4 to 11). */
+  readonly upperRest?: readonly [number, number];
   /** The hands rest on the top of what is worked at (`work`: a table at a meal), the right one going up from it with
    * `upper` (a spoon to the mouth) and back down onto it; 'sewing', at work on the table: the left hand holding the
    * work, the right drawing the thread through now and then (up and out to the side, and back down to it). */
@@ -56,6 +61,9 @@ export interface ActDef {
   readonly tools?: { readonly take: number; readonly lay: number };
 }
 
+/** At the forge: standing a moment as the tongs are taken up from its edge, and again as they are laid back there. */
+const FORGE_IN: Segment[] = [{ clip: 'idle', to: 1 }], FORGE_OUT: Segment[] = [{ clip: 'idle', to: 1 }];
+const FORGE_TOOLS = { take: 0.5, lay: 0.6 };
 const SIT_IN: Segment[] = [{ clip: 'sit down' }];
 const SIT_OUT: Segment[] = [{ clip: 'stand up' }];
 
@@ -81,8 +89,15 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
       captured: { enter: [{ clip: 'forge hammer in' }], loop: [{ clip: 'forge hammer' }], exit: [{ clip: 'forge hammer out' }], arm: 'hammer', tools: { take: 1.35, lay: 0.5 } },
     },
   },
-  // At the forge: the same stance, the right hand working the bellows' lever.
-  stoke: { stand: { loop: [{ clip: 'smith' }], arm: 'bellows' } },
+  // At the forge, facing the hearth, the tongs taken up from its edge: the arms at work in the fire over and over (the
+  // bench work's hands, cut from a take of a man at a bench, 'smith'). With the smith's own capture (tools/packs/forge.mjs): the iron in the tongs pushed into the fire, held there, drawn out and
+  // looked over, a crouch to look into the fire, a rest; he stands back from the spot for the step in.
+  stoke: {
+    stand: {
+      enter: FORGE_IN, loop: [{ clip: 'idle' }], upper: 'smith', upperRest: [0.3, 1.5], exit: FORGE_OUT, arm: 'tongs', tools: FORGE_TOOLS,
+      captured: { enter: FORGE_IN, loop: [{ clip: 'forge heat' }], exit: FORGE_OUT, arm: 'tongs', tools: FORGE_TOOLS, back: 0.2 },
+    },
+  },
   // At the tub: down to the water and up again.
   quench: { stand: { loop: [{ clip: 'pick up' }] } },
   sit: { sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: SIT_OUT, mirror: true } },

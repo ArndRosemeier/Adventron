@@ -49,6 +49,7 @@ jobs:
           sparse-checkout: |
             wildmesh3d
             fab-rbstudio-survivors/BSA/100+Forge_Animations/Animations/Slag_Separation
+            fab-rbstudio-survivors/BSA/100+Forge_Animations/Animations/Heating_of_Metal
       - run: npm run packs
       - run: npm run build
         env:

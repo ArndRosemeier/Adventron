@@ -31,7 +31,10 @@ export interface BodyDatabase {
   readonly marks?: Readonly<Record<string, ClipMarks>>;
 }
 
-/** A clip of a smith's blows: the frames the hammer lands in, and those where its takes meet (all in one stance). */
+/**
+ * A clip of a smith's captured takes: the frames the hammer lands in (none at the forge), and those where its takes meet
+ * in the one stance it is left from.
+ */
 export interface ClipMarks {
   readonly blows: readonly number[];
   readonly seams: readonly number[];
