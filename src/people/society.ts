@@ -335,7 +335,8 @@ export class Society implements World {
     if (!strips.length) return;
     const doors = new Map<string, Spot>();
     for (const r of [...this.residents.values()].sort((a, b) => (a.def.id < b.def.id ? -1 : 1))) {
-      if (r.def.tags.includes('farmer') && !doors.has(r.home.household)) doors.set(r.home.household, this.placeOf(this.homePlace(r)));
+      // (A farmer come from elsewhere works their own fields there, not this town's.)
+      if (r.def.tags.includes('farmer') && !('road' in r.home) && !doors.has(r.home.household)) doors.set(r.home.household, this.placeOf(this.homePlace(r)));
     }
     const free = [...strips];
     for (let round = 0; round < STRIPS && free.length; round++) {
@@ -359,12 +360,16 @@ export class Society implements World {
     for (const x of this.things.find({})) if (x.owner !== undefined && houses.has(x.owner)) owned.set(x.owner, [...(owned.get(x.owner) ?? []), x]);
     for (const [household, rs] of houses) {
       const h = rs[0].home, shut = 'shut' in h;
+      // (A visitor lives elsewhere: they know their own house there, not here. Two from one place share its road.)
+      if ('road' in h) continue;
       if (shutOnly && !shut) continue;
       const own = (shut ? [h.yard] : [h.room, h.yard]).flatMap((a) => this.things.find({ area: a }));
       for (const x of owned.get(household) ?? []) if (!own.includes(x)) own.push(x);
       const atoms = own.flatMap((x) => sightOf(this.things, x.id));
       if (shut && !atoms.length) continue;
-      const id = `home:${h.room}`;
+      // (Known again on a game taken up whose houses gained things since: a happening of its own, at that time.)
+      const id = shutOnly ? `home:${h.room}:${Math.round(t * 60)}` : `home:${h.room}`;
+      if (this.community.chronicle.byId.has(id)) continue;
       this.community.record({ id, time: t, atoms, kind: 'home', place: h.room, salience: 0.05 });
       for (const r of rs) this.community.witness(r.def.id, id, { sense: 'sight', time: t });
     }
