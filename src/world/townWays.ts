@@ -113,8 +113,20 @@ export class TownWays {
   /** Ways found, by their ends. */
   private readonly routes = new Map<string, number[]>();
 
+  /** The nearest point on any segment to each end a way was found from (a door, a spot: the same ones again and again). */
+  private readonly onStreet = new Map<string, ReturnType<TownWays['nearestSeg']>>();
+
+  /** The nearest point on any segment to (x, z), found once for each point. */
+  private streetNear(x: number, z: number): ReturnType<TownWays['nearestSeg']> {
+    const key = `${x},${z}`;
+    if (this.onStreet.has(key)) return this.onStreet.get(key)!;
+    const near = this.nearestSeg(x, z);
+    this.onStreet.set(key, near);
+    return near;
+  }
+
   private find(ax: number, az: number, bx: number, bz: number): number[] {
-    const on = this.nearestSeg(ax, az), off = this.nearestSeg(bx, bz);
+    const on = this.streetNear(ax, az), off = this.streetNear(bx, bz);
     const straight = Math.hypot(bx - ax, bz - az);
     if (!on || !off || straight <= on.d + off.d) return [ax, az, bx, bz];
     const out = [ax, az, on.x, on.z];
@@ -169,10 +181,17 @@ function dedupe(p: number[]): number[] {
 
 /** How long a way is (m). */
 export function wayLength(p: readonly number[]): number {
+  // (Asked of the same few ways every frame for everyone walking them: measured once. Ways are never changed once made.)
+  const had = LENGTHS.get(p);
+  if (had !== undefined) return had;
   let L = 0;
   for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+  LENGTHS.set(p, L);
   return L;
 }
+
+/** Ways' lengths measured (`wayLength`), by the way. */
+const LENGTHS = new WeakMap<readonly number[], number>();
 
 /** Walking on along a way at `speed` (m/s) where it heads `p` (alongWay's), facing `yaw` (the walker's: 0 faces −z; by default the way's heading). */
 export function walkOn(p: { readonly dx: number; readonly dz: number }, speed: number, yaw = Math.atan2(-p.dx, -p.dz)): { vx: number; vz: number; yaw: number } {

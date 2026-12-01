@@ -25,6 +25,7 @@ import { freeMesh } from '../materials';
 import { mover } from '../moverShadow';
 import { ORIGIN } from '../origin';
 import { FarFigures } from './farFigures';
+import { figureAt, weighCrowd } from './tiers';
 import { lookPatch } from './looks';
 
 /** The pack's folder (the motion worker reads its clips). */
@@ -65,12 +66,6 @@ interface Shown {
 /** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
 interface Known { readonly look: PersonLook; x: number; y: number; z: number; yaw: number; /** When last drawn whole (s of the crowd's clock). */ wholeAt: number }
 
-/**
- * A crowd thinned (once a viewer is known, `seenFrom`): at most this many people drawn whole, the nearest first, none
- * further off than this, m. Beyond, out to FIGURES_FAR, they stand as plain figures (farFigures.ts); nearer than
- * FIGURES_NEAR nobody is a figure (one near the eye would show for what it is).
- */
-const MOST_DRAWN = 24, DRAWN_FAR = 60, FIGURES_NEAR = 15, FIGURES_FAR = 220;
 /** A figure that takes over from a body drawn whole this little while ago stands at once, s. */
 const JUST_WHOLE = 1;
 /**
@@ -78,8 +73,6 @@ const JUST_WHOLE = 1;
  * frames (by turns, each by all the time since), as many frames apart as it takes to keep within it (at most POSED_RARELY).
  */
 const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
-/** Someone drawn is let go only this much further off, or this much further down the nearest, so nobody flickers at the edge. */
-const LET_GO = 10, LET_GO_RANK = 4;
 /** How often who is drawn is weighed again, s. */
 const REWEIGH = 0.5;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
@@ -224,15 +217,9 @@ export class PeopleBodies {
 
   /** Who is drawn whole, seen from (`x`, `z`): the nearest within reach loaded, those well past it let go. */
   private weigh(x: number, z: number): void {
-    const by: { id: string; d: number }[] = [];
-    for (const [id, k] of this.known) if (Number.isFinite(k.x)) by.push({ id, d: Math.hypot(k.x - x, k.z - z) });
-    by.sort((a, b) => a.d - b.d);
-    by.forEach(({ id, d }, i) => {
-      const drawn = this.shown.has(id) || this.loading.has(id);
-      const keep = drawn ? i < MOST_DRAWN + LET_GO_RANK && d < DRAWN_FAR + LET_GO : i < MOST_DRAWN && d < DRAWN_FAR;
-      if (keep && !drawn) this.start(id, this.known.get(id)!.look);
-      else if (!keep && drawn) this.unload(id);
-    });
+    const { start, drop } = weighCrowd(this.known, x, z, (id) => this.shown.has(id) || this.loading.has(id));
+    for (const id of start) this.start(id, this.known.get(id)!.look);
+    for (const id of drop) this.unload(id);
   }
 
   /** Last frame's posing weighed against POSE_BUDGET: how many frames apart bodies beyond POSED_ALWAYS are posed. */
@@ -249,7 +236,7 @@ export class PeopleBodies {
       if (!Number.isFinite(k.x) || this.shown.get(id)?.place.visible) continue;
       const d = Math.hypot(k.x - x, k.z - z);
       // (The body's yaw: 0 faces +z, the game's −z.)
-      if (d > FIGURES_NEAR && d < FIGURES_FAR) this.figures.standFigure(id, k.look, k.x, k.y, k.z, k.yaw + Math.PI, this.clock - k.wholeAt < JUST_WHOLE);
+      if (figureAt(d)) this.figures.standFigure(id, k.look, k.x, k.y, k.z, k.yaw + Math.PI, this.clock - k.wholeAt < JUST_WHOLE);
     }
     this.figures.placeFigures(dt, x, z);
   }
@@ -323,6 +310,9 @@ export class PeopleBodies {
 
   /** The body of person `id` (for checks and the debug scene). */
   bodyOf(id: string): PersonBody | null { return this.shown.get(id)?.body ?? null; }
+
+  /** Whether person `id` is drawn whole or being made so (anyone else stands as a far figure, or not at all). */
+  whole(id: string): boolean { return this.shown.has(id) || this.loading.has(id) || !this.viewer; }
 
   /** Where person `id`'s body stands now. */
   where(id: string): { x: number; z: number } | null { const b = this.shown.get(id)?.body; return b ? { x: b.place.x, z: b.place.z } : null; }

@@ -183,6 +183,7 @@ export async function start(b: Boot): Promise<void> {
     loading.set('Starting the renderer');
     BUNDLES.on = params.bundles;
     const view = await createView(canvas, { forceWebGL: boot.webgl, hour, dayMinutes: boot.dayMinutes, tone: params.tone, post: params.post, postSamples: params.postSamples, postFloatDepth: params.postFloatDepth, ao: params.ao, bloom: params.bloom, envGround: params.envGround });
+    if (params.shelter !== null && params.shelter >= 0) view.sky.shelterNight = params.shelter;
     view.sky.look = setting.look?.grade ?? [];
     if (keptClock !== null && !params.hourSet) view.sky.day = Math.floor(keptClock / 1440);
     let water: WaterView | null = null;
@@ -828,6 +829,8 @@ export async function start(b: Boot): Promise<void> {
       if (followOrigin) ORIGIN.follow(view.camera.position.x, view.camera.position.z);
       const camAt = view.camera.position, surf = sea.surfaceAt(camAt.x, camAt.z), overSea = surf === null ? 10 : camAt.y - surf;
       view.sky.underwater = overSea < -UNDER_LENS;
+      // In an open house's room (the inn, the smithy): the eye adapts to it, and at night to its lamps.
+      view.sky.sheltered = params.shelter !== -1 && !player.flying && inRoom(camAt.x, camAt.z);
       updateVeil(view.camera, overSea, view.sky.underwater, view.sky.murk, dt);
       wx.apply(dt, view.camera.position, hours(), view.sky);
       if (player.hero) player.hero.rain = wx.shown.rain;

@@ -39,6 +39,8 @@ export const WALK_PER_MINUTE = 1.3 * SECONDS_PER_GAME_MINUTE;
  * flight to a door takes its time, a step to a stride). Ways are measured for it every PACE_STEP metres.
  */
 const STAIR_RISE = 0.5, PACE_STEP = 0.25;
+/** Where someone walks, the land's height is taken between the corners of a grid of this (m; `gridHeight`). */
+const GROUND_CELL = 1;
 /** A walker's pace is taken over this far either side (m): about a stride. */
 const PACE_STRIDE = 0.5;
 /** Ways' paces worked out (`Society.paceOf`), by world and way. */
@@ -395,7 +397,10 @@ export class Society implements World {
       while (leg < way.length - 2 && at > legStart + Math.hypot(way[leg] - way[leg - 2], way[leg + 1] - way[leg - 1])) {
         legStart += Math.hypot(way[leg] - way[leg - 2], way[leg + 1] - way[leg - 1]); leg += 2;
       }
-      const p = alongWay(way.slice(leg - 2, leg + 2), at - legStart), on = this.town.stand(p.x, p.z);
+      // (Along the leg as alongWay would put it, without a copy of the leg per sample.)
+      const sx = way[leg] - way[leg - 2], sz = way[leg + 1] - way[leg - 1], legL = Math.hypot(sx, sz);
+      const k = legL > 0 ? Math.min(1, Math.max(0, (at - legStart) / legL)) : 1;
+      const p = { x: way[leg - 2] + sx * k, z: way[leg - 1] + sz * k }, on = this.town.stand(p.x, p.z);
       if (i > 0) {
         const dy = on === null && wasOn === null ? 0 : (on ?? this.world.height(p.x, p.z)) - (wasOn ?? this.world.height(wasX, wasZ));
         out[i] = out[i - 1] + Math.max(at - was, Math.abs(dy) * stair);
@@ -1586,7 +1591,11 @@ export class Society implements World {
   private roundFixture(w: { readonly x: number; readonly z: number; readonly yaw: number }, half: readonly [number, number], way: number[]): number[] {
     const c = Math.cos(w.yaw), n = Math.sin(w.yaw), H = half[0] + 0.15, V = half[1] + 0.15;
     const local = (x: number, z: number): [number, number] => [(x - w.x) * c + (z - w.z) * n, -(x - w.x) * n + (z - w.z) * c];
-    if (!way.some((_, i) => i % 2 === 0 && Math.hypot(way[i] - w.x, way[i + 1] - w.z) < 30)) return way;
+    // (A way none of whose legs comes near enough to touch it is left as it is: the dearest case, and the commonest.)
+    const touch = Math.hypot(H, V) + 0.5;
+    let near = false;
+    for (let i = 2; i < way.length && !near; i += 2) near = legDistance(way[i - 2], way[i - 1], way[i], way[i + 1], w.x, w.z) < touch;
+    if (!near) return way;
     const pts: number[] = [];
     for (let i = 0; i < way.length; i += 2) {
       const [u, v] = local(way[i], way[i + 1]);
@@ -1669,7 +1678,25 @@ export class Society implements World {
   }
 
   private groundAt(x: number, z: number, near: Spot): number {
-    return this.town.stand(x, z) ?? (near.inside !== undefined && Math.hypot(near.x - x, near.z - z) < 1 ? near.y : this.world.height(x, z));
+    return this.town.stand(x, z) ?? (near.inside !== undefined && Math.hypot(near.x - x, near.z - z) < 1 ? near.y : this.gridHeight(x, z));
+  }
+
+  /** The land's height at each corner of a GROUND_CELL grid, by corner, as asked for. */
+  private readonly corners = new Map<number, number>();
+
+  /**
+   * The land's height at (x, z) between the grid's corners (within a centimetre or so of world.height on the town's
+   * gentle ground): where someone walking is, asked every frame for everyone, and the land's own height is dear.
+   */
+  private gridHeight(x: number, z: number): number {
+    const fx = x / GROUND_CELL, fz = z / GROUND_CELL, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const heightOf = (a: number, b: number) => {
+      const k = (a + 32768) * 65536 + (b + 32768);
+      let y = this.corners.get(k);
+      if (y === undefined) this.corners.set(k, y = this.world.height(a * GROUND_CELL, b * GROUND_CELL));
+      return y;
+    };
+    return (heightOf(i, j) * (1 - u) + heightOf(i + 1, j) * u) * (1 - v) + (heightOf(i, j + 1) * (1 - u) + heightOf(i + 1, j + 1) * u) * v;
   }
 
   // ---- helpers
@@ -1924,6 +1951,13 @@ function crosses(ax: number, az: number, bx: number, bz: number, hx: number, hz:
     if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
   }
   return t1 - t0 > 1e-6;
+}
+
+/** How far (px, pz) is from the leg (ax, az)-(bx, bz), m. */
+function legDistance(ax: number, az: number, bx: number, bz: number, px: number, pz: number): number {
+  const sx = bx - ax, sz = bz - az, L2 = sx * sx + sz * sz;
+  const t = L2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * sx + (pz - az) * sz) / L2)) : 0;
+  return Math.hypot(ax + sx * t - px, az + sz * t - pz);
 }
 
 /** Corners to pass between (ax, az) and (bx, bz) round a house of half sizes hu, hv (none when the way is clear). */

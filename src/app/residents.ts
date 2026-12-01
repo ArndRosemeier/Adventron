@@ -29,6 +29,7 @@ const WAY_END = 0.5;
 const OFF_WAY = 1;
 /** Their day is brought on in steps this long when caught up a little each frame (game minutes). */
 const CATCH_STEP = 5;
+const NO_BEARING: Readonly<Record<string, number>> = {};
 
 /** What a body is told each frame (the walker's yaw convention: 0 faces −z). */
 export interface ResidentBody {
@@ -58,6 +59,11 @@ export interface ResidentBodies {
   remove(id: string): void;
   /** Where person `id`'s body stands now (world x, z), if drawn. */
   where?(id: string): { readonly x: number; readonly z: number } | null;
+  /**
+   * Whether person `id` is drawn whole (or being made so): only then is all of what their body does worked out each
+   * frame (their bearing, the pace of their walk); anyone else is told only where they stand (review P11).
+   */
+  whole?(id: string): boolean;
   /** The smith's tools laid on an anvil, standing at `spot` and working at `work`, before anyone takes them up. */
   anvil?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
   /** The smith's tongs laid on a forge's hearth's edge, standing at `spot` and working at `work`. */
@@ -162,7 +168,7 @@ export class Residents {
         continue;
       }
       if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
-      this.bodies.frame(dt, def.id, this.bodyNow(s, w, t, rate, hero, def.id));
+      this.bodies.frame(dt, def.id, this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
     }
   }
 
@@ -174,6 +180,12 @@ export class Residents {
     let c = this.controls.get(id);
     if (!c) this.controls.set(id, c = new Controls());
     return c;
+  }
+
+  /** Where `id` stands now, and no more (one not drawn whole: a far figure, or nobody): their way kept up all the same. */
+  private standsNow(s: Society, w: Whereabouts, hero: Hero, id: string): ResidentBody {
+    const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
+    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want: null, way: this.wayFor(s, id, w), act: null, look: null, bearing: NO_BEARING, seen, hold: null };
   }
 
   /** What `id`'s body should do now. */

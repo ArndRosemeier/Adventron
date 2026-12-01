@@ -35,6 +35,8 @@ const SHELTER_EXPOSURE = 1.7;
 /** Indoors the lamp lights the room at night as by day: the eye does not open up to the dark outside
  *  (night exposure is about 3x the day's, which blew the lamp's wall out to white). */
 const SHELTER_EXPOSURE_CAP = 0.8;
+/** Seen from a lamplit room at night, the share of the moon's, the sky's and the haze's light left (the rest the eye, open to the lamps, does not take in). */
+const SHELTER_NIGHT = 0.35;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
@@ -72,6 +74,8 @@ export class SkyView extends SkyRig {
    * door; the eye adapts to the room over a moment and less of the sky's light falls on the people in it.
    */
   sheltered = false;
+  /** How much of the night sky's light (moon, sky, haze) is left seen from a lamplit room (0..1; `?shelter=` tunes it). */
+  shelterNight = SHELTER_NIGHT;
   private shelter = 0;
   /**
    * Where the camera is, when not where the hero is (a cave's portal: the camera trails behind, still on the
@@ -264,12 +268,23 @@ export class SkyView extends SkyRig {
     // watch: the town is never all dark), more before dawn.
     WINDOWS.glow.value = 1 - smoothstep(-0.1, 0.06, sun[1]);
     const hr = this.hour;
-    WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.22 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
+    WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.12 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
     this.shelter += ((this.sheltered ? 1 : 0) - this.shelter) * Math.min(1, dt * 2.5);
     if (this.shelter > 1e-3 && !indoors) {
       const s = this.shelter, dim = 1 - s * (1 - SHELTER_SKY);
       this.scene.environmentIntensity *= dim;
       this.hemi.intensity *= dim;
+      // At night the eye is open to the room's lamps, not to the dark: the moonlit street through the door and the
+      // windows is far darker than the lamplit wall beside it (the haze over it too, which lit it like dusk).
+      const night = s * (1 - L.day) * (1 - this.shelterNight);
+      this.sun.intensity *= 1 - night;
+      this.scene.environmentIntensity *= 1 - night;
+      this.hemi.intensity *= 1 - night;
+      fog.multiplyScalar(1 - night);
+      // The night sky over the street (the dome is lit by itself, not by the lights above): veiled to the dimmed haze.
+      this.U.skyFog.value += (1 - this.U.skyFog.value) * night;
+      this.U.fogCol.value.copy(fog);
+      (this.stars.material as { opacity: number }).opacity *= 1 - night;
       const room = Math.min(L.exposure, SHELTER_EXPOSURE_CAP) * this.exposure * SHELTER_EXPOSURE;
       this.renderer.toneMappingExposure += (room - this.renderer.toneMappingExposure) * s;
     }

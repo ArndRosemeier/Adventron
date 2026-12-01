@@ -44,6 +44,9 @@ const FIXTURE_BELOW = 1;
 const FIXTURE_TALL = 2.4;
 /** How far a flight's top step is taken to reach on, onto the floor it leads up to (the steps stop 6 cm short of it), metres. */
 const STEP_JOIN = 0.08;
+/** `stand` looks for the buildings near a point in a grid of this, m. */
+const STAND_CELL = 8;
+const NO_BUILDINGS: readonly TownBuilding[] = [];
 
 export class Town {
   readonly plan: TownPlan;
@@ -244,13 +247,37 @@ export class Town {
     return pointInPoly(h.quay, x, z) ? h.quayY : null;
   }
 
+  /** The town's buildings by STAND_CELL cell, each in every cell its reach (half size and 4 m) touches. */
+  private standGrid: Map<number, TownBuilding[]> | null = null;
+
+  /**
+   * The buildings whose reach may hold (x, z) (`stand` asks this millions of times a simulated day: every walk is paced
+   * along its length, so it looks in one cell, not at every house).
+   */
+  private buildingsNear(x: number, z: number): readonly TownBuilding[] {
+    if (!this.standGrid) {
+      const grid = new Map<number, TownBuilding[]>();
+      for (const b of this.plan.buildings) {
+        const reach = Math.max(b.hu, b.hv) + 4;
+        for (let i = Math.floor((b.cx - reach) / STAND_CELL); i <= Math.floor((b.cx + reach) / STAND_CELL); i++) {
+          for (let j = Math.floor((b.cz - reach) / STAND_CELL); j <= Math.floor((b.cz + reach) / STAND_CELL); j++) {
+            const k = roofSlot(i, j), list = grid.get(k);
+            if (list) list.push(b); else grid.set(k, [b]);
+          }
+        }
+      }
+      this.standGrid = grid;
+    }
+    return this.standGrid.get(roofSlot(Math.floor(x / STAND_CELL), Math.floor(z / STAND_CELL))) ?? NO_BUILDINGS;
+  }
+
   /** The highest step or porch floor at (x, z) (world y), the quay and the piers too, or null where there is none. */
   stand(x: number, z: number): number | null {
     // (The piers reach out past the town's raster.)
     const quay = this.harbourFloor(x, z);
     if (!this.near(x, z, 0)) return quay;
     let top: number | null = quay;
-    for (const b of this.plan.buildings) {
+    for (const b of this.buildingsNear(x, z)) {
       const reach = Math.max(b.hu, b.hv) + 4;
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
       const [u, v] = toLocalOf(b, x, z);

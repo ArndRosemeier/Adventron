@@ -142,6 +142,8 @@ export const params = {
   moved: q.has('moved'),
   /** Start just inside a building of the start town, facing in from its door: `room=inn` (the first of that kind: `smithy`, `inn`, ...), `room=12` (building 12). */
   room: q.get('room'),
+  /** `shelter=0.35`: the share of the night sky's light seen from a lamplit room (render/sky.ts); `shelter=off` never shelters. */
+  shelter: q.get('shelter') === 'off' ? -1 : q.has('shelter') ? Number(q.get('shelter')) : null,
   /** Start in a talk (for screenshots): `talk=brannoc` before that person, talking; `topics=1,3` picked first (by their number). */
   talk: q.get('talk'),
   topics: q.get('topics')?.split(',') ?? [],

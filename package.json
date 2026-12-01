@@ -29,6 +29,7 @@
     "check:crowd": "tsx tools/bodies/crowd.ts",
     "check:word": "tsx tools/people/word.ts",
     "check:adventurers": "tsx tools/people/adventurers.ts",
+    "check:town": "tsx tools/people/town.ts",
     "load": "node tools/shot/load.mjs",
     "shot:origin": "node tools/shot/origin.mjs",
     "shot:spells": "node tools/shot/spells.mjs",
