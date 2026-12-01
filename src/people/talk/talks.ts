@@ -186,7 +186,13 @@ export class Talks {
 
   private makeSpeaking(): Speaking {
     const things = this.society.things;
-    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id]
+    // A house: the inn, the smithy, or whose house it is (the first of those living there).
+    const house = (id: string): string | undefined => {
+      if (!id.startsWith('home:')) return undefined;
+      const r = [...this.society.residents.values()].find((x) => `home:${x.home.building.id}` === id);
+      return !r ? 'a house in town' : this.talk.names[r.def.home.building] ?? `${r.def.name}'s house`;
+    };
+    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id] ?? house(id)
       // A thing (a purse dropped in the lane, a notice): by its kind; one gone from the world is 'something'.
       ?? (things.has(id) ? this.talk.names[things.kindOf(id).id] ?? 'something' : id.startsWith('lost:') ? 'something' : undefined)
       ?? (id.startsWith('town:') ? 'town' : id.replace(/^\w+:/, '').replace(/[-_]/g, ' '));
@@ -263,6 +269,7 @@ export class HeroTalk {
       { label: 'What keeps you busy?', act: { function: 'social', topic: 'activity' } },
     ];
     if (talk.claims.foes_at) out.push({ label: 'Any trouble about? Foes, beasts?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } });
+    if (talk.claims.hands_wanted) out.push({ label: 'Is anyone looking for help?', act: { function: 'ask', query: { predicate: 'hands_wanted', args: { place: { $var: 'place' }, by: { $var: 'by' } } } } });
     if (talk.claims.lost) out.push({ label: 'Has anyone lost anything?', act: { function: 'ask', query: { predicate: 'lost', args: { thing: { $var: 'thing' }, owner: { $var: 'owner' } } } } });
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // The people they know, by name.

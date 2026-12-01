@@ -315,9 +315,11 @@ export const talk: TalkDef = {
     lost: { says: '{owner} has lost {thing}', asks: 'Has anyone lost anything?', not: '{owner} has {thing} back' },
     found: { says: '{who} found {thing} that {owner} lost', asks: 'Has anything lost turned up?' },
     notice_of: { says: '{author} put up {notice} at the inn', asks: 'Any notices up at the inn?' },
+    hands_wanted: { says: '{by} wants hands at {place}', asks: 'Is anyone looking for help?', not: '{place} has all the hands it needs' },
+    works_at: { says: '{who} works at {place} now', asks: 'Who works where?' },
   },
   names: {
-    hero: 'the stranger', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',
+    hero: 'the stranger', inn: 'the inn', smithy: 'the smithy', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',
     wolf: 'wolves', goblin: 'goblins', bandit: 'bandits', undead: 'the walking dead', troll: 'a troll',
   },
 };

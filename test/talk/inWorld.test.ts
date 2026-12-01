@@ -76,6 +76,7 @@ test('what people say over a day is in the world: barks, their talk among themse
       // Something to talk about: the hero seen by one of them.
       const w = s.whereabouts(ids[0], t);
       s.happen({ id: `seen:${t}`, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place: 'town:start' } }], place: 'town:start' }, { x: w.x, y: w.y, z: w.z, loud: 2 }, t);
+      s.happen({ id: `hands:${t}`, atoms: [{ predicate: 'hands_wanted', args: { place: `home:${s.residents.get(ids[0])!.home.building.id}`, by: ids[0] } }], place: 'town:start' }, { x: w.x, y: w.y, z: w.z, loud: 2 }, t);
       s.happen({ id: `lost:${t}`, atoms: [{ predicate: 'lost', args: { thing: `lost:${ids[1]}:${t}`, owner: ids[1] ?? ids[0] } }], place: 'town:start' }, { x: w.x, y: w.y, z: w.z, loud: 2 }, t);
       for (let i = 0; i + 1 < Math.min(ids.length, 10); i += 2) {
         const a = talks.among(ids[i], ids[i + 1], t);
