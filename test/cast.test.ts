@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { TownBuilding, TownPlan } from '@futuremagic/settlement';
 import { classic } from '../src/setting/classic/index';
-import { looks, type PersonLook } from '../src/setting/classic/looks';
+import { deriveSeed } from '@futuremagic/core';
+import { lookOf, looks, type PersonLook } from '../src/setting/classic/looks';
 import { castOf, temperOf } from '../src/people/cast';
 import { DAYS } from '../src/people/day';
 import { homeBuilding } from '../src/world/places';
@@ -29,6 +30,17 @@ const TOWN = planOf([
 ]);
 const VILLAGE = planOf([['house', '', 10, 4], ['cottage', '', 4, 3], ['temple', 'keeper', 1, 2], ['inn', 'innkeeper', 1, 4], ['smithy', 'smith', 1, 3], ['workshop', 'weaver', 1, 3], ['mill', 'miller', 1, 4], ['farmhouse', 'farmer', 2, 5]]);
 const SEED = 1234;
+/** A look is told apart by what one sees across a street: at least three of these differ for every pair. */
+const seen = (l: PersonLook) => {
+  const outer = l.wear.filter((w) => !['briefs', 'bra'].includes(w.garment));
+  return [l.sex, Math.round(l.age / 10), l.hair ?? 'bald', l.hairColor, l.beard, l.skin, `${outer[0]?.garment}:${outer[0]?.color}`, outer.slice(1).map((w) => w.color).join(), Math.round(l.height / 0.05), Math.round(l.weight * 4)];
+};
+const alike = (people: readonly InhabitantDef[], lookFor: (d: InhabitantDef) => PersonLook): string[] => {
+  const s = people.map((d) => seen(lookFor(d)));
+  const out: string[] = [];
+  for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) if (s[i].filter((x, k) => x !== s[j][k]).length < 3) out.push(`${people[i].id} ~ ${people[j].id}`);
+  return out;
+};
 const start = castOf(SEED, { id: 'town:start', plan: TOWN }, classic);
 const village = castOf(SEED, { id: 'village:0', plan: VILLAGE }, classic);
 
@@ -56,17 +68,7 @@ test('the start town has 40 to 60 hand-made people, each a home, a day, a voice 
 });
 
 test('no two hand-made people alike: in look, in their day and its hours, in voice', () => {
-  // A look is told apart by what one sees across a street: at least three of these differ for every pair.
-  const seen = (l: PersonLook) => {
-    const outer = l.wear.filter((w) => !['briefs', 'bra'].includes(w.garment));
-    return [l.sex, Math.round(l.age / 10), l.hair ?? 'bald', l.hairColor, l.beard, l.skin, `${outer[0]?.garment}:${outer[0]?.color}`, outer.slice(1).map((w) => w.color).join(), Math.round(l.height / 0.05), Math.round(l.weight * 4)];
-  };
-  const people = hand.filter((d) => looks[d.id]);
-  for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
-    const a = seen(looks[people[i].id]), b = seen(looks[people[j].id]);
-    const differ = a.filter((x, k) => x !== b[k]).length;
-    assert.ok(differ >= 3, `${people[i].id} and ${people[j].id} look too alike (${differ} differences)`);
-  }
+  assert.deepEqual(alike(hand.filter((d) => looks[d.id]), (d) => looks[d.id]), [], 'look too alike');
   const hours = hand.map((d) => `${d.day}@${d.keeps ?? 0}`);
   assert.equal(new Set(hours).size, hours.length, `two keep the same day at the same hours: ${hours.filter((h, i) => hours.indexOf(h) !== i)}`);
   const voices = hand.map((d) => `${d.voice!.pitch}/${d.voice!.pace}/${d.voice!.manner}`);
@@ -120,6 +122,11 @@ test('no two made people of a settlement alike in name, manner, oath, or day kep
       if (d.id.includes('/')) assert.ok(d.knows.some((k) => k.ties.includes('neighbour')), `${d.id} has no neighbours`);
       assert.ok(d.tags.includes(d.id.includes('/') ? (d.tags.includes('man') ? 'man' : 'woman') : d.tags[0]), `${d.id}: sex in tags`);
     }
+  }
+  // Their looks (dressed by trade, age and build from the seed the game gives them) differ as much as the hand-made ones'.
+  for (const people of [start, village]) {
+    const made = people.filter((d) => d.id.includes('/'));
+    assert.deepEqual(alike(made, (d) => lookOf(d, deriveSeed(SEED, 'person', d.id))), [], 'made people look too alike');
   }
   // The same seed makes the same people; another seed others.
   assert.deepEqual(castOf(SEED, { id: 'village:0', plan: VILLAGE }, classic), village);
