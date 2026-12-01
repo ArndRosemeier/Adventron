@@ -14,7 +14,7 @@ import { SkyRig } from '@futuremagic/sky/rig';
 import { smoothstep } from '@futuremagic/core';
 import { SKY } from './materials';
 import { HorizonShadow } from './horizonShadow';
-import { WINDOWS } from './materials/building';
+import { ROOM_LIGHT, WINDOWS } from './materials/building';
 import { FOG, fogNode } from './materials/weather';
 import { MoverShadow } from './moverShadow';
 
@@ -41,6 +41,8 @@ const SHELTER_NIGHT = 0.35;
 const ROOM_GLOW = 0.6;
 const ROOM_GLOW_TOP = new Color(0.62, 0.52, 0.4);
 const ROOM_GLOW_FLOOR = new Color(0.36, 0.29, 0.22);
+/** The light a room's inside faces get however far from its windows (materials/building.ts ROOM_LIGHT.fill), and how much more at night in a lamplit room. */
+const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 0.75;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
@@ -274,6 +276,7 @@ export class SkyView extends SkyRig {
     const hr = this.hour;
     WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.12 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
     this.shelter += ((this.sheltered ? 1 : 0) - this.shelter) * Math.min(1, dt * 2.5);
+    ROOM_LIGHT.fill.value = ROOM_FILL;
     if (this.shelter > 1e-3 && !indoors) {
       const s = this.shelter, dim = 1 - s * (1 - SHELTER_SKY);
       this.scene.environmentIntensity *= dim;
@@ -298,6 +301,9 @@ export class SkyView extends SkyRig {
         this.hemi.groundColor.lerp(ROOM_GLOW_FLOOR, night);
         this.hemi.intensity += k;
       }
+      // (The walls' own share of it: their sky light is the windows' and the door's, nearly none deep in a big room,
+      // which kept the glow off them; at night the room's lamps light them, not the windows.)
+      ROOM_LIGHT.fill.value = ROOM_FILL + night * ROOM_GLOW_WALLS;
       const room = Math.min(L.exposure, SHELTER_EXPOSURE_CAP) * this.exposure * SHELTER_EXPOSURE;
       this.renderer.toneMappingExposure += (room - this.renderer.toneMappingExposure) * s;
     }
