@@ -9,7 +9,7 @@
  */
 import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
 import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
-import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
+import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, tagsMatch, tagsNamed, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashString, hashToFloat } from '@futuremagic/core';
 import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import type { InhabitantDef } from '../setting/contract';
@@ -21,7 +21,7 @@ import { TownWays, alongWay, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
 import { PEOPLE_SCHEMA } from './schema';
 import { perceivers, type SenseWorld, type Source } from './senses';
-import { Troubles, type TroubleWorld } from './troubles';
+import { Troubles, type TroubleWorld, type TroublesSnapshot } from './troubles';
 
 /** Real seconds in a game minute: the game's day is an hour long (settings' day length), so 2.5 s. */
 export const SECONDS_PER_GAME_MINUTE = 2.5;
@@ -99,6 +99,9 @@ export interface SocietySnapshot {
   readonly community: CommunitySnapshot;
   readonly people: Record<string, unknown>;
   readonly things: ThingsSnapshot;
+  /** Who took on work they were not born to (plan 3b: hands wanted), and the calls for hands not yet pinned up. */
+  readonly hires?: Record<string, readonly string[]>;
+  readonly troubles?: TroublesSnapshot;
 }
 
 /**
@@ -137,6 +140,8 @@ export class Society implements World {
   private readonly places = new Map<string, Spot>();
   /** Things lost and found, and the notices on the inn's board (none: the setting has no notices). */
   private readonly troubles: Troubles | null;
+  /** The tags and households each has taken on (hired as one of a house's hands), by person. */
+  private readonly hires = new Map<string, string[]>();
   private readonly walks = new Map<string, number[]>();
   /** Rain spans told to everyone, by their start (minutes). */
   private told = new Set<number>();
@@ -193,8 +198,9 @@ export class Society implements World {
       id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: kept(DAYS[r.def.day] ?? {}, r.def.keeps ?? 0), reactions: REACTIONS,
     }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
     if (saved) for (let t = Math.floor((saved.t - RAIN_AHEAD) / RAIN_STEP) * RAIN_STEP; t <= saved.t; t += RAIN_STEP) this.told.add(t);
+    if (saved?.hires) for (const id in saved.hires) this.hires.set(id, [...saved.hires[id]]);
     const notices = town.inn?.notices;
-    this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance) : null;
+    this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance, saved?.troubles) : null;
   }
 
   /** Is the town's inn open, its taproom laid out (else its door is a place one goes in at and is not seen)? */
@@ -280,12 +286,15 @@ export class Society implements World {
     const out: Opportunity[] = [];
     // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
     const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing));
-    for (const c of few(id, chances(this.things, { ...r.user, x: 0, z: 0 }, { t, among, trespass: false }), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
+    const user = this.userOf(id), hired = this.hires.get(id);
+    for (const c of few(id, chances(this.things, { ...user, x: 0, z: 0 }, { t, among, trespass: false }), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
       const o = OFFERED[c.activity];
       if (!o) continue;
-      const area = this.things.get(c.thing).area;
+      const area = this.things.get(c.thing).area, by = this.things.kindOf(c.thing).offers[c.offer]?.by;
+      // Work taken on (hands hired at the inn) is done in the hours one gave it, not as one's own trade.
+      const help = o.activity === 'work' && !!hired && by !== undefined && !tagsMatch(new Set(r.user.tags), by);
       out.push({
-        activity: o.activity, place: placeOfChance(c), minutes: o.minutes, relieves: o.relieves, costs: o.costs, lawful: c.lawful,
+        activity: help ? 'help' : o.activity, place: placeOfChance(c), minutes: o.minutes, relieves: o.relieves, costs: o.costs, lawful: c.lawful,
         outdoors: area === r.home.yard, thing: c.thing, data: { offer: c.offer, spot: c.spot, act: o.act },
       });
     }
@@ -436,7 +445,10 @@ export class Society implements World {
   }
 
   snapshot(): SocietySnapshot {
-    return { t: this.time, community: this.community.snapshot(this.time), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot() };
+    return {
+      t: this.time, community: this.community.snapshot(this.time), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
+      hires: Object.fromEntries([...this.hires].sort((a, b) => (a[0] < b[0] ? -1 : 1))), ...(this.troubles ? { troubles: this.troubles.snapshot() } : {}),
+    };
   }
 
   /** What the troubles (lost things, notices) see of the society. */
@@ -460,7 +472,40 @@ export class Society implements World {
         return { thing: board, place: placeOfChance({ thing: board.id, offer, spot: 0 }) };
       },
       happen: (h, src, t) => this.perceive(h, src, t),
+      busy: () => this.busy(),
+      hired: () => this.hires,
+      hire: (id, tag, household) => { const had = this.hires.get(id) ?? []; this.hires.set(id, [...new Set([...had, tag, household])]); },
+      householdOf: (id) => this.residents.get(id)!.home.household,
     };
+  }
+
+  /**
+   * The open houses with work their own group does that piles up (an offer `by` a group that clears what is left: the
+   * inn's mugs): its place, its keeper (the first who lives there and belongs to the group), and what now waits.
+   */
+  private busy(): { place: string; head: string; household: string; tag: string; backlog: number }[] {
+    const out: { place: string; head: string; household: string; tag: string; backlog: number }[] = [];
+    for (const h of this.town.furnished().open.values()) {
+      let tag: string | undefined, backlog = 0;
+      for (const x of this.things.find({ area: h.room })) {
+        for (const o of this.things.kindOf(x).offers) {
+          if (o.by === undefined || o.clears === undefined) continue;
+          tag ??= tagsNamed(o.by)[0];
+          backlog += this.things.find({ on: x.id }).filter((y) => this.things.is(y, o.clears!)).length;
+        }
+      }
+      const head = tag && [...this.residents.values()].find((r) => r.home === h && r.def.tags.includes(tag!));
+      if (head) out.push({ place: this.homePlace(head), head: head.def.id, household: h.household, tag: tag!, backlog });
+    }
+    return out;
+  }
+
+  /** What `id` is to the things' offers: who they are, and what they took on. */
+  private userOf(id: string): Resident['user'] {
+    // (What they took on: the group's tag, and the household they work for, whose things are theirs to use.)
+    const r = this.residents.get(id)!, more = this.hires.get(id);
+    if (!more) return r.user;
+    return { ...r.user, tags: [...r.user.tags!, ...more.filter((x) => !x.startsWith('household:'))], groups: [...r.user.groups!, ...more.filter((x) => x.startsWith('household:'))] };
   }
 
   /** Is (x, z) under a house's roof (inside its walls)? */
@@ -710,7 +755,7 @@ export class Society implements World {
   }
 
   private userAt(id: string, c: Chance): User {
-    return { ...this.residents.get(id)!.user, x: c.x, z: c.z };
+    return { ...this.userOf(id), x: c.x, z: c.z };
   }
 
   /** Rain over a home at a time, on the rain grid. */

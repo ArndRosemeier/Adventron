@@ -45,6 +45,14 @@ export const ACTIVITIES: readonly ActivitySpec[] = [
       near, dry, ...fit,
     ],
   },
+  // Work taken on for another house (a hand at the inn): of an evening, when it is busiest, as the work presses.
+  {
+    id: 'help', considerations: [
+      consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.6, offset: 0.4 }),
+      consider('after five', (s) => s.hour, { kind: 'step', at: 17.5 }), consider('before midnight', (s) => s.hour, { kind: 'step', at: 23.5, invert: true }),
+      near, round, ...fit,
+    ],
+  },
   { id: 'rest', weight: 0.5, considerations: [consider('tired', inputs.need('rest'), curves.rising), near] },
 ];
 

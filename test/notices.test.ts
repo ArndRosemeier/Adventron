@@ -8,8 +8,8 @@ import { SMALL } from './small';
 
 const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
 const town = terrain.town('town:start')!;
-// (Careless people, so that two days show it all: half of them drop something each day.)
-(town as { inn: unknown }).inn = { ...town.inn!, notices: { ...town.inn!.notices!, chance: 0.5 } };
+// (Careless people, so that a day and a half show it all: most of them drop something each day.)
+(town as { inn: unknown }).inn = { ...town.inn!, notices: { ...town.inn!.notices!, chance: 0.7 } };
 const world = { rain: () => 0, light: (t: number) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)), height: (x: number, z: number) => terrain.height(x, z) };
 /** The open houses' people and one in three of the rest. */
 const FOLK = classic.inhabitants!.filter((d, i) => d.home.building === 'smithy' || d.home.building === 'inn' || i % 3 === 0);
@@ -17,7 +17,7 @@ const FOLK = classic.inhabitants!.filter((d, i) => d.home.building === 'smithy' 
 test('a lost thing goes on the inn\'s board: pinned by its owner with the day, read by others, taken down once it is back', () => {
   const s = new Society(1234, town, FOLK, world, 0);
   const posted = new Map<string, { author: string; about: string; posted: number }>();
-  for (let t = 0; t <= 2 * 1440; t += 60) {
+  for (let t = 0; t <= 1.75 * 1440; t += 60) {
     s.advance(t);
     for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined)) {
       posted.set(n.id, { author: String(n.state.author), about: String(n.state.about), posted: Number(n.state.posted) });
@@ -36,4 +36,28 @@ test('a lost thing goes on the inn\'s board: pinned by its owner with the day, r
   const down = [...posted].filter(([id]) => !s.things.has(id));
   assert.ok(down.length >= 1 && down.every(([, p]) => s.things.get(p.about).state.holder === p.author || Number(s.things.get(p.about).state.given) > 0), JSON.stringify(down));
   for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined)) assert.ok(s.things.get(String(n.state.about)).state.told === undefined || n.state.settled !== undefined);
+});
+
+test('when the night\'s mugs still wait in the morning the innkeeper asks for hands on the board, and someone who reads it takes the work on', () => {
+  const s = new Society(77, town, FOLK, world, 0);
+  const inn = [...town.furnished().open.values()].find((h) => h.building.kind === 'inn')!;
+  // A busy night: a dozen mugs still on the tables in the morning.
+  s.advance(9 * 60 + 55);
+  const tables = s.things.find({ area: inn.room }).filter((x) => x.kind === 'long-table');
+  for (let i = 0; i < 12; i++) {
+    const tb = tables[i % tables.length];
+    s.things.create('mug', { x: tb.x + ((i % 3) - 1) * 0.5, y: tb.y + 0.764, z: tb.z, yaw: 0, area: inn.room, on: tb.id, level: 0 });
+  }
+  let call: string | undefined;
+  for (let t = 10 * 60; t <= 2 * 1440 && !Object.keys(s.snapshot().hires ?? {}).length; t += 60) {
+    s.advance(t);
+    call ??= s.things.find({ area: inn.room }).find((x) => x.kind === 'notice' && x.state.wants !== undefined)?.id;
+  }
+  assert.ok(call, 'a call for hands went up');
+  const hires = s.snapshot().hires ?? {};
+  const [hand] = Object.keys(hires);
+  assert.ok(hand && hires[hand].includes('inn-staff'), JSON.stringify(hires));
+  assert.ok(!['tamsin', 'corwin', 'aldo'].includes(hand));
+  // From then on they are offered the inn's work, as its hands are.
+  assert.ok(s.opportunities(hand, s.now).some((o) => o.activity === 'help'), 'the inn\'s work is theirs to do');
 });

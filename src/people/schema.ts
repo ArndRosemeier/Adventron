@@ -39,5 +39,9 @@ export const PEOPLE_SCHEMA: Schema = {
   /** Someone picked up someone's lost thing. */
   found: { roles: { thing: 'entity', who: 'entity', owner: 'entity' }, keyRoles: ['thing'], salience: 0.4, staleness: 10 * 24 * 60 },
   /** A notice on the inn's board: who pinned it and what it is about. */
+  /** A house wants hands (its keeper `by` asked on the board). */
+  hands_wanted: { roles: { place: 'entity', by: 'entity' }, keyRoles: ['place'], salience: 0.3, staleness: 10 * 24 * 60 },
+  /** Someone works at a house they do not live in (took on its work). */
+  works_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.2, staleness: Infinity },
   notice_of: { roles: { notice: 'entity', author: 'entity', about: 'entity' }, keyRoles: ['notice'], salience: 0.3, staleness: 10 * 24 * 60 },
 };
