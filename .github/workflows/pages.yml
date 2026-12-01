@@ -44,6 +44,7 @@ jobs:
         if: env.PRIVATE_ASSETS_TOKEN != ''
         with:
           repository: ArndRosemeier/PrivateAssets
+          ref: main
           token: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
           path: vendor/private-assets
           sparse-checkout: |
