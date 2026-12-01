@@ -9,7 +9,7 @@
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
 import { StruckBody } from './struckBody';
-import { Euler, Group, Matrix4, Quaternion, Vector3, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Euler, Frustum, Group, Matrix4, Quaternion, Sphere, Vector3, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed, smoothstep } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
@@ -78,6 +78,8 @@ const JUST_WHOLE = 1;
 const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
 /** How often who is drawn is weighed again, s. */
 const REWEIGH = 0.5;
+/** A body's bounds for whether it is in view (m, round its middle). */
+const BODY_SPHERE = 1.2;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
 const SHADOW_FAR = 25, SHADOW_KEEP = 3;
 /** How long a hand takes to go from relaxed to open on what it takes up, or back (s). */
@@ -162,6 +164,11 @@ export class PeopleBodies {
   private readonly known = new Map<string, Known>();
   /** Where the crowd is seen from (world), once told; till then everyone told of is drawn. */
   private viewer: { x: number; z: number } | null = null;
+  /** The camera's view this frame (world), when given: a body is only taken for seen while it, or where it goes, is in it. */
+  private readonly frustum = new Frustum();
+  private readonly viewProj = new Matrix4();
+  private readonly sphere = new Sphere(new Vector3(), BODY_SPHERE);
+  private framed = false;
   private sinceWeighed = Infinity;
   /** The far tier. */
   readonly figures = new FarFigures();
@@ -208,8 +215,9 @@ export class PeopleBodies {
    * One frame of the crowd seen from (`x`, `z`, world): who is drawn weighed again now and then, the nearest
    * `MOST_DRAWN` within `DRAWN_FAR` loaded, those well past that let go (they come back when near again).
    */
-  seenFrom(dt: number, x: number, z: number): void {
+  seenFrom(dt: number, x: number, z: number, camera?: Camera): void {
     this.viewer = { x, z };
+    if (camera) { this.frustum.setFromProjectionMatrix(this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); this.framed = true; }
     this.clock += dt;
     this.budget();
     this.sinceWeighed += dt;
@@ -317,6 +325,12 @@ export class PeopleBodies {
   /** Whether person `id` is drawn whole or being made so (anyone else stands as a far figure, or not at all). */
   whole(id: string): boolean { return this.shown.has(id) || this.loading.has(id) || !this.viewer; }
 
+  /** Whether a body standing at (x, y, z) (world) is in the camera's view. */
+  private inView(x: number, y: number, z: number): boolean {
+    this.sphere.center.set(x, y + 0.9, z);
+    return this.frustum.intersectsSphere(this.sphere);
+  }
+
   /** Where person `id`'s body stands now. */
   where(id: string): { x: number; z: number } | null { const b = this.shown.get(id)?.body; return b ? { x: b.place.x, z: b.place.z } : null; }
 
@@ -337,8 +351,12 @@ export class PeopleBodies {
     if (!s.place.visible) this.figures.dropFigure(id);
     dt = s.owed;
     s.owed = 0;
+    const b0 = s.body;
     const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
     if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
+    // (Seen only in the camera's view: a body held up out of it, behind the camera or round a corner of the view, is put
+    // where the game has it rather than left stuck where nobody looks.)
+    if (state.seen && this.framed && !this.inView(b0.place.x, b0.place.y, b0.place.z) && !this.inView(state.x, state.y, state.z)) state = { ...state, seen: false };
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
     s.struck.beforeClips();
