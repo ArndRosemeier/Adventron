@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startLand } from './startLand';
+import { classic } from '../src/setting/classic/index';
+import { castOf } from '../src/people/cast';
+import { Society, type SocietyWorld } from '../src/people/society';
+import { chooseOuting, givesItUp, roomFor, takesItUp, urge, type Calling, type Nature } from '../src/people/calling';
+
+const DAY = 1440, SEED = 77;
+const { terrain } = startLand();
+const nature = (o: Partial<Nature> = {}): Nature => ({ id: 'a', day: 'labourer', tags: [], traits: { openness: 0.8, extraversion: 0.7, neuroticism: 0.2 }, boldness: 1.2, trouble: 0, tie: 0, ...o });
+
+test('adventuring calls the restless and loose, never a child or one a house depends on, and few at that', () => {
+  assert.equal(urge(nature({ tags: ['child'] })).pull, 0);
+  assert.equal(urge(nature({ day: 'smith' })).pull, 0);
+  assert.ok(urge(nature()).pull > urge(nature({ tie: 1 })).pull, 'a spouse or child at home holds one back');
+  assert.equal(urge(nature({ trouble: 3 })).why, 'cause');
+  let took = 0;
+  for (let d = 0; d < 1000; d++) if (takesItUp(SEED, nature(), d)) took++;
+  assert.ok(took > 5 && took < 200, `some mornings, not most (${took} of 1000)`);
+  assert.equal(roomFor(199), 3);
+  assert.equal(roomFor(25), 0);
+});
+
+test('a bad wound or a name made ends it; the strongest camps wait until one has won some', () => {
+  const c: Calling = { since: 0, why: 'coin', ventures: 2, won: 0, hurt: 2 };
+  assert.equal(givesItUp(SEED, nature(), c, 3), 'hurt');
+  assert.equal(givesItUp(SEED, nature(), { ...c, hurt: 0, won: 9, ventures: 9 }, 3), 'made_name');
+  const wilds = [{ place: 'at:1,1', foe: 'troll', level: 4, far: 200 }, { place: 'at:2,2', foe: 'goblin', level: 1, far: 600 }];
+  for (let d = 0; d < 40; d++) {
+    const o = chooseOuting(SEED, 'a', { ...c, hurt: 0 }, d, d * DAY, 1, wilds, (f) => (f === 'troll' ? 0.9 : 0.55));
+    if (o) assert.equal(o.place, 'at:2,2', 'a beginner does not go against a troll');
+  }
+  assert.equal(chooseOuting(SEED, 'a', { ...c, mending: 5 * DAY }, 2, 2 * DAY, 1, wilds, () => 0.5), null, 'not while mending');
+});
+
+test('one who took it up goes out to a camp by day, comes back, and their house hears how it went', () => {
+  const town = terrain.town('town:start')!;
+  const folk = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => !d.tags.includes('child') && d.day !== 'carter').slice(0, 8);
+  const [cx, cz] = town.plan.centre;
+  const camp = { place: `at:${(cx + 260).toFixed(2)},${cz.toFixed(2)}`, x: cx + 260, z: cz, foe: 'goblin', level: 1 };
+  const world: SocietyWorld = {
+    rain: () => 0, light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)), height: (x, z) => terrain.height(x, z),
+    camps: (x, z) => [{ ...camp, far: Math.hypot(camp.x - x, camp.z - z) }],
+  };
+  const s = new Society(SEED, town, folk, world, 0);
+  // (Whoever would go out the first morning, so the test is short.)
+  const fresh: Calling = { since: 0, why: 'restless', ventures: 0, won: 0, hurt: 0 };
+  const who = folk.find((d) => chooseOuting(SEED, d.id, fresh, 0, 400, 1.5, [{ ...camp, far: 260 }], () => 0))?.id ?? folk[0].id;
+  const mine = folk.find((d) => d.id === who)!;
+  s.advance(60);
+  s.takeUpAdventuring(who, 'restless', 60);
+  const at = s.community.belief(folk.find((d) => d.id !== who && d.home.building === mine.home.building)?.id ?? who, { predicate: 'took_up', args: { who } }, 60);
+  assert.ok(at, 'said at home');
+  let out = false, t = 120;
+  for (; t <= 6 * DAY && !(s.calling(who)?.ventures); t += 30) {
+    s.advance(t);
+    if (s.whereabouts(who, t).activity === 'delve') out = true;
+  }
+  const c = s.calling(who) ?? null;
+  assert.ok(out, 'they were out at the camp');
+  assert.ok(c === null || c.ventures >= 1, 'and back with an outcome');
+  const end = t + 600;
+  s.advance(end);
+  const heard = s.community.beliefs(who, { predicate: c && c.won ? 'beat' : 'wounded' }, end);
+  assert.ok(heard.length, 'they know how it went');
+  const again = new Society(SEED, town, folk, world, 0, s.snapshot());
+  assert.deepEqual(again.calling(who), s.calling(who), 'saved and restored');
+});

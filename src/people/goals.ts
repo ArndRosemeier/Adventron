@@ -16,7 +16,7 @@
  * Nothing here names a person or a story. The smith whose daughter is taken (the plan's example) is only one case of
  * these rules, which hold for everyone, and nothing is placed for anyone: the troubles are the world's (A2). Pure.
  */
-import { consider, curves, inputs, type Beliefs, type Concern, type Domain, type GoalSpec } from '@futuremagic/aims';
+import { consider, curves, inputs, type Beliefs, type Concern, type Domain, type GoalSpec, type Method } from '@futuremagic/aims';
 
 /** How much someone must matter to a person before their trouble becomes theirs (a neighbour's child may; a stranger not). */
 export const CARE_AT = 0.3;
@@ -137,6 +137,15 @@ export const GOALS: readonly GoalSpec[] = [
     considerations: [howDear, notTalkedOut, notHopeless, able],
     going: [howDear, notTalkedOut],
   },
+  // ---- adventuring (plan 4b, src/people/calling.ts): one who took it up goes out to a camp on a day they choose
+  {
+    id: 'venture', on: 'venture', task: 'venture', priority: 2, weight: 2.2, retry: 1440, replans: 1,
+    leans: { boldness: 1, caution: -0.5 },
+    going: [able],
+    considerations: [howDear, able, notYet('done', 'not back yet'), consider('after seven', inputs.hour(), { kind: 'step', at: 7 }),
+      // (Out and back by daylight: nobody sets out for a camp after the morning.)
+      consider('before eleven', inputs.hour(), { kind: 'step', at: 11, invert: true })],
+  },
 ];
 
 /** World-state keys of a person's beliefs about someone taken (`who`) and their takers (`by`). */
@@ -155,12 +164,14 @@ export const KEY = {
 
 const str = (v: unknown) => (v === undefined || v === null || v === false ? null : String(v));
 
+/** Something to fight with first (an axe from the woodpile, a cudgel, a spear off the wall), then `task` again. */
+const armFirst = (task: string): Method => ({ name: 'take up arms first', pre: (b) => !b.armed && !!b.able, subtasks: (_b, a) => ['arm', { task, args: a, later: true }] });
+
 export const GOAL_DOMAIN: Domain = {
   tasks: {
     go_after: {
       kind: 'compound', methods: [
-        // Something to fight with first: an axe from the woodpile, a cudgel, a spear off the wall.
-        { name: 'take up arms first', pre: (b) => !b.armed && !!b.able, subtasks: (_b, a) => ['arm', { task: 'go_after', args: a, later: true }] },
+        armFirst('go_after'),
         { name: 'go where they are held', pre: (b, a) => !!str(b[KEY.heldAt(a.who)]), subtasks: (_b, a) => [{ task: 'free', args: a }] },
         { name: 'look where their takers were seen', pre: (b, a) => !!str(b[KEY.seen(a.by)]), subtasks: (_b, a) => [{ task: 'search', args: a }, { task: 'go_after', args: a, later: true }] },
         { name: 'ask around first', pre: (b, a) => !b[KEY.askedRound(a.who)], subtasks: (_b, a) => [{ task: 'ask_round', args: a }, { task: 'go_after', args: a, later: true }] },
@@ -198,6 +209,11 @@ export const GOAL_DOMAIN: Domain = {
     bring_word: { kind: 'compound', methods: [{ name: 'to their house', subtasks: (_b, a) => [{ task: 'tell', args: a }] }] },
     tell: { kind: 'primitive', activity: 'tell', place: (_b, a) => String(a.home), minutes: 15 },
     stand_by: { kind: 'compound', methods: [{ name: 'go to them and go along', subtasks: (_b, a) => [{ task: 'offer', args: a }, { task: 'go_after', args: { who: a.who, by: a.by } }] }] },
+    venture: { kind: 'compound', methods: [
+      armFirst('venture'),
+      { name: 'out to the camp', subtasks: (_b, a) => [{ task: 'delve', args: a }] },
+    ] },
+    delve: { kind: 'primitive', activity: 'delve', place: (_b, a) => String(a.place), minutes: 120, outdoors: true },
     arm: { kind: 'primitive', activity: 'arm', place: (b) => String(b.home), minutes: 5, effects: () => ({ armed: true }) },
     free: { kind: 'primitive', activity: 'free', place: (b, a) => String(b[KEY.heldAt(a.who)]), minutes: 30, outdoors: true, pre: (b, a) => !!str(b[KEY.heldAt(a.who)]) },
     search: { kind: 'primitive', activity: 'search', place: (b, a) => String(b[KEY.seen(a.by)]), minutes: 40, outdoors: true, pre: (b, a) => !!str(b[KEY.seen(a.by)]) },

@@ -91,6 +91,18 @@ export const PEOPLE_SCHEMA: Schema = {
   order: { roles: { dealer: 'entity', what: 'string', store: 'entity' }, keyRoles: ['dealer', 'store'], salience: 0.4, staleness: 3 * 24 * 60 },
   /** Someone took up something to fight with. */
   armed: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.3, staleness: 3 * 24 * 60 },
+  // ---- adventuring (plan 4b, src/people/calling.ts)
+  /** Someone took up adventuring, and why (`why:coin`, `why:cause`, `why:fame`, `why:restless`). */
+  took_up: { roles: { who: 'entity', why: 'entity' }, keyRoles: ['who'], salience: 0.45, staleness: 30 * 24 * 60 },
+  /** Someone gave it up, and why (`why:hurt`, `why:made_name`, `why:had_enough`, `why:home`). */
+  gave_up: { roles: { who: 'entity', why: 'entity' }, keyRoles: ['who'], salience: 0.4, staleness: 30 * 24 * 60 },
+  /** Someone beat foes of a kind at a place: good to hear for those who like them, and the foes are fewer. */
+  beat: {
+    roles: { who: 'entity', foe: 'string', place: 'entity' }, keyRoles: ['who', 'place'], salience: 0.55, staleness: 10 * 24 * 60,
+    appraisal: { valence: 0.2 },
+  },
+  /** Someone came home wounded by foes of a kind. */
+  wounded: { roles: { who: 'entity', by: 'string' }, keyRoles: ['who'], salience: 0.55, staleness: 10 * 24 * 60, appraisal: { valence: -0.3 } },
 };
 
 /**
@@ -99,4 +111,5 @@ export const PEOPLE_SCHEMA: Schema = {
  */
 export const TRAVELS: ReadonlySet<string> = new Set([
   'fight_at', 'foes_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
+  'took_up', 'gave_up', 'beat', 'wounded',
 ]);

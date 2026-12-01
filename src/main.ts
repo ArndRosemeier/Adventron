@@ -8,6 +8,7 @@
  */
 // First: every three.js matrix made from here on keeps its numbers unboxed (render/typedMatrices.ts).
 import { fetchFrom } from './world/fetchFrom';
+import { wildsNear } from './world/wilds';
 import './render/typedMatrices';
 import type { Object3D } from 'three/webgpu';
 import { GraphicsUnavailable } from '@futuremagic/stage';
@@ -306,6 +307,7 @@ export async function start(b: Boot): Promise<void> {
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
       whereFrom: fetchFrom(terrain),
+      camps: wildsNear(layout, setting.camps),
     }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
     residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);

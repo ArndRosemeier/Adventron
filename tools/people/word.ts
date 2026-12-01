@@ -18,6 +18,7 @@ import { Society, type SocietyWorld } from '../../src/people/society';
 import { Journeys, travelWorld } from '../../src/people/travel';
 import { travelNet } from '../../src/world/travelNet';
 import { fetchFrom } from '../../src/world/fetchFrom';
+import { wildsNear } from '../../src/world/wilds';
 import { SMALL } from '../../test/small';
 
 const arg = (k: string, d: number) => Number(process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d);
@@ -34,6 +35,7 @@ const world: SocietyWorld = {
   light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)),
   height: (x, z) => terrain.height(x, z),
   whereFrom: fetchFrom(terrain),
+  camps: wildsNear(layout, classic.camps),
   travel: travelWorld(journeys, (id) => societies.get(id) ?? null),
 };
 for (const t of towns) {
