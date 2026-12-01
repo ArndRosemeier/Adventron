@@ -19,7 +19,7 @@ const SLATE = /^slate/;
  * it (its occlusion, its darker and lighter parts), by how it stands to LIT_WOOD.
  */
 const ON_TEXTURE: Partial<Record<BuildingMat, readonly [number, number, number]>> = {
-  [BuildingMat.Oak]: [255, 240, 225], [BuildingMat.Ashlar]: [214, 206, 194], [BuildingMat.Slate]: [200, 200, 205],
+  [BuildingMat.Oak]: [255, 240, 225], [BuildingMat.Ashlar]: [170, 160, 148], [BuildingMat.Slate]: [200, 200, 205],
 };
 
 /** A well-lit board's baked brightness (linear mean of its colour): drawn as the settlement's own timber. */

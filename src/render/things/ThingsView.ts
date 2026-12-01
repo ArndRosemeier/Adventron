@@ -129,14 +129,17 @@ export class ThingsView {
     for (const [id, l] of d.loose) if (!seen.has(id)) { d.group.remove(l.mesh); freeMesh(l.mesh); d.loose.delete(id); }
   }
 
-  /** The fires burning in the houses near (`dressRooms`' houses: a lit hearth or forge), where their light comes from. */
-  firesNear(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): { x: number; y: number; z: number }[] {
-    const out: { x: number; y: number; z: number }[] = [];
+  /** The fires burning in the houses near (`dressRooms`' houses: a lit hearth or forge, a candle), where their light comes from. */
+  firesNear(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): { x: number; y: number; z: number; candle?: boolean }[] {
+    const out: { x: number; y: number; z: number; candle?: boolean }[] = [];
     for (const h of houses) {
       const b = h.building;
       if (Math.hypot(b.cx - cx, b.cz - cz) > NEAR) continue;
       for (const t of things.find({ area: h.room })) {
-        if (t.state.lit !== 1 || !things.is(t, { any: ['hearth', 'forge'] })) continue;
+        if (t.state.lit !== 1) continue;
+        // A candle burning on a table: a little light over it.
+        if (things.is(t, 'candle')) { out.push({ x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z, candle: true }); continue; }
+        if (!things.is(t, { any: ['hearth', 'forge'] })) continue;
         // Out before it, at the height of the flames.
         const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 + 0.3);
         out.push({ x, y: t.y + 0.7, z });

@@ -33,6 +33,8 @@ const TORCH = 9;
 const GATE_OUT = 0.5, GATE_IN = 1.6, GATE_UP = 3.4;
 /** Candela of a fire burning in a room (a hearth, a forge): it lights the room about it, flickering. */
 const FIRE = 12;
+/** Candela of a candle on a table. */
+const CANDLE = 2.5;
 /** Candela of the soft fill in a room, and how far it reaches (m). */
 const FILL = 3;
 const FILL_REACH = 7;
@@ -102,8 +104,8 @@ export class WarmLights {
   }
 
   /** The fires burning in rooms near the camera (world positions: before the hearth, over the forge's coals), each lit by day and night. */
-  lightFires(spots: readonly { x: number; y: number; z: number }[]): void {
-    this.fires = spots.map((s, i) => ({ ...s, roll: hashToFloat(hash32(i * 7877 + 11)), power: FIRE, flicker: true }));
+  lightFires(spots: readonly { x: number; y: number; z: number; candle?: boolean }[]): void {
+    this.fires = spots.map((s, i) => ({ x: s.x, y: s.y, z: s.z, roll: hashToFloat(hash32(i * 7877 + 11)), power: s.candle ? CANDLE : FIRE, flicker: true }));
   }
 
   /**
@@ -129,7 +131,7 @@ export class WarmLights {
    * Once per frame: `glow` 0 by day .. 1 at night, `share` of the houses with a light on (ignored underground).
    * `hero`: in a room, where the hero stands (null outside). The room's one lamp hangs at the back, so the
    * hero, seen from behind, faced it and showed only a dark back: one light becomes a soft fill from the
-   * viewer's side, like the glow of the hearth and the other lamps of the room.
+   * viewer's side, like the glow of the hearth and the other lamps of the room; the others go to its fires and candles.
    */
   shine(cam: Vector3, glow: number, share: number, dt: number, hero: { x: number; y: number; z: number } | null = null): void {
     this.time += dt;
@@ -137,7 +139,9 @@ export class WarmLights {
     if (hero) {
       // A third of the way from the camera to the hero's chest, a little above.
       const f = { x: cam.x + (hero.x - cam.x) / 3, y: cam.y + (hero.y + 1.3 - cam.y) / 3 + 0.5, z: cam.z + (hero.z - cam.z) / 3, roll: 0 };
-      this.setLights(this.lights, [{ s: f, dist: 0 }], FILL, false);
+      // (And the room's own fires and candles nearest, in the other lights.)
+      const fires = closest(this.fires, cam, WARM_LIGHTS);
+      this.setLights(this.lights, [{ s: f, dist: 0 }, ...fires.slice(0, WARM_LIGHTS - 1)], FILL, false);
       this.lights[0]!.distance = FILL_REACH;
       return;
     }

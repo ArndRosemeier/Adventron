@@ -49,6 +49,7 @@ import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
 import { castOf } from './people/cast';
 import { PeopleBodies } from './render/people/PeopleBodies';
+import { toLocalOf } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
@@ -277,7 +278,9 @@ export async function start(b: Boot): Promise<void> {
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
-    const drawThings = (x: number, z: number, t: number, dt: number) => {
+    /** Is (x, z) inside the walls of an open building of a town near? */
+    const inRoom = (x: number, z: number): boolean => terrain.towns.some((town) => Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) < 500 && [...town.furnished().open.values()].some((h) => { const [u, v] = toLocalOf(h.building, x, z); return Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv; }));
+    const drawThings = (x: number, z: number, t: number, dt: number, hero: { x: number; y: number; z: number }) => {
       if (!things) return;
       const fires: { x: number; y: number; z: number }[] = [];
       for (const town of terrain.towns) {
@@ -287,9 +290,9 @@ export async function start(b: Boot): Promise<void> {
         things.dressRooms(held, f.open.values(), x, z);
         fires.push(...things.firesNear(held, f.open.values(), x, z));
       }
-      // The fires light their rooms (and the lit doorways the night).
+      // The fires light their rooms (and the lit doorways the night); in a room, one light is a soft fill from the eye's side.
       view.warm.lightFires(fires);
-      view.warm.shine(view.camera.position, WINDOWS.glow.value, WINDOWS.share.value, dt);
+      view.warm.shine(view.camera.position, WINDOWS.glow.value, WINDOWS.share.value, dt, inRoom(x, z) ? hero : null);
       // What someone dropped in the streets, where it lies.
       if (residents) { const s = residents.at(t); things.dressStreets(s.things, s.lying, x, z); }
     };
@@ -699,7 +702,7 @@ export async function start(b: Boot): Promise<void> {
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
-      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60, dt);
+      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60, dt, w.pos);
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();

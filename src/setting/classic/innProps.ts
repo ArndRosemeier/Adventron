@@ -182,7 +182,7 @@ export const INN_PROPS: readonly InnProp[] = [
   },
   {
     model: 'inn_candlestick',
-    kind: { id: 'candlestick', size: { w: 0.16, d: 0.14, h: 0.088 }, movable: true, state: { lit: 0 }, place: at(3, onTop),
+    kind: { id: 'candlestick', tags: ['candle'], size: { w: 0.16, d: 0.14, h: 0.088 }, movable: true, state: { lit: 1 }, place: at(3, onTop),
       words: { noun: 'candle', also: ['candlestick'], states: { lit: { 1: 'lit', 0: 'burnt-down' } } } },
   },
   {
