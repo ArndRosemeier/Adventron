@@ -17,7 +17,7 @@ import type { Town } from '../world/town';
 import type { Furnished } from '../world/furnish';
 import { householdOf, squareOf, toLocalOf, toWorldOf } from '../world/furnish';
 import { homeBuilding } from '../world/places';
-import { TownWays, alongWay, wayLength } from '../world/townWays';
+import { TownWays, alongWay, crosses, pointToSeg, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
 import { FOE_THREAT, MISTAKEN_FOR, PEOPLE_SCHEMA, TRAVELS } from './schema';
 import { GOALS, GOAL_DOMAIN, KEY, careFor, concernsOf, type Troubled } from './goals';
@@ -71,6 +71,8 @@ export interface Spot {
   readonly inside?: number;
   /** In the yard of this open building (its id): ways to it go round the house. */
   readonly yard?: number;
+  /** At the door of this shut building (its id): ways to it come up to its front, from before it, never at its back. */
+  readonly door?: number;
   readonly hidden?: boolean;
 }
 
@@ -426,7 +428,7 @@ export class Society implements World {
     const key = `${out ? '>' : '<'}${name}`, had = this.ends.get(key);
     if (had) return had;
     const inn = name === 'inn';
-    const way = p.inside !== undefined ? this.toDoor(p.inside, p, out) : inn ? this.innSteps(out) : [p.x, p.z];
+    const way = p.inside !== undefined ? this.toDoor(p.inside, p, out) : inn ? this.innSteps(out) : p.door !== undefined ? this.atDoor(p.door, out) : [p.x, p.z];
     this.ends.set(key, way);
     return way;
   }
@@ -1786,7 +1788,7 @@ export class Society implements World {
       // A shut house: in at its door, out of sight.
       if (!h) {
         const b = plan.buildings[Number(place.slice(5))];
-        return { x: b.door[0], y: this.world.height(b.door[0], b.door[1]), z: b.door[1], yaw: 0, posture: 'stand', hidden: true };
+        return { x: b.door[0], y: this.world.height(b.door[0], b.door[1]), z: b.door[1], yaw: 0, posture: 'stand', hidden: true, door: b.id };
       }
       // Just inside the doorway, looking out.
       const S = h.plan.storeys[0], [x, z] = toWorldOf(h.building, 0, S.b0 + 0.9);
@@ -1902,17 +1904,14 @@ export class Society implements World {
   private wayOf(a: Spot, b: Spot, innA: boolean, innB: boolean): number[] {
     if (a.inside !== undefined && a.inside === b.inside) return this.inRoom(a.inside, a, b);
     // (The inn's door is reached up its steps, as a house's is: from the foot of the flight.)
-    const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : innA ? this.innSteps(true) : [a.x, a.z];
-    const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : innB ? this.innSteps(false) : [b.x, b.z];
-    const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
-    let way = [...out.slice(0, -2), ...street, ...into.slice(2)];
-    // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
-    for (const h of new Set([a.yard ?? a.inside, b.yard ?? b.inside])) if (h !== undefined) way = this.roundHouse(h, way);
-    // (And from a shut house's yard, behind a row of houses, round the neighbours' houses as well on the way to the street.)
-    if (a.yard !== undefined && !this.town.openHouse(a.yard) && way.length >= 4) way = [...this.roundHouses(this.housesBy(a.x, a.z), way.slice(0, 4)), ...way.slice(4)];
-    if (b.yard !== undefined && !this.town.openHouse(b.yard) && way.length >= 4) way = [...way.slice(0, -4), ...this.roundHouses(this.housesBy(b.x, b.z), way.slice(-4))];
-    for (const f of this.town.plan.fixtures) if (ROUNDED[f.kind]) way = this.roundFixture(f, ROUNDED[f.kind], way);
-    return way;
+    const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : innA ? this.innSteps(true) : a.door !== undefined ? this.atDoor(a.door, true) : [a.x, a.z];
+    const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : innB ? this.innSteps(false) : b.door !== undefined ? this.atDoor(b.door, false) : [b.x, b.z];
+    // Out of doors round every house the way would cut through: the streets' ways onto and off them, and straight
+    // across where no street is nearer (out to the fields), go round the houses' corners, not into their walls.
+    // (Round the well and the stalls first, then the houses: a way round a stall never goes into a house's wall.)
+    let street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
+    for (const f of this.town.plan.fixtures) if (ROUNDED[f.kind]) street = this.roundFixture(f, ROUNDED[f.kind], street);
+    return [...out.slice(0, -2), ...this.ways.clear(street), ...into.slice(2)];
   }
 
   /**
@@ -1926,7 +1925,7 @@ export class Society implements World {
     // (A way none of whose legs comes near enough to touch it is left as it is: the dearest case, and the commonest.)
     const touch = Math.hypot(H, V) + 0.5;
     let near = false;
-    for (let i = 2; i < way.length && !near; i += 2) near = legDistance(way[i - 2], way[i - 1], way[i], way[i + 1], w.x, w.z) < touch;
+    for (let i = 2; i < way.length && !near; i += 2) near = pointToSeg(w.x, w.z, way[i - 2], way[i - 1], way[i], way[i + 1]) < touch;
     if (!near) return way;
     const pts: number[] = [];
     for (let i = 0; i < way.length; i += 2) {
@@ -1942,29 +1941,11 @@ export class Society implements World {
     return out;
   }
 
-  /** The buildings within a few houses' reach of (x, z). */
-  private housesBy(x: number, z: number): number[] {
-    return this.town.plan.buildings.filter((b) => Math.hypot(b.cx - x, b.cz - z) < 18 + b.hu + b.hv).map((b) => b.id);
-  }
-
-  /** `way` taken round each of houses `ids` it cuts through. */
-  private roundHouses(ids: readonly number[], way: number[]): number[] {
-    for (const id of ids) way = this.roundHouse(id, way);
-    return way;
-  }
-
-  /** `way` with every leg that cuts through house `id`'s walls taken round its corners instead. */
-  private roundHouse(id: number, way: number[]): number[] {
-    // (A shut house's too: its yard is reached round it.)
-    const b = this.town.openHouse(id)?.building ?? this.town.plan.buildings[id];
-    if (!b) return way;
-    const out = [way[0], way[1]];
-    for (let i = 2; i < way.length; i += 2) {
-      const [ax, az] = toLocalOf(b, way[i - 2], way[i - 1]), [bx, bz] = toLocalOf(b, way[i], way[i + 1]);
-      for (const [x, z] of roundBox(ax, az, bx, bz, b.hu, b.hv)) out.push(...toWorldOf(b, x, z));
-      out.push(way[i], way[i + 1]);
-    }
-    return out;
+  /** From a shut house's door out to the foot of its steps before it (`out`), or from there in at the door. */
+  private atDoor(id: number, out: boolean): number[] {
+    const b = this.town.plan.buildings[id], door = [b.door[0], b.door[1]];
+    const before = worldPath(b, [0, Math.min(-b.hv - 1.2, this.flightFoot(b))]);
+    return out ? [...door, ...before] : [...before, ...door];
   }
 
   /** Across a room round what stands in it. */
@@ -2271,25 +2252,6 @@ function once<K, T>(map: Map<K, T>, key: K, make: () => T): T {
   const v = make();
   map.set(key, v);
   return v;
-}
-
-/** Does the segment cross the box |x| < hx, |z| < hz (Liang–Barsky)? */
-function crosses(ax: number, az: number, bx: number, bz: number, hx: number, hz: number): boolean {
-  let t0 = 0, t1 = 1;
-  const dx = bx - ax, dz = bz - az;
-  for (const [p, q] of [[-dx, ax + hx], [dx, hx - ax], [-dz, az + hz], [dz, hz - az]] as const) {
-    if (p === 0) { if (q <= 0) return false; continue; }
-    const r = q / p;
-    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
-  }
-  return t1 - t0 > 1e-6;
-}
-
-/** How far (px, pz) is from the leg (ax, az)-(bx, bz), m. */
-function legDistance(ax: number, az: number, bx: number, bz: number, px: number, pz: number): number {
-  const sx = bx - ax, sz = bz - az, L2 = sx * sx + sz * sz;
-  const t = L2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * sx + (pz - az) * sz) / L2)) : 0;
-  return Math.hypot(ax + sx * t - px, az + sz * t - pz);
 }
 
 /** Corners to pass between (ax, az) and (bx, bz) round a house of half sizes hu, hv (none when the way is clear). */

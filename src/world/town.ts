@@ -10,6 +10,7 @@ import { Things } from '@futuremagic/things';
 import { furnish, homeCatalogue, layDoorway, laySquare, layYard, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef } from '../setting/contract';
 import { furnishInn } from './inn';
+import { paddockFences } from './townWays';
 
 /** The kinds of building that stand open (plan 2b): a smithy's front is open to the street, its forge in sight. */
 const OPEN_KINDS: ReadonlySet<TownBuilding['kind']> = new Set(['smithy', 'inn']);
@@ -126,11 +127,7 @@ export class Town {
   fenced(x: number, z: number, r: number): boolean {
     this.fences ??= this.plan.props.flatMap((p) => {
       if (p.kind !== 'fence') return [];
-      const seg: number[] = [];
-      for (let k = 0; k + 5 < p.posts.length; k += 3) {
-        if (Math.hypot(p.posts[k + 3] - p.posts[k], p.posts[k + 5] - p.posts[k + 2]) > 4) continue; // the gate
-        seg.push(p.posts[k], p.posts[k + 2], p.posts[k + 3], p.posts[k + 5]);
-      }
+      const seg = paddockFences({ ...this.plan, props: [p] });
       const xs = seg.filter((_, i) => i % 2 === 0), zs = seg.filter((_, i) => i % 2 === 1);
       return [{ box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as [number, number, number, number], seg }];
     });

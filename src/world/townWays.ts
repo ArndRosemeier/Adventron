@@ -3,13 +3,22 @@
  * door to another along them. Off the street at both ends straight to the door, as people step out of a house onto the
  * lane before it. Pure, laid out from the plan; the same in every worker.
  */
-import type { TownPlan } from '@futuremagic/settlement';
+import { buildingEntrance, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
 import { MinHeap } from '@futuremagic/core';
+import { toLocalOf, toWorldOf } from './furnish';
 
 /** Street points this close are one crossing (m). */
 const JOIN = 1;
 /** A street's end this near another street (beyond its half width) meets it there (m). */
 const MEETS = 2.5;
+/** A way keeps this far off a house's walls (m): a body's half breadth and a little. */
+const CLEAR = 0.35;
+/** A way round goes from corner to corner no further apart than this (m). */
+const SEEK = 40;
+/** The obstacles ways go round are looked up by squares this wide (m). */
+const CELL = 8;
+/** Ways round a house go by points this far out from its corners (m), clear of the walls with room to turn. */
+const ROUND = 0.9;
 
 interface Seg {
   readonly a: number;
@@ -22,7 +31,13 @@ export class TownWays {
   private readonly adj: number[][] = [];
   private readonly segs: Seg[] = [];
 
+  /** The houses as ways must go round them: each one's walls (and the posts before its door) in its own frame. */
+  private readonly houses: readonly HouseBox[];
+
   constructor(plan: TownPlan) {
+    this.houses = plan.buildings.map(houseBox);
+    this.paddocks = plan.props.flatMap((p) => (p.kind === 'fence' ? [p.posts.flatMap((v, i) => (i % 3 === 1 ? [] : [v]))] : []));
+    this.fences = paddockFences(plan);
     const key = new Map<string, number[]>();
     const node = (x: number, z: number): number => {
       const i = Math.floor(x / JOIN), j = Math.floor(z / JOIN);
@@ -170,6 +185,200 @@ export class TownWays {
     return near;
   }
 
+  /**
+   * `way` (out of doors) with every leg that would cut through a house or a paddock's fence, or brush it, taken round
+   * them instead: the shortest way by the houses' corners and the fences' posts (a row of houses as one, round its
+   * ends, never into the gap between two that stand too close to pass). What an end of the way stands within (a
+   * doorway's step, a spot hard by a wall) does not hold that end's leg back.
+   */
+  clear(way: readonly number[]): number[] {
+    const out = [way[0], way[1]];
+    for (let i = 2; i < way.length; i += 2) {
+      const ax = out[out.length - 2], az = out[out.length - 1], bx = way[i], bz = way[i + 1];
+      out.push(...this.clearLeg(ax, az, bx, bz));
+    }
+    return dedupe(out);
+  }
+
+  /** One leg of `clear`: the points after (ax, az) to (bx, bz), round what stands between. */
+  private clearLeg(ax: number, az: number, bx: number, bz: number): readonly number[] {
+    // (The same legs again and again: every way from a door or a spot begins with its leg onto the street.)
+    const key = `${ax},${az},${bx},${bz}`, had = this.legs.get(key);
+    if (had) return had;
+    const skip = this.standsIn(ax, az).concat(this.standsIn(bx, bz));
+    const leg = this.open(ax, az, bx, bz, skip) ? [bx, bz] : this.byCorners(ax, az, bx, bz, skip) ?? [bx, bz];
+    this.legs.set(key, leg);
+    return leg;
+  }
+
+  /** Legs cleared (`clearLeg`), by their ends. */
+  private readonly legs = new Map<string, readonly number[]>();
+
+  /** The paddocks' fences, as segments ax, az, bx, bz (their gates open). */
+  private readonly fences: number[];
+
+  /** What (x, z) stands within, a body's breadth out: houses by their index, fence segments by theirs after the houses'. */
+  private standsIn(x: number, z: number): number[] {
+    const g = this.grid(), i = Math.floor((x - g.x0) / CELL), j = Math.floor((z - g.z0) / CELL), out: number[] = [];
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return out;
+    const nb = this.houses.length, f = this.fences;
+    for (const o of g.cells[i + j * g.nx]) {
+      if (o < nb) {
+        const h = this.houses[o], [u, v] = toLocalOf(h.b, x, z);
+        if (Math.abs(u - h.cu) < h.hu + CLEAR && Math.abs(v - h.cv) < h.hv + CLEAR) out.push(o);
+      } else {
+        const k = (o - nb) * 4;
+        if (pointToSeg(x, z, f[k], f[k + 1], f[k + 2], f[k + 3]) < CLEAR) out.push(o);
+      }
+    }
+    return out;
+  }
+
+  /** Whether the leg from (ax, az) to (bx, bz) keeps clear of every house's walls and fence but those in `skip`. */
+  private open(ax: number, az: number, bx: number, bz: number, skip: readonly number[] = []): boolean {
+    const g = this.grid(), stamp = ++this.stamp;
+    const i0 = Math.floor((Math.min(ax, bx) - g.x0) / CELL), i1 = Math.floor((Math.max(ax, bx) - g.x0) / CELL);
+    const j0 = Math.floor((Math.min(az, bz) - g.z0) / CELL), j1 = Math.floor((Math.max(az, bz) - g.z0) / CELL);
+    // (A long leg across the grid: its cells along it, a cell's width either side; else every cell its box covers.)
+    const long = (i1 - i0 + 1) * (j1 - j0 + 1) > 64, L = Math.hypot(bx - ax, bz - az);
+    const test = (i: number, j: number): boolean => {
+      if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return true;
+      for (const o of g.cells[i + j * g.nx]) {
+        if (this.seen[o] === stamp) continue;
+        this.seen[o] = stamp;
+        if (!skip.includes(o) && this.legHits(o, ax, az, bx, bz)) return false;
+      }
+      return true;
+    };
+    if (!long) {
+      for (let j = Math.max(0, j0); j <= Math.min(g.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(g.nx - 1, i1); i++) if (!test(i, j)) return false;
+      return true;
+    }
+    const n = Math.ceil(L / (CELL / 2));
+    for (let k = 0; k <= n; k++) {
+      const ci = Math.floor((ax + ((bx - ax) * k) / n - g.x0) / CELL), cj = Math.floor((az + ((bz - az) * k) / n - g.z0) / CELL);
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (!test(ci + di, cj + dj)) return false;
+    }
+    return true;
+  }
+
+  /** Whether the leg comes within a body's breadth of obstacle `o` (a house by its index, else a fence segment). */
+  private legHits(o: number, ax: number, az: number, bx: number, bz: number): boolean {
+    const nb = this.houses.length;
+    if (o < nb) {
+      const h = this.houses[o], [ua, va] = toLocalOf(h.b, ax, az), [ub, vb] = toLocalOf(h.b, bx, bz);
+      return crosses(ua - h.cu, va - h.cv, ub - h.cu, vb - h.cv, h.hu + CLEAR, h.hv + CLEAR);
+    }
+    const f = this.fences, k = (o - nb) * 4;
+    return segToSeg(ax, az, bx, bz, f[k], f[k + 1], f[k + 2], f[k + 3]) < CLEAR;
+  }
+
+  /** The obstacles (`legHits`) by CELL square, each in every cell its box (a body's breadth out) touches; made once. */
+  private grid(): { x0: number; z0: number; nx: number; nz: number; cells: number[][] } {
+    if (this.cellGrid) return this.cellGrid;
+    const boxes: [number, number, number, number][] = this.houses.map(({ b, cu, cv, hu, hv }) => {
+      const [x, z] = toWorldOf(b, cu, cv);
+      const r = Math.abs(Math.cos(b.angle)) * hu + Math.abs(b.vx) * hv, q = Math.abs(Math.sin(b.angle)) * hu + Math.abs(b.vz) * hv;
+      return [x - r - CLEAR, z - q - CLEAR, x + r + CLEAR, z + q + CLEAR];
+    });
+    const f = this.fences;
+    for (let k = 0; k < f.length; k += 4) boxes.push([Math.min(f[k], f[k + 2]) - CLEAR, Math.min(f[k + 1], f[k + 3]) - CLEAR, Math.max(f[k], f[k + 2]) + CLEAR, Math.max(f[k + 1], f[k + 3]) + CLEAR]);
+    const x0 = Math.min(...boxes.map((b) => b[0]), 0) - CELL, z0 = Math.min(...boxes.map((b) => b[1]), 0) - CELL;
+    const nx = Math.ceil((Math.max(...boxes.map((b) => b[2]), 0) - x0) / CELL) + 2, nz = Math.ceil((Math.max(...boxes.map((b) => b[3]), 0) - z0) / CELL) + 2;
+    const cells: number[][] = Array.from({ length: nx * nz }, () => []);
+    boxes.forEach(([a, b, c, d], o) => {
+      for (let j = Math.floor((b - z0) / CELL); j <= Math.floor((d - z0) / CELL); j++) for (let i = Math.floor((a - x0) / CELL); i <= Math.floor((c - x0) / CELL); i++) cells[i + j * nx].push(o);
+    });
+    this.seen = new Uint32Array(boxes.length);
+    return (this.cellGrid = { x0, z0, nx, nz, cells });
+  }
+
+  private cellGrid: { x0: number; z0: number; nx: number; nz: number; cells: number[][] } | null = null;
+  /** Which obstacles one `open` has tested already (by its stamp). */
+  private seen = new Uint32Array(0);
+  private stamp = 0;
+
+  /**
+   * The points a way round may go by (x, z pairs; those within nothing): out from each house's corners, and out from
+   * each paddock's posts (every third, and its ends) away from its middle. Made once.
+   */
+  private corners(): number[] {
+    if (this.cornerXZ) return this.cornerXZ;
+    const out: number[] = [];
+    const add = (x: number, z: number) => { if (!this.standsIn(x, z).length) out.push(x, z); };
+    for (const h of this.houses) for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(...toWorldOf(h.b, h.cu + su * (h.hu + ROUND), h.cv + sv * (h.hv + ROUND)));
+    for (const posts of this.paddocks) {
+      const n = posts.length / 2;
+      let cx = 0, cz = 0;
+      for (let k = 0; k < n; k++) { cx += posts[k * 2] / n; cz += posts[k * 2 + 1] / n; }
+      for (let k = 0; k < n; k++) {
+        if (k % 3 && k !== n - 1) continue;
+        const x = posts[k * 2], z = posts[k * 2 + 1], d = Math.hypot(x - cx, z - cz) || 1;
+        add(x + ((x - cx) / d) * ROUND, z + ((z - cz) / d) * ROUND);
+      }
+    }
+    return (this.cornerXZ = out);
+  }
+
+  /** Each paddock's fence posts, x, z pairs in order. */
+  private readonly paddocks: number[][];
+  private cornerXZ: number[] | null = null;
+  /** Which corners each corner sees (`corners`' indices), and how far, near and far: worked out the first time asked. */
+  private readonly sees = [new Map<number, { n: number; d: number }[]>(), new Map<number, { n: number; d: number }[]>()];
+
+  /** The corners corner `k` sees: within SEEK (`far` false), or any (out among the fields, the corners far apart). */
+  private cornerSees(k: number, far: boolean): { n: number; d: number }[] {
+    const known = this.sees[far ? 1 : 0], had = known.get(k);
+    if (had) return had;
+    const c = this.corners(), x = c[k * 2], z = c[k * 2 + 1], out: { n: number; d: number }[] = [], reach = far ? Infinity : SEEK;
+    for (let n = 0; n < c.length / 2; n++) {
+      const d = Math.hypot(c[n * 2] - x, c[n * 2 + 1] - z);
+      if (n !== k && d < reach && this.open(x, z, c[n * 2], c[n * 2 + 1])) out.push({ n, d });
+    }
+    known.set(k, out);
+    return out;
+  }
+
+  /** The shortest way from (ax, az) to (bx, bz) by the corners (A*): the corners and the end; null: none. */
+  private byCorners(ax: number, az: number, bx: number, bz: number, skip: readonly number[]): number[] | null {
+    // (Corner to corner close by first, a short way round being the common one; with the long sights only if that
+    // finds none.)
+    return this.search(ax, az, bx, bz, skip, false) ?? this.search(ax, az, bx, bz, skip, true);
+  }
+
+  private search(ax: number, az: number, bx: number, bz: number, skip: readonly number[], far: boolean): number[] | null {
+    const c = this.corners(), n = c.length / 2, goal = n, dist = new Float64Array(n + 1).fill(Infinity), prev = new Int32Array(n + 1).fill(-1);
+    const heap = new MinHeap(), toGoal = (k: number) => Math.hypot(bx - c[k * 2], bz - c[k * 2 + 1]);
+    // (From the corners near the start: the way round what stands in the way begins by it. All of them only if none
+    // near is open.)
+    for (const reach of far ? [Infinity] : [SEEK / 3, SEEK, Infinity]) {
+      for (let k = 0; k < n; k++) {
+        const d = Math.hypot(c[k * 2] - ax, c[k * 2 + 1] - az);
+        if (d < reach && dist[k] === Infinity && this.open(ax, az, c[k * 2], c[k * 2 + 1], skip)) { dist[k] = d; prev[k] = -2; heap.push(d + toGoal(k), k); }
+      }
+      if (heap.size) break;
+    }
+    const done = new Uint8Array(n + 1);
+    while (heap.size) {
+      const u = heap.pop();
+      if (done[u]) continue;
+      done[u] = 1;
+      if (u === goal) break;
+      const ux = c[u * 2], uz = c[u * 2 + 1];
+      if (this.open(ux, uz, bx, bz, skip)) {
+        const d = dist[u] + Math.hypot(bx - ux, bz - uz);
+        if (d < dist[goal]) { dist[goal] = d; prev[goal] = u; heap.push(d, goal); }
+      }
+      for (const { n: v, d } of this.cornerSees(u, far)) {
+        if (dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; heap.push(dist[v] + toGoal(v), v); }
+      }
+    }
+    if (prev[goal] < 0) return null;
+    const out: number[] = [bx, bz];
+    for (let k = prev[goal]; k >= 0; k = prev[k]) out.unshift(c[k * 2], c[k * 2 + 1]);
+    return out;
+  }
+
   private find(ax: number, az: number, bx: number, bz: number): number[] {
     const on = this.streetNear(ax, az), off = this.streetNear(bx, bz);
     const straight = Math.hypot(bx - ax, bz - az);
@@ -213,6 +422,63 @@ export class TownWays {
     out.push(off.x, off.z, bx, bz);
     return dedupe(out);
   }
+}
+
+/** A house as ways go round it: a box in its own frame (u along its front, v from front to back), about (cu, cv). */
+interface HouseBox {
+  readonly b: TownBuilding;
+  readonly cu: number;
+  readonly cv: number;
+  readonly hu: number;
+  readonly hv: number;
+}
+
+/** House `b`'s walls, and the posts standing before its door (the temple porch's columns) with them. */
+function houseBox(b: TownBuilding): HouseBox {
+  let u0 = -b.hu, u1 = b.hu, v0 = -b.hv;
+  for (const p of buildingEntrance(b).posts) { u0 = Math.min(u0, p.u0); u1 = Math.max(u1, p.u1); v0 = Math.min(v0, p.v0); }
+  return { b, cu: (u0 + u1) / 2, cv: (v0 + b.hv) / 2, hu: (u1 - u0) / 2, hv: (b.hv - v0) / 2 };
+}
+
+/** Does the segment (ax, az)-(bx, bz) cross the box |x| < hx, |z| < hz (Liang–Barsky)? */
+export function crosses(ax: number, az: number, bx: number, bz: number, hx: number, hz: number): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = bx - ax, dz = bz - az;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q > 0;
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    return true;
+  };
+  return clip(-dx, ax + hx) && clip(dx, hx - ax) && clip(-dz, az + hz) && clip(dz, hz - az) && t1 - t0 > 1e-6;
+}
+
+/** The paddocks' fences as segments (ax, az, bx, bz), the gate (the gap of more than 4 m between two posts) left out. */
+export function paddockFences(plan: TownPlan): number[] {
+  const seg: number[] = [];
+  for (const p of plan.props) {
+    if (p.kind !== 'fence') continue;
+    for (let k = 0; k + 5 < p.posts.length; k += 3) {
+      if (Math.hypot(p.posts[k + 3] - p.posts[k], p.posts[k + 5] - p.posts[k + 2]) > 4) continue;
+      seg.push(p.posts[k], p.posts[k + 2], p.posts[k + 3], p.posts[k + 5]);
+    }
+  }
+  return seg;
+}
+
+/** How far (px, pz) is from the segment (ax, az)-(bx, bz). */
+export function pointToSeg(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+  const t = L2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2)) : 0;
+  return Math.hypot(ax + dx * t - px, az + dz * t - pz);
+}
+
+/** How near two segments come to each other (0 where they cross). */
+function segToSeg(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number): number {
+  const side = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+  const d1 = side(cx, cz, dx, dz, ax, az), d2 = side(cx, cz, dx, dz, bx, bz), d3 = side(ax, az, bx, bz, cx, cz), d4 = side(ax, az, bx, bz, dx, dz);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0;
+  return Math.min(pointToSeg(ax, az, cx, cz, dx, dz), pointToSeg(bx, bz, cx, cz, dx, dz), pointToSeg(cx, cz, ax, az, bx, bz), pointToSeg(dx, dz, ax, az, bx, bz));
 }
 
 /** Points closer than 5 cm to the one before dropped. */
