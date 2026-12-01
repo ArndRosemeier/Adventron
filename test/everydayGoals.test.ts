@@ -6,15 +6,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { Society } from '../src/people/society';
 import { Talks } from '../src/people/talk/talks';
 import type { InhabitantDef } from '../src/setting/contract';
-import { SMALL } from './small';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const [cx, cz] = town.plan.centre;
 const world = {

@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { Residents, type ResidentBody } from '../src/app/residents';
-import { SMALL } from './small';
 import { PeopleNear } from '../src/app/peopleNear';
 import { castOf } from '../src/people/cast';
 import { homeBuilding } from '../src/world/places';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 /** Those who live in the smithy and the inn (the houses that are open): everyone else's day is the same, unseen. */
 const FOLK = classic.inhabitants!.filter((d) => d.home.building === 'smithy' || d.home.building === 'inn');

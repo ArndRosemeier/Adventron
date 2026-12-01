@@ -8,16 +8,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { Society } from '../src/people/society';
 import { Talks } from '../src/people/talk/talks';
 import { concernsOf, type Troubled } from '../src/people/goals';
 import type { InhabitantDef } from '../src/setting/contract';
-import { SMALL } from './small';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const world = { rain: () => 0, light: (t: number) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)), height: (x: number, z: number) => terrain.height(x, z) };
 /** The open houses' people and one in three of the rest. */

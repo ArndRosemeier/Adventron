@@ -1,17 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { parseSeed } from '@futuremagic/core';
 import { audit } from '@futuremagic/mind';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { Society, type SocietyWorld } from '../src/people/society';
 import { Residents } from '../src/app/residents';
 import { PeopleKeeper, packPeople, unpackPeople, PEOPLE_VERSION } from '../src/app/peopleSave';
 import { pack } from '@futuremagic/core';
-import { SMALL } from './small';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const FOLK = classic.inhabitants!.filter((d) => d.home.building === 'smithy' || d.home.building === 'inn');
 const world: SocietyWorld = {

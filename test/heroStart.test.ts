@@ -1,14 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
 import { fixtureBlocks, polyCentroid } from '@futuremagic/settlement';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { heroStart } from '../src/world/town';
 import { townPlaces } from '../src/world/places';
 import { classic } from '../src/setting/classic/index';
-import { SMALL } from './small';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const plan = terrain.town('town:start')!.plan;
 const first = townPlaces([{ id: 'town:start', plan }], classic.inhabitants!).find((p) => p.kind === 'home')!;
 

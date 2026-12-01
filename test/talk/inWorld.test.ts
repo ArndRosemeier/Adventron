@@ -7,21 +7,19 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../../src/world/land';
+import { startLand } from '../startLand';
 import { classic } from '../../src/setting/classic/index';
 import { SAY_WHEN } from '../../src/setting/contract';
 import { Society, type SocietyWorld } from '../../src/people/society';
 import { Talks } from '../../src/people/talk/talks';
 import { castOf } from '../../src/people/cast';
-import { SMALL } from '../small';
 
 /** Words that name the game's machinery, or step out of the world (not words with an in-world sense: loot, a healer, a load). */
 const MECHANIC = /\b(levels?|lvl|level(l)?ed|level up|quests?|questline|xp|exp|experience points?|hit ?points?|hp|mana|stats|npcs?|players?|gamers?|gameplay|the game|this game|save (the |your )?game|saved game|load(ing)? (the |a )?game|respawn\w*|aggro|dps|buffs?|debuffs?|cooldowns?|skill ?points?|perks?|inventory|ui|menu|click (on|here)|keyboard|log ?(in|out)|login|logout|glitch\w*|tutorial|checkpoint|hotkey|press [a-z])\b/i;
 /** Modern or machine-like words a library could let slip. */
 const OUT_OF_WORLD = /\b(okay|ok|no worries|awesome|evidence|testimony|recorded claim|premises?|unverified|firsthand|undefined|null|NaN)\b|\{\w+\}|\[object/i;
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const world: SocietyWorld = {
   rain: (_x, _z, t) => (t % 1440 >= 600 && t % 1440 < 700 ? 0.8 : 0),

@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../src/world/land';
+import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import type { CampSite, RoadSite, TownSite } from '../src/world/layout';
 import { TownGround } from '../src/world/town';
 import { TownWays, alongWay, wayLength } from '../src/world/townWays';
-import { SMALL } from './small';
 
 // The land with its settlements and roads, laid out once (step 1d).
-const { terrain, layout, home, basin } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain, layout, home, basin } = startLand();
 const towns = layout.filter((d): d is TownSite => d.kind === 'town');
 const roads = layout.filter((d): d is RoadSite => d.kind === 'road');
 const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
