@@ -441,19 +441,35 @@ export class Society implements World {
     const key = `${from}>${to}`;
     const had = this.walks.get(key);
     if (had) return had;
-    const a = this.placeOf(from), b = this.placeOf(to);
-    let way: number[];
-    if (a.inside !== undefined && a.inside === b.inside) way = this.inRoom(a.inside, a, b);
-    else {
-      // (The inn's door is reached up its steps, as a house's is: from the foot of the flight.)
-      const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : from === 'inn' ? this.innSteps(true) : [a.x, a.z];
-      const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : to === 'inn' ? this.innSteps(false) : [b.x, b.z];
-      const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
-      way = [...out.slice(0, -2), ...street, ...into.slice(2)];
-      // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
-      for (const h of new Set([a.yard ?? a.inside, b.yard ?? b.inside])) if (h !== undefined) way = this.roundHouse(h, way);
-    }
+    const way = this.wayOf(this.placeOf(from), this.placeOf(to), from === 'inn', to === 'inn');
     this.walks.set(key, way);
+    return way;
+  }
+
+  /**
+   * The way from a point (world x, z; where a body stands that the day put elsewhere) to place `to`: out of the open
+   * house it stands in by the doorway (or across its room round what stands in it), along the streets, in at the other's.
+   */
+  wayFrom(x: number, z: number, to: string): number[] {
+    let inside: number | undefined;
+    for (const [id, h] of this.town.furnished().open) {
+      const [u, v] = toLocalOf(h.building, x, z);
+      if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) inside = id;
+    }
+    const a: Spot = { x, y: 0, z, yaw: 0, posture: 'stand', ...(inside !== undefined ? { inside } : {}) };
+    return this.wayOf(a, this.placeOf(to), false, to === 'inn');
+  }
+
+  /** The way from spot `a` to spot `b` (`innA`, `innB`: the inn's door, reached up its steps). */
+  private wayOf(a: Spot, b: Spot, innA: boolean, innB: boolean): number[] {
+    if (a.inside !== undefined && a.inside === b.inside) return this.inRoom(a.inside, a, b);
+    // (The inn's door is reached up its steps, as a house's is: from the foot of the flight.)
+    const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : innA ? this.innSteps(true) : [a.x, a.z];
+    const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : innB ? this.innSteps(false) : [b.x, b.z];
+    const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
+    let way = [...out.slice(0, -2), ...street, ...into.slice(2)];
+    // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
+    for (const h of new Set([a.yard ?? a.inside, b.yard ?? b.inside])) if (h !== undefined) way = this.roundHouse(h, way);
     return way;
   }
 

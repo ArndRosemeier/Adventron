@@ -190,8 +190,11 @@ export class ActivityPlayer {
     return { x: s.x + Math.sin(front) * 0.3, y: s.y, z: s.z + Math.cos(front) * 0.3, yaw: front };
   }
 
-  /** Starts `spot`'s activity from the body's place `from` (world); `floor`: the ground there. */
-  start(spot: ActSpot, from: Place): void {
+  /**
+   * Starts `spot`'s activity from the body's place `from` (world); `floor`: the ground there. `already`: the body is
+   * first seen at it (the game loaded, the person met already in bed or at work): in its loop at once, no way in.
+   */
+  start(spot: ActSpot, from: Place, already = false): void {
     const { def, posture } = actOf(spot.id, spot.posture, this.has);
     this.def = def; this.spot = spot; this.posture = posture; this.done = false; this.leaveAtSeam = false;
     this.approach(spot);
@@ -217,6 +220,10 @@ export class ActivityPlayer {
     }
     this.floor = spot.y;
     Object.assign(this.place, from);
+    if (already) {
+      this.stages = this.stages.filter((st) => st.part === 'loop');
+      Object.assign(this.place, this.stages[0].to ?? from);
+    }
     this.upperNext = this.rng.range(2, 6);
     this.upperT = -1;
     this.upperStretch = def.upper ? this.stretchOf({ clip: def.upper }) : null;

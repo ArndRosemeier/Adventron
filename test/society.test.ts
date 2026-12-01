@@ -165,3 +165,47 @@ test('their ways go round the furniture and round the house, never through a wal
   }
   assert.deepEqual(through, []);
 });
+
+test('every way between outside and in goes in and out by the door, never through a wall (from the garden, the yard, under a window)', () => {
+  const s = make();
+  const places: string[] = [];
+  for (const t of s.things.find({})) s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
+  for (const r of s.residents.values()) places.push(`home:${r.home.building.id}`);
+  places.push('well', 'market', 'inn');
+  const inside = places.filter((p) => s.placeOf(p).inside !== undefined), outside = places.filter((p) => s.placeOf(p).inside === undefined);
+  assert.ok(inside.length > 0 && outside.length > 0);
+  // Which house's walls a point is within, and where (its own frame: the door at u 0, v -hv).
+  const within = (x: number, z: number): { id: number; u: number; v: number } | null => {
+    for (const b of town.plan.buildings) {
+      const [u, v] = toLocalOf(b, x, z);
+      if (Math.abs(u) < b.hu && Math.abs(v) < b.hv) return { id: b.id, u, v };
+    }
+    return null;
+  };
+  const wrong: string[] = [];
+  const check = (what: string, w: readonly number[]) => {
+    const L = wayLength(w);
+    let was = within(w[0], w[1]);
+    for (let d = 0.05; d <= L; d += 0.05) {
+      const p = alongWay(w, d), now = within(p.x, p.z);
+      // Each crossing of a house's walls, in or out: through its doorway (across the front wall, about the door's middle).
+      const cross = now && now.id !== was?.id ? now : was && was.id !== now?.id ? was : null;
+      if (cross) {
+        const b = town.plan.buildings[cross.id];
+        if (Math.abs(cross.u) > 0.7 || cross.v > -b.hv + 0.3) { wrong.push(`${what}: across a wall of ${b.kind} ${b.id} at ${d.toFixed(1)} m (${cross.u.toFixed(2)}, ${cross.v.toFixed(2)})`); return; }
+      }
+      was = now;
+    }
+  };
+  for (const a of outside) for (const b of inside) { check(`${a} -> ${b}`, s.wayBetween(a, b)); check(`${b} -> ${a}`, s.wayBetween(b, a)); }
+  // From just outside each wall of each house lived in (under a window, at its back) to every place inside it.
+  for (const r of s.residents.values()) {
+    const b = r.home.building;
+    for (const [u, v] of [[b.hu + 0.6, 0], [-b.hu - 0.6, 0], [0, b.hv + 0.6], [b.hu * 0.6, -b.hv - 0.6]]) {
+      const x = b.cx + u * Math.cos(b.angle) + v * b.vx, z = b.cz + u * Math.sin(b.angle) + v * b.vz;
+      if (within(x, z)) continue;
+      for (const to of inside) check(`(${u.toFixed(1)}, ${v.toFixed(1)}) by ${b.kind} -> ${to}`, s.wayFrom(x, z, to));
+    }
+  }
+  assert.deepEqual(wrong, []);
+});

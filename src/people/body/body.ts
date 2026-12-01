@@ -117,6 +117,10 @@ const STAIR_CLIMB = 0.4, STAIR_LOOK = 0.5;
 const FOLLOW = 1;
 /** And this far ahead where a corner stands between it and the further point (m). */
 const FOLLOW_TIGHT = 0.25;
+/** First seen this near its activity's spot, the body is at it already (m). */
+const AT_ONCE = 0.5;
+/** A step into something solid is tried turned this much along its edge, the least first (rad). */
+const SLIDE_TURNS = [0.5, -0.5, 1, -1, 1.5, -1.5];
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
@@ -286,6 +290,9 @@ export class PersonBody {
     const s = this.size;
     const act = st.act ?? null, key = act ? `${act.id}/${act.posture}/${act.x.toFixed(1)},${act.z.toFixed(1)}` : '';
     let switched = this.first;
+    // First seen where the game has it at its activity (the game loaded, met in bed or at the anvil): at it already,
+    // not getting into bed or taking up the tools before the watcher's eyes.
+    if (this.first && act && !st.want && Math.hypot(act.x - st.x, act.z - st.z) < AT_ONCE) { this.actKey = key; this.enterAct(act, true); }
     this.first = false;
     // Leave an activity when the game no longer has the body at it (or at another).
     if (this.mode === 'act' && key !== this.actKey) this.player.leave();
@@ -379,16 +386,20 @@ export class PersonBody {
       // Left behind on the game's way (still getting up as the place walked on): after it along the way, a stride
       // ahead at a time, at the way's own heading, not straight at the place across what the way goes round (the
       // side of a flight of steps, a corner).
-      if (st.way && w && !held && gap > LEASH) {
+      // (Also once the place is on its spot at the way's end: the body still behind takes the way there, round the
+      // house to its door, not straight at the spot through a wall; at the way's own heading.)
+      if (st.way && !held && gap > LEASH) {
         // (Where a wall's corner stands between it and that stride ahead, a short step ahead along the way: round the
         // corner as the way goes, never across it.)
         const mine = nearestAlong(st.way, this.place.x, this.place.z), end = nearestAlong(st.way, st.x, st.z);
         let ahead = alongWay(st.way, Math.min(end, mine + FOLLOW));
         if (!this.openBetween(this.place.x, this.place.z, ahead.x, ahead.z)) ahead = alongWay(st.way, Math.min(end, mine + FOLLOW_TIGHT));
+        // (Pressed off the way against what it goes round, even that blocked: back onto the way first, beside it.)
+        if (!this.openBetween(this.place.x, this.place.z, ahead.x, ahead.z)) ahead = alongWay(st.way, mine);
         const tx = ahead.x / s - m.x, tz = ahead.z / s - m.z, td = Math.hypot(tx, tz);
         if (td > 1e-6) { gx = (tx / td) * gd; gz = (tz / td) * gd; }
-        const here = alongWay(st.way, mine), v = Math.hypot(w.vx, w.vz);
-        w = walkOn(here, v, w.yaw);
+        const here = alongWay(st.way, mine);
+        w = w ? walkOn(here, Math.hypot(w.vx, w.vz), w.yaw) : walkOn(here, 0);
       }
       // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
       const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
@@ -424,18 +435,23 @@ export class PersonBody {
       const settled = mm.speed() * s < 0.3;
       this.arrivedOff = d;
       if ((d < ARRIVE && turn < 0.3 && settled) || (this.trying > 4 && settled && d < 0.35 && turn < 0.6) || this.trying > 12) {
-        this.mode = 'act';
-        this.player.start(this.actSpot(act), { ...this.place });
-        this.setDrive();
-        this.player.step(0);
-        this.raw.rotations.set(this.player.pose.rotations);
-        this.raw.root.set(this.player.pose.root);
-        Object.assign(this.place, this.player.place);
-        this.inertiaHalflife = this.player.halflife;
+        this.enterAct(act, false);
         return true;
       }
     }
     return false;
+  }
+
+  /** Into the activity `act` from where the body stands (`already`: first seen at it, in its loop at once). */
+  private enterAct(act: NonNullable<BodyState['act']>, already: boolean): void {
+    this.mode = 'act';
+    this.player.start(this.actSpot(act), { ...this.place }, already);
+    this.setDrive();
+    this.player.step(0);
+    this.raw.rotations.set(this.player.pose.rotations);
+    this.raw.root.set(this.player.pose.root);
+    Object.assign(this.place, this.player.place);
+    this.inertiaHalflife = this.player.halflife;
   }
 
   /**
@@ -508,7 +524,16 @@ export class PersonBody {
     if (!b || !b(mm.x * s, mm.z * s, BODY_R) || b(x0 * s, z0 * s, BODY_R)) return;
     if (!b(mm.x * s, z0 * s, BODY_R)) mm.z = z0;
     else if (!b(x0 * s, mm.z * s, BODY_R)) mm.x = x0;
-    else { mm.x = x0; mm.z = z0; }
+    else {
+      // (Into a round thing's side, where neither axis alone is open: the same step turned along its edge, the least
+      // turn that is open; else no step.)
+      const dx = mm.x - x0, dz = mm.z - z0;
+      mm.x = x0; mm.z = z0;
+      for (const a of SLIDE_TURNS) {
+        const c = Math.cos(a), n = Math.sin(a), x = x0 + dx * c - dz * n, z = z0 + dx * n + dz * c;
+        if (!b(x * s, z * s, BODY_R)) { mm.x = x; mm.z = z; break; }
+      }
+    }
     m.x = mm.x; m.z = mm.z; m.vx = 0; m.vz = 0;
   }
 

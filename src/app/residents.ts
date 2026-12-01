@@ -8,7 +8,7 @@
  */
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
-import { alongWay, walkOn } from '../world/townWays';
+import { alongWay, nearestAlong, walkOn } from '../world/townWays';
 import { Society, WALK_PER_MINUTE, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
 
 const DAY = 1440;
@@ -22,6 +22,10 @@ const ONTO_SPOT = 0.8;
 const SEEN = 150;
 /** The clock moved back or leapt ahead this far: lay their day out again from that day's start (game minutes). */
 const LEAP = 2 * DAY;
+/** A place this near a way's end is at it (m). */
+const WAY_END = 0.5;
+/** A body this far off the way it is to follow (the furniture or a wall between) is given its own from where it stands (m). */
+const OFF_WAY = 1;
 
 /** What a body is told each frame (the walker's yaw convention: 0 faces −z). */
 export interface ResidentBody {
@@ -31,7 +35,8 @@ export interface ResidentBody {
   readonly yaw: number;
   /** While walking: the velocity (m/s) and facing. */
   readonly want: { readonly vx: number; readonly vz: number; readonly yaw: number } | null;
-  /** While walking: the way walked (x, z pairs), for a body left behind to follow. */
+  /** While walking, and after (the place on its spot at the way's end): the way walked (x, z pairs), for a body left
+   * behind to follow. */
   readonly way: readonly number[] | null;
   /** The activity at a spot: what the body does there, how it is held, where it stands and faces, and the top of
    * what it sits or lies on (world y). */
@@ -48,6 +53,8 @@ export interface ResidentBodies {
   add(id: string, look: string): void;
   frame(dt: number, id: string, state: ResidentBody): void;
   remove(id: string): void;
+  /** Where person `id`'s body stands now (world x, z), if drawn. */
+  where?(id: string): { readonly x: number; readonly z: number } | null;
   /** The smith's tools laid on an anvil, standing at `spot` and working at `work`, before anyone takes them up. */
   anvil?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
   /** The smith's tongs laid on a forge's hearth's edge, standing at `spot` and working at `work`. */
@@ -64,6 +71,10 @@ export class Residents {
   private society: Society | null = null;
   private readonly shown = new Set<string>();
   private readonly greeted = new Map<string, number>();
+  /** Each person's last way walked (residents' bodies follow it on after the walk is over, while behind). */
+  private readonly walked = new Map<string, readonly number[]>();
+  /** Where the day last had each person (a place's name: walking, where they walk to). */
+  private readonly lastPlace = new Map<string, string>();
 
   constructor(
     private readonly seed: number,
@@ -124,7 +135,32 @@ export class Residents {
     }
     // Seen: near enough the hero to be in view (a body this far off is never moved in one step while seen).
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
-    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, way: w.walking ? w.way ?? null : null, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, way: this.wayFor(s, id, w), act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+  }
+
+  /**
+   * The way for `id`'s body to follow: the one walked now, or once the walk is over the last one, to its end where the
+   * place now is. The day may have put them somewhere else without a walk the body saw (a walk cut short, at its
+   * start's end or its goal's; the clock put on): then the way from where they were to there. A body still behind
+   * goes it (round the house to its door), not straight at the place through a wall. A body standing off that way
+   * (the walk began where it was not, across the room behind a table) is given a way from where it stands.
+   */
+  private wayFor(s: Society, id: string, w: Whereabouts): readonly number[] | null {
+    const last = this.lastPlace.get(id), place = w.view.place;
+    this.lastPlace.set(id, place);
+    if (w.walking) {
+      if (w.way) this.walked.set(id, w.way);
+      return w.way ?? null;
+    }
+    if (last !== undefined && last !== place) this.walked.set(id, s.wayBetween(last, place));
+    let way = this.walked.get(id);
+    if (!way || Math.hypot(way[way.length - 2] - w.x, way[way.length - 1] - w.z) >= WAY_END) { this.walked.delete(id); return null; }
+    const at = this.bodies?.where?.(id);
+    if (at && Math.hypot(at.x - w.x, at.z - w.z) > OFF_WAY) {
+      const p = alongWay(way, nearestAlong(way, at.x, at.z));
+      if (Math.hypot(p.x - at.x, p.z - at.z) > OFF_WAY) { way = s.wayFrom(at.x, at.z, place); this.walked.set(id, way); }
+    }
+    return way;
   }
 
   /**

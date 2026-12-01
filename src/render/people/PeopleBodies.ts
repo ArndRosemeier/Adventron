@@ -190,6 +190,9 @@ export class PeopleBodies {
   /** The body of person `id` (for checks and the debug scene). */
   bodyOf(id: string): PersonBody | null { return this.shown.get(id)?.body ?? null; }
 
+  /** Where person `id`'s body stands now. */
+  where(id: string): { x: number; z: number } | null { const b = this.shown.get(id)?.body; return b ? { x: b.place.x, z: b.place.z } : null; }
+
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {
     const s = this.shown.get(id);
