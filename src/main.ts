@@ -136,6 +136,7 @@ export async function start(b: Boot): Promise<void> {
     const game = resume?.game ?? newGameId();
     const keptPeople = resume?.game ? await readPeople(SAVE_SLOT, resume.game) : null;
     // Where in the days the game was left: the save's clock, or later if a town's people were written after it.
+    if (keptPeople) console.info(`[load] people as left: ${Object.entries(keptPeople).map(([id, t]) => `${id} at minute ${Math.round(t.t)}`).join(', ')}`);
     const keptClock = resume?.clock === undefined ? null : Math.max(resume.clock, ...Object.values(keptPeople ?? {}).map((t) => t.t));
     const setting = settingById(resume?.setting ?? params.setting);
     const errors = validateSetting(setting);
@@ -472,15 +473,15 @@ export async function start(b: Boot): Promise<void> {
     };
     // The people's minds and days (app/peopleSave.ts): less often, and when the page is left.
     const keeper = new PeopleKeeper(SAVE_SLOT, game);
-    const savePeople = () => {
-      if (!playing || !character.alive || !residents) return;
-      void keeper.keepTowns(residents.keptTowns()).catch((e: unknown) => console.error('[save] the people were not kept', e));
+    const savePeople = (): Promise<boolean> => {
+      if (!playing || !character.alive || !residents) return Promise.resolve(false);
+      return keeper.keepTowns(residents.keptTowns()).catch((e: unknown) => { console.error('[save] the people were not kept', e); return false; });
     };
     saveSoon = saveNow;
     let sinceSave = 0;
     let sincePeople = 0;
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveNow(); savePeople(); } });
-    window.addEventListener('pagehide', () => { saveNow(); savePeople(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveNow(); void savePeople(); } });
+    window.addEventListener('pagehide', () => { saveNow(); void savePeople(); });
     const encounters = () => campLand.encounters;
     bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger));
     const leading = () => encounters().find((e) => e.leading) ?? null;
@@ -654,6 +655,7 @@ export async function start(b: Boot): Promise<void> {
       ],
       seed: seedText,
       game: {
+        peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
         player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people,
         get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
@@ -715,7 +717,7 @@ export async function start(b: Boot): Promise<void> {
       sinceSave += dt;
       if (sinceSave > SAVE_EVERY) { sinceSave = 0; saveNow(); }
       sincePeople += dt;
-      if (sincePeople > PEOPLE_EVERY) { sincePeople = 0; savePeople(); }
+      if (sincePeople > PEOPLE_EVERY) { sincePeople = 0; void savePeople(); }
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
       part('people');

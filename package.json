@@ -31,6 +31,7 @@
     "shot:origin": "node tools/shot/origin.mjs",
     "shot:spells": "node tools/shot/spells.mjs",
     "shot:rest": "node tools/shot/rest.mjs",
+    "shot:remember": "node tools/shot/remember.mjs",
     "shot:fall": "node tools/shot/fall.mjs",
     "shot:hits": "node tools/shot/hits.mjs",
     "shot:auras": "node tools/shot/auras.mjs",
