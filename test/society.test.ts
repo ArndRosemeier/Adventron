@@ -70,7 +70,7 @@ test('out of the smithy and down its steps to the yard anvil one goes at a stair
   assert.ok(fastest < 0.6, `${fastest.toFixed(2)} m a second up or down`);
   // Out of the house to anywhere the day goes, and in again: down the flight and up it a step at a time, never off
   // the floor's edge or a step's side beside it. (Not the inn: the way there climbs onto the quay over its edge.)
-  const outside = [to, 'well', 'market', ...things.find({ area: house.yard }).map((t) => `spot:${t.id}|0|0`).filter((k) => { try { return s.placeOf(k).inside === undefined; } catch { return false; } })];
+  const outside = [to, ...things.find({ tags: 'outdoors' }).filter((t) => things.is(t, 'ground')).map((t) => `spot:${t.id}|0|0`), ...things.find({ area: house.yard }).map((t) => `spot:${t.id}|0|0`).filter((k) => { try { return s.placeOf(k).inside === undefined; } catch { return false; } })];
   const jumps: string[] = [];
   for (const there of outside) for (const [a, b] of [[from, there], [there, from]]) {
     const w = s.wayBetween(a, b);
@@ -180,7 +180,7 @@ test('every way between outside and in goes in and out by the door, never throug
     s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
   }
   for (const r of s.residents.values()) if ('plan' in r.home) places.push(`home:${r.home.building.id}`);
-  places.push('well', 'market', 'inn');
+  places.push('inn');
   const inside = places.filter((p) => s.placeOf(p).inside !== undefined), outside = places.filter((p) => s.placeOf(p).inside === undefined);
   assert.ok(inside.length > 0 && outside.length > 0);
   // Which house's walls a point is within, and where (its own frame: the door at u 0, v -hv).

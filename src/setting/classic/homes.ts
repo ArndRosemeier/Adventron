@@ -16,12 +16,81 @@ import type { HomesDef } from '../contract';
 /** A spot a step in front of a thing (its +z), facing it. */
 const before = (z: number, x = 0) => ({ x, z, posture: 'stand' as const });
 
+/** Laid by hand where the town's plan puts it (world/furnish.ts `laySquare`, `layDoorway`), never by the rules. */
+const LAID = { layer: 0, stand: 'floor' as const };
+
+/** Standing at (x, z) of a thing's frame, facing local direction (dx, dz). */
+const facingTo = (x: number, z: number, dx: number, dz: number) => ({ x, z, yaw: Math.atan2(-dx, -dz), posture: 'stand' as const });
+
+/**
+ * Round the well (its front: the side to the lane): six at it, the first at its front, then rings further out of 10,
+ * 14 and 18, waiting; all facing it. The first free is taken first.
+ */
+const WELL_SPOTS = [
+  ...[0, 1, -1, 2, -2, 3].map((k) => [1.15, k * (Math.PI / 3)] as const),
+  ...[[2.2, 10], [3, 14], [3.8, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r, ((k + 0.5) * Math.PI * 2) / n] as const)),
+].map(([r, a]) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, posture: 'stand' as const }));
+
+/**
+ * The market's talk circles (F-formations, after Kendon): sixteen small circles about its middle, six near and ten
+ * further out, of three to five people, each standing on its circle facing its middle (its o-space), about 0.7 m from
+ * the next. In the order they fill: two to a circle first (a pair talking), circle after circle, then a third to
+ * each, and so on; so a market of a few is a few pairs, and a full one many little rings. At most 64 (one offer).
+ */
+const MARKET_SPOTS = (() => {
+  const SIZES = [4, 3, 5, 4];
+  const circles = [[6, 6], [10.5, 10]].flatMap(([R, n], ring) => Array.from({ length: n }, (_, k) => {
+    const a = ((k + (ring ? 0.5 : 0)) * Math.PI * 2) / n, size = SIZES[(k + ring) % SIZES.length];
+    return { cx: Math.sin(a) * R, cz: Math.cos(a) * R, size, r: 0.55 + 0.08 * size };
+  }));
+  // Member k of a circle: the first two across from each other, then the rest round it.
+  const member = (c: (typeof circles)[number], k: number) => {
+    const order = [0, Math.floor(c.size / 2), ...Array.from({ length: c.size }, (_, i) => i).filter((i) => i !== 0 && i !== Math.floor(c.size / 2))];
+    const a = (order[k] * Math.PI * 2) / c.size + Math.atan2(c.cx, c.cz);
+    const x = c.cx + Math.sin(a) * c.r, z = c.cz + Math.cos(a) * c.r;
+    return facingTo(x, z, c.cx - x, c.cz - z);
+  };
+  const out: ReturnType<typeof facingTo>[] = [];
+  for (const c of circles) out.push(member(c, 0), member(c, 1));
+  for (let k = 2; k < 5; k++) for (const c of circles) if (k < c.size) out.push(member(c, k));
+  return out.slice(0, 64);
+})();
+
+/** Just inside the doorway (the thing's front is the door), looking out: three abreast, two behind. */
+const DOORWAY_SPOTS = [[0, -0.35], [-0.6, -0.35], [0.6, -0.35], [-0.3, -1], [0.3, -1]].map(([x, z]) => facingTo(x, z, 0, 1));
+
 export const homes: HomesDef = {
   kinds: [
     // ---- groups: tags the rules and talk name ----
     { kind: { id: 'furniture', tags: ['furniture'] } },
     { kind: { id: 'seat', extends: 'furniture', tags: ['seat'], offers: [{ activity: 'sit', satisfies: { rest: 0.3 }, minutes: 20, open: true, spots: [{ x: 0, z: 0.05, posture: 'sit', yaw: Math.PI }] }] } },
     { kind: { id: 'smithing', tags: ['smithing', 'work-place'] } },
+
+    // ---- the town's own places: ground people stand on, not things they work at (no top for the hands: `ground`) ----
+    {
+      // The well at the market: one draws water at its side, the next waits round it, more further out.
+      kind: {
+        id: 'town-well', tags: ['well', 'ground', 'outdoors'], size: { w: 1.4, d: 1.4, h: 0.8 }, solid: false, place: LAID,
+        offers: [{ activity: 'draw water', open: true, minutes: 25, satisfies: { work: 0.12 }, spots: WELL_SPOTS }],
+        words: { noun: 'well' },
+      },
+    },
+    {
+      // The market's open ground: people meet there in small circles, each facing the middle of their own (an F-formation).
+      kind: {
+        id: 'market-square', tags: ['market', 'ground', 'outdoors'], size: { w: 0.2, d: 0.2, h: 0.01 }, solid: false, place: LAID,
+        offers: [{ activity: 'meet at the market', open: true, minutes: 45, satisfies: { company: 0.3 }, spots: MARKET_SPOTS }],
+        words: { noun: 'market', also: ['square'] },
+      },
+    },
+    {
+      // Just inside an open house's door, looking out: where its household stands when trouble is in the street.
+      kind: {
+        id: 'doorway', tags: ['doorway', 'ground'], size: { w: 1.6, d: 0.2, h: 0.02 }, solid: false, place: LAID,
+        offers: [{ activity: 'take shelter', minutes: 40, spots: DOORWAY_SPOTS }],
+        words: { noun: 'doorway' },
+      },
+    },
 
     // ---- the smith's trade ----
     {

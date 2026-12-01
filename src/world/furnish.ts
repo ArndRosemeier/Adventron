@@ -14,7 +14,7 @@
  */
 import { Catalogue, dress, type KindSpec, type Thing, type Things } from '@futuremagic/things';
 import type { Fixture, InteriorFixture, InteriorFixtureKind, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
-import { deriveSeed } from '@futuremagic/core';
+import { deriveSeed, hashToFloat } from '@futuremagic/core';
 import type { HomesDef } from '../setting/contract';
 
 /** A building furnished: its plan with the furniture added, its areas in the store. */
@@ -169,4 +169,41 @@ export function asFitting(b: TownBuilding, t: Thing, kind: InteriorFixtureKind, 
   const [a, bb] = toLocalOf(b, t.x, t.z), [fa, fb] = localFront(b, t.yaw);
   const alongA = Math.abs(fa) > Math.abs(fb);
   return { kind, storey: 0, a, b: bb, w: alongA ? size.d : size.w, d: alongA ? size.w : size.d, h: size.h };
+}
+
+/** The town's square (the market about its middle and the well at it) as an area of the store (`square:<town>`). */
+export const squareOf = (town: string): string => `square:${town}`;
+
+/**
+ * The town's own places as things (P4): the market's open ground about the town's middle and the well nearest it,
+ * each a thing with the spots people stand at and so a room of its own: one to a spot, taken and given back like a
+ * stool's (`begin`, `release`). Laid only when the setting has their kinds (`town-well`, `market-square`).
+ * `height`: the land there (a spot's own floor is looked up where it is).
+ */
+export function laySquare(things: Things, town: string, centre: readonly [number, number], fixtures: readonly Fixture[], height: (x: number, z: number) => number, seed: number): void {
+  const cat = things.catalogue;
+  if (!cat.has('market-square') && !cat.has('town-well')) return;
+  const [mx, mz] = centre, R = 16, area = squareOf(town);
+  things.addArea({
+    id: area, outline: [[mx - R, mz - R], [mx + R, mz - R], [mx + R, mz + R], [mx - R, mz + R]], floor: height(mx, mz), height: Infinity,
+    noun: 'market', tags: ['square', 'market', 'outdoors'], doors: [],
+  });
+  if (cat.has('market-square')) {
+    // (Turned by the town's seed, so that no two markets' circles lie alike.)
+    const yaw = hashToFloat(deriveSeed(seed, 'market', town)) * Math.PI * 2;
+    things.create('market-square', { id: `market:${town}`, x: mx, y: height(mx, mz), z: mz, yaw, area });
+  }
+  const well = fixtures.filter((f) => f.kind === 'well').sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz))[0];
+  // A fixture's yaw is where its user looks (cos, sin); the well's front faces the first of them.
+  if (well && cat.has('town-well')) things.create('town-well', { id: `well:${town}`, x: well.x, y: height(well.x, well.z), z: well.z, yaw: Math.atan2(-Math.cos(well.yaw), -Math.sin(well.yaw)), area });
+}
+
+/**
+ * The doorway of open house `h` as a thing (P4), just inside its door, its front to the door: where its household
+ * stands looking out when there is trouble in the street, one to a spot. Laid only when the setting has `doorway`.
+ */
+export function layDoorway(things: Things, h: Furnished): void {
+  if (!things.catalogue.has('doorway')) return;
+  const b = h.building, S = h.plan.storeys[0], [x, z] = toWorldOf(b, 0, S.b0 + 0.55);
+  things.create('doorway', { id: `doorway:${h.room}`, x, y: b.floorY + S.y, z, yaw: yawOfLocal(b, 0, -1), area: h.room, owner: h.household });
 }

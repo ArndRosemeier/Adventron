@@ -125,6 +125,10 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'tend the fire': { activity: 'work', act: 'stoke', minutes: 10, relieves: { work: 0.02 } },
   'cook at the fire': { activity: 'work', act: 'stoke', minutes: 40, relieves: { work: 0.1 } },
   'read the notices': { activity: 'inn', act: 'idle', minutes: 6, relieves: { company: 0.05 } },
+  // ---- the town's own places and an open house's doorway (classic/homes.ts)
+  'draw water': { activity: 'chores', act: 'draw', minutes: 25, relieves: { work: 0.12 } },
+  'meet at the market': { activity: 'market', act: 'talk', minutes: 45, relieves: { company: 0.3 } },
+  'take shelter': { activity: 'flee', act: 'idle', minutes: 40, relieves: {} },
 };
 
 /** Habits for a day of work (a smith's: up before six, at the anvil till evening, the inn after supper). */
