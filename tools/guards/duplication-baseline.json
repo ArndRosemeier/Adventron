@@ -408,8 +408,8 @@
     "reason": "Per-frame update methods of unrelated systems (the hero's walk vs the townsfolk's day and bodies); only the name matches."
   },
   {
-    "key": "same name: adventron/render/people/PeopleBodies.ts#add + stage/stage.ts#add",
-    "reason": "A method name common to many classes (start drawing something); a person loading in their look vs a group added to the stage."
+    "key": "same name: adventron/app/camps.ts#add + adventron/render/people/PeopleBodies.ts#add",
+    "reason": "A method name common to many classes (start drawing something); a person loading in their look vs a camp added to the land."
   },
   {
     "key": "same name: adventron/app/title/Toys.ts#frame + adventron/render/people/PeopleBodies.ts#frame",

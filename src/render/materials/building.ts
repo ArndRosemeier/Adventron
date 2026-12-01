@@ -12,7 +12,7 @@ import { BuildingMat, INSIDE_LEVELS, INSIDE_LIGHT, type BuildingMesh } from '@fu
 import { CAVE_ROCK, defineKind, kindMesh } from '../materials';
 import { TOWN_TILE_METERS } from '../terrain/groundTextures';
 import { townTextureNodes } from './townGround';
-import { WEATHER } from './weather';
+import { WEATHER, fogFactor } from './weather';
 import { floatsOf, sphereOf, type ReadyMesh } from '../../world/townMesh';
 import { inRenderGroup } from '../renderGroup';
 
@@ -33,6 +33,11 @@ export const ROOM_LIGHT = inRenderGroup({ gain: uniform(1), fill: uniform(0.05),
 
 /** How bright a lit window glows at night (linear). */
 const WINDOW_GLOW = 0.35;
+/**
+ * How far a lit window's glow shows through rain, fog and mist: the haze hides only (1 - fog)^THROUGH_HAZE of it, not
+ * all the fog does of the wall round it (a light in the murk is still seen where the lit wall is lost).
+ */
+const THROUGH_HAZE = 0.45;
 /** How bright a pane seen from the room glows by full day (linear). */
 const PANE_DAY = 0.35;
 
@@ -69,7 +74,8 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   // A pane seen from the room glows with the day outside and goes dark with the night (it was a hole onto the
   // street, lit as bright as the room's eye made it); a lit room's warm glow is for the street.
   const pane = glass.mul(inside);
-  m.emissiveNode = warm.mul(glass.sub(pane)).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(WINDOW_GLOW).add(bounce).add(tint.mul(pane).mul(float(1).sub(WINDOWS.glow)).mul(PANE_DAY));
+  const through = pow(float(1).sub(fogFactor()).max(0.08), THROUGH_HAZE - 1);
+  m.emissiveNode = warm.mul(glass.sub(pane)).mul(through).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(WINDOW_GLOW).add(bounce).add(tint.mul(pane).mul(float(1).sub(WINDOWS.glow)).mul(PANE_DAY));
   return m;
 });
 

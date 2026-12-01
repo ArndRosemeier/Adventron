@@ -23,6 +23,7 @@ import { GRIPS, grip } from '../hero/grips';
 import { HUMAN_PACK, castShadows, eachMesh, packLead, preparePeople } from '../hero/play';
 import { mover } from '../moverShadow';
 import { ORIGIN } from '../origin';
+import { FarFigures } from './farFigures';
 import { lookPatch } from './looks';
 
 /** The pack's folder (the motion worker reads its clips). */
@@ -56,16 +57,26 @@ interface Shown {
   /** Time not yet shown (a body far off is posed only every few frames, by all of it), s; frames since it last was. */
   owed: number;
   tick: number;
+  /** Where in the posing round it falls (so bodies posed every few frames are spread over them, not all on one). */
+  readonly phase: number;
 }
 
 /** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
-interface Known { readonly look: PersonLook; x: number; z: number }
+interface Known { readonly look: PersonLook; x: number; y: number; z: number; yaw: number; /** When last drawn whole (s of the crowd's clock). */ wholeAt: number }
 
 /**
- * A crowd thinned (once a viewer is known, `seenFrom`): at most this many people drawn, the nearest first, none further
- * off than this, m. The rest still live their day; they are only not drawn.
+ * A crowd thinned (once a viewer is known, `seenFrom`): at most this many people drawn whole, the nearest first, none
+ * further off than this, m. Beyond, out to FIGURES_FAR, they stand as plain figures (farFigures.ts); nearer than
+ * FIGURES_NEAR nobody is a figure (one near the eye would show for what it is).
  */
-const MOST_DRAWN = 24, DRAWN_FAR = 70;
+const MOST_DRAWN = 24, DRAWN_FAR = 60, FIGURES_NEAR = 15, FIGURES_FAR = 220;
+/** A figure that takes over from a body drawn whole this little while ago stands at once, s. */
+const JUST_WHOLE = 1;
+/**
+ * The posing budget, ms a frame: once posing the crowd costs more, bodies beyond POSED_ALWAYS are posed every few
+ * frames (by turns, each by all the time since), as many frames apart as it takes to keep within it (at most POSED_RARELY).
+ */
+const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
 /** Someone drawn is let go only this much further off, or this much further down the nearest, so nobody flickers at the edge. */
 const LET_GO = 10, LET_GO_RANK = 4;
 /** How often who is drawn is weighed again, s. */
@@ -147,6 +158,14 @@ export class PeopleBodies {
   /** Where the crowd is seen from (world), once told; till then everyone told of is drawn. */
   private viewer: { x: number; z: number } | null = null;
   private sinceWeighed = Infinity;
+  /** The far tier. */
+  readonly figures = new FarFigures();
+  private clock = 0;
+  /** Posing this frame: ms spent, bodies posed; ms a body costs (eased); bodies beyond POSED_ALWAYS are posed every `stride` frames. */
+  private spent = 0;
+  private posed = 0;
+  private cost = 0;
+  private stride = 1;
   /** Every anvil's hammer and tongs, by `anvilKey`. */
   private readonly anvils = new Map<string, AnvilTools>();
   private added = false;
@@ -158,6 +177,7 @@ export class PeopleBodies {
    */
   constructor(private readonly stage: Stage, private readonly renderer: WebGPURenderer, private readonly seed: number, private readonly ground?: (x: number, z: number) => number, private readonly blocked?: (x: number, z: number, r: number) => boolean) {
     this.group.name = 'people';
+    this.group.add(this.figures.group);
   }
 
   /** The shared motion database, built once in a worker. */
@@ -175,7 +195,7 @@ export class PeopleBodies {
   /** Starts loading person `id` in `look` (theirs, written by hand or generated: src/setting/classic/lookOf.ts); drawn from their first frame once ready. */
   add(id: string, look: PersonLook): void {
     if (this.known.has(id)) return;
-    this.known.set(id, { look, x: NaN, z: NaN });
+    this.known.set(id, { look, x: NaN, y: 0, z: NaN, yaw: 0, wholeAt: -Infinity });
     if (!this.viewer) this.start(id, look);
   }
 
@@ -185,9 +205,16 @@ export class PeopleBodies {
    */
   seenFrom(dt: number, x: number, z: number): void {
     this.viewer = { x, z };
+    this.clock += dt;
+    this.budget();
     this.sinceWeighed += dt;
-    if (this.sinceWeighed < REWEIGH) return;
-    this.sinceWeighed = 0;
+    // (Weighed first: a body let go stands as its figure the same frame, never a frame of nobody.)
+    if (this.sinceWeighed >= REWEIGH) { this.sinceWeighed = 0; this.weigh(x, z); }
+    this.farTier(dt, x, z);
+  }
+
+  /** Who is drawn whole, seen from (`x`, `z`): the nearest within reach loaded, those well past it let go. */
+  private weigh(x: number, z: number): void {
     const by: { id: string; d: number }[] = [];
     for (const [id, k] of this.known) if (Number.isFinite(k.x)) by.push({ id, d: Math.hypot(k.x - x, k.z - z) });
     by.sort((a, b) => a.d - b.d);
@@ -197,6 +224,25 @@ export class PeopleBodies {
       if (keep && !drawn) this.start(id, this.known.get(id)!.look);
       else if (!keep && drawn) this.unload(id);
     });
+  }
+
+  /** Last frame's posing weighed against POSE_BUDGET: how many frames apart bodies beyond POSED_ALWAYS are posed. */
+  private budget(): void {
+    if (this.posed) this.cost += (this.spent / this.posed - this.cost) * 0.1;
+    this.spent = this.posed = 0;
+    this.stride = Math.min(POSED_RARELY, Math.max(1, Math.ceil((this.shown.size * this.cost) / POSE_BUDGET)));
+  }
+
+  /** Everyone not drawn whole, between FIGURES_NEAR and FIGURES_FAR of (`x`, `z`), stands as a figure. */
+  private farTier(dt: number, x: number, z: number): void {
+    if (!this.added && this.known.size) { this.added = true; void this.stage.add(this.group); }
+    for (const [id, k] of this.known) {
+      if (!Number.isFinite(k.x) || this.shown.get(id)?.place.visible) continue;
+      const d = Math.hypot(k.x - x, k.z - z);
+      // (The body's yaw: 0 faces +z, the game's −z.)
+      if (d > FIGURES_NEAR && d < FIGURES_FAR) this.figures.standFigure(id, k.look, k.x, k.y, k.z, k.yaw + Math.PI, this.clock - k.wholeAt < JUST_WHOLE);
+    }
+    this.figures.placeFigures(dt, x, z);
   }
 
   private start(id: string, look: PersonLook): void {
@@ -231,7 +277,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0 });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12 });
   }
 
   /**
@@ -275,14 +321,17 @@ export class PeopleBodies {
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {
     const k = this.known.get(id);
-    if (k) { k.x = state.x; k.z = state.z; }
+    if (k) { k.x = state.x; k.y = state.y; k.z = state.z; k.yaw = state.yaw; }
     const s = this.shown.get(id);
     if (!s) return;
-    // Far off: posed every few frames (by the time since), and casting no shadow.
+    if (k) k.wholeAt = this.clock;
+    // Far off: posed every few frames (by the time since), and casting no shadow; beyond POSED_ALWAYS, as the budget allows.
     const v = this.viewer, d = v ? Math.hypot(state.x - v.x, state.z - v.z) : 0;
-    const every = POSED_EVERY.find(([near]) => d < near)![1];
+    const every = Math.max(POSED_EVERY.find(([near]) => d < near)![1], d < POSED_ALWAYS ? 1 : this.stride);
     s.owed += dt;
-    if (s.place.visible && ++s.tick % every) return;
+    if (s.place.visible && (++s.tick + s.phase) % every) return;
+    const t0 = performance.now();
+    if (!s.place.visible) this.figures.dropFigure(id);
     dt = s.owed;
     s.owed = 0;
     const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
@@ -306,6 +355,8 @@ export class PeopleBodies {
     s.ch.update(dt);
     this.toolsInHand(s);
     this.upright(s, dt);
+    this.spent += performance.now() - t0;
+    this.posed++;
   }
 
   /**

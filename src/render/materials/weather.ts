@@ -56,19 +56,21 @@ export const FOG = inRenderGroup({
 /** Haze colour: linear up to FOG_KNEE, then levelling off toward FOG_PEAK (before exposure). */
 export const FOG_KNEE = 0.8, FOG_PEAK = 1.25;
 
+/** How much of a fragment's colour the fog and mist hide on the way to the eye, 0..1 (TSL; fogNode and lit windows). */
+export const fogFactor = Fn(() => {
+  const ray = positionWorld.sub(cameraPosition);
+  const dist = length(ray);
+  const haze = FOG.density.mul(dist);
+  // Mist: ∫ a·e^(-b(y - base)) along the ray, y rising by k per metre.
+  const k = ray.y.div(max(dist, 1e-3));
+  const x = clamp(FOG.mistFalloff.mul(k).mul(dist), -30, 60);
+  const f = select(x.abs().lessThan(1e-3), float(1), float(1).sub(exp(x.negate())).div(x));
+  const start = FOG.mist.mul(exp(FOG.mistFalloff.mul(cameraPosition.y.sub(FOG.mistBase)).negate().min(2)));
+  const mist = start.mul(dist).mul(f);
+  return exp(haze.mul(haze).add(mist).negate()).oneMinus();
+});
+
 export function fogNode(env: Texture) {
-  const factor = Fn(() => {
-    const ray = positionWorld.sub(cameraPosition);
-    const dist = length(ray);
-    const haze = FOG.density.mul(dist);
-    // Mist: ∫ a·e^(-b(y - base)) along the ray, y rising by k per metre.
-    const k = ray.y.div(max(dist, 1e-3));
-    const x = clamp(FOG.mistFalloff.mul(k).mul(dist), -30, 60);
-    const f = select(x.abs().lessThan(1e-3), float(1), float(1).sub(exp(x.negate())).div(x));
-    const start = FOG.mist.mul(exp(FOG.mistFalloff.mul(cameraPosition.y.sub(FOG.mistBase)).negate().min(2)));
-    const mist = start.mul(dist).mul(f);
-    return exp(haze.mul(haze).add(mist).negate()).oneMinus();
-  });
   // The sky's colour toward the view, a shade darker than the sky itself so far hills stay hills.
   const raw = fullSky(skyToward(env, positionWorld.sub(cameraPosition))).mul(0.75);
   // Toward the sun the blurred env map holds the sun disc's own energy, many times the sky's: a soft knee
@@ -77,7 +79,7 @@ export function fogNode(env: Texture) {
   const over = FOG_PEAK - FOG_KNEE;
   const kneed = float(FOG_KNEE).add(exp(peak.sub(FOG_KNEE).div(over).negate()).oneMinus().mul(over));
   const toward = select(peak.greaterThan(FOG_KNEE), raw.mul(kneed.div(peak)), raw);
-  return fog(mix(toward, FOG.color, FOG.flat), factor());
+  return fog(mix(toward, FOG.color, FOG.flat), fogFactor());
 }
 
 const hash2 = (c) => fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))).mul(43758.5453));
