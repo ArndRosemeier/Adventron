@@ -61,7 +61,9 @@ export class Voices {
     private readonly heroWhere: () => { x: number; y: number; z: number },
     /** The camera holds a talk's view of the one at `at` past `others` (on), or trails the hero again (off). */
     private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[]) => void = () => {},
-  ) {}
+  ) {
+    speech.hero = heroWhere;
+  }
 
   /** Where the hero stood when the talk began: walking off ends it. */
   private talkFrom = { x: 0, z: 0 };
