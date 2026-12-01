@@ -1516,6 +1516,8 @@ export interface InnDef {
   readonly kinds: readonly KindSpec[];
   /** The model drawn for a kind (`public/props/<pack>.fmpk`), by state where the state changes the look. */
   readonly models: Readonly<Record<string, string | { readonly state: string; readonly by: Readonly<Record<string, string>> }>>;
+  /** A kind's model drawn this many times its made size (its kind's `size` is the drawn one); none: 1. */
+  readonly scales?: Readonly<Record<string, number>>;
   /** The props pack the models are in (`inn`: public/props/inn.fmpk). */
   readonly pack: string;
   /**

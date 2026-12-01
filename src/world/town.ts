@@ -517,3 +517,63 @@ export function marketStart(plan: TownPlan): { x: number; z: number } {
   const [x, z] = polyCentroid(plan.market);
   return { x: x + 5, z: z + 4 };
 }
+
+/** How far from the market's middle a new hero stands (m), nearest first, and how far ahead their way must be open. */
+const START_STEPS = [8, 9, 10, 11, 12, 7] as const;
+const START_AHEAD = 14;
+/** Room round the hero and either side of their way ahead (m). */
+const START_ROOM = 1.6;
+
+/**
+ * Where a new hero stands and looks (plan P12): a few steps out on a road that leaves the market, looking down it,
+ * the open way ahead; of the roads, the one leading most nearly towards `towards` (the first home the map names),
+ * so the smithy is ahead. Nothing in town stands at the spot or in the first 14 m of the way. `look` is a unit
+ * direction. Without such a road: the market spot, looking towards `towards`.
+ */
+export function heroStart(plan: TownPlan, towards: { x: number; z: number } | null): { x: number; z: number; look: [number, number] | null } {
+  const [cx, cz] = polyCentroid(plan.market);
+  const want = towards ? norm2(towards.x - cx, towards.z - cz) : null;
+  const clear = (x: number, z: number) => !plan.fixtures.some((f) => fixtureBlocks(f, x, z, START_ROOM) || Math.hypot(f.x - x, f.z - z) < START_ROOM + 0.4)
+    && !plan.buildings.some((b) => { const [u, v] = toLocalOf(b, x, z); return Math.abs(u) < b.hu + START_ROOM && Math.abs(v) < b.hv + START_ROOM; });
+  let best: { x: number; z: number; look: [number, number]; score: number } | null = null;
+  for (const st of plan.streets) {
+    if (st.closed || st.kind === 'track' || st.pts.length < 4) continue;
+    const pts = st.pts, n = pts.length >> 1;
+    // From the end that starts at the market.
+    const first = Math.hypot(pts[0] - cx, pts[1] - cz) <= Math.hypot(pts[(n - 1) * 2] - cx, pts[(n - 1) * 2 + 1] - cz);
+    const nth = (i: number): [number, number] => { const k = first ? i : n - 1 - i; return [pts[k * 2], pts[k * 2 + 1]]; };
+    if (Math.hypot(nth(0)[0] - cx, nth(0)[1] - cz) > 15) continue;
+    for (const step of START_STEPS) {
+      const p = pointOut(nth, n, cx, cz, step);
+      if (!p) continue;
+      const look = norm2(p.ax - p.x, p.az - p.z);
+      if (!clear(p.x, p.z)) continue;
+      let open = true;
+      for (let d = 1; d <= START_AHEAD && open; d += 1) open = clear(p.x + look[0] * d, p.z + look[1] * d);
+      if (!open) continue;
+      const score = want ? look[0] * want[0] + look[1] * want[1] : 0;
+      if (!best || score > best.score + 1e-9) best = { x: p.x, z: p.z, look, score };
+      break;
+    }
+  }
+  if (best) return { x: best.x, z: best.z, look: best.look };
+  const m = marketStart(plan);
+  return { ...m, look: towards ? norm2(towards.x - m.x, towards.z - m.z) : null };
+}
+
+const norm2 = (x: number, z: number): [number, number] => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+
+/** The first point on a polyline `step` m from (cx, cz), with a point a few metres further along it (its way on). */
+function pointOut(nth: (i: number) => [number, number], n: number, cx: number, cz: number, step: number): { x: number; z: number; ax: number; az: number } | null {
+  for (let i = 1; i < n; i++) {
+    const [ax, az] = nth(i - 1), [bx, bz] = nth(i);
+    const da = Math.hypot(ax - cx, az - cz), db = Math.hypot(bx - cx, bz - cz);
+    if (da <= step && db >= step) {
+      const t = db - da > 1e-6 ? (step - da) / (db - da) : 0, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      // The way on: the polyline a few metres further, else straight out from the middle.
+      for (let j = i; j < Math.min(n, i + 8); j++) { const [qx, qz] = nth(j); if (Math.hypot(qx - x, qz - z) >= 4) return { x, z, ax: qx, az: qz }; }
+      return { x, z, ax: x + (x - cx), az: z + (z - cz) };
+    }
+  }
+  return null;
+}

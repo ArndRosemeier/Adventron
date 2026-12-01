@@ -260,10 +260,11 @@ export class SkyView extends SkyRig {
       FOG.mist.value = 0;
       FOG.flat.value = 1;
     }
-    // Windows light up from dusk; most rooms in the evening, few after midnight, some before dawn.
+    // Windows light up from dusk; most rooms in the evening, fewer after midnight (a night light, a sick bed, the
+    // watch: the town is never all dark), more before dawn.
     WINDOWS.glow.value = 1 - smoothstep(-0.1, 0.06, sun[1]);
     const hr = this.hour;
-    WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.33 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
+    WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.22 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
     this.shelter += ((this.sheltered ? 1 : 0) - this.shelter) * Math.min(1, dt * 2.5);
     if (this.shelter > 1e-3 && !indoors) {
       const s = this.shelter, dim = 1 - s * (1 - SHELTER_SKY);

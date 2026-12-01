@@ -34,13 +34,13 @@ export function slotMat(name: string): BuildingMat {
  * Model `m` turned by `yaw` about +y (its front, +z, then faces (sin yaw, cos yaw)) and moved by (x, y, z), in the
  * building format.
  */
-export function propMesh(m: PropModel, x = 0, y = 0, z = 0, yaw = 0): BuildingMesh {
+export function propMesh(m: PropModel, x = 0, y = 0, z = 0, yaw = 0, scale = 1): BuildingMesh {
   const n = m.positions.length / 3, c = Math.cos(yaw), s = Math.sin(yaw);
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   const mat = new Uint8Array(n), tint = new Uint8Array(n * 3);
   const mats = m.slotNames.map(slotMat);
   for (let i = 0; i < n; i++) {
-    const px = m.positions[i * 3], py = m.positions[i * 3 + 1], pz = m.positions[i * 3 + 2];
+    const px = m.positions[i * 3] * scale, py = m.positions[i * 3 + 1] * scale, pz = m.positions[i * 3 + 2] * scale;
     const nx = m.normals[i * 3], ny = m.normals[i * 3 + 1], nz = m.normals[i * 3 + 2];
     position[i * 3] = x + px * c + pz * s; position[i * 3 + 1] = y + py; position[i * 3 + 2] = z - px * s + pz * c;
     normal[i * 3] = nx * c + nz * s; normal[i * 3 + 1] = ny; normal[i * 3 + 2] = -nx * s + nz * c;

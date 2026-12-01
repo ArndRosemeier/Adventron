@@ -26,6 +26,8 @@ class ReadyPointShadowNode extends PointShadowNode {
 export const WARM_LIGHTS = 3;
 /** Metres over which a light fades out as the next spot comes as near. */
 const HAND_OVER = 6;
+/** In a room: the share of a light's brightness at the eye within which it fades out as the next comes as bright. */
+const HAND_OVER_SHARE = 0.5;
 /** Candela: a lit doorway, a torch. */
 const DOOR = 6;
 const TORCH = 9;
@@ -33,11 +35,15 @@ const TORCH = 9;
 const GATE_OUT = 0.5, GATE_IN = 1.6, GATE_UP = 3.4;
 /** Candela of a fire burning in a room (a hearth, a forge): it lights the room about it, flickering. */
 const FIRE = 12;
-/** Candela of a candle on a table. */
+/** Candela of a candle on a table, and of a lamp of candles (a wheel over the bar). */
 const CANDLE = 2.5;
-/** Candela of the soft fill in a room, and how far it reaches (m). */
-const FILL = 3;
-const FILL_REACH = 7;
+const LAMP = 6;
+/** How much a fire or lamp counts before a candle when the room's few lights are given out. */
+const ROOM_FIRST = 100;
+/** Candela of the soft fill in a room, how far it reaches (m) and how high over the eye it hangs (m). */
+const FILL = 5;
+const FILL_REACH = 9;
+const FILL_UP = 0.3;
 /** The shadow torch's cube map side (texels) and reach (m). */
 const SHADOW_MAP = 512;
 const REACH = 12;
@@ -103,9 +109,13 @@ export class WarmLights {
     }
   }
 
-  /** The fires burning in rooms near the camera (world positions: before the hearth, over the forge's coals), each lit by day and night. */
-  lightFires(spots: readonly { x: number; y: number; z: number; candle?: boolean }[]): void {
-    this.fires = spots.map((s, i) => ({ x: s.x, y: s.y, z: s.z, roll: hashToFloat(hash32(i * 7877 + 11)), power: s.candle ? CANDLE : FIRE, flicker: true }));
+  /**
+   * The fires burning in rooms near the camera (world positions: in the hearth's mouth, over the forge's coals), each
+   * lit by day and night; and the lamps (`lamp`), lit as the night comes (`night` 0 by day .. 1).
+   */
+  lightFires(spots: readonly { x: number; y: number; z: number; candle?: boolean; lamp?: boolean }[], night = 1): void {
+    this.fires = spots.filter((s) => !s.lamp || night > 0)
+      .map((s, i) => ({ x: s.x, y: s.y, z: s.z, roll: hashToFloat(hash32(i * 7877 + 11)), power: s.lamp ? LAMP * night : s.candle ? CANDLE : FIRE, flicker: true }));
   }
 
   /**
@@ -137,12 +147,23 @@ export class WarmLights {
     this.time += dt;
     if (this.torches) { this.burn(cam); return; }
     if (hero) {
-      // A third of the way from the camera to the hero's chest, a little above.
-      const f = { x: cam.x + (hero.x - cam.x) / 3, y: cam.y + (hero.y + 1.3 - cam.y) / 3 + 0.5, z: cam.z + (hero.z - cam.z) / 3, roll: 0 };
-      // (And the room's own fires and candles nearest, in the other lights.)
-      const fires = closest(this.fires, cam, WARM_LIGHTS);
-      this.setLights(this.lights, [{ s: f, dist: 0 }, ...fires.slice(0, WARM_LIGHTS - 1)], FILL, false);
+      // Over the eye: whatever stands between the camera and the hero (a drinker in a full taproom) never comes
+      // close to it, where it would burn white (it hung a third of the way to the hero).
+      const f = { x: cam.x, y: Math.max(cam.y, hero.y + 1.3) + FILL_UP, z: cam.z, roll: 0 };
+      this.setLights(this.lights, [{ s: f, dist: 0 }], FILL, false);
       this.lights[0]!.distance = FILL_REACH;
+      // The room's own fires and lamps in the other lights, the nearest first (a hearth or the bar's candles across
+      // the room before a candle at one's elbow); the table candles only where none are; each fading as the next
+      // comes as bright.
+      const ranked = this.fires.map((s) => { const d = Math.max(1, Math.hypot(s.x - cam.x, s.y - cam.y, s.z - cam.z)); return { s, score: (s.power ?? FIRE) / (d * d) * ((s.power ?? FIRE) > CANDLE ? ROOM_FIRST : 1) }; })
+        .sort((a, b) => b.score - a.score);
+      const next = ranked[WARM_LIGHTS - 1]?.score ?? 0;
+      for (let i = 1; i < WARM_LIGHTS; i++) {
+        const l = this.lights[i]!, n = ranked[i - 1];
+        if (!n || n.score <= 0) { l.intensity = 0; continue; }
+        l.position.set(n.s.x, n.s.y, n.s.z);
+        l.intensity = (n.s.power ?? FIRE) * Math.min(1, (n.score - next) / (n.score * HAND_OVER_SHARE)) * this.flicker(n.s);
+      }
       return;
     }
     this.lights[0]!.distance = LIGHT_REACH;

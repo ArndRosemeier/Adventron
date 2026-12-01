@@ -130,19 +130,21 @@ export class ThingsView {
   }
 
   /** The fires burning in the houses near (`dressRooms`' houses: a lit hearth or forge, a candle), where their light comes from. */
-  firesNear(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): { x: number; y: number; z: number; candle?: boolean }[] {
-    const out: { x: number; y: number; z: number; candle?: boolean }[] = [];
+  firesNear(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): { x: number; y: number; z: number; candle?: boolean; lamp?: boolean }[] {
+    const out: { x: number; y: number; z: number; candle?: boolean; lamp?: boolean }[] = [];
     for (const h of houses) {
       const b = h.building;
       if (Math.hypot(b.cx - cx, b.cz - cz) > NEAR) continue;
       for (const t of things.find({ area: h.room })) {
         if (t.state.lit !== 1) continue;
         // A candle burning on a table: a little light over it.
-        if (things.is(t, 'candle')) { out.push({ x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z, candle: true }); continue; }
+        // (The candles on a bar light the shelves behind it, the keeper's lamp: brighter, at night.)
+        if (things.is(t, 'candle')) { out.push({ x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z, candle: true, lamp: onBar(things, t) }); continue; }
         if (!things.is(t, { any: ['hearth', 'forge'] })) continue;
-        // Out before it, at the height of the flames.
-        const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 + 0.8);
-        out.push({ x, y: t.y + 0.7, z });
+        // In its mouth, at the height of the flames: one who stokes it kneels a body's length off the light, not in it
+        // (a light at the stoker's place burned them white).
+        const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 - 0.15);
+        out.push({ x, y: t.y + 0.5, z });
       }
     }
     return out;
@@ -158,7 +160,7 @@ export class ThingsView {
       if (!model) continue;
       seen.add(t.id);
       if (this.street.has(t.id)) continue;
-      const mesh = buildingMeshAt(propMesh(model, 0, t.y, 0, t.yaw), t.x, 0, t.z, t.id);
+      const mesh = buildingMeshAt(propMesh(model, 0, t.y, 0, t.yaw, this.scaleOf(things, t)), t.x, 0, t.z, t.id);
       this.street.set(t.id, mesh);
       void this.stage.add(mesh);
     }
@@ -171,6 +173,19 @@ export class ThingsView {
   /** Thing `t` in the building format, relative to its building's middle (ground level 0). */
   private propOf(t: Thing, things: Things, b: Furnished['building']): BuildingMesh | null {
     const name = modelOf(this.def.models, things, t), model = name ? this.models!.get(name) : undefined;
-    return model ? propMesh(model, t.x - b.cx, t.y, t.z - b.cz, t.yaw) : null;
+    return model ? propMesh(model, t.x - b.cx, t.y, t.z - b.cz, t.yaw, this.scaleOf(things, t)) : null;
   }
+
+  /** How many times its model's size a thing is drawn (InnDef `scales`). */
+  private scaleOf(things: Things, t: Thing): number {
+    return this.def.scales?.[things.kindOf(t).id] ?? 1;
+  }
+}
+
+/** Does `t` stand on a bar (its support's thing is one)? */
+function onBar(things: Things, t: Thing): boolean {
+  if (t.on === undefined) return false;
+  // (A support is a thing's id, or a thing's id and its surface.)
+  const under = things.has(t.on) ? t.on : t.on.replace(/:\d+$/, '');
+  return things.has(under) && things.is(things.get(under), 'bar');
 }

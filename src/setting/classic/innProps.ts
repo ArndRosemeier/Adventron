@@ -18,6 +18,8 @@ export interface InnProp {
   readonly kind: KindSpec;
   /** The model drawn for it, by state where the state changes the look (`full: { 1: ..., 0: ... }`). */
   readonly model: string | { readonly state: string; readonly by: Readonly<Record<string, string>> };
+  /** Drawn this many times the model's made size (`kind.size` is the drawn size). */
+  readonly scale?: number;
 }
 
 /**
@@ -226,17 +228,20 @@ export const INN_PROPS: readonly InnProp[] = [
   },
   {
     model: 'inn_notice_reward',
-    kind: { id: 'notice', extends: 'paper', size: { w: 0.21, d: 0.012, h: 0.29 }, place: at(3, 'hang', { hang: 1.35, near: [{ tags: 'board', within: 0.1, need: true }] }),
+    scale: 1.5,
+    kind: { id: 'notice', extends: 'paper', size: { w: 0.32, d: 0.018, h: 0.44 }, place: at(3, 'hang', { hang: 1.35, near: [{ tags: 'board', within: 0.1, need: true }] }),
       words: { noun: 'notice', also: ['bill', 'paper'], adjectives: ['sealed'] } },
   },
   {
     model: 'inn_notice_torn',
-    kind: { id: 'torn-notice', extends: 'paper', size: { w: 0.18, d: 0.012, h: 0.2 }, place: at(3, 'hang', { hang: 1.4, near: [{ tags: 'board', within: 0.1, need: true }] }),
+    scale: 1.5,
+    kind: { id: 'torn-notice', extends: 'paper', size: { w: 0.27, d: 0.018, h: 0.3 }, place: at(3, 'hang', { hang: 1.4, near: [{ tags: 'board', within: 0.1, need: true }] }),
       words: { noun: 'notice', also: ['paper'], adjectives: ['torn'] } },
   },
   {
     model: 'inn_notice_small',
-    kind: { id: 'note', extends: 'paper', size: { w: 0.14, d: 0.012, h: 0.1 }, place: at(3, 'hang', { hang: 1.5, near: [{ tags: 'board', within: 0.1, need: true }] }),
+    scale: 1.5,
+    kind: { id: 'note', extends: 'paper', size: { w: 0.21, d: 0.018, h: 0.15 }, place: at(3, 'hang', { hang: 1.5, near: [{ tags: 'board', within: 0.1, need: true }] }),
       words: { noun: 'note', also: ['notice', 'paper'] } },
   },
   // ---- wear and life ----

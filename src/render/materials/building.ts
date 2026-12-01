@@ -31,6 +31,11 @@ export const WINDOWS = inRenderGroup({ glow: uniform(0), share: uniform(0.7) });
  */
 export const ROOM_LIGHT = inRenderGroup({ gain: uniform(1), fill: uniform(0.05), bounce: uniform(new Color(0, 0, 0)) });
 
+/** How bright a lit window glows at night (linear). */
+const WINDOW_GLOW = 0.35;
+/** How bright a pane seen from the room glows by full day (linear). */
+const PANE_DAY = 0.35;
+
 export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat', 'tint'], () => {
   const { albedo: A, normal: N } = townTextureNodes();
   const m = new MeshPhysicalNodeMaterial({ roughness: 0.9, metalness: 0, specularIntensity: 0.35 });
@@ -53,15 +58,18 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   const xy = n.xy.mul(2).sub(1);
   const z = float(1).sub(xy.dot(xy)).max(0).sqrt();
   m.normalNode = normalMap(vec3(n.xy, z.mul(0.5).add(0.5)));
-  // Candle and hearth light behind the glass: room by room (cells of about a room), some rooms dark. Dim:
-  // the night exposure is high, and brighter glows go white under AgX.
+  // Candle and hearth light behind the glass: room by room (cells of about a room), some rooms dark. Not bright:
+  // the night exposure is high, and brighter glows go white under AgX (0.12 was lost in the dark of 3 a.m.).
   const room = floor(WORLD.div(vec3(3.5, 3, 3.5)));
   const roll = fract(sin(dot(room, vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
   const glass = float(1).sub(step(0.5, layer.sub(BuildingMat.Glass).abs().toFloat()));
   const warm = mix(vec3(1.0, 0.42, 0.13), vec3(1.0, 0.55, 0.22), fract(roll.mul(7.3)));
   // The sun thrown about the room, on its inside faces (Lambert: albedo x irradiance / pi).
   const bounce = m.colorNode.mul(ROOM_LIGHT.bounce).mul(n.a).mul(inside).mul(1 / Math.PI);
-  m.emissiveNode = warm.mul(glass).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(0.12).add(bounce);
+  // A pane seen from the room glows with the day outside and goes dark with the night (it was a hole onto the
+  // street, lit as bright as the room's eye made it); a lit room's warm glow is for the street.
+  const pane = glass.mul(inside);
+  m.emissiveNode = warm.mul(glass.sub(pane)).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(WINDOW_GLOW).add(bounce).add(tint.mul(pane).mul(float(1).sub(WINDOWS.glow)).mul(PANE_DAY));
   return m;
 });
 

@@ -16,7 +16,8 @@ import type { InnDef } from '../contract';
 import { INN_KINDS, INN_PROPS } from './innProps';
 
 const models: Record<string, InnDef['models'][string]> = {};
-for (const p of INN_PROPS) models[p.kind.id] = p.model;
+const scales: Record<string, number> = {};
+for (const p of INN_PROPS) { models[p.kind.id] = p.model; if (p.scale) scales[p.kind.id] = p.scale; }
 
 /**
  * Where long tables may stand, tried in order, each with a bench along both sides and a way round them; any the room
@@ -41,6 +42,7 @@ const UPSTAIRS = {
 export const inn: InnDef = {
   kinds: [...INN_KINDS, UPSTAIRS],
   models,
+  scales,
   pack: 'inn',
   // What people carry and may drop in the street (a purse, a clay pipe, keys), and the notice they pin up for it.
   notices: { notice: 'notice', lose: ['coins', 'pipe', 'keys'], dear: { coins: 0.75, keys: 0.6, pipe: 0.4 } },
@@ -71,6 +73,8 @@ export const inn: InnDef = {
     { kind: 'firewood' },
     { kind: 'fire-irons' },
     { kind: 'notice-board' },
+    // Two candles on the bar: at night they light the keeper's shelves (they stood in the dark).
+    { kind: 'candlestick', count: [2, 2], per: 'bar' },
     { kind: 'peg-rail' },
     { kind: 'slate' },
     { kind: 'broom' },

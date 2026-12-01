@@ -50,6 +50,7 @@ import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { PeopleNear } from './app/peopleNear';
 import { PeopleBodies } from './render/people/PeopleBodies';
 import { toLocalOf } from './world/furnish';
+import { WALL_THICK, type TownBuilding } from '@futuremagic/settlement';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
@@ -93,6 +94,7 @@ import { CHEER, DRINK, LevelWatch } from './app/levelUp';
 import { Minimap, type SkyGlyph } from './app/minimap';
 import { MapUi } from './app/mapUi';
 import { townPlaces } from './world/places';
+import { heroStart } from './world/town';
 import { woodsOf } from './world/flora';
 import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
@@ -121,6 +123,11 @@ export interface Boot {
   /** Filled in here once the menu exists (the title's Settings and What's new open it). */
   readonly menus: { menu: Menu | null };
 }
+
+/** The weather a new game without the title opens in (the title draws its own). */
+const START_WEATHER: WeatherKind = 'fair';
+/** How far the third-person camera keeps from a wall (m). */
+const CAMERA_CLEAR = 0.35;
 
 export async function start(b: Boot): Promise<void> {
   const { settings, sound, title, loading } = b;
@@ -166,9 +173,10 @@ export async function start(b: Boot): Promise<void> {
     if (params.weather) {
       if (!WEATHER_KINDS.includes(params.weather as WeatherKind)) throw new Error(`?weather=${params.weather}: one of ${WEATHER_KINDS.join(', ')}`);
       weather.order({ kind: params.weather as WeatherKind, from: -1e6, to: 1e6 });
-    } else if (title && keptClock === null) {
-      // The title's weather, into the first hour of play.
-      weather.order({ kind: title.draw.weather, from: -1e6, to: hour + 1 });
+    } else if (keptClock === null && (title || !resume)) {
+      // A new game opens in the title's weather, or without a title in fair weather, into the first hour of play:
+      // the same start whether the title was shown or not (P12).
+      weather.order({ kind: title ? title.draw.weather : START_WEATHER, from: -1e6, to: hour + 1 });
     }
 
     loading.set('Starting the renderer');
@@ -189,11 +197,13 @@ export async function start(b: Boot): Promise<void> {
     // The living bodies of the camps: walked round, never through (set once they stand).
     let bodiesBlock: NonNullable<WalkWorld['bodies']> = () => false;
     const flow = { x: 0, z: 0 };
+    let cameraSight = (x: number, y: number, z: number): number | null => terrain.rockSurface(x, y, z);
     const world: WalkWorld = {
       height: (x, z) => drawn.footing(x, z),
       floor: (x, z) => settlements?.floorAt(x, z) ?? null,
       rockSurface: (x, y, z) => terrain.rockSurface(x, y, z),
-      sightSurface: (x, y, z) => terrain.rockSurface(x, y, z),
+      // What the camera keeps clear of: rock, and the town's walls (it ended in the inn's wall, or out in the street).
+      sightSurface: (x, y, z) => cameraSight(x, y, z),
       // The surface as drawn, waves and all: a swimmer rides the swell.
       waterLevel: (x, _y, z) => water?.surfaceAt(x, z) ?? null,
       // The sea far out carries a swimmer back to the land (A10).
@@ -206,8 +216,11 @@ export async function start(b: Boot): Promise<void> {
     const player = new Player(view.camera, canvas, world, params.fly);
     // The places the map names (the inhabitants' homes first). A new hero starts on the market looking towards the first.
     const places = townPlaces(terrain.towns.map((t) => ({ id: t.decision.id, plan: t.plan })), setting.inhabitants ?? []);
-    const firstHome = places.find((p) => p.kind === 'home');
-    const towardsHome = firstHome ? [(-yawTowards(firstHome.x - home.x, firstHome.z - home.z) * 180) / Math.PI, -10] : null;
+    // A new hero stands a few steps out on the road from the market that leads towards the first home, looking down it.
+    const firstHome = places.find((p) => p.kind === 'home') ?? null;
+    const startTown = terrain.towns.find((t) => Math.hypot(t.plan.centre[0] - home.x, t.plan.centre[1] - home.z) < t.plan.radius);
+    const begin = startTown ? heroStart(startTown.plan, firstHome) : { x: home.x, z: home.z, look: null };
+    const startLook = begin.look ? [(-yawTowards(begin.look[0], begin.look[1]) * 180) / Math.PI, -6] : null;
     // `room=`: just inside a building of the start town (by kind or number), facing in from its door.
     const room = (() => {
       const plan = params.room ? plans.get(setting.inhabitants?.[0]?.home.town ?? '') : undefined;
@@ -216,7 +229,7 @@ export async function start(b: Boot): Promise<void> {
       const dx = b.cx - b.door[0], dz = b.cz - b.door[1], d = Math.hypot(dx, dz) || 1;
       return { at: [b.door[0] + (dx / d) * 1.5, b.door[1] + (dz / d) * 1.5] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
     })();
-    player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : towardsHome));
+    player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [begin.x, begin.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : startLook));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
     let followOrigin = params.origin;
     // Dialogs (and the title) hold the game's keys and mouse while open.
@@ -299,8 +312,25 @@ export async function start(b: Boot): Promise<void> {
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
-    /** Is (x, z) inside the walls of an open building of a town near? */
-    const inRoom = (x: number, z: number): boolean => terrain.towns.some((town) => Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) < 500 && [...town.furnished().open.values()].some((h) => { const [u, v] = toLocalOf(h.building, x, z); return Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv; }));
+    /** The open building of a town near whose walls (x, z) is inside, if any. */
+    const roomOf = (x: number, z: number): TownBuilding | null => {
+      for (const town of terrain.towns) {
+        if (Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) > 500) continue;
+        for (const h of town.furnished().open.values()) { const [u, v] = toLocalOf(h.building, x, z); if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) return h.building; }
+      }
+      return null;
+    };
+    const inRoom = (x: number, z: number): boolean => roomOf(x, z) !== null;
+    // In a room the camera stays inside its walls (its doorway shut too), pulled in short of them; out of doors it
+    // keeps out of the houses' walls below their eaves.
+    cameraSight = (x, y, z) => {
+      const p = player.walker.pos, room = roomOf(p.x, p.z);
+      if (room) {
+        const [u, v] = toLocalOf(room, x, z), m = Math.min(room.hu - WALL_THICK - Math.abs(u), room.hv - WALL_THICK - Math.abs(v));
+        if (m < CAMERA_CLEAR) return Math.max(0, m);
+      } else if (y < terrain.roofOver(x, z) + CAMERA_CLEAR && settlements?.standsAgainst(x, z, 0.05)) return 0;
+      return terrain.rockSurface(x, y, z);
+    };
     const drawThings = (x: number, z: number, dt: number, hero: { x: number; y: number; z: number }) => {
       if (!things) return;
       const fires: { x: number; y: number; z: number }[] = [];
@@ -312,7 +342,7 @@ export async function start(b: Boot): Promise<void> {
         fires.push(...things.firesNear(held, f.open.values(), x, z));
       }
       // The fires light their rooms (and the lit doorways the night); in a room, one light is a soft fill from the eye's side.
-      view.warm.lightFires(fires);
+      view.warm.lightFires(fires, WINDOWS.glow.value);
       view.warm.shine(view.camera.position, WINDOWS.glow.value, WINDOWS.share.value, dt, inRoom(x, z) ? hero : null);
       // What someone dropped in the streets, where it lies.
       const s = residents?.societyNow;
@@ -398,7 +428,7 @@ export async function start(b: Boot): Promise<void> {
       if (h) player.stance = { ...player.stance, action: what === 'stop' ? undefined : { id: what === 'charge' ? 'spell_charge' : 'spell_release', t0: h.clock, dur } };
     };
     // The spot the game began on: the portal stone's first home (a way back when lost).
-    const spawn = { x: home.x, y: player.walker.support(home.x, home.z, 1e5), z: home.z, yaw: player.walker.yaw };
+    const spawn = { x: begin.x, y: player.walker.support(begin.x, begin.z, 1e5), z: begin.z, yaw: player.walker.yaw };
     let saveSoon = (): void => {};
     // The portal stone (game/portalStone.ts): held up from the pack, its glyphs mark home and open a portal back to it.
     const stoneUse = new PortalStoneUse({
@@ -451,7 +481,7 @@ export async function start(b: Boot): Promise<void> {
       // The player's own death is still open (docs/design/adventron-plan.md): for now the hero comes to where the game began, nothing lost.
       wake: () => {
         character.health = Math.max(1, Math.round(character.maxHealth * 0.5));
-        player.teleport(home.x, undefined, home.z, player.walker.yaw);
+        player.teleport(begin.x, undefined, begin.z, player.walker.yaw);
         return 'You come to where your road began, aching.';
       },
       still: (on) => paused(on),
@@ -660,7 +690,7 @@ export async function start(b: Boot): Promise<void> {
       },
       gainLevel: () => { const next = setting.growth.xp[character.level]; if (next === undefined) return 'at the top level'; character.gain(next - character.xp); return `level ${character.level}`; },
       places: [
-        { label: 'Where the game begins', pos: [home.x, home.z] },
+        { label: 'Where the game begins', pos: [begin.x, begin.z] },
         ...camps.map((c) => ({ label: `The camp (${c.camp})`, pos: [c.x + 30, c.z + 30], look: [Math.atan2(30, 30) * 180 / Math.PI, -10] })),
       ],
       seed: seedText,
@@ -731,8 +761,8 @@ export async function start(b: Boot): Promise<void> {
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
       part('people');
-      // (The crowd thinned to the nearest, seen from where the hero stands.)
-      if (residents && !params.bodies) people.seenFrom(dt, w.pos.x, w.pos.z);
+      // (The crowd thinned to the nearest, seen from the eye: the hero's camera, or wherever one flies.)
+      if (residents && !params.bodies) people.seenFrom(dt, view.camera.position.x, view.camera.position.z);
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;

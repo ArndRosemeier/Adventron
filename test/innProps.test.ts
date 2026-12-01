@@ -14,13 +14,13 @@ test('inn props: every prop has its model, and every model in the pack is a prop
   for (const m of pack.keys()) assert.ok(models.includes(m), `${m} is packed but no prop draws it`);
 });
 
-test('inn props: each size is its model\'s size, to 2 cm (w across, d deep, h up)', () => {
+test('inn props: each size is its model\'s size (times its scale), to 2 cm (w across, d deep, h up)', () => {
   const catalogue = new Catalogue([...homes.kinds.map((k) => k.kind), ...INN_KINDS]); // also checks every tag a rule names exists
   for (const p of INN_PROPS) {
     const size = catalogue.kind(p.kind.id).size!;
     for (const m of typeof p.model === 'string' ? [p.model] : Object.values(p.model.by)) {
       const { min, max } = pack.get(m)!;
-      const got = { w: max[0] - min[0], d: max[2] - min[2], h: max[1] - min[1] };
+      const k0 = p.scale ?? 1, got = { w: (max[0] - min[0]) * k0, d: (max[2] - min[2]) * k0, h: (max[1] - min[1]) * k0 };
       for (const k of ['w', 'd', 'h'] as const) assert.ok(Math.abs(got[k] - size[k]) < 0.02, `${p.kind.id} (${m}) ${k}: ${size[k]} in the catalogue, ${got[k].toFixed(3)} m modelled`);
     }
   }
