@@ -26,6 +26,9 @@ const SCENES = [
   { name: 'smithy-morning', query: 'room=smithy&hour=9', secs: 30, every: 6, keys: [] },
   { name: 'streets-dusk', query: 'hour=18.5', secs: 30, every: 6, keys: [['KeyW', 4, 9], ['KeyD', 12, 13], ['KeyW', 13, 20]] },
   { name: 'morning-run', query: 'hour=7', secs: 36, every: 4, keys: [['KeyW', 2, 30]] },
+  // Round the town: runs, turns and runs on, into whatever is in the way (walls, stalls, fences).
+  { name: 'round-town', query: 'hour=10', secs: 48, every: 6, keys: [['KeyW', 1, 46], ['KeyA', 8, 9], ['KeyD', 16, 17.5], ['KeyA', 26, 27], ['KeyD', 36, 37]] },
+  { name: 'night-street', query: 'hour=23', secs: 24, every: 6, keys: [['KeyW', 2, 8]] },
 ];
 
 const { server, base, browser } = await launch({});
@@ -43,7 +46,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
   // The watcher: every half second, each drawn body's place, its game place, whether it stands in something solid.
   await page.evaluate(() => {
     const P = window.game?.people, seen = new Map(), frames = [];
-    window.__qa = { seen, frames, hero: [] };
+    window.__qa = { seen, frames, hero: [], heroInSolid: 0, overlaps: new Map() };
     let last = performance.now();
     const tick = () => { const n = performance.now(); frames.push(n - last); last = n; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
@@ -51,6 +54,13 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
       if (!P?.shown) return;
       const w = window.game.player?.walker?.pos;
       if (w) window.__qa.hero.push([+w.x.toFixed(2), +w.z.toFixed(2)]);
+      if (w && P.blocked?.(w.x, w.z, 0.2)) window.__qa.heroInSolid++;
+      // Two bodies standing in each other (both drawn, walking or not).
+      const at = [...P.shown].filter(([, s]) => s.place?.visible && s.body?.place).map(([id, s]) => [id, s.body.place]);
+      for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+        const [a, p] = at[i], [b, q] = at[j];
+        if (Math.hypot(p.x - q.x, p.z - q.z) < 0.35 && Math.abs(p.y - q.y) < 1) { const k = a < b ? `${a} & ${b}` : `${b} & ${a}`; window.__qa.overlaps.set(k, (window.__qa.overlaps.get(k) ?? 0) + 1); }
+      }
       for (const [id, s] of P.shown) {
         const b = s.body?.place, k = P.known?.get(id);
         if (!b || !s.place?.visible) continue;
@@ -98,17 +108,19 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
       frames: { n: f.length, p50: pct(0.5), p95: pct(0.95), max: pct(1), over33: f.filter((x) => x > 33).length },
       bodies: [...q.seen.values()].map(({ last, ...r }) => r),
       hero: q.hero.filter((_, i) => i % 4 === 0),
+      heroInSolid: q.heroInSolid,
+      overlaps: [...q.overlaps].filter(([, n]) => n > 2).map(([k, n]) => `${k} (${n})`),
       doings,
     };
   });
   const bad = (qa?.bodies ?? []).filter((b) => b.inSolid > 1 || b.stuck > 2 || b.jumps > 0);
   report.push({ scene: scene.name, query: scene.query, ready, loadMs, errors, warnings: warnings.slice(0, 20), shots, ...qa, bad: bad.map((b) => b.id) });
-  console.log(`${scene.name}: ready ${ready} in ${loadMs} ms, ${errors.length} errors, frames p50 ${qa?.frames.p50} p95 ${qa?.frames.p95} (${qa?.frames.over33} > 33 ms), ${qa?.bodies.length ?? 0} bodies, flagged ${bad.map((b) => `${b.id} (solid ${b.inSolid}, stuck ${b.stuck}, lag ${b.maxLag.toFixed(1)}, jumps ${b.jumps})`).join('; ') || 'none'}`);
+  console.log(`${scene.name}: ready ${ready} in ${loadMs} ms, ${errors.length} errors, frames p50 ${qa?.frames.p50} p95 ${qa?.frames.p95} (${qa?.frames.over33} > 33 ms), ${qa?.bodies.length ?? 0} bodies, hero in solid ${qa?.heroInSolid}, overlapping ${qa?.overlaps.join(', ') || 'none'}, flagged ${bad.map((b) => `${b.id} (solid ${b.inSolid}, stuck ${b.stuck}, lag ${b.maxLag.toFixed(1)}, jumps ${b.jumps})`).join('; ') || 'none'}`);
   for (const e of errors.slice(0, 8)) console.log(`  ERROR ${e}`);
   await page.close();
 }
 writeFileSync(join(dir, 'report.json'), JSON.stringify(report, null, 1));
-writeFileSync(join(dir, 'report.txt'), report.map((r) => `${r.scene}: errors ${r.errors.length}, p95 ${r.frames?.p95} ms, flagged ${r.bad.join(', ') || 'none'}`).join('\n') + '\n');
+writeFileSync(join(dir, 'report.txt'), report.map((r) => `${r.scene}: errors ${r.errors.length}, p95 ${r.frames?.p95} ms, hero in solid ${r.heroInSolid}, overlapping ${r.overlaps?.length ?? 0}, flagged ${r.bad.join(', ') || 'none'}`).join('\n') + '\n');
 console.log(`written to ${dir}`);
 await browser.close();
 await server.close();
