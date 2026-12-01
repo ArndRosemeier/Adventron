@@ -9,19 +9,27 @@
  * stop to answer, and come to know the hero.
  */
 import { Barks } from '@futuremagic/barks';
-import { conversationFacts, type Telling } from '@futuremagic/mind';
+import { conversationFacts, type Belief, type Telling } from '@futuremagic/mind';
 import { deriveSeed } from '@futuremagic/core';
 import { assertSemanticAct, createConversationWorld, type Act, type ConversationWorld, type NPCConversation, type PartySession } from 'solarpolis-dialogue';
 import { createEnglishResources } from 'solarpolis-dialogue/english';
 import type { InhabitantDef, Moment, SayWhen, TalkDef } from '../../setting/contract';
 import type { Society } from '../society';
 import { PEOPLE_SCHEMA } from '../schema';
+import { curveAt } from '@futuremagic/aims';
+import { DAYS } from '../day';
 import { RAINING, factsOf, type Cue } from './facts';
 import { conversationTemperament, fitsMoment, linesOf, spoken, type Slots } from './voice';
 import { adventronEnglish, answer, readings, sentence, type Speaking } from './words';
 
 /** A line the hero heard is said again in their hearing only after this many game minutes, if another will do. */
 const HEARD_AGAIN = 6 * 60;
+/** Someone this near, under the same roof or sky, is in sight (m). */
+const IN_SIGHT = 14;
+/** Where someone was seen within this is worth saying (game minutes). */
+const SEEN_LATELY = 120;
+/** Those this familiar with someone (or tied to them) know their days well enough to guess where they are. */
+const KNOWS_THEIR_DAYS = 0.3;
 /** How long before a telling a talk about it is set (game minutes): the hearer does not know it yet. */
 const BEFORE = 0.01;
 
@@ -113,11 +121,14 @@ export class Talks {
   }
 
   /** The words of person `id` at `moment`, slots filled, not said again too soon (recorded as said). */
-  lineOf(id: string, moment: SayWhen, slots: Slots & { readonly to?: string } = {}): string {
+  lineOf(id: string, moment: SayWhen, slots: Slots & { readonly to?: string; readonly avoid?: string } = {}): string {
     const def = this.defs.get(id);
     const them = slots.them ?? (slots.to ? this.addressOf(id, slots.to) : undefined);
     const m = this.momentOf(id, this.now, slots.to);
-    const all = def ? this.fitting(def, moment, m, this.now) : [];
+    const fitting = def ? this.fitting(def, moment, m, this.now) : [];
+    // Not naming the one asked about as a way out ("I can ask Tamsin!" when it is Tamsin who is sought).
+    const avoid = slots.avoid;
+    const all = avoid && fitting.some((l) => !l.includes(avoid)) ? fitting.filter((l) => !l.includes(avoid)) : fitting;
     // With nobody to name, the lines that need no name ("Aye." rather than "Aye, {them}.").
     const fit = them ? all : all.filter((l) => !l.includes('{them}')).concat(all.filter((l) => l.includes('{them}') && /\w/.test(l.replace(/\{them\}/g, ''))));
     const picked = this.barks.pick(id, fit.length ? fit : all, this.now, moment) ?? '...';
@@ -144,6 +155,51 @@ export class Talks {
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
     this.written.set(text, got.line);
     return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say };
+  }
+
+  /**
+   * Where `who` is, as person `id` knows or can guess at game minute `t`: in sight now; seen lately (told so, or
+   * talked with them there); or, for those who know them well, where their day has them at this hour. Null: no idea.
+   */
+  whereIs(id: string, who: string, t: number): { moment: 'seesThem' | 'sawThem' | 'guessThem'; place?: string } | null {
+    const s = this.society, c = s.community;
+    // In sight: near, and under the same roof or both out of doors.
+    const a = s.whereabouts(id, t), b = s.whereabouts(who, t);
+    const roof = (w: typeof a) => (w.walking ? undefined : s.placeOf(w.view.place).inside);
+    if (!a.hidden && !b.hidden && roof(a) === roof(b) && Math.hypot(a.x - b.x, a.z - b.z) < IN_SIGHT) return { moment: 'seesThem' };
+    // Told where they were, lately.
+    let told: Belief | undefined;
+    for (const x of c.beliefs(id, { predicate: 'located_at', args: { subject: who }, polarity: true }, t)) if (t - x.aboutTime < SEEN_LATELY && (!told || x.aboutTime > told.aboutTime)) told = x;
+    const toldAt = told && this.placeWords(String(told.atom.args.place));
+    if (toldAt) return { moment: 'sawThem', place: toldAt };
+    // Talked with them somewhere, lately.
+    const met = s.exchangesSince(t - SEEN_LATELY).filter((e) => e.t <= t && ((e.a === id && e.b === who) || (e.a === who && e.b === id))).pop();
+    const metAt = met && this.placeWords(met.place);
+    if (metAt) return { moment: 'sawThem', place: metAt };
+    // Those close to them know their days.
+    const rel = c.relation(id, who, t), r = s.residents.get(who);
+    if (!r || !rel || (rel.familiarity < KNOWS_THEIR_DAYS && !rel.ties.length)) return null;
+    const habits = DAYS[r.def.day];
+    if (!habits) return null;
+    const hour = ((t / 60) % 24 + 24) % 24 - (r.def.keeps ?? 0) / 60;
+    const likely = Object.entries(habits).map(([k, h]) => [k, curveAt({ kind: 'points', points: h.hours, wrap: 24 }, (hour + 24) % 24)] as const).sort((x, y) => y[1] - x[1])[0]?.[0];
+    // (Someone from another settlement, out of the inn: away home.)
+    const place = this.placeWords(likely === 'market' || likely === 'inn' ? likely : 'road' in r.home ? 'away' : `home:${r.home.building.id}`);
+    return place ? { moment: 'guessThem', place } : null;
+  }
+
+  /** A place as people say it ("the inn", "the market", "Brannoc's house"), or null for a spot nobody would name. */
+  placeWords(place: string): string | null {
+    const s = this.society, words = this.talk.names;
+    if (place === 'inn' || place === 'market' || place === 'well') return words[place] ?? `the ${place}`;
+    if (place === 'away' || place.startsWith('road:')) return words.away ?? 'home, down the road';
+    if (place.startsWith('home:')) return this.speaking.name(place);
+    const m = /^spot:(.+)\|\d+\|\d+$/.exec(place);
+    if (!m || !s.things.has(m[1])) return null;
+    const area = s.things.get(m[1]).area ?? '', house = /#(\d+)$/.exec(area);
+    if (house) return this.speaking.name(`home:${house[1]}`);
+    const kind = m[1].split(':')[0];
+    return kind === 'market' || kind === 'well' ? words[kind] ?? `the ${kind}` : null;
   }
 
   /** How `id` names `other` to their face: by name if they know them, the hero by nothing (they have not said it). */
@@ -422,6 +478,16 @@ export class HeroTalk {
     if (act.function === 'greet') {
       const moment: SayWhen = this.talks.knowsHero(this.person, t) ? 'greet' : 'greetStranger';
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero' }), moment };
+    }
+    // Where someone is: from what they see, saw, or know of that one's days.
+    const q = (act as { query?: { predicate?: string; args?: Record<string, unknown> } }).query;
+    const subject = act.function === 'ask' && q?.predicate === 'located_at' ? q.args?.subject : undefined;
+    if (typeof subject === 'string' && subject !== this.person && this.talks.society.residents.has(subject)) {
+      const where = this.talks.whereIs(this.person, subject, t), who = this.talks.speaking.name(subject);
+      this.lastWasClaim = false;
+      if (ends) this.ended = true;
+      const moment: SayWhen = where?.moment ?? 'dontKnow';
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who, place: where?.place, avoid: who }), moment };
     }
     let text: string;
     try {
