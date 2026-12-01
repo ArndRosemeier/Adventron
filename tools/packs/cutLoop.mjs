@@ -219,12 +219,13 @@ const sideAngle = (v) => (Math.atan2(v[2], -v[1]) * 180) / Math.PI;
 const share = (vals, p) => { const s = [...vals].sort((a, b) => a - b); return s[Math.round(p * (s.length - 1))]; };
 
 /**
- * The arms of a loop (cutLoop's data, facing +z) fitted to a reference seen from the side (`ref`, degrees, its 5th
- * and 95th percentiles over the cycle): each upper arm's swing fore and aft against the trunk (`flex`, forward
- * positive) and each elbow's bend (`elbow`, 0 straight) mapped from the loop's own range onto the reference's, in
- * step with the loop (the arm keeps its timing and its spread out to the side). A run captured with the arms carried
- * high and close (CMU runs on a body of other proportions) swings them back past the hips as a runner does.
- * Returns the loop's ranges before and after.
+ * The arms of a loop (cutLoop's data, facing +z) fitted to a reference seen from the side (`ref`, degrees): each
+ * upper arm's swing fore and aft against the trunk (`flex`, forward positive, the 5th and 95th percentiles over the
+ * cycle) mapped from the loop's own range onto the reference's, in step with the loop (the arm keeps its timing); the
+ * elbow bent as the reference bends it at that point of the swing (`elbow`: with the arm back, with it forward; 0
+ * straight); the arm `out` further out to the side. A run captured with the arms carried high and close (CMU runs on
+ * a body of other proportions) swings them back past the hips as a runner does. Returns the loop's ranges before and
+ * after.
  */
 export function fitArms(def, data, frameCount, ref) {
   const nb = def.bones.length, stride = nb * 4 + 3, at = (n) => def.bones.indexOf(n);
@@ -247,11 +248,15 @@ export function fitArms(def, data, frameCount, ref) {
     for (let f = 0; f < frameCount; f++) {
       const m = was[f];
       // The upper arm (the forearm and hand with it) swung about the body's side-to-side axis (+x turns down to back).
-      const swing = quatAxisAngle([1, 0, 0], (-(map(m.flex, f0, f1, ref.flex) - m.flex) * Math.PI) / 180);
+      // (And `out` degrees further out to the side, about the body's fore-and-aft axis: the hands clear of the waist.)
+      const away = quatAxisAngle([0, 0, 1], (((side === 'l' ? 1 : -1) * (ref.out ?? 0)) * Math.PI) / 180);
+      const swing = mul(away, quatAxisAngle([1, 0, 0], (-(map(m.flex, f0, f1, ref.flex) - m.flex) * Math.PI) / 180));
       for (const b of [u, l, h]) data.set(mul(swing, get(f, b)), f * stride + b * 4);
       // The elbow bent about its hinge (the forearm and hand with it; turning about upper × fore bends it further).
       const ud = dir(f, u), ld = dir(f, l), hinge = cross(ud, ld);
-      const bend = quatAxisAngle(hinge, ((map(m.elbow, e0, e1, ref.elbow) - m.elbow) * Math.PI) / 180);
+      // (Bent as the reference runner bends it at this point of the swing: `elbow` [arm back, arm forward].)
+      const swung = (map(m.flex, f0, f1, ref.flex) - ref.flex[0]) / (ref.flex[1] - ref.flex[0]);
+      const bend = quatAxisAngle(hinge, ((ref.elbow[0] + (ref.elbow[1] - ref.elbow[0]) * swung - measure(f, u, l).elbow) * Math.PI) / 180);
       for (const b of [l, h]) data.set(mul(bend, get(f, b)), f * stride + b * 4);
     }
     const now = Array.from({ length: frameCount }, (_, f) => measure(f, u, l));

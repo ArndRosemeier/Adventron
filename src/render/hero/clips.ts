@@ -29,14 +29,15 @@ export const HERO_RUNS_CUT = [
 ] as const;
 
 /**
- * The run loop's arms (degrees; 5th and 95th percentiles over the stride, tools/packs/cutLoop.mjs fitArms): the upper
- * arm's swing against the trunk (forward positive) and the elbow's bend. The CMU runner carries the hands high and
- * forward all the time (0.14..0.53 trunk lengths ahead of the hips, 0.36..0.78 up); a runner seen from the side
- * (a generated reference, reference/running/run-side-veo.mp4 in the project's files, Veo 3.1, measured by pose
- * estimation) swings them from 0.21 behind the hips to 0.66 ahead, 0.19..0.70 up. These ranges were found by search
- * so that the fitted loop's hands go -0.20..0.66 ahead and 0.01..0.83 up, never into the waist. Keep it on one line.
+ * How the run loop's arms swing (degrees; tools/packs/cutLoop.mjs fitArms), measured by pose estimation on a generated
+ * side-view reference of a man running (reference/running/run-side-veo.mp4 in the project's files, Veo 3.1): the upper
+ * arm against the trunk, forward positive (5th and 95th percentiles: 54 back, 23 forward), the elbow's bend with the arm
+ * back and with it forward (about 75 and 106 there; a little more here, the hands at the reference's heights), and
+ * `out` to the side so the hands pass clear of the waist. The CMU runner carries the hands high and forward all the
+ * time (0.14..0.53 trunk lengths ahead of the hips); fitted, they go from 0.29 behind to 0.69 ahead, 0.19..0.67 up, as
+ * the reference's (0.21 behind to 0.66 ahead, 0.19..0.70 up). Keep it on one line.
  */
-export const RUN_ARMS = { flex: [-40, 20], elbow: [46, 134] } as const;
+export const RUN_ARMS = { flex: [-54, 23], elbow: [80, 110], out: 8 } as const;
 
 /** How long sitting down and standing up again take (s): the clips' own lengths (40 and 32 frames at 30 fps). */
 export const SIT_DOWN = 40 / 30;

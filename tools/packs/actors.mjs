@@ -40,10 +40,10 @@ if (!cuts.some((c) => c.climb)) throw new Error('no CLIMB_CUTS in src/render/her
 // of a straight CMU run, on the spot like the pack's own loops (the pack's stylized jog and sprint lean like a dive).
 for (const m of heroClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', speed: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], pace: Number(m[3]), run: true });
 if (!cuts.some((c) => c.run)) throw new Error('no HERO_RUNS_CUT in src/render/hero/clips.ts');
-// The reference runner's arms (degrees, 5th and 95th percentiles): `RUN_ARMS = { flex: [a, b], elbow: [c, d] }`.
-const armsLine = heroClips.match(/RUN_ARMS = \{ flex: \[(-?[\d.]+), (-?[\d.]+)\], elbow: \[([\d.]+), ([\d.]+)\] \}/);
+// The reference runner's arms (degrees): `RUN_ARMS = { flex: [a, b], elbow: [c, d], out: e }`.
+const armsLine = heroClips.match(/RUN_ARMS = \{ flex: \[(-?[\d.]+), (-?[\d.]+)\], elbow: \[([\d.]+), ([\d.]+)\], out: (-?[\d.]+) \}/);
 if (!armsLine) throw new Error('no RUN_ARMS in src/render/hero/clips.ts');
-const runArms = { flex: [Number(armsLine[1]), Number(armsLine[2])], elbow: [Number(armsLine[3]), Number(armsLine[4])] };
+const runArms = { flex: [Number(armsLine[1]), Number(armsLine[2])], elbow: [Number(armsLine[3]), Number(armsLine[4])], out: Number(armsLine[5]) };
 // The people's clips and the stances cut for them out of CMU takes (src/people/body/clips.ts PEOPLE_CUTS), one
 // `{ clip, take, from, to }` a line: a loop on the spot found within those frames of the take.
 const peopleClips = readFileSync(join(root, 'src/people/body/clips.ts'), 'utf8');
