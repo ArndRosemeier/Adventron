@@ -1930,7 +1930,10 @@ export class Society implements World {
   }
 
   /** Whether the point (world x, z) is in an open house's room. */
-  insideAt(x: number, z: number): boolean { return this.spotAt(x, z).inside !== undefined; }
+  insideAt(x: number, z: number): boolean { return this.houseRoomAt(x, z) !== undefined; }
+
+  /** The open house whose room the point (world x, z) lies in (its number; undefined: out of doors). */
+  houseRoomAt(x: number, z: number): number | undefined { return this.spotAt(x, z).inside; }
 
   /** A point (world x, z) as a spot: in the open house whose room it lies in, or by whose walls (its yard). */
   private spotAt(x: number, z: number): Spot {

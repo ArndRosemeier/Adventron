@@ -178,9 +178,20 @@ export class Voices {
     return title.replace(/^./, (c) => c.toUpperCase());
   }
 
-  /** Whether person `id` is drawn within `r` of the hero. */
+  /**
+   * Where person `id` is drawn, when the hero could see them there: under the same roof, or both out of doors (null:
+   * not drawn, or in a room the hero is not in, or out while the hero is in one). Nobody's words come through a house.
+   */
+  private seen(id: string): { x: number; y: number; z: number } | null {
+    const at = this.residents.drawnAt(id), s = this.residents.societyNow;
+    if (!at || !s) return at;
+    const hero = this.heroWhere();
+    return s.houseRoomAt(at.x, at.z) === s.houseRoomAt(hero.x, hero.z) ? at : null;
+  }
+
+  /** Whether person `id` is seen within `r` of the hero. */
   private within(id: string, r: number): boolean {
-    const at = this.residents.drawnAt(id);
+    const at = this.seen(id);
     return !!at && Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) <= r;
   }
 
@@ -286,13 +297,13 @@ export class Voices {
     this.lately.set(said.text, this.now);
     const def = this.talks?.society.residents.get(said.speaker)?.def;
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
-    // Only those drawn are heard: nobody speaks from where no body is.
-    const at = this.residents.drawnAt(said.speaker);
+    // Only those seen are heard: nobody speaks from where no body is, or through a house's walls.
+    const at = this.seen(said.speaker);
     const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
     if (d > EDGE) return secs;
     this.talks?.hear(said.text, this.now);
     if (said.moment && SHARED_MOMENTS.has(said.moment)) this.momentHeard.set(said.moment, this.now);
-    this.speech.say(said.text, () => this.residents.drawnAt(said.speaker), `p:${said.speaker}`, secs);
+    this.speech.say(said.text, () => this.seen(said.speaker), `p:${said.speaker}`, secs);
     const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : this.seenAs(said.speaker, def.known);
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
     return secs;

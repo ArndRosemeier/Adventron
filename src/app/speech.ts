@@ -20,6 +20,8 @@ const EDGE_PX = 8, TOP_PX = 56;
  * it, and this high over it (px), so that none reads as the hero's, even from someone standing right behind them.
  */
 const GAP_PX = 10, HEAD_HALF_PX = 50, HEAD_PX = 320;
+/** A bubble given way upwards more than this over its speaker's head (px) is not shown: it would read as nobody's. */
+const DRIFT_PX = 150;
 /** How often each bubble's speaker is looked for behind walls (s), and the step of that look (m). */
 const SIGHT_EVERY = 0.25, SIGHT_STEP = 0.5;
 /** What on the screen bubbles keep clear of: the chat and the minimap. */
@@ -125,7 +127,8 @@ export class Speech {
         if (!over) break;
         y = over.t - GAP_PX;
       }
-      if (y - s.h < TOP_PX) { s.b.el.style.display = 'none'; continue; }
+      // (Pushed up the stack so far it no longer reads as theirs, or into the hud: not shown till there is room.)
+      if (y - s.h < TOP_PX || s.y - y > DRIFT_PX) { s.b.el.style.display = 'none'; continue; }
       placed.push(box());
       s.b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
