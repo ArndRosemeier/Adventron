@@ -33,6 +33,8 @@ const SCEN: Scenario[] = [
   { name: 'circle r3', legs: [{ way: circle(3, 48, 1.5), speed: 1.2, pause: 2 }] },
   { name: 'short hops', legs: [0, 1, 2, 3, 4].map((i) => ({ way: [[0, -2 * i], [i % 2 ? 1 : 0, -2 * i - 2]] as Pt[], speed: 1.2, pause: 1.5 })) },
   { name: 'slow 0.8', legs: [{ way: [[0, 0], [0, -6], [5, -6], [5, 0]], speed: 0.8, pause: 2 }] },
+  { name: 'hurry 2.2, posed every 3rd', every: 3, legs: [{ way: [[0, 0], [0, -12], [6, -12], [6, 0]], speed: 2.2, pause: 1 }, { way: [[6, 0], [0, 0]], speed: 1.8, pause: 1 }] },
+  { name: 'hurry 2.0', legs: [{ way: [[0, 0], [0, -12], [6, -12], [6, 0]], speed: 2.0, pause: 1 }] },
   { name: 'zigzag, posed every 4th frame', every: 4, legs: [{ way: [[0, 0], [0, -4], [4, -4], [4, -8], [0, -8], [0, -12], [4, -12]], speed: 1.3, pause: 2 }] },
 ];
 
@@ -51,7 +53,8 @@ async function main(): Promise<void> {
     const sk = rig.skeleton, nb = sk.names.length, wr = new Float64Array(nb * 4), wp = new Float64Array(nb * 3);
     const feet = [boneIndex(sk, 'foot_l'), boneIndex(sk, 'foot_r')], balls = [boneIndex(sk, 'ball_l'), boneIndex(sk, 'ball_r')];
     forward(sk, sk.rotations, 0, sk.offsets.subarray(sk.root * 3, sk.root * 3 + 3), 0, wr, wp);
-    const ankle0 = wp[feet[0] * 3 + 1], ball0 = wp[balls[0] * 3 + 1];
+    const ankle0 = wp[feet[0] * 3 + 1], ball0 = wp[balls[0] * 3 + 1], headB = boneIndex(sk, 'head'), head0 = wp[headB * 3 + 1] - ankle0;
+    let low = 0, lowest = 1, lowWhat = '';
     const snap = new SnapMeter(sk);
     const clips = new Map<string, number>();
     let frames = 0, skate = 0, skateFrames = 0, worstSkate = 0, under = 0, lagSum = 0, lagMax = 0, faceOff = 0, back = 0, moving = 0, ms = 0, snaps = 0, worstSnap = 0;
@@ -74,6 +77,8 @@ async function main(): Promise<void> {
       frames++;
       const p = body.place, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
       forward(sk, body.pose.rotations, 0, body.pose.root, 0, wr, wp);
+      // Crouched: the head under 80% of its height standing (over the lower ankle).
+      { const hr = (wp[headB * 3 + 1] - Math.min(wp[feet[0] * 3 + 1], wp[feet[1] * 3 + 1])) / head0; if (hr < 0.8) low++; if (hr < lowest) { lowest = hr; lowWhat = body.playing ?? ''; } }
       for (let k = 0; k < 2; k++) {
         const o = feet[k] * 3, ob = balls[k] * 3;
         const w = [p.x + c * wp[o] + s * wp[o + 2], wp[o + 1], p.z - s * wp[o] + c * wp[o + 2], p.x + c * wp[ob] + s * wp[ob + 2], wp[ob + 1], p.z - s * wp[ob] + c * wp[ob + 2]];
@@ -132,7 +137,7 @@ async function main(): Promise<void> {
       for (let t = 0; t < leg.pause; t += DT) step({ x, y: 0, z, yaw, want: null, way, seen: true });
     }
     const top = [...clips.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `${n.replace('walk locomotion ', '')} ${(100 * c / frames).toFixed(0)}%`).join(', ');
-    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}`); continue; }
+    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}  crouched ${low} (lowest ${(lowest * 100).toFixed(0)}% ${lowWhat})`); continue; }
     console.log(`\n== ${sc.name}`);
     console.log(`  skate: ${skateFrames} foot-frames >0.25 m/s on the ground, ${(skate * 100).toFixed(1)} cm total, worst ${worstSkate.toFixed(2)} m/s; under ground ${(under * 100).toFixed(1)} cm`);
     console.log(`  snaps: ${snaps} bone-frames over data p99.9, worst ${worstSnap.toFixed(1)} rad/s; jumps ${(body.matcher.jumps - jumps0)} in ${(frames * DT * every).toFixed(1)} s`);
