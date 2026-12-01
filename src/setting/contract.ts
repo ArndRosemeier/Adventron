@@ -6,6 +6,7 @@
  * are added by the phases that build them (docs/design/implementation-plan.md).
  */
 
+import type { Rule } from '@futuremagic/barks';
 import type { GradeKey } from '@futuremagic/stage';
 import type { DressItem, KindSpec } from '@futuremagic/things';
 import type { BuildingKind } from '@futuremagic/settlement';
@@ -1482,6 +1483,8 @@ export interface SettingModule {
   readonly inhabitants?: readonly InhabitantDef[];
   /** How everyone else of every settlement is made from its buildings and the seed (plan 3c; src/people/cast.ts). */
   readonly cast?: CastDef;
+  /** How the people talk: shared lines, bark rules, words for claims (plan 3d; classic/talk.ts). */
+  readonly talk?: TalkDef;
 }
 
 /** A building one lives in, in a settlement's plan: the `nth` (default 0) of its kind, and of its trade if named. */
@@ -1524,14 +1527,15 @@ export interface InhabitantDef {
  * they do not, `wellGood` and `wellLow` asked how they are (by mood), `askBack` the question returned, `farewell`,
  * `thanked` (answering thanks), `dontKnow` asked what they have no word of, `notFollowing` (they did not understand),
  * `sawIt` and `toldBy` (how they know: {who} told them), `heard` (taking in news), `musing` (a thought of their own
- * between other things), `agree` (answering one). Barks, picked by rules from what they believe, feel and do: `rain`,
+ * between other things), `agree` (answering one), `talkOf` (bringing up one of their topics: {thing}), `askWhy` (asking
+ * what draws someone to theirs), `askSource` (how do you know?). Barks, picked by rules from what they believe, feel and do: `rain`,
  * `morning`, `evening`, `lateOut` (abroad after dark), `working`, `resting`, `tired`, `afraid` (foes or a fight
  * near, as they believe), `relief` (it is over), `worried` (someone dear in trouble, as they believe), `cheerful`,
  * `sour` (angry or out of sorts), `downcast` (sad), `seeFriend` and `seeRival` (passing someone they like or not),
  * `strangerNear` (muttered as a stranger passes).
  */
 export const SAY_WHEN = [
-  'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree',
+  'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
@@ -1594,6 +1598,24 @@ export interface CastDef {
   readonly manner: { readonly tone: Readonly<Record<Temper, readonly string[]>>; readonly habit: readonly string[]; readonly quirk: readonly string[] };
   /** A second thing to talk about, besides their trade, for anyone. */
   readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
+}
+
+/** How a claim one can know is put into words: said (a clause, no full stop) and asked. Slots are its roles. */
+export interface ClaimWords {
+  readonly says: string;
+  readonly asks: string;
+}
+
+/** How the setting's people talk (plan 3d; classic/talk.ts). */
+export interface TalkDef {
+  /** Shared lines by temperament (src/people/cast.ts `temperOf`), for every moment a person has no lines of their own for. */
+  readonly lines: Readonly<Record<Temper, Partial<Readonly<Record<SayWhen, readonly string[]>>>>>;
+  /** The bark rules (@futuremagic/barks) over the facts people/talk/facts.ts gathers; each names a moment. */
+  readonly barks: readonly Rule<SayWhen>[];
+  /** How each predicate people talk about is said and asked (people/schema.ts's). */
+  readonly claims: Readonly<Record<string, ClaimWords>>;
+  /** Words for what is not a person or a place: the hero to those who do not know them, weather, kinds of foe (plural). */
+  readonly names: Readonly<Record<string, string>>;
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */

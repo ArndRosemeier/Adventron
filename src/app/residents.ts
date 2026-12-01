@@ -202,6 +202,19 @@ export class Residents {
     );
   }
 
+  /** The society as the last frame left it (null before the first). */
+  get societyNow(): Society | null { return this.society; }
+
+  /** Where person `id` stands as drawn (their feet), else where their day has them; null when out of sight. */
+  standing(id: string): { x: number; y: number; z: number } | null {
+    const s = this.society;
+    if (!s || !s.residents.has(id)) return null;
+    const w = s.whereabouts(id);
+    if (w.hidden) return null;
+    const b = this.bodies?.where?.(id);
+    return b ? { x: b.x, y: w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
+  }
+
   /** One line per person for the hud: what they do, where (as the last frame's update left their day: it is not moved on here). */
   doings(): string {
     const s = this.society;

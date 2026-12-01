@@ -140,7 +140,7 @@ export const params = {
   moved: q.has('moved'),
   /** Start inside a building of the town: `room=inn` (the first of that kind), `room=12` (building 12), `room=cellar` (the cellar's house, with its hatch), `room=guild` (the first guild house; `guild-out`: before its door). */
   room: q.get('room'),
-  /** Start in a talk (for screenshots): `talk=inn` with the innkeeper, `talk=smith` with the smith, `talk=house` with the cellar's household; `topics=news,source` asked first (`topics=repair` opens the smith's bench). */
+  /** Start in a talk (for screenshots): `talk=brannoc` before that person, talking; `topics=1,3` picked first (by their number). */
   talk: q.get('talk'),
   topics: q.get('topics')?.split(',') ?? [],
   /** The hero's gear starts this worn (for looking at the smith's bench): `wear=0.6`, the main hand most, the rest less. */

@@ -48,6 +48,7 @@
     "@futuremagic/aims": "file:vendor/assetgenerator/packages/aims",
     "@futuremagic/audio": "file:vendor/assetgenerator/packages/audio",
     "@futuremagic/body": "file:vendor/assetgenerator/packages/body",
+    "@futuremagic/barks": "file:vendor/assetgenerator/packages/barks",
     "@futuremagic/core": "file:vendor/assetgenerator/packages/core",
     "@futuremagic/creatures": "file:vendor/assetgenerator/packages/creatures",
     "@futuremagic/deck": "file:vendor/assetgenerator/packages/deck",

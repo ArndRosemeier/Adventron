@@ -90,6 +90,8 @@ import { townPlaces } from './world/places';
 import { woodsOf } from './world/flora';
 import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
+import { LocalChat } from './app/chat';
+import { Voices } from './app/voices';
 import type { Sound } from './app/sound';
 import type { Title } from './app/title/title';
 import { mover } from './render/moverShadow';
@@ -390,6 +392,12 @@ export async function start(b: Boot): Promise<void> {
     const notes = new Notes();
     const fightHud = new FightHud(setting, () => settings.current.bindings);
     const speech = new Speech(view.camera);
+    // The local chat (A8) and the town heard in it (plan 3d): barks, people's talk, the hero's talks.
+    let voices: Voices | null = null;
+    const chat = new LocalChat({ paused: (on) => paused(on), typed: (text) => voices?.typed(text) });
+    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos) : null;
+    // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
+    let staging = params.talk;
     // What the fights ask of the game.
     const fightHost: FightHost = {
       get bindings() { return settings.current.bindings; },
@@ -627,6 +635,7 @@ export async function start(b: Boot): Promise<void> {
       else if (keys.dive.includes(e.code) && playing && player.walker.mode === 'ground' && !player.flying) player.controls.ask({ kind: 'ability', id: REST });
       else if (keys.target.includes(e.code)) { e.preventDefault(); player.controls.ask({ kind: 'target' }); }
       else if (keys.search.includes(e.code)) player.controls.ask({ kind: 'search' });
+      else if (keys.talk.includes(e.code) && playing) voices?.toggleTalk();
     });
     /** The deeds the hero's controls asked for since the last frame (game/controls.ts), done; a line to say for each that cannot be. */
     const doDeeds = (): void => {
@@ -667,6 +676,8 @@ export async function start(b: Boot): Promise<void> {
       settlements.drawNear(view.camera.position);
       part('people');
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
+      voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
+      if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();

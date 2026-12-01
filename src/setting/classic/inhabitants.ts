@@ -68,7 +68,7 @@ export const inhabitants: readonly InhabitantDef[] = [
         notFollowing: ['Sorry, what was that?', 'You\'ve lost me.'],
         sawIt: ['Saw it myself!'],
         toldBy: ['{who} told me. Don\'t say I said so.'],
-        heard: ['Really? Well!', 'Oh! I\'ll tell Da.'],
+        heard: ['Really? Well!', 'Oh! Who\'d have thought?'],
         musing: ['I\'d like to see the sea towns one day.', 'The baker\'s got that look again.'],
         agree: ['That\'s just what I think!'],
         rain: ['Oh, my washing!'],

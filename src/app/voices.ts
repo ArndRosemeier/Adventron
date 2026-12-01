@@ -1,0 +1,245 @@
+/**
+ * The town heard (plan 3d, A8, A12): people's barks, their talk among themselves and the hero's talks with them,
+ * as bubbles over their heads and lines in the local chat while within earshot. What is said comes from
+ * people/talk (rules over what each believes and feels; Conversations for talk); this only decides when, near the
+ * hero, and shows it. Barks and people's talk among themselves change nothing in the world (the society's day is the
+ * same heard or not); the hero speaking to someone is a happening: they stop to answer.
+ */
+import type { TalkDef } from '../setting/contract';
+import type { Residents } from './residents';
+import type { Society } from '../people/society';
+import { Talks, type Among, type HeroTalk, type Said } from '../people/talk/talks';
+import type { Speech } from './speech';
+import type { LocalChat } from './chat';
+import { yawTowards } from '../game/walker';
+
+/** Within this of the hero, what is said is heard and written down (m); a little further, half heard. */
+const EARSHOT = 16, EDGE = 24;
+/** Barks: each person within earshot is minded to say something every this many game minutes, give or take half. */
+const TICK = 9;
+/** Someone this near counts as passing (m). */
+const PASS = 3.2;
+/** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */
+const TALK_NEAR = 4, TALK_FAR = 7;
+/** People this near each other at the same thing talk among themselves (m), and not again with each other for a while (game minutes). */
+const TOGETHER = 6, APART = 40;
+/** Reading time (s): a moment, and a little for every character. */
+const read = (text: string, pace = 1) => (1.6 + text.length / 16) * pace;
+
+const PACE = { slow: 1.25, even: 1, quick: 0.85 } as const;
+
+export class Voices {
+  private talks: Talks | null = null;
+  private society: Society | null = null;
+  private readonly nextTick = new Map<string, number>();
+  private readonly wasNear = new Map<string, boolean>();
+  private readonly lastActivity = new Map<string, string>();
+  private gathering: { a: string; b: string; among: Among; wait: number } | null = null;
+  private readonly parted = new Map<string, number>();
+  private hero: HeroTalk | null = null;
+  /** Those the hero has talked with: named in the chat by name, the rest as a stranger sees them ("The smith"). */
+  private readonly met = new Set<string>();
+  private now = 0;
+  private heroAt = { x: 0, y: 0, z: 0 };
+
+  constructor(
+    private readonly residents: Residents,
+    private readonly talk: TalkDef,
+    private readonly seed: number,
+    private readonly speech: Speech,
+    private readonly chat: LocalChat,
+    private readonly heroWhere: () => { x: number; y: number; z: number },
+  ) {}
+
+  /** The talks of the residents' society now (made again when the day is laid out again). */
+  private current(): Talks | null {
+    const s = this.residents.societyNow;
+    if (!s) return null;
+    if (s !== this.society) {
+      this.society = s;
+      this.talks = new Talks(s, this.talk, this.seed);
+      this.gathering = null;
+      this.endTalk(false);
+    }
+    return this.talks;
+  }
+
+  /** Each frame, after the residents: who says what near the hero at game minute `t`. */
+  overhear(dt: number, t: number, hero: { x: number; y: number; z: number }): void {
+    this.chat.tick(dt);
+    const talks = this.current();
+    if (!talks) return;
+    this.now = t;
+    this.heroAt = hero;
+    const s = talks.society;
+    const near: string[] = [];
+    for (const id of s.residents.keys()) {
+      const at = this.residents.standing(id);
+      if (!at) { this.wasNear.delete(id); continue; }
+      const d = Math.hypot(at.x - hero.x, at.z - hero.z);
+      if (d > EDGE) { this.wasNear.delete(id); this.nextTick.delete(id); continue; }
+      near.push(id);
+      const w = s.whereabouts(id, t);
+      if (w.activity === 'sleep') continue;
+      if (this.hero?.person === id || this.gathering?.a === id || this.gathering?.b === id) { this.lastActivity.set(id, w.activity); continue; }
+      // A greeting stopped them: they say so.
+      const was = this.lastActivity.get(id);
+      this.lastActivity.set(id, w.activity);
+      if (w.activity === 'greet' && was !== undefined && was !== 'greet') { this.show(talks.bark(id, t, 'greet', 'hero')); continue; }
+      // The hero passing close.
+      const close = d < PASS;
+      if (close && !this.wasNear.get(id) && w.activity !== 'greet') this.show(talks.bark(id, t, 'pass', 'hero'));
+      this.wasNear.set(id, close);
+      // Now and then, a word of their own.
+      const next = this.nextTick.get(id);
+      if (next === undefined) { this.nextTick.set(id, t + TICK * (0.5 + talks.barks.draw(id, t, 'first'))); continue; }
+      if (t >= next) {
+        this.nextTick.set(id, t + TICK * (0.5 + talks.barks.draw(id, t, 'tick')));
+        this.show(talks.bark(id, t, 'tick'));
+      }
+    }
+    this.among(dt, t, near);
+    if (this.hero) {
+      const at = this.residents.standing(this.hero.person);
+      if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR) this.endTalk(false);
+    }
+  }
+
+  /** People together at the same thing, near the hero, talk among themselves; one such talk at a time is heard. */
+  private among(dt: number, t: number, near: readonly string[]): void {
+    const talks = this.talks!, s = talks.society;
+    const g = this.gathering;
+    if (g) {
+      const wa = s.whereabouts(g.a, t), wb = s.whereabouts(g.b, t);
+      if (wa.walking || wb.walking || wa.activity !== wb.activity || !near.includes(g.a) || !near.includes(g.b)) { this.part(g, t); return; }
+      if ((g.wait -= dt) > 0) return;
+      const said = g.among.turn(t);
+      if (!said) { this.part(g, t); return; }
+      g.wait = this.show(said);
+      return;
+    }
+    for (const a of near) for (const b of near) {
+      if (a >= b || this.hero?.person === a || this.hero?.person === b) continue;
+      if ((this.parted.get(`${a}|${b}`) ?? -Infinity) > t) continue;
+      const wa = s.whereabouts(a, t), wb = s.whereabouts(b, t);
+      if (wa.walking || wb.walking || wa.activity !== wb.activity || wa.activity === 'sleep' || wa.hidden || wb.hidden) continue;
+      if (Math.hypot(wa.x - wb.x, wa.z - wb.z) > TOGETHER) continue;
+      this.gathering = { a, b, among: talks.among(a, b, t), wait: 0 };
+      return;
+    }
+  }
+
+  private part(g: NonNullable<Voices['gathering']>, t: number): void {
+    g.among.stop();
+    this.parted.set(`${g.a}|${g.b}`, t + APART);
+    this.gathering = null;
+  }
+
+  /** T: talk with whoever is nearest in front of the hero, or end the talk. */
+  toggleTalk(): void {
+    if (this.hero) { this.endTalk(true); return; }
+    const talks = this.current();
+    if (!talks) return;
+    const s = talks.society, hero = this.heroAt;
+    let best: string | null = null, bestD = TALK_NEAR;
+    for (const id of s.residents.keys()) {
+      const at = this.residents.standing(id);
+      if (!at || s.whereabouts(id, this.now).activity === 'sleep') continue;
+      const d = Math.hypot(at.x - hero.x, at.z - hero.z);
+      if (d < bestD) { best = id; bestD = d; }
+    }
+    if (!best) return;
+    if (this.gathering && (this.gathering.a === best || this.gathering.b === best)) this.part(this.gathering, this.now);
+    this.hero = talks.withHero(best, this.now);
+    this.met.add(best);
+    this.heroSays('Good day.');
+    this.show(this.hero.open(this.now));
+    this.offerTopics();
+  }
+
+  /** The hero typed a line: to whoever they talk with (or the nearest, who is then talked with), else said aloud. */
+  typed(text: string): void {
+    if (!this.hero) {
+      this.toggleTalk();
+      if (!this.hero) { this.heroSays(text); return; }
+    }
+    this.heroSays(text);
+    const h = this.hero!;
+    this.show(h.hear(text, this.now));
+    if (h.ended) this.endTalk(false); else this.offerTopics();
+  }
+
+  /** In a talk: what the hero can say now, offered in the chat. */
+  private offerTopics(): void {
+    const h = this.hero;
+    if (!h) { this.chat.showChoices(null); return; }
+    this.chat.showChoices(h.topics(this.now).map((topic) => ({
+      label: topic.label,
+      pick: () => {
+        if (this.hero !== h) return;
+        this.heroSays(topic.label);
+        this.show(h.choose(topic, this.now));
+        if (h.ended) this.endTalk(false); else this.offerTopics();
+      },
+    })));
+  }
+
+  private endTalk(sayFarewell: boolean): void {
+    const h = this.hero;
+    this.hero = null;
+    this.chat.showChoices(null);
+    if (h && sayFarewell && !h.ended) {
+      this.heroSays('Farewell.');
+      this.show(h.choose({ label: 'Farewell.', act: { function: 'farewell' }, ends: true }, this.now));
+    }
+  }
+
+  private heroSays(text: string): void {
+    this.speech.say(text, () => this.heroWhere(), 'hero', read(text));
+    this.chat.heard('You', text, 'hero');
+  }
+
+  /** A line said: over the speaker's head, and in the chat if within earshot. How long it is shown (s). */
+  private show(said: Said | null): number {
+    if (!said) return 0;
+    const def = this.talks?.society.residents.get(said.speaker)?.def;
+    const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
+    const at = this.residents.standing(said.speaker);
+    const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
+    if (d > EDGE) return secs;
+    this.speech.say(said.text, () => this.residents.standing(said.speaker), `p:${said.speaker}`, secs);
+    const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : def.known.replace(/^./, (c) => c.toUpperCase());
+    this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
+    return secs;
+  }
+
+  /**
+   * For screenshots (`talk=<person>&topics=1,3`): the hero is put before `person` and talks with them, picking the
+   * topics given (by their number) one after another. True once done (the person is drawn and the talk open).
+   */
+  stage(person: string, topics: readonly string[], put: (x: number, z: number, yaw: number) => void): boolean {
+    const talks = this.current();
+    const at = this.residents.standing(person);
+    if (!talks || !at || !talks.society.residents.has(person)) return false;
+    // Two metres before them, from the side of the town's middle (where the hero came from), facing them.
+    const towards = talks.society.town.decision, d = Math.hypot(towards.x - at.x, towards.z - at.z) || 1;
+    const x = at.x + ((towards.x - at.x) / d) * 2, z = at.z + ((towards.z - at.z) / d) * 2;
+    put(x, z, yawTowards(at.x - x, at.z - z));
+    this.heroAt = { x, y: at.y, z };
+    this.toggleTalk();
+    for (const n of topics) {
+      const h = this.hero;
+      if (!h) break;
+      const topic = h.topics(this.now)[Number(n) - 1];
+      if (!topic) continue;
+      this.heroSays(topic.label);
+      this.show(h.choose(topic, this.now));
+      if (h.ended) this.endTalk(false);
+    }
+    this.offerTopics();
+    return true;
+  }
+
+  /** The talk the hero is in, with whom (for the checks). */
+  get talkingWith(): string | null { return this.hero?.person ?? null; }
+}

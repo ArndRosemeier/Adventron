@@ -63,6 +63,14 @@ export const REACTIONS: readonly ReactionSpec[] = [
       { id: 'keep', weight: 0.8, leans: { sociability: -1 }, considerations: [] },
     ],
   },
+  {
+    // Spoken to by the hero: they stay to answer (a few minutes, renewed with every word), unless set on their work.
+    kind: 'talk', priority: 3,
+    responses: [
+      { id: 'answer', activity: 'greet', here: true, minutes: 3, leans: { sociability: 1, kindness: 0.5 }, considerations: [] },
+      { id: 'keep', weight: 0.25, leans: { diligence: 1 }, considerations: [] },
+    ],
+  },
   { kind: 'news', priority: 4, responses: [{ id: 'think', reconsider: true, considerations: [] }] },
 ];
 

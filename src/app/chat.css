@@ -1,0 +1,34 @@
+/* The local chat (plan A8, 3d): what is said within earshot, bottom left, in ink on dark leather; a line to type
+   into; and while the hero talks with someone, what they can say. It never takes the mouse except on its own parts. */
+@import './brass.css';
+
+.chat {
+  position: fixed; left: 14px; bottom: 96px; z-index: 7; width: min(420px, calc(100vw - 28px));
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  font: 15px/1.35 'EB Garamond', Georgia, serif; color: var(--ink);
+}
+.chat .log {
+  max-height: 30vh; overflow-y: auto; padding: 8px 12px; border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--brass-lo) transparent;
+  background: linear-gradient(170deg, #2e2016cc, #1a120ccc); box-shadow: inset 0 0 0 1px var(--brass-lo);
+  transition: opacity 1.2s; opacity: .92; pointer-events: auto;
+}
+.chat.idle .log { opacity: .35; }
+.chat .log:empty { display: none; }
+.chat .log p { margin: 0 0 3px; }
+.chat .log b { font-weight: 600; color: var(--brass-hi); }
+.chat .log p.hero b { color: var(--ward); }
+.chat .log p.far { opacity: .7; font-size: 14px; }
+.chat .choices { display: none; flex-direction: column; gap: 4px; pointer-events: auto; }
+.chat.talking .choices { display: flex; }
+.chat .choices button {
+  text-align: left; padding: 5px 12px; border-radius: 6px; cursor: pointer; font: italic 15px/1.3 'EB Garamond', Georgia, serif;
+  color: var(--ink); background: linear-gradient(170deg, #3a2a1ce6, #1d140ee6); border: 1px solid var(--brass-lo);
+}
+.chat .choices button:hover, .chat .choices button:focus-visible { border-color: var(--ward); color: var(--brass-hi); }
+.chat .choices button span { color: var(--brass); font-style: normal; margin-right: 6px; }
+.chat input {
+  pointer-events: auto; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--brass-lo); outline: none;
+  background: #140d09e6; color: var(--ink); font: 15px 'EB Garamond', Georgia, serif; opacity: 0; transition: opacity .2s;
+}
+.chat input:focus, .chat.talking input { opacity: 1; }
+.chat input:focus { border-color: var(--ward); }

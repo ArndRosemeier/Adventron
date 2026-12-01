@@ -330,6 +330,17 @@ export class Society implements World {
     return got.map((p) => p.holder);
   }
 
+  /**
+   * The hero speaks to person `id` at game minute `t`: they stop where they are to answer, for a few minutes after
+   * each word (people/day.ts's `talk` reaction), then go back to their day.
+   */
+  addressed(id: string, t: number): void {
+    if (!this.residents.has(id)) return;
+    t = Math.max(t, this.time);
+    this.advance(t);
+    this.people.get(id).notice({ id: `talk:${id}:${Math.round(t * 60)}`, kind: 'talk', t, place: this.residents.get(id)!.def.home.town });
+  }
+
   /** Where person `id` is at game minute `t` (at or after the society's time; the body shows this). */
   whereabouts(id: string, t: number = this.time): Whereabouts {
     const view = this.people.get(id).now(t);
