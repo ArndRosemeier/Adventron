@@ -44,6 +44,7 @@ export function fitsMoment(line: string, fits: readonly LineFit[] | undefined, m
     if (f.wet !== undefined && f.wet !== m.wet) return false;
     if (f.outdoors !== undefined && f.outdoors !== m.outdoors) return false;
     if (f.toOutdoors !== undefined && m.toOutdoors !== undefined && f.toOutdoors !== m.toOutdoors) return false;
+    if (f.inn !== undefined && f.inn !== m.inn) return false;
   }
   return true;
 }
@@ -62,5 +63,5 @@ export function spoken(line: string, slots: Slots): string {
   const filled = fillSlots(line, slots as Record<string, string | undefined>);
   // A line for someone named, said with no one to name: leave the address out ("Morning, {them}!" -> "Morning!").
   // ("{them}, my dear!" -> "My dear!"; "{them}." alone -> "Hm.")
-  return filled.replace(/^\s*\{\w+\}\s*[,!.?]?\s*/, '').replace(/,?\s*\{\w+\}/g, '').replace(/^\s*$/, 'Hm.').replace(/^./, (c) => c.toUpperCase());
+  return filled.replace(/^\s*\{\w+\}\s*[,!.?]?\s*/, '').replace(/,?\s*\{\w+\}/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/^\s*$/, 'Hm.').replace(/^./, (c) => c.toUpperCase());
 }

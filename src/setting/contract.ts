@@ -1682,6 +1682,8 @@ export interface LineFit {
   readonly outdoors?: boolean;
   /** The one spoken to out of doors (unknown when spoken to nobody: it holds). */
   readonly toOutdoors?: boolean;
+  /** The speaker in the inn ("Your usual?" there; "Off to the inn" anywhere else). */
+  readonly inn?: boolean;
 }
 
 /** A line's moment as LineFit reads it. */
@@ -1690,6 +1692,7 @@ export interface Moment {
   readonly wet: boolean;
   readonly outdoors: boolean;
   readonly toOutdoors?: boolean;
+  readonly inn: boolean;
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */

@@ -203,7 +203,7 @@ const fretful: Lines = {
 /** Gruff: wry, plain-spoken, short with people, understates. */
 const gruff: Lines = {
   busy: ['Not now.', 'Later. I\'m busy.'],
-  greet: ['{them}. Still alive, then.', 'Ah, {them}. Thought I heard trouble.', '{them}.', 'Hm. {them}.'],
+  greet: ['{them}. Still alive, then.', 'Ah, {them}. Thought I heard trouble.', '{them}. All right?', 'Hm. {them}.'],
   greetStranger: ['Lost, are you?', 'Well. A stranger. Mind the mud.', 'Hm. Stranger.', 'Don\'t know you.'],
   wellGood: ['Can\'t complain. Well, I could.', 'Still standing. I\'ll call that good.', 'Fair.', 'Can\'t complain.'],
   wellLow: ['Tired. Nothing new there.', 'Been worse. Not lately, mind.', 'Been better.', 'Middling.'],
@@ -359,5 +359,11 @@ export const talk: TalkDef = {
     // Asking someone in: said to someone out of doors.
     { words: '\\bcome in\\b(?! on a)(?! peace)', toOutdoors: true },
     { words: '\\bin here\\b', outdoors: false },
+    // Going to the inn, said elsewhere; serving in it, said there.
+    { words: "off to the inn|who's for the inn|inn's calling", inn: false },
+    { words: "your usual|^ale\\?|i'll fetch tamsin|sit anywhere|sit where you like|ale or cider", inn: true },
+    // On the way home before night falls: out of doors, of an evening.
+    { words: 'home before dark|best be in|dark soon', outdoors: true, hours: [15, 21] },
+    { words: '^good day\\b|good day to you|good day, then', hours: [6, 19] },
   ],
 };

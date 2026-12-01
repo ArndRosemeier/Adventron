@@ -13,6 +13,8 @@ const SHOWN = 5;
 export const OVER_HEAD = 2.2;
 /** Beyond this from the camera a bubble is not drawn (m): too far to make out. */
 const FAR = 40;
+/** A bubble keeps this far inside the screen's edges (px), and this far below its top, clear of the hud and the minimap. */
+const EDGE_PX = 8, TOP_PX = 56;
 
 type Where = () => { x: number; y: number; z: number } | null;
 
@@ -63,7 +65,11 @@ export class Speech {
       if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
       b.el.style.opacity = String(Math.min(1, b.left / 0.6));
-      b.el.style.transform = `translate(${((v.x + 1) / 2) * innerWidth}px, ${((1 - v.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+      // Kept whole on the screen: a speaker at its edge has their words just inside it.
+      const w = b.el.offsetWidth, h = b.el.offsetHeight;
+      const x = Math.min(innerWidth - w / 2 - EDGE_PX, Math.max(w / 2 + EDGE_PX, ((v.x + 1) / 2) * innerWidth));
+      const y = Math.min(innerHeight - EDGE_PX, Math.max(h + EDGE_PX + TOP_PX, ((1 - v.y) / 2) * innerHeight));
+      b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }
 }

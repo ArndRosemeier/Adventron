@@ -42,21 +42,28 @@ test('every line that names an hour or the weather is said only then (or is a sa
 });
 
 test('a line is said only when its moment fits', () => {
-  const day = { hour: 9, wet: false, outdoors: true };
+  const day = { hour: 9, wet: false, outdoors: true, inn: false };
   assert.equal(fitsMoment('Morning, {them}.', fits, day), true);
   assert.equal(fitsMoment('Morning, {them}.', fits, { ...day, hour: 23 }), false, '"Morning" at eleven at night');
   assert.equal(fitsMoment('Morning.', fits, { ...day, hour: 23 }), false);
   assert.equal(fitsMoment('Come in out of the weather. Ale or cider?', fits, day), false, 'out of the weather, on a dry morning');
   assert.equal(fitsMoment('Come in out of the weather. Ale or cider?', fits, { ...day, wet: true, toOutdoors: false }), false, 'asking in someone already in');
-  assert.equal(fitsMoment('Come in out of the weather. Ale or cider?', fits, { ...day, wet: true, toOutdoors: true }), true);
+  assert.equal(fitsMoment('Come in out of the weather. Ale or cider?', fits, { ...day, wet: true, toOutdoors: true, outdoors: false, inn: true }), true);
   assert.equal(fitsMoment('Evening, {them}. Sit, sit.', fits, { ...day, hour: 8 }), false);
   assert.equal(fitsMoment('Make hay while the sun shines.', fits, { ...day, hour: 2, wet: true }), true, 'a saying has no moment');
+  assert.equal(fitsMoment('Love! Your usual?', fits, day), false, 'the innkeeper serving on the market square');
+  assert.equal(fitsMoment('Love! Your usual?', fits, { ...day, outdoors: false, inn: true }), true);
+  assert.equal(fitsMoment('Off to the inn, then!', fits, { ...day, hour: 20, outdoors: false, inn: true }), false, 'off to the inn, in it');
+  assert.equal(fitsMoment('Home before dark. Must be home before dark.', fits, { ...day, hour: 20, outdoors: false }), false, 'home before dark, at home after dark');
+  assert.equal(fitsMoment('Good day.', fits, { ...day, hour: 20 }), false);
 });
 
 test('a line for someone named, said with no name, loses its address cleanly', () => {
   assert.equal(spoken('{them}, my dear!', {}), 'My dear!');
   assert.equal(spoken('{them}! There you are.', {}), 'There you are.');
   assert.equal(spoken('Morning, {them}.', {}), 'Morning.');
+  assert.equal(spoken('Hm. {them}.', {}), 'Hm.');
+  assert.equal(spoken('Well...', {}), 'Well...');
   for (const l of everyLine()) {
     const s = spoken(l, {});
     assert.doesNotMatch(s, /^[\s,;:!?]|^\.(?!\.)|\{|\s[,!?]|\s\.(?!\.)|,,/, `"${l}" said with nobody to name: "${s}"`);

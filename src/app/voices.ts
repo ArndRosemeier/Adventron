@@ -25,6 +25,9 @@ const TALK_NEAR = 4, TALK_FAR = 7;
 const WALK_OFF = 1.5;
 /** The same words are not heard again within this many game minutes, from anyone. */
 const NOT_AGAIN = 20;
+/** Barks of a moment everyone shares (the rain, the hour) are heard from one person, not from each in turn, within this (game minutes). */
+const SAME_MOMENT = 15;
+const SHARED_MOMENTS = new Set(['rain', 'lateOut', 'morning', 'evening']);
 /** People this near each other at the same thing talk among themselves (m), and not again with each other for a while (game minutes). */
 const TOGETHER = 6, APART = 40;
 /** Reading time (s): a moment, and a little for every character. */
@@ -64,6 +67,8 @@ export class Voices {
   private talkFrom = { x: 0, z: 0 };
   /** Lines lately said, by text (game minute): the same words are not heard twice in a row. */
   private readonly lately = new Map<string, number>();
+  /** When each shared moment's bark was last heard (game minute). */
+  private readonly momentHeard = new Map<string, number>();
 
   /** The talks of the residents' society now (made again when the day is laid out again). */
   private current(): Talks | null {
@@ -260,6 +265,10 @@ export class Voices {
       const last = this.lately.get(said.text);
       if (last !== undefined && this.now - last < NOT_AGAIN) return 0;
     }
+    if (said.moment && SHARED_MOMENTS.has(said.moment)) {
+      const last = this.momentHeard.get(said.moment);
+      if (last !== undefined && this.now - last < SAME_MOMENT) return 0;
+    }
     this.lately.set(said.text, this.now);
     const def = this.talks?.society.residents.get(said.speaker)?.def;
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
@@ -268,6 +277,7 @@ export class Voices {
     const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
     if (d > EDGE) return secs;
     this.talks?.hear(said.text, this.now);
+    if (said.moment && SHARED_MOMENTS.has(said.moment)) this.momentHeard.set(said.moment, this.now);
     this.speech.say(said.text, () => this.residents.drawnAt(said.speaker), `p:${said.speaker}`, secs);
     const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : def.known.replace(/^./, (c) => c.toUpperCase());
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');

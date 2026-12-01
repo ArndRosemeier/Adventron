@@ -61,8 +61,11 @@ export class Talks {
   /** The line as written that each text said came from. */
   private readonly written = new Map<string, string>();
 
-  /** The hero heard `text` at game minute `t`. */
-  hear(text: string, t: number): void { this.heard.set(this.written.get(text) ?? text, t); }
+  /** The hero heard `text` at game minute `t` (each line in it, where a turn of talk strings several together). */
+  hear(text: string, t: number): void {
+    this.heard.set(this.written.get(text) ?? text, t);
+    for (const [said, line] of this.written) if (said !== text && said.length > 3 && text.includes(said)) this.heard.set(line, t);
+  }
 
   constructor(readonly society: Society, readonly talk: TalkDef, readonly seed: number) {
     const defs = new Map<string, InhabitantDef>();
@@ -88,11 +91,13 @@ export class Talks {
   /** The moment person `id` speaks in at game minute `t` (to `to`, if anyone): the hour, the rain, who is out of doors. */
   momentOf(id: string, t: number, to?: string): Moment {
     const s = this.society, w = s.whereabouts(id, t);
-    const outdoors = w.walking || s.placeOf(w.view.place).inside === undefined;
+    const inside = w.walking ? undefined : s.placeOf(w.view.place).inside;
+    const outdoors = inside === undefined;
     let toOutdoors: boolean | undefined;
     if (to === 'hero') { const h = this.heroAt?.(); if (h) toOutdoors = !s.insideAt(h.x, h.z); }
     else if (to && s.residents.has(to)) { const o = s.whereabouts(to, t); toOutdoors = o.walking || s.placeOf(o.view.place).inside === undefined; }
-    return { hour: ((t / 60) % 24 + 24) % 24, wet: s.world.rain(w.x, w.z, t) >= RAINING, outdoors, ...(toOutdoors !== undefined ? { toOutdoors } : {}) };
+    const inn = w.view.place === 'inn' || (inside !== undefined && s.town.furnished().open.get(inside)?.building.kind === 'inn');
+    return { hour: ((t / 60) % 24 + 24) % 24, wet: s.world.rain(w.x, w.z, t) >= RAINING, outdoors, inn, ...(toOutdoors !== undefined ? { toOutdoors } : {}) };
   }
 
   /** The lines of `def` at `moment` that fit moment `m`, those the hero has not heard lately first (else all of them). */
