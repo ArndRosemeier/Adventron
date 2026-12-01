@@ -32,6 +32,8 @@ void packs.warm();
 await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 // The game's code; if it cannot be fetched, the screen says so (start reports its own failures).
 const game = await import('./main').catch((err: unknown) => {
+  // (A page kept from before the last release: index.html fetches it again, once.)
+  if (/dynamically imported module|Importing a module script failed/i.test(err instanceof Error ? err.message : '')) (globalThis as { __reloadStale?: () => void }).__reloadStale?.();
   loading.fail('Could not load the game', err instanceof Error ? err.message : String(err));
   throw err;
 });

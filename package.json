@@ -25,6 +25,7 @@
     "check:land": "tsx tools/land/same.ts",
     "check:units": "node tools/units/check.mjs",
     "check:bodies": "tsx tools/bodies/day.ts",
+    "qa:walk": "tsx tools/bodies/walkqa.ts",
     "check:steps": "tsx tools/bodies/steps.ts",
     "check:crowd": "tsx tools/bodies/crowd.ts",
     "check:word": "tsx tools/people/word.ts",

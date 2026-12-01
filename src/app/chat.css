@@ -11,6 +11,8 @@
   max-height: 22vh; overflow-y: auto; padding: 8px 12px; border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--brass-lo) transparent;
   background: linear-gradient(170deg, #2e2016cc, #1a120ccc); box-shadow: inset 0 0 0 1px var(--brass-lo);
   transition: opacity 1.2s; opacity: .92; pointer-events: auto;
+  /* A line scrolled half out of the top fades away rather than being cut through. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
 }
 .chat.idle .log { opacity: .35; }
 .chat .log:empty { display: none; }
@@ -35,7 +37,7 @@
 
 /* The combat log (A8, 4d) on its own tab: the talk or the fight, one at a time. */
 .chat .tabs { display: flex; gap: 4px; pointer-events: auto; transition: opacity 1.2s; }
-.chat.idle .tabs { opacity: .35; }
+.chat.idle .tabs { opacity: .8; }
 .chat .tabs button {
   padding: 2px 10px; border-radius: 6px 6px 0 0; cursor: pointer; font: 13px 'EB Garamond', Georgia, serif; color: var(--brass);
   background: #1d140ecc; border: 1px solid var(--brass-lo); border-bottom: none;

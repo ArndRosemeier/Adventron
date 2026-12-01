@@ -9,7 +9,7 @@
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
 import { StruckBody } from './struckBody';
-import { Euler, Group, Matrix4, Quaternion, Vector3, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Euler, Frustum, Group, Matrix4, Quaternion, Sphere, Vector3, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed, smoothstep } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
@@ -78,6 +78,10 @@ const JUST_WHOLE = 1;
 const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
 /** How often who is drawn is weighed again, s. */
 const REWEIGH = 0.5;
+/** How far round a body (m) another keeps clear of it, and of the hero. */
+const PERSON_ROOM = 0.2, HERO_ROOM = 0.3;
+/** A body's bounds for whether it is in view (m, round its middle). */
+const BODY_SPHERE = 1.2;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
 const SHADOW_FAR = 25, SHADOW_KEEP = 3;
 /** How long a hand takes to go from relaxed to open on what it takes up, or back (s). */
@@ -162,6 +166,11 @@ export class PeopleBodies {
   private readonly known = new Map<string, Known>();
   /** Where the crowd is seen from (world), once told; till then everyone told of is drawn. */
   private viewer: { x: number; z: number } | null = null;
+  /** The camera's view this frame (world), when given: a body is only taken for seen while it, or where it goes, is in it. */
+  private readonly frustum = new Frustum();
+  private readonly viewProj = new Matrix4();
+  private readonly sphere = new Sphere(new Vector3(), BODY_SPHERE);
+  private framed = false;
   private sinceWeighed = Infinity;
   /** The far tier. */
   readonly figures = new FarFigures();
@@ -208,8 +217,9 @@ export class PeopleBodies {
    * One frame of the crowd seen from (`x`, `z`, world): who is drawn weighed again now and then, the nearest
    * `MOST_DRAWN` within `DRAWN_FAR` loaded, those well past that let go (they come back when near again).
    */
-  seenFrom(dt: number, x: number, z: number): void {
+  seenFrom(dt: number, x: number, z: number, camera?: Camera): void {
     this.viewer = { x, z };
+    if (camera) { this.frustum.setFromProjectionMatrix(this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); this.framed = true; }
     this.clock += dt;
     this.budget();
     this.sinceWeighed += dt;
@@ -260,7 +270,8 @@ export class PeopleBodies {
     const fitted = ch.actor.fittedSkeleton;
     if (!fitted) throw new Error('no fitted skeleton');
     const rig = bodyRig(fitted as unknown as FittedLike);
-    const body = new PersonBody(shared, rig, { seed, ground: this.ground, blocked: this.blocked });
+    // (Out of walls and furniture, and out of one another and the hero: a body never walks into another.)
+    const body = new PersonBody(shared, rig, { seed, ground: this.ground, blocked: this.keepsOut(id) });
     const place = new Group();
     place.name = id;
     place.add(ch.object);
@@ -317,6 +328,52 @@ export class PeopleBodies {
   /** Whether person `id` is drawn whole or being made so (anyone else stands as a far figure, or not at all). */
   whole(id: string): boolean { return this.shown.has(id) || this.loading.has(id) || !this.viewer; }
 
+  /** The hero's feet (world), kept clear by the people's bodies. */
+  private hero: { x: number; y: number; z: number } | null = null;
+
+  /** Where the hero stands now (world), each frame. */
+  heroStands(x: number, y: number, z: number): void {
+    if (this.hero) { this.hero.x = x; this.hero.y = y; this.hero.z = z; } else this.hero = { x, y, z };
+  }
+
+  /** What person `id`'s body keeps out of: walls, furniture, the others and the hero. */
+  private keepsOut(id: string): (x: number, z: number, r: number) => boolean {
+    const walls = this.blocked;
+    return (x, z, r) => !!walls?.(x, z, r) || this.crowdAt(id, x, z, r);
+  }
+
+  /** Whether a body `r` round at (x, z) would stand in another drawn whole (not `id`'s own) or in the hero. */
+  private crowdAt(id: string, x: number, z: number, r: number): boolean {
+    const h = this.hero, own = this.shown.get(id)?.body.place;
+    if (h && Math.hypot(h.x - x, h.z - z) < r + HERO_ROOM && (!own || Math.abs(own.y - h.y) < 1.5)) return true;
+    for (const [other, s] of this.shown) {
+      if (other === id || !s.place.visible) continue;
+      const p = s.body.place;
+      if (Math.abs(p.x - x) < r + PERSON_ROOM && Math.abs(p.z - z) < r + PERSON_ROOM && Math.hypot(p.x - x, p.z - z) < r + PERSON_ROOM && (!own || Math.abs(own.y - p.y) < 1.5)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Does a body `r` round at (x, z), its feet at `y`, press into one of the people (the hero walking into them)? One
+   * already touching where it stands now, (ax, az), lets it go, so it is never stuck in someone.
+   */
+  pressesInto(x: number, z: number, r: number, y: number, ax: number, az: number): boolean {
+    for (const s of this.shown.values()) {
+      if (!s.place.visible) continue;
+      const p = s.body.place, reach = r + PERSON_ROOM;
+      if (Math.abs(p.y - y) > 1.5 || Math.abs(p.x - x) > reach || Math.abs(p.z - z) > reach) continue;
+      if (Math.hypot(p.x - x, p.z - z) < reach && Math.hypot(p.x - ax, p.z - az) >= reach) return true;
+    }
+    return false;
+  }
+
+  /** Whether a body standing at (x, y, z) (world) is in the camera's view. */
+  private inView(x: number, y: number, z: number): boolean {
+    this.sphere.center.set(x, y + 0.9, z);
+    return this.frustum.intersectsSphere(this.sphere);
+  }
+
   /** Where person `id`'s body stands now. */
   where(id: string): { x: number; z: number } | null { const b = this.shown.get(id)?.body; return b ? { x: b.place.x, z: b.place.z } : null; }
 
@@ -337,8 +394,12 @@ export class PeopleBodies {
     if (!s.place.visible) this.figures.dropFigure(id);
     dt = s.owed;
     s.owed = 0;
+    const b0 = s.body;
     const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
     if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
+    // (Seen only in the camera's view: a body held up out of it, behind the camera or round a corner of the view, is put
+    // where the game has it rather than left stuck where nobody looks.)
+    if (state.seen && this.framed && !this.inView(b0.place.x, b0.place.y, b0.place.z) && !this.inView(state.x, state.y, state.z)) state = { ...state, seen: false };
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
     s.struck.beforeClips();

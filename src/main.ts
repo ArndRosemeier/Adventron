@@ -553,7 +553,8 @@ export async function start(b: Boot): Promise<void> {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveNow(); void savePeople(); } });
     window.addEventListener('pagehide', () => { saveNow(); void savePeople(); });
     const encounters = () => campLand.encounters;
-    bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger));
+    // (Foes and wardens in a fight; the people drawn whole: the hero walks round them, not through them.)
+    bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger)) || (!bigger && !params.bodies && people.pressesInto(x, z, r, y, ax, az));
     const leading = () => encounters().find((e) => e.leading) ?? null;
     const inFight = () => encounters().some((e) => e.pressure.fighting > 0);
 
@@ -792,7 +793,7 @@ export async function start(b: Boot): Promise<void> {
       settlements.drawNear(view.camera.position);
       part('people');
       // (The crowd thinned to the nearest, seen from the eye: the hero's camera, or wherever one flies.)
-      if (residents && !params.bodies) people.seenFrom(dt, view.camera.position.x, view.camera.position.z);
+      if (residents && !params.bodies) { people.heroStands(w.pos.x, w.pos.y, w.pos.z); people.seenFrom(dt, view.camera.position.x, view.camera.position.z, view.camera); }
       // (Flying, the settlements under the camera live, as the hero's do on foot.)
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, player.flying ? view.camera.position : w.pos);
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });

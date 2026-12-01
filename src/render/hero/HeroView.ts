@@ -19,7 +19,7 @@ import HumanWorker from '../../workers/human.worker?worker';
 import type { Stage } from '@futuremagic/stage';
 import { ORIGIN } from '../origin';
 import { buildArm, torchFlame, TORCH_TIP } from './arms';
-import { ACTION_CLIPS, HERO_CLIPS, PACE, SIT_DOWN, STAND_UP } from './clips';
+import { ACTION_CLIPS, CLIMB_CUTS, HERO_CLIPS, HERO_RUNS_CUT, PACE, SIT_DOWN, STAND_UP } from './clips';
 import { gripHeld } from './grips';
 import { FADE, castShadows, handOf, playClip, preparePeople, seatOf } from './play';
 import { StruckBody } from '../people/struckBody';
@@ -105,10 +105,11 @@ const TORCH_ELBOW = [0.8, -1, -0.5] as const;
  * height: render/hero/allow.ts): no real-world religious orders, no bare underwear preset, only the hero's clips.
  */
 export function heroCatalog(): (c: CharacterCatalog) => CharacterCatalog {
+  const own = new Set<string>([...HERO_CLIPS, ...HERO_RUNS_CUT.map((r) => r.clip), ...CLIMB_CUTS.map((r) => r.clip)]);
   return (c) => ({
     ...c,
     outfits: c.outfits.filter((o) => o.garments.length > 0 && !LEFT_OUT_PRESETS.includes(o.id) && o.id !== 'underwear'),
-    animations: c.animations.filter((a) => HERO_CLIPS.includes(a.id)),
+    animations: c.animations.filter((a) => own.has(a.id)),
   });
 }
 
@@ -511,7 +512,7 @@ export class HeroView {
   private gaitClip(p: HeroPose, speed: number): string {
     switch (p.gait) {
       case 'walk': return 'walk';
-      case 'run': return speed > 5 ? 'sprint' : 'jog';
+      case 'run': return speed > 3.5 ? 'run loop' : 'jog loop';
       case 'swim': return speed > 0.4 ? 'swim' : 'tread water';
       case 'jump': case 'fall': return 'jump';
       case 'dead': return 'death';

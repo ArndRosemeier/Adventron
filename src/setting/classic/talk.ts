@@ -57,6 +57,9 @@ const warm: Lines = {
   seeFriend: ['{them}! Come by later, won\'t you?', '{them}! Just who I wanted to see.', 'There you are, {them}! Come and talk.'],
   seeRival: ['Good day, {them}.'],
   strangerNear: ['Another traveller. Poor thing looks tired.', 'Lost, are you? Ask anyone, we don\'t bite.', 'Hello! New here?'],
+  seesThem: ['{who}? Just over there, look.', 'Why, {who}\'s right there.'],
+  sawThem: ['I saw {who} at {place} not long ago.', '{who} was at {place} a little while back.'],
+  guessThem: ['{who}\'ll be at {place}, this time of day.', 'Try {place}. {who}\'s usually there about now.'],
 };
 
 /** Shy: few words, polite, keeps to themselves. */
@@ -106,6 +109,9 @@ const shy: Lines = {
   seeFriend: ['{them}.', 'Oh, {them}! Hello!', '{them}, it\'s you. Good.'],
   seeRival: ['Hm.'],
   strangerNear: ['A stranger.', 'Who\'s that?', 'Oh... someone new.'],
+  seesThem: ['Um... {who}\'s just there.', 'Over there, I think. That\'s {who}.'],
+  sawThem: ['I saw {who} at {place}... a little while ago.', 'At {place}, I think. Earlier.'],
+  guessThem: ['Maybe at {place}? {who} usually is, about now.', '{place}, I think...'],
 };
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
@@ -155,6 +161,9 @@ const calm: Lines = {
   seeFriend: ['{them}. Good to see you.', '{them}. I hoped I\'d see you.', 'Ah, {them}. Sit a while.'],
   seeRival: ['{them}.'],
   strangerNear: ['A traveller.', 'A traveller. Welcome.', 'Someone new. Good.'],
+  seesThem: ['{who} is just there.', 'There, by the others. That\'s {who}.'],
+  sawThem: ['{who} was at {place} not long since.', 'I saw {who} at {place} a while ago.'],
+  guessThem: ['At this hour, {who} will be at {place}.', 'Try {place}. That\'s {who}\'s way at this hour.'],
 };
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
@@ -204,6 +213,9 @@ const brash: Lines = {
   seeFriend: ['{them}! Come here!', '{them}! There\'s my partner in crime!', '{them}! Buy me a drink!'],
   seeRival: ['Hmph. {them}.'],
   strangerNear: ['Watch yourself, stranger.', 'Who\'s that, gawping?', 'Hey! You, stranger!'],
+  seesThem: ['{who}? Open your eyes. Right there.', 'There. {who}. Can\'t miss them.'],
+  sawThem: ['{who} was at {place}. Saw them myself.', 'At {place}, a while ago. Go look.'],
+  guessThem: ['{place}. Where else would {who} be?', '{who}? At {place}, this time of day.'],
 };
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
@@ -253,6 +265,9 @@ const fretful: Lines = {
   seeFriend: ['{them}! Oh, I\'m glad it\'s you.', '{them}! Oh, I\'m glad it\'s you.', '{them}, have you heard? No? Good.'],
   seeRival: ['Oh. {them}.'],
   strangerNear: ['Who\'s that? Do we know them?', 'Who\'s that? Should I worry?', 'A stranger. Oh dear.'],
+  seesThem: ['{who}? Right there! Is something wrong?', 'There, there, that\'s {who}!'],
+  sawThem: ['{who} was at {place}! Not long ago. Is something the matter?', 'At {place}, I saw {who}. Why?'],
+  guessThem: ['At {place}, surely. {who} always is, this hour.', '{place}, I should think. I hope.'],
 };
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
@@ -302,6 +317,9 @@ const gruff: Lines = {
   seeFriend: ['{them}. Behave yourself.', '{them}. Good.', 'Ah. {them}.'],
   seeRival: ['Oh. Them.'],
   strangerNear: ['Another one passing through.', 'Hm. New face.', 'Watch yourself, stranger.'],
+  seesThem: ['There.', '{who}\'s there. Look.'],
+  sawThem: ['At {place}. Not long ago.', 'Saw {who} at {place}.'],
+  guessThem: ['{place}, likely.', 'Try {place}.'],
 };
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
@@ -351,6 +369,9 @@ const merry: Lines = {
   seeFriend: ['{them}! Over here!', '{them}! Come here, you!', 'Oh, {them}! The very one!'],
   seeRival: ['Oh. Hello, {them}.'],
   strangerNear: ['Hello there!', 'Ooh, who\'s this?', 'Hello, stranger! Stay a while!'],
+  seesThem: ['Ha! {who}\'s right behind you!', 'There! That\'s {who}, over there!'],
+  sawThem: ['Saw {who} at {place} just now!', '{who}? At {place}, last I saw!'],
+  guessThem: ['{place}, I\'d bet! {who} always is, this hour.', 'Try {place}. Bet you a mug {who}\'s there.'],
 };
 
 /** The moments' lines by temperament. */

@@ -49,6 +49,8 @@ export type TownGround = (typeof TownGround)[keyof typeof TownGround];
 
 /** Raster cell size, metres. */
 export const TOWN_RASTER = 1;
+/** How far beyond a body's reach a building's ground cell is looked for (m, `againstBuilding`). */
+const BUILDING_CELL_SLACK = 0.8;
 /** The cell (m) by which `walled` tells what lies within a town wall (its line is a few metres thick anyway). */
 const WALLED_CELL = 4;
 /** A fixture blocks feet from this far below its ground (a step down) to this far above it (its top, a crane's beam aside), metres. */
@@ -202,6 +204,19 @@ export class Town {
     }
     const i = Math.floor(x / 8), j = Math.floor(z / 8);
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) yield* this.fixtureGrid.get(`${i + di},${j + dj}`) ?? [];
+  }
+
+  /**
+   * Is a body of radius `r` at (x, z) against a building (its walls; an open one's doorway and floor inside are walked
+   * through and on)? Looked for only where a building's ground is near: its cells are those whose middle is in it, so
+   * at the corner of a house set slantwise the nearest is up to a cell and a half off (else the hero walks into the
+   * wall there).
+   */
+  againstBuilding(x: number, z: number, r: number): boolean {
+    const k = r + BUILDING_CELL_SLACK;
+    let near = false;
+    for (const a of [-k, 0, k]) for (const c of [-k, 0, k]) if (this.groundAt(x + a, z + c) === TownGround.Building) near = true;
+    return near && this.solid(x, z, r);
   }
 
   /** Does a body of radius `r` standing at (x, z) touch a building's walls (or the temple's sanctuary, a fence, or the town wall away from its gates)? */

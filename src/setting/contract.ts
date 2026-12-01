@@ -1619,7 +1619,7 @@ export const SAY_WHEN = [
   'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear', 'busy',
   'helpThanks', 'talkedOut', 'notTalkedOut',
-  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp',
+  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp', 'seesThem', 'sawThem', 'guessThem',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 

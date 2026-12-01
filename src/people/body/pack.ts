@@ -7,7 +7,7 @@
  */
 import { type ClipDef, decodeClip, fitSkeleton } from '@actors/core';
 import { actClips } from './acts';
-import { PEOPLE_CLIPS, PEOPLE_CUTS } from './clips';
+import { PEOPLE_CLIPS, PEOPLE_CUTS, PEOPLE_WALKS_CUT } from './clips';
 import { type BodyDatabase, type ClipIn, type ClipMarks, buildBodyDatabase, tagsOf } from './database';
 import type { FittedLike } from './rig';
 
@@ -49,7 +49,7 @@ export async function peopleMotion(bytes: PackBytes): Promise<BodyDatabase & { f
   const base = await bytes(bp.file ?? manifest.blob ?? 'base.bin');
   const fitted = fitSkeleton(manifest.skeleton, new Float32Array(base, bp.offset ?? 0, bp.count)) as unknown as FittedLike;
   const acts = actClips();
-  const names = [...PEOPLE_CLIPS, ...PEOPLE_CUTS.map((c) => c.clip)];
+  const names = [...PEOPLE_CLIPS, ...PEOPLE_CUTS.map((c) => c.clip), ...PEOPLE_WALKS_CUT.map((c) => c.clip)];
   const clips = await Promise.all(names.map(async (name) => {
     const def = manifest.clips.find((c) => c.name === name);
     if (!def) throw new Error(`body: the pack has no clip ${name} (npm run packs)`);

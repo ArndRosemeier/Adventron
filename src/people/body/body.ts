@@ -28,7 +28,7 @@ import { type BodyRig, LEGS, boneQuat } from './rig';
 import type { Holds } from './acts';
 import { type Rests, restsOf } from './tools';
 import { PoseTurner } from './turn';
-import { alongWay, nearestAlong, walkOn } from '../../world/townWays';
+import { alongWay, nearestAlong, walkOn, wayLength } from '../../world/townWays';
 
 /** The yaw of the game's walker (0 faces −z) as the body's (0 faces +z), and back. */
 export const bodyYaw = (walkerYaw: number): number => walkerYaw + Math.PI;
@@ -95,8 +95,9 @@ export interface SharedMotion {
 }
 
 /** Walking frames only (no activity clips), and no running unless wanted. */
-function masks(db: Database): { act: number; run: number } {
-  return { act: db.tags.includes('act') ? tagMask(db, ['act']) : 0, run: db.tags.includes('run') ? tagMask(db, ['run']) : 0 };
+function masks(db: Database): { act: number; run: number; stand: number } {
+  const of = (t: string) => (db.tags.includes(t) ? tagMask(db, [t]) : 0);
+  return { act: of('act'), run: of('run'), stand: of('stand') };
 }
 
 const ARRIVE = 0.12;
@@ -118,6 +119,16 @@ const STAIR_CLIMB = 0.4, STAIR_LOOK = 0.5;
 const FOLLOW = 1;
 /** And this far ahead where a corner stands between it and the further point (m). */
 const FOLLOW_TIGHT = 0.25;
+/** Walking a way: steered towards the point this far ahead on it (m), braking for its end at this (m/s²). */
+const WAY_AHEAD = 0.8, WAY_BRAKE = 1.1;
+/** Stepping onto where the game stands it: braking at this (m/s²); and closer than this (m), still, it does not step at all. */
+const ARRIVE_BRAKE = 1.1, STILL_GAP = 0.12;
+/** Still this long (s), the body stands about (the standing loop). */
+const STAND_AFTER = 0.4;
+/** A body come to a stop this near where the game stands it stands there (m). */
+const STAND_OFF = 0.4;
+/** The second ahead the search is shown, worked out in steps of this rate (1/s). */
+const TRACK_SECS = 1, TRACK_RATE = 30;
 /** First seen this near its activity's spot, the body is at it already (m). */
 const AT_ONCE = 0.5;
 /** A step into something solid is tried turned this much along its edge, the least first (rad). */
@@ -179,7 +190,11 @@ export class PersonBody {
   private readonly gaze: Gaze;
   private readonly turner: PoseTurner;
   private readonly mover: Mover;
-  private readonly masks: { act: number; run: number };
+  private readonly masks: { act: number; run: number; stand: number };
+  /** Where the body stands, come to a stop near the game's place (its x, z; the game's place's x, z then), till that moves on. */
+  private standAt: number[] | null = null;
+  /** How long the body has stood still, facing the way it should, with nowhere to go (s). */
+  private stillFor = 0;
   private readonly inertia: Inertializer;
   private readonly raw: Pose;
   private readonly prevRaw: Pose;
@@ -282,6 +297,8 @@ export class PersonBody {
     this.inertia.reset();
     this.hasPrev = false;
     this.srcVel = null;
+    this.standAt = null;
+    this.stillFor = 0;
     this.first = true;
   }
 
@@ -359,6 +376,12 @@ export class PersonBody {
     const s = this.size, m = this.mover, mm = this.matcher;
     const pace = clamp(st.bearing?.pace ?? 1, 0.6, 1.5);
     let goal: MoveGoal;
+    /**
+     * How the body steers from where a mover is, `t` seconds on (the same rule that steers it now, so that the second
+     * the search is shown is the one the body will walk: a stop or a corner ahead seen before it is there). Null: the
+     * goal now holds.
+     */
+    let steer: ((n: Mover, t: number) => MoveGoal) | null = null;
     const a = this.approach;
     // Only from near the spot (else the way straight there could cross a bed or a wall): further off, the game's way.
     const near = !!a && Math.hypot(a.x - this.place.x, a.z - this.place.z) < APPROACH;
@@ -369,6 +392,8 @@ export class PersonBody {
       // (Round what stands between, the anvil itself coming at it from the far side: by a point beside or behind the
       // way in that both legs of the way are open to.)
       const via = this.detour(a);
+      // (The search is shown the goal now held for a second, not the braking to come: it overstates the way left,
+      // so a step or two onto the spot is still taken as steps, not as a shuffle in the stance the body stands in.)
       goal = via ? arriveGoal(m, via.x / s, via.z / s, (1.25 * pace) / s, undefined) : arriveGoal(m, a.x / s, a.z / s, (1.25 * pace) / s, close ? a.yaw : undefined);
       // (Onto a spot up or down steps, too: no quicker than a stair is walked.)
       this.stairCap(goal);
@@ -402,10 +427,31 @@ export class PersonBody {
         const here = alongWay(st.way, mine);
         w = w ? walkOn(here, Math.hypot(w.vx, w.vz), w.yaw) : walkOn(here, 0);
       }
+      // Walking the game's way with it: along the way, at its pace, catching up what it is behind, and braking for the
+      // way's end so it stops there and does not walk on past it and back (the game's place stops at once).
+      const following = !!(w && st.way && !held && gap <= LEASH);
+      if (w || held || gap > LEASH) this.standAt = null;
       // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
       const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
       const pull = Math.min(PULL * gd, most / s) / Math.max(gd, 1e-6);
       goal = w ? { vx: w.vx / s + gx * pull, vz: w.vz / s + gz * pull, yaw: bodyYaw(w.yaw) } : { vx: gx * pull, vz: gz * pull, yaw: bodyYaw(st.yaw) };
+      if (following && w && st.way) {
+        const way = st.way, len = wayLength(way), v = Math.hypot(w.vx, w.vz), from = nearestAlong(way, st.x, st.z);
+        steer = (n, t) => this.alongTheWay(n, way, len, Math.min(len, from + v * t), v);
+        goal = steer(m, 0);
+      } else if (!w && !held && gap <= LEASH) {
+        // Standing: onto the game's place and its facing, braking so as to stop on it, not past it and back. A body
+        // that came to a stop a little short of it or past it (its steps are the capture's, not the game's) stands
+        // where it stopped: stepping back the last few tenths of a metre looks like a stumble.
+        // (Kept so while the game's place stays put: not let go and taken up again as the body sways about the edge.)
+        const drawn = Math.hypot(mm.x * s - st.x, mm.z * s - st.z), sa = this.standAt;
+        if (sa && Math.hypot(st.x - sa[2], st.z - sa[3]) > STAND_OFF / 2) this.standAt = null;
+        if (!this.standAt && drawn < STAND_OFF && mm.speed() * s < 0.6) this.standAt = [mm.x, mm.z, st.x, st.z];
+        if (this.standAt && mm.speed() * s < 0.6) { m.x = mm.x; m.z = mm.z; }
+        const at = this.standAt ? { x: mm.x, z: mm.z } : { x: st.x / s, z: st.z / s }, yaw = bodyYaw(st.yaw);
+        steer = (n) => arriveGoal(n, at.x, at.z, most / s, yaw, ARRIVE_BRAKE);
+        goal = steer(m, 0);
+      }
       // Caught up walking: never faster than the place goes or a brisk walk, whichever is more.
       const sp = Math.hypot(goal.vx, goal.vz) * s, top = Math.max(CATCH, w ? Math.hypot(w.vx, w.vz) : 0);
       if (sp > top) { goal.vx *= top / sp; goal.vz *= top / sp; }
@@ -414,11 +460,24 @@ export class PersonBody {
       this.stairCap(goal);
       // Far behind, facing the way it goes (not the place's facing: walking backwards after it).
       if (gap > LEASH && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
-      if (Math.hypot(goal.vx, goal.vz) * s < 0.12 && !w) { goal.vx = 0; goal.vz = 0; }
+      // (Near enough and still: no shuffle for the last few centimetres.)
+      if (!w && gap < STILL_GAP && Math.hypot(m.vx, m.vz) * s < 0.1) { goal.vx = 0; goal.vz = 0; steer = null; }
       stepMover(m, goal, dt, turning(m, goal, s));
     }
     const fast = Math.hypot(goal.vx, goal.vz) * s > 2.6;
-    const mg: MatchGoal = { exclude: this.masks.act | (fast ? 0 : this.masks.run), future: (t, out) => { predictMover(m, goal, t, out, turning(m, goal, s)); } };
+    const plan = steer, now = goal;
+    this.track = null;
+    // Standing about (nowhere to go, facing the way it should): from the standing loop, not from the few still frames
+    // of one take after another (each a jump to another stance a few tenths of a second later).
+    // (Where the mover stands, too: a body short of it still has a step to take.)
+    const still = Math.hypot(goal.vx, goal.vz) * s < 0.05 && Math.hypot(m.vx, m.vz) * s < 0.1 && mm.speed() * s < 0.25 && Math.abs(angleDiff(mm.yaw, goal.yaw)) < 0.35
+      && Math.hypot(mm.x - m.x, mm.z - m.z) * s < STILL_GAP;
+    this.stillFor = still ? this.stillFor + dt : 0;
+    const stand = this.stillFor > STAND_AFTER ? this.masks.stand : 0;
+    // (Favouring what plays only on a walk or standing about: stepping onto a spot, or after where the body should stand
+    // and is not, a step must win over the stance it stands in.)
+    const steady = !(act && a && near) && Math.hypot(mm.x - m.x, mm.z - m.z) * s < 0.25;
+    const mg: MatchGoal = { ...(stand ? { require: stand } : {}), steady, exclude: this.masks.act | (fast ? 0 : this.masks.run), future: (t, out) => { if (plan && t > 0) this.ahead(t, out, plan); else predictMover(m, now, t, out, turning(m, now, s)); } };
     const x0 = mm.x, z0 = mm.z, yaw0 = mm.yaw, f0 = mm.frame;
     mm.update(dt, mg);
     this.pivot(x0, z0, yaw0, f0, dt);
@@ -453,6 +512,50 @@ export class PersonBody {
     this.raw.root.set(this.player.pose.root);
     Object.assign(this.place, this.player.place);
     this.inertiaHalflife = this.player.halflife;
+  }
+
+  /** The mover's next second as `steer` would walk it (x, z, yaw at each 1/TRACK_RATE s), made once a step. */
+  private track: Float64Array | null = null;
+
+  /** Where the mover will be after t seconds, steered by `steer` all the way (out = [x, z, yaw]). */
+  private ahead(t: number, out: number[], steer: (n: Mover, t: number) => MoveGoal): void {
+    const n = Math.round(TRACK_SECS * TRACK_RATE);
+    if (!this.track) {
+      const tr = (this.track = new Float64Array((n + 1) * 3)), sim = { ...this.mover }, h = 1 / TRACK_RATE;
+      tr[0] = sim.x; tr[1] = sim.z; tr[2] = sim.yaw;
+      for (let k = 1; k <= n; k++) {
+        const g = steer(sim, (k - 1) * h);
+        this.stairCap(g);
+        stepMover(sim, g, h, turning(sim, g, this.size));
+        tr[k * 3] = sim.x; tr[k * 3 + 1] = sim.z; tr[k * 3 + 2] = sim.yaw;
+      }
+    }
+    const f = Math.min(n, t * TRACK_RATE), i = Math.min(n - 1, Math.floor(f)), u = f - i, tr = this.track;
+    out[0] = tr[i * 3] + (tr[i * 3 + 3] - tr[i * 3]) * u;
+    out[1] = tr[i * 3 + 1] + (tr[i * 3 + 4] - tr[i * 3 + 1]) * u;
+    out[2] = tr[i * 3 + 2] + angleDiff(tr[i * 3 + 2], tr[i * 3 + 5]) * u;
+  }
+
+  /**
+   * Walking the game's way (world x, z pairs, `len` long) with the game's place, which is `game` along it now and goes on
+   * at `pace` (m/s): towards a point a little ahead on the way (so corners are rounded as people round them), at the
+   * place's pace and what it takes to keep up with it, and slowing for the way's end so as to stop on it. For a mover in
+   * the database's units.
+   */
+  private alongTheWay(n: Mover, way: readonly number[], len: number, game: number, pace: number): MoveGoal {
+    const s = this.size, x = n.x * s, z = n.z * s;
+    const mine = nearestAlong(way, x, z), left = len - mine;
+    const p = alongWay(way, Math.min(len, mine + WAY_AHEAD));
+    let dx = p.x - x, dz = p.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4) return { vx: 0, vz: 0, yaw: n.yaw };
+    dx /= d; dz /= d;
+    // At the place's pace, faster the further behind it (slower ahead of it); and no faster than stops on the way's end.
+    const behind = game - mine;
+    let v = pace + clamp(behind * PULL, -0.5 * pace, CATCH - pace);
+    const closing = (n.vx * dx + n.vz * dz) * s;
+    v = Math.max(0, Math.min(v, Math.sqrt(2 * WAY_BRAKE * Math.max(0, left - closing * 0.2)), d / 0.25));
+    return { vx: (dx * v) / s, vz: (dz * v) / s, yaw: Math.atan2(dx, dz) };
   }
 
   /**
