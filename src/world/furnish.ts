@@ -130,7 +130,7 @@ export function furnish(
 
 /**
  * Building `b`'s ground-floor room and the yard before its door, as areas of `things` (`tags`: the room's). The room's
- * doorway is between the door's leaves on the front wall (a double door for a workshop).
+ * doorway is the middle of its front wall, `doorW` either side (a workshop's wide enough for a double door).
  */
 export function houseAreas(
   things: Things, town: string, b: TownBuilding, plan: InteriorPlan, height: (x: number, z: number) => number, tags: readonly string[],
@@ -138,10 +138,9 @@ export function houseAreas(
   const household = householdOf(town, b);
   const S = plan.storeys[0], floor = b.floorY + S.y;
   const room = `${b.kind}:${town}#${b.id}`, yard = `${room}:yard`;
-  const leaves = plan.fixtures.filter((f) => f.kind === 'door' && f.storey === 0);
-  const da = leaves.length ? leaves.reduce((s, f) => s + f.a, 0) / leaves.length : 0;
-  const width = leaves.length > 1 ? Math.abs(leaves[1].a - leaves[0].a) : plan.doorW;
-  const [dx, dz] = toWorldOf(b, da, S.b0), inward = yawOfLocal(b, 0, 1);
+  // The doorway: the middle of the front wall, `doorW` either side (not where a leaf stands open against a jamb).
+  const width = 2 * plan.doorW;
+  const [dx, dz] = toWorldOf(b, 0, S.b0), inward = yawOfLocal(b, 0, 1);
   things.addArea({
     id: room, outline: boxOf(b, S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
     tags: [...tags], doors: [{ id: `${room}:door`, x: dx, z: dz, width, yaw: inward, to: yard }],

@@ -60,6 +60,18 @@ for (const [name, B] of [['hearth on a side wall', SIDE], ['hearth on the back w
   });
 }
 
+test('nothing hangs across the doorway: the board and the pegs are on the wall beside it, never over the opening', () => {
+  for (const B of [SIDE, BACK]) for (let seed = 1; seed <= 12; seed++) {
+    const { things, f } = lay(B, seed);
+    const S = f.plan.storeys[0];
+    for (const t of things.find({ area: f.room }).filter((x) => things.kindOf(x).place?.stand === 'hang' || things.kindOf(x).place?.stand === 'wall')) {
+      const [a, bb] = toLocalOf(B, t.x, t.z), w = things.kindOf(t).size!.w;
+      if (bb > S.b0 + 0.4) continue; // not on the front wall
+      assert.ok(Math.abs(a) >= f.plan.doorW + w / 2 - 0.01, `${t.kind} (seed ${seed}) at ${a.toFixed(2)} over the doorway (half ${f.plan.doorW.toFixed(2)})`);
+    }
+  }
+});
+
 test('the same seed lays the same taproom, another seed dresses it differently', () => {
   const a = JSON.stringify(lay(SIDE).things.snapshot()), b = JSON.stringify(lay(SIDE).things.snapshot());
   assert.equal(a, b);

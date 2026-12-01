@@ -160,13 +160,13 @@ const TREE_REACH = 5;
 const SHRUB_REACH = 2.2;
 
 /**
- * Does a house wall (and with `streets` a street or the market) lie within `reach` of a yard's spot? A
+ * Does a house wall (and with `streets` a street, the market or a path, the trodden ground before a door) lie within `reach` of a yard's spot? A
  * plant there would lean on it, or grow through it into the rooms. Looked for at the reach and halfway.
  */
 function besideWalls(t: Terrain, x: number, z: number, reach: number, streets: boolean): boolean {
   for (const k of [1, 0.5]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
     const g = t.townGround(x + dx * reach * k, z + dz * reach * k);
-    if (g === TownGround.Building || (streets && (g === TownGround.Street || g === TownGround.Market))) return true;
+    if (g === TownGround.Building || (streets && (g === TownGround.Street || g === TownGround.Market || g === TownGround.Path))) return true;
   }
   return false;
 }

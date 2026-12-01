@@ -26,7 +26,12 @@ const SIGHT_MARGIN = 0.35, SIGHT_LEAST = 0.22;
 /** How far past the free distance the camera may still be while it comes in (m): SIGHT_MARGIN less the near plane's reach. */
 const SIGHT_GIVE = 0.12;
 /** Backed against a wall in a room, the camera rises over the hero by up to LIFT_MOST (rad, in LIFT_STEP steps) until LIFT_ENOUGH m is free. */
-const LIFT_MOST = 1.2, LIFT_STEP = 0.15, LIFT_ENOUGH = 2.2;
+const LIFT_MOST = 0.8, LIFT_STEP = 0.1, LIFT_ENOUGH = 1.8;
+/**
+ * In a room, the view's way out a little to either side (rad) and what each counts for (m less free per radian aside):
+ * a corner met at a turn of the view brings the camera in over SOFT_TURNS' reach, about 0.1 m a degree.
+ */
+const SOFT_TURNS = [-0.17, -0.12, -0.08, -0.04, 0.04, 0.08, 0.12, 0.17], SOFT = 5.5;
 /** A talk's view (m): this far above the aim (about eye height, under a room's wall tops), and at least this far above the hero's head. */
 const TALK_UP = 0.3, TALK_OVER_HEAD = 0.1;
 /** The top of a hood or helmet above the head point (m), and how far a talk's view may rise to leave it out of the shot. */
@@ -281,7 +286,7 @@ export class HeroCamera {
       }
     }
     this.lift += (want - this.lift) * (dt > 0 ? damp(6, dt) : 1);
-    const { back, len, free, slid } = this.trailAim(head, room, this.lift);
+    const { back, len, free, slid } = this.trailAim(head, room, this.lift, true);
     // As far back as wanted, short of walls, ground and rock (with a margin), eased out again after.
     // (Coming in it eases too, but never more than SIGHT_GIVE past what is free: still short of the wall by the near
     // plane's reach. Snapping in at once, it jumped as the hero turned by a wall.)
@@ -301,7 +306,7 @@ export class HeroCamera {
    * The camera's way back from `head` (a unit vector), the distance it wants and the distance free along it: the
    * pitch asked for, `lift` steeper, and in a `room` kept under its ceiling and over its floor (`slid`: it was).
    */
-  private trailAim(head: Vector3, room: { floor: number; ceiling: number } | null, lift: number): { back: Vector3; len: number; free: number; slid: boolean } {
+  private trailAim(head: Vector3, room: { floor: number; ceiling: number } | null, lift: number, soft = false): { back: Vector3; len: number; free: number; slid: boolean } {
     const pitch = Math.max(-1.45, this.pitch - lift), cp = Math.cos(pitch);
     const back = this.off.set(Math.sin(this.yaw) * cp, -Math.sin(pitch), Math.cos(this.yaw) * cp).multiplyScalar(this.zoom);
     let slid = false;
@@ -312,8 +317,20 @@ export class HeroCamera {
     }
     const len = back.length();
     if (len > 1e-6) back.divideScalar(len);
-    return { back, len, free: len > 1e-6 ? this.reach(head, back, len) : 0, slid };
+    let free = len > 1e-6 ? this.reach(head, back, len) : 0;
+    // (`soft`, in a room: what is free a little to either side counts too, the less the further aside, so the camera
+    // comes in before the corner of a chimney breast or a forge as the view turns towards it, not in one jump at it.)
+    if (soft && room && len > 1e-6) {
+      for (const turn of SOFT_TURNS) {
+        if (free <= Math.abs(turn) * SOFT) continue;
+        const c = Math.cos(turn), s = Math.sin(turn);
+        const side = this.side.set(back.x * c + back.z * s, back.y, -back.x * s + back.z * c);
+        free = Math.min(free, this.reach(head, side, len) + Math.abs(turn) * SOFT);
+      }
+    }
+    return { back, len, free, slid };
   }
+  private readonly side = new Vector3();
 
   /**
    * How far (m) the camera may stand from `head` along `ray` (a unit vector), up to `len`: the last clear point before
