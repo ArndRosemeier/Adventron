@@ -54,6 +54,8 @@ export function factsOf(s: Society, id: string, t: number, cue: Cue, near?: stri
   };
   if (strongest) { facts.feeling = strongest.kind; facts.feelingStrength = strongest.intensity; }
   if (dearInFight) facts.worriedFor = String(dearInFight.atom.args.who);
+  const asking = s.askingAbout(id, t);
+  if (asking) { facts.askingFor = asking.who; facts.foes = [asking.by]; }
   if (near) {
     const rel = s.community.relation(id, near, t);
     const known = !!rel && (rel.familiarity > 0.05 || rel.ties.length > 0);

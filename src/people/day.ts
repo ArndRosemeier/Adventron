@@ -105,6 +105,8 @@ export const REACTIONS: readonly ReactionSpec[] = [
   { kind: 'leave_home', priority: 7, responses: [{ id: 'go', activity: 'leave_home', here: true, minutes: 10, considerations: [] }] },
   // Found the hero fallen and brought them in: by them, at their house, until they are up and about (plan 4c).
   { kind: 'nurse', priority: 7, responses: [{ id: 'nurse', activity: 'nurse', considerations: [] }] },
+  // Asking the hero for help: up to them, and say it (plan 4d).
+  { kind: 'ask_hero', priority: 6, responses: [{ id: 'ask', activity: 'ask_hero', here: true, minutes: 12, considerations: [] }] },
   { kind: 'leave_night', priority: 7, responses: [{ id: 'go', activity: 'leave_night', here: true, minutes: 10, considerations: [] }] },
 ];
 

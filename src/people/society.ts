@@ -238,6 +238,9 @@ export class Society implements World {
   private readonly parties = new Map<string, Party>();
   /** Who has gone along with the hero (plan 4c): with them until they part. */
   private readonly withHero = new Set<string>();
+  /** Who asked the hero for help about whom (`id/who`: once each), and whom each is asking about now. */
+  private readonly askedHero = new Set<string>();
+  private readonly askingHero = new Map<string, { readonly who: string; readonly by: string }>();
   /** Who is by the hero they brought in, where, and until when (not saved: an hour's care). */
   private readonly nursing = new Map<string, { readonly place: string; readonly until: number }>();
 
@@ -978,7 +981,7 @@ export class Society implements World {
     const r = this.residents.get(id);
     if (!r || this.withHero.has(id) || this.visitors.has(id) || this.captives.has(id) || r.def.tags.includes('child')) return false;
     const aim = this.people.get(id).now(t).aim ?? '';
-    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:');
+    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null;
   }
 
   /** The hero asks `id` to come along (plan 4c): yes, and they go with them, or no. Seeded by who and when. */
@@ -989,7 +992,7 @@ export class Society implements World {
     const c = this.adventurers.get(id), aim = this.people.get(id).now(t).aim ?? '';
     if ((c?.mending !== undefined && c.mending > t) || this.troubleAtHome(id, t)) return false;
     const rel = this.community.relation(id, 'hero', t), tr = this.community.traits(id);
-    const going = aim.startsWith('go_after:') || aim.startsWith('stand_by:');
+    const going = aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null;
     const yes = 0.15 + 0.35 * (rel?.liking ?? 0) + 0.25 * (rel?.trust ?? 0) + 0.15 * tr.extraversion + 0.1 * tr.agreeableness + (going ? 0.35 : 0) + (c ? 0.15 : 0) - (this.partyOf(id) ? 0.25 : 0);
     if (hashToFloat(deriveSeed(this.seed, 'come along', id, Math.round(t * 60))) >= Math.max(0.05, Math.min(0.9, yes))) return false;
     if (this.partyOf(id)) this.leaveParty(id, null, t);
@@ -1065,6 +1068,45 @@ export class Society implements World {
     return { who: id, place, x, y: d.y, z, yaw: d.yaw };
   }
 
+  /**
+   * Would `id` go up to the hero, near them now, and ask them for help (plan 4d)? Someone dear to them taken (or a friend
+   * who asked them), not talked out of it, and not asked the hero yet: the desperate ask anyone; others the hero they
+   * know and do not dislike, the outgoing sooner. Seeded by who and the hour. What they would ask about, or null.
+   */
+  wouldAskHero(id: string, t: number): { readonly who: string; readonly by: string } | null {
+    if (!this.onMind(id) || this.withHero.has(id) || this.captives.has(id) || this.visitors.has(id)) return null;
+    const v = this.people.get(id).now(t);
+    if (v.activity === 'sleep' || v.activity === 'ask_hero' || v.walking && !v.aim) return null;
+    const c = this.concerns(id, t).filter((x) => (x.kind === 'taken' || x.kind === 'asked') && !x.data?.persuaded && !this.askedHero.has(`${id}/${x.args?.who}`))
+      .sort((a, b) => b.stake - a.stake)[0];
+    if (!c) return null;
+    const rel = this.community.relation(id, 'hero', t), tr = this.community.traits(id), known = !!rel && rel.familiarity > 0.05;
+    if ((rel?.liking ?? 0) < -0.1) return null;
+    const chance = c.stake >= 0.8 ? 0.6 + 0.3 * tr.extraversion : known ? 0.25 + 0.4 * tr.extraversion + 0.3 * (rel?.liking ?? 0) : 0.1 * tr.extraversion;
+    if (hashToFloat(deriveSeed(this.seed, 'ask the hero', id, Math.floor(t / 60))) >= chance) return null;
+    return { who: String(c.args!.who), by: String(c.args!.by) };
+  }
+
+  /** `id` goes up to the hero and asks them for help with `who`, taken by `by` (said aloud: those near hear it). */
+  askHero(id: string, who: string, by: string, t: number): void {
+    t = Math.max(t, this.time);
+    this.advance(t);
+    this.askedHero.add(`${id}/${who}`);
+    this.askingHero.set(id, { who, by });
+    const hid = `asked_help:${id}:${who}:hero:${Math.round(t * 60)}`;
+    this.community.record({ id: hid, time: t, atoms: [{ predicate: 'asked_help', args: { asker: id, who, by } }, { predicate: 'taken', args: { who, by } }], kind: 'asked_help', place: this.town.decision.id, salience: 0.7 });
+    const w = this.whereabouts(id, t), src: Source = { x: w.x, y: w.y + 1.5, z: w.z, loud: 8, seen: false };
+    for (const h of [...new Set([id, ...perceivers(this.sensors(t), src, this.senseAt(t)).map((p) => p.holder)])].sort()) this.community.witness(h, hid, { sense: 'hearing', time: t });
+    const p = this.people.get(id);
+    p.notice({ id: `ask_hero:${id}:${Math.round(t * 60)}`, kind: 'ask_hero', t });
+    p.advance(t);
+  }
+
+  /** Whom `id` is asking the hero about now (going up to them), and taken by what, if anyone. */
+  askingAbout(id: string, t: number): { readonly who: string; readonly by: string } | null {
+    return this.people.get(id).now(t).activity === 'ask_hero' ? this.askingHero.get(id) ?? null : null;
+  }
+
   /** An adventurer not laid up with a wound, not held, not away, not needed at home: fit to go out today. */
   private fitToGo(id: string, t: number): boolean {
     const c = this.adventurers.get(id);
@@ -1123,13 +1165,19 @@ export class Society implements World {
     if (p.members.length < 2) this.parties.delete(p.id);
   }
 
+  /** Whom `id` is set on going after (their aim, or what they asked the hero about), if anyone: that is no trouble calling them home. */
+  private goingFor(id: string, t: number): string | null {
+    const aim = this.people.get(id).now(t).aim ?? '', m = /^(?:go_after|seek_help):(.+)$/.exec(aim);
+    return m?.[1] ?? this.askingHero.get(id)?.who ?? null;
+  }
+
   /** Do they believe someone of their own house taken or gone missing (lately)? */
   private troubleAtHome(id: string, t: number): boolean {
     const house = this.residents.get(id)!.home.household;
     for (const p of ['taken', 'missing']) {
       for (const b of this.community.beliefs(id, { predicate: p }, t)) {
         const r = this.residents.get(String(b.atom.args.who));
-        if (r && r.def.id !== id && r.home.household === house && b.atom.polarity !== false && b.confidence >= 0.5 && t - b.aboutTime < 3 * DAY) return true;
+        if (r && r.def.id !== id && r.def.id !== this.goingFor(id, t) && r.home.household === house && b.atom.polarity !== false && b.confidence >= 0.5 && t - b.aboutTime < 3 * DAY) return true;
       }
     }
     return false;

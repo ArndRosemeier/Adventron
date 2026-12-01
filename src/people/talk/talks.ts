@@ -139,7 +139,7 @@ export class Talks {
     const at = this.momentOf(id, t, near);
     const got = this.barks.say(id, facts, t, (m) => this.fitting(def, m, at, t));
     if (!got) return null;
-    const worried = typeof facts.worriedFor === 'string' ? this.speaking.name(facts.worriedFor) : undefined;
+    const worried = typeof facts.askingFor === 'string' ? this.speaking.name(facts.askingFor) : typeof facts.worriedFor === 'string' ? this.speaking.name(facts.worriedFor) : undefined;
     const foe = Array.isArray(facts.foes) && facts.foes.length ? this.speaking.name(String(facts.foes[0])) : undefined;
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
     this.written.set(text, got.line);
@@ -367,7 +367,7 @@ export class HeroTalk {
    * to go after them; going after them, or after one who wronged them, words to hold them back.
    */
   private troubleTopics(t: number): Topic[] {
-    const s = this.talks.society, aim = s.people.get(this.person).now(t).aim ?? '', out: Topic[] = [];
+    const s = this.talks.society, asking = s.askingAbout(this.person, t), aim = s.people.get(this.person).now(t).aim ?? (asking ? `seek_help:${asking.who}` : ''), out: Topic[] = [];
     if (!aim) return out;
     for (const c of s.concerns(this.person, t)) {
       const who = String(c.args?.who ?? c.key);

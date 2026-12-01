@@ -22,6 +22,8 @@ const GREET_NEAR = 4.5, GREET_AGAIN = 120;
 const LOOK_NEAR = 7;
 /** One out with the hero keeps about this far from them (m). */
 const BESIDE = 2.2;
+/** Someone in trouble within this of the hero may come up to ask them for help (m). */
+const ASK_NEAR = 12;
 /** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
 const ONTO_SPOT = 0.8;
 /** Within this of the hero a body counts as seen (m). */
@@ -83,6 +85,8 @@ export class Residents {
   private society: Society | null = null;
   private readonly shown = new Set<string>();
   private readonly greeted = new Map<string, number>();
+  /** The game minute each person near last weighed going up to the hero. */
+  private readonly thought = new Map<string, number>();
   /** Each person's last way walked (residents' bodies follow it on after the walk is over, while behind). */
   private readonly walked = new Map<string, readonly number[]>();
   /** Where the day last had each person (a place's name: walking, where they walk to). */
@@ -205,7 +209,7 @@ export class Residents {
 
   /** What `id`'s body should do now. */
   bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
-    if (w.activity === 'follow' && !w.walking) return this.alongWithHero(s, w, t, hero, id);
+    if ((w.activity === 'follow' || w.activity === 'ask_hero') && !w.walking) return this.alongWithHero(s, w, t, hero, id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
     const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;
@@ -280,7 +284,15 @@ export class Residents {
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
   private meet(s: Society, def: InhabitantDef, w: Whereabouts, t: number, hero: Hero): void {
     const id = def.id, place = this.town.decision.id;
-    if (w.hidden || w.activity === 'sleep' || Math.hypot(hero.x - w.x, hero.z - w.z) > GREET_NEAR) return;
+    if (w.hidden || w.activity === 'sleep') return;
+    const far = Math.hypot(hero.x - w.x, hero.z - w.z);
+    // Someone in trouble who sees the hero near may come up and ask them for help (looked at once a game minute each).
+    if (far < ASK_NEAR && Math.floor(t) !== this.thought.get(id)) {
+      this.thought.set(id, Math.floor(t));
+      const ask = s.wouldAskHero(id, t);
+      if (ask) s.askHero(id, ask.who, ask.by, t);
+    }
+    if (far > GREET_NEAR) return;
     const last = this.greeted.get(id);
     if (last !== undefined && t - last < GREET_AGAIN) return;
     this.greeted.set(id, t);

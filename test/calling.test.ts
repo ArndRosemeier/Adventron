@@ -149,3 +149,28 @@ test('the hero fallen is found, brought into a house with an open door and the f
   s.advance(17 * 60);
   assert.notEqual(s.people.get(n.who).now(17 * 60).activity, 'nurse', 'and back to their day after');
 });
+
+test('someone whose own is taken goes up to the hero near and asks for help, once, and may come along with them', () => {
+  const town = terrain.town('town:start')!;
+  const all = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => d.day !== 'carter');
+  const home = all.find((d) => !d.tags.includes('child') && all.some((o) => o.id !== d.id && o.home.building === d.home.building && o.knows.some((k) => k.other === d.id && k.ties.includes('kin'))))!;
+  const kin = all.find((o) => o.id !== home.id && o.home.building === home.home.building && o.knows.some((k) => k.other === home.id && k.ties.includes('kin')))!;
+  const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z) };
+  const s = new Society(SEED, town, [home, kin, ...all.filter((d) => d !== home && d !== kin).slice(0, 4)], world, 0);
+  s.advance(9 * 60);
+  const w = s.whereabouts(home.id, 9 * 60);
+  s.take(home.id, 'goblin', w.x + 30, w.z, 9 * 60);
+  s.community.witness(kin.id, `taken:${home.id}:${9 * 60 * 60}`, { sense: 'hearing', time: 9 * 60 });
+  let t = 9 * 60 + 5, ask = null;
+  for (; t < 14 * 60 && !ask; t += 5) { s.advance(t); ask = s.wouldAskHero(kin.id, t); }
+  assert.ok(ask && ask.who === home.id && ask.by === 'goblin', 'they would ask the hero about the one taken');
+  s.askHero(kin.id, ask.who, ask.by, t);
+  s.advance(t + 1);
+  assert.equal(s.people.get(kin.id).now(t + 1).activity, 'ask_hero');
+  assert.deepEqual(s.askingAbout(kin.id, t + 1), { who: home.id, by: 'goblin' });
+  assert.ok(s.mayAskAlong(kin.id, t + 1), 'the hero may ask them along');
+  assert.equal(s.wouldAskHero(kin.id, t + 20), null, 'asked once');
+  let yes = false;
+  for (let u = t + 2; u < t + 12 && !yes; u++) yes = s.askAlong(kin.id, u);
+  assert.ok(yes, 'and come along');
+});

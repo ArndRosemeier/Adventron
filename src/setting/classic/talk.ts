@@ -12,6 +12,7 @@ type Lines = Partial<Record<SayWhen, readonly string[]>>;
 
 /** Warm: kind, glad of company, asks after people. */
 const warm: Lines = {
+  askHelp: ['Please, {them}, I beg you. {foe} have taken {who}. Will you help me bring them home?', 'You look like you can handle yourself. {who} is gone, taken by {foe}. Please help.'],
   nursing: ['There you are, awake at last. I found you lying out there and carried you in.', 'Easy now, you\'re safe. You took a bad knock out there.'],
   joinYes: ['Gladly, {them}. Lead on, I\'m with you.', 'Of course I\'ll come. Better two than one.'],
   joinNo: ['I\'d like to, {them}, truly, but not today.', 'Forgive me, I can\'t go with you just now.'],
@@ -60,6 +61,7 @@ const warm: Lines = {
 
 /** Shy: few words, polite, keeps to themselves. */
 const shy: Lines = {
+  askHelp: ['Ex-excuse me... {who} was taken. By {foe}. Could you... would you help?', 'I don\'t know who else to ask. They took {who}. Please.'],
   nursing: ['Oh, you\'re awake. I... I found you out there. You were hurt.', 'Don\'t get up too quick. You were in a bad way.'],
   joinYes: ['M-me? Yes. Yes, I\'ll come.', 'If you\'ll have me. I\'ll try not to be a burden.'],
   joinNo: ['I... no, I don\'t think I can. Sorry.', 'Not today. I\'m sorry.'],
@@ -108,6 +110,7 @@ const shy: Lines = {
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
 const calm: Lines = {
+  askHelp: ['A word, if you will. {foe} have taken {who}. I need someone who can fight.', '{who} is held by {foe}. I\'d be grateful for your help.'],
   nursing: ['Awake, then. I found you out past the fields and brought you here.', 'Rest a moment. You were lucky I came by.'],
   joinYes: ['Very well. I\'ll walk with you.', 'Aye, I\'ll come. Keep a steady pace.'],
   joinNo: ['Not today, I think. Ask me again.', 'No. I have reasons enough to stay.'],
@@ -156,6 +159,7 @@ const calm: Lines = {
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
 const brash: Lines = {
+  askHelp: ['You! You can swing a blade? {foe} took {who}. Help me get them back.', '{foe} have got {who}. I\'m going after them. You with me?'],
   nursing: ['Ha, you\'re alive! Found you face down out there. Heavy, too.', 'Look who\'s awake. You owe me a drink for the carrying.'],
   joinYes: ['Ha! About time someone asked. Let\'s go!', 'With you? Try and stop me.'],
   joinNo: ['Not today, friend. Got my own business.', 'Hah, no. Ask me when I\'m bored.'],
@@ -204,6 +208,7 @@ const brash: Lines = {
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
 const fretful: Lines = {
+  askHelp: ['Please, please help me! {foe} took {who}!', 'You have to help! {who}, they took {who}, the {foe}!'],
   nursing: ['Oh, thank goodness, you\'re awake! I thought you were dead!', 'You were lying so still out there. Are you all right?'],
   joinYes: ['Oh! Oh, all right. Stay close, won\'t you?', 'I\'ll come. I\'m frightened, but I\'ll come.'],
   joinNo: ['Oh, no, no, I couldn\'t. Not out there.', 'I\'m sorry, I can\'t. I just can\'t.'],
@@ -252,6 +257,7 @@ const fretful: Lines = {
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
 const gruff: Lines = {
+  askHelp: ['{foe} took {who}. I need a fighter. You.', 'You. {who}\'s been taken. Help or don\'t, but say so.'],
   nursing: ['Awake. Good. Found you out there, half dead.', 'Don\'t thank me. Just don\'t do it again.'],
   joinYes: ['Fine. Don\'t make me regret it.', 'Hm. I\'ll come.'],
   joinNo: ['No.', 'Not today. Ask someone else.'],
@@ -300,6 +306,7 @@ const gruff: Lines = {
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
 const merry: Lines = {
+  askHelp: ['No jests today, friend. {foe} took {who}. Will you help?', 'I\'ve no laugh left. {who}\'s taken. Please, help me.'],
   nursing: ['Back with us! You gave me a fright out there, lying like a sack.', 'Awake! I\'ve carried lighter barrels, I\'ll tell you that.'],
   joinYes: ['Ooh, an outing! Lead on, {them}!', 'Why not? It\'ll make a story for the inn!'],
   joinNo: ['Ah, not today, {them}! Another time, maybe.', 'Tempting, but no. Ask me tomorrow!'],
@@ -373,6 +380,8 @@ export const talk: TalkDef = {
     { id: 'late', say: 'lateOut', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'night' }, { key: 'outdoors', is: true }, { key: 'walking', is: true }], again: 120, chance: 0.4 },
     { id: 'morning', say: 'morning', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'morning' }, { key: 'outdoors', is: true }], again: 24 * 60, chance: 0.4 },
     { id: 'evening', say: 'evening', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'evening' }], again: 24 * 60, chance: 0.3 },
+    // Gone up to the hero for help with someone taken (plan 4d).
+    { id: 'ask-help', say: 'askHelp', when: [{ key: 'cue', is: ['tick', 'pass'] }, { key: 'activity', is: 'ask_hero' }], weight: 10, again: 120, chance: 1 },
     // Having brought the fallen hero in: to them, once they come to (plan 4c).
     { id: 'nursing', say: 'nursing', when: [{ key: 'cue', is: ['tick', 'pass'] }, { key: 'activity', is: 'nurse' }], weight: 9, again: 120, chance: 1 },
     // Leaving the hero of their own accord (plan 4c): said as they go.

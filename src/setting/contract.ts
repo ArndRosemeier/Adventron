@@ -1607,13 +1607,13 @@ export interface InhabitantDef {
  * `strangerNear` (muttered as a stranger passes). Going out with the hero (plan 4c): `joinYes` and `joinNo` (asked to come
  * along), `parted` (told they may go their own way), and leaving of their own accord: `leaveHurt` (a wound), `leaveHome`
  * (trouble at home), `leaveNight` (the day is done); `nursing` (to the hero, come to in their house after they found
- * them fallen and brought them in).
+ * them fallen and brought them in); `askHelp` (gone up to the hero to ask for help: {who} taken, {foe} by whom).
  */
 export const SAY_WHEN = [
   'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear', 'busy',
   'helpThanks', 'talkedOut', 'notTalkedOut',
-  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing',
+  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 
