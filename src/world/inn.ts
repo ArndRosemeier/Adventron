@@ -71,14 +71,15 @@ export function furnishInn(
   }
 
   // The pieces laid by hand, in order; one that does not fit is left out.
-  inn.lay.forEach((p: InnPiece, i) => {
-    if (p.hearth && p.hearth !== (side ? 'side' : 'back')) return;
+  interface Placed { a: number; bb: number; fa: number; fb: number; ka: number; kb: number; alongA: boolean; need: Box; fits: boolean }
+  const placePiece = (p: InnPiece): Placed | null => {
+    if (p.hearth && p.hearth !== (side ? 'side' : 'back')) return null;
     const k = things.catalogue.kind(p.kind);
-    if (!k.size) return;
+    if (!k.size) return null;
     let [fa, fb] = p.face === 'front' ? [0, -1] : p.face === 'back' ? [0, 1] : p.face === 'left' ? [-flip, 0] : [flip, 0];
     let a = ma + flip * (p.a[0] * ha + p.a[1]), bb = mb + p.b[0] * hb + p.b[1];
     if (p.byHearth !== undefined) {
-      if (!fire) return;
+      if (!fire) return null;
       a = fire.a + fire.fa * p.byHearth; bb = fire.b + fire.fb * p.byHearth;
       [fa, fb] = [-fire.fa, -fire.fb];
     }
@@ -96,9 +97,12 @@ export function furnishInn(
     // (A table's ends may come up to a wall; never its sides.)
     const slack = clear ? END_CLEAR : 0;
     const fits = Math.abs(need.a - ma) + need.ha <= ha + (alongA ? 0.05 : slack) && Math.abs(need.b - mb) + need.hb <= hb + (alongA ? slack : 0.05) && !blocked.some((q) => meets(need, q));
-    if (!fits && !p.must) return;
+    return { a, bb, fa, fb, ka, kb, alongA, need, fits };
+  };
+  const layPiece = (p: InnPiece, i: number, at: Placed): void => {
+    const { a, bb, fa, fb, ka, kb, alongA } = at;
     layAt(p.kind, a, bb, fa, fb, `${i}`);
-    blocked.push(need);
+    blocked.push(at.need);
     // Its seats along its sides (or its front), facing it.
     if (p.seats) {
       const sk = things.catalogue.kind(p.seats.kind), off = (alongA ? ka : kb) + SEAT_GAP + sk.size!.d / 2, len = 2 * (alongA ? kb : ka);
@@ -111,7 +115,29 @@ export function furnishInn(
         }
       }
     }
+  };
+  const spread: { p: InnPiece; i: number }[] = [];
+  inn.lay.forEach((p: InnPiece, i) => {
+    // (The pieces laid with room round them, when spread: after the rest, below.)
+    if (inn.spread !== undefined && p.clear) { spread.push({ p, i }); return; }
+    const at = placePiece(p);
+    if (at && (at.fits || p.must)) layPiece(p, i, at);
   });
+  // Spread: each next where it stands furthest from those laid before (the first: the first that fits).
+  const laid: Box[] = [];
+  for (let n = 0; n < (inn.spread ?? 0); n++) {
+    let best: { p: InnPiece; i: number; at: Placed } | null = null, far = -1;
+    for (const c of spread) {
+      const at = placePiece(c.p);
+      if (!at?.fits) continue;
+      const d = laid.length ? Math.min(...laid.map((q) => Math.hypot(q.a - at.need.a, q.b - at.need.b))) : 0;
+      if (d > far + 1e-6) { far = d; best = { ...c, at }; }
+      if (!laid.length) break;
+    }
+    if (!best) break;
+    layPiece(best.p, best.i, best.at);
+    laid.push(best.at.need);
+  }
 
   // At the foot of the stairs up, the way to the rooms above (where the household sleeps, out of sight).
   const up = plan.stairs.find((x) => x.storey === 0);

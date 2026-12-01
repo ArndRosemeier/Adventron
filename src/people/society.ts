@@ -295,7 +295,8 @@ export class Society implements World {
       // Everyone in town knows the taproom of its inn and what stands in it, from going there.
       for (const h of this.town.furnished().open.values()) {
         if (h.building.kind !== 'inn') continue;
-        const id = `inn:${h.room}`, atoms = this.things.find({ area: h.room }).flatMap((t) => sightOf(this.things, t.id));
+        // (Its furniture and fittings, not every mug and pipe on its tables: a big taproom's clutter crowded out all else they knew.)
+        const id = `inn:${h.room}`, atoms = this.things.find({ area: h.room }).filter((t) => t.on === undefined).flatMap((t) => sightOf(this.things, t.id));
         this.community.record({ id, time: start, atoms, kind: 'home', place: h.room, salience: 0.05 });
         for (const r of residents.values()) this.community.witness(r.def.id, id, { sense: 'sight', time: start });
       }
@@ -1663,6 +1664,10 @@ export class Society implements World {
       busy: () => this.busy(),
       hired: () => this.hires,
       hire: (id, tag, household) => { const had = this.hires.get(id) ?? []; this.hires.set(id, [...new Set([...had, tag, household])]); },
+      shown: (household) => {
+        const h = [...this.town.furnished().open.values()].find((x) => x.household === household);
+        return h ? this.things.find({ area: h.room }).flatMap((x) => sightOf(this.things, x.id)) : [];
+      },
       householdOf: (id) => this.residents.get(id)!.home.household,
     };
   }
@@ -1950,6 +1955,14 @@ export class Society implements World {
 
   /** Across a room round what stands in it. */
   private inRoom(id: number, a: Spot, b: Spot): number[] {
+    // (The same two spots' way across the room serves every walk between them: worked out once.)
+    return once(this.across, `${id}|${a.x},${a.z}|${b.x},${b.z}`, () => this.roomWay(id, a, b));
+  }
+
+  /** Ways across a room between two spots (`inRoom`), by house and spots. */
+  private readonly across = new Map<string, number[]>();
+
+  private roomWay(id: number, a: Spot, b: Spot): number[] {
     const h = this.town.openHouse(id)!;
     const p = roomPath(h.plan, toLocalOf(h.building, a.x, a.z), toLocalOf(h.building, b.x, b.z));
     if (!p) return [a.x, a.z, b.x, b.z];

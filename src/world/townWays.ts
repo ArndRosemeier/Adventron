@@ -246,7 +246,7 @@ export class TownWays {
       for (const o of g.cells[i + j * g.nx]) {
         if (this.seen[o] === stamp) continue;
         this.seen[o] = stamp;
-        if (!skip.includes(o) && this.legHits(o, ax, az, bx, bz)) return false;
+        if (skip.includes(o) ? this.wallsHit(o, ax, az, bx, bz) : this.legHits(o, ax, az, bx, bz)) return false;
       }
       return true;
     };
@@ -260,6 +260,17 @@ export class TownWays {
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (!test(ci + di, cj + dj)) return false;
     }
     return true;
+  }
+
+  /**
+   * Whether a leg from or to where one stands at obstacle `o` (before a temple's porch, by a fence) still goes through
+   * a house's own walls (going past its door to the far side of it): never when an end is inside them.
+   */
+  private wallsHit(o: number, ax: number, az: number, bx: number, bz: number): boolean {
+    if (o >= this.houses.length) return false;
+    const b = this.houses[o].b, [ua, va] = toLocalOf(b, ax, az), [ub, vb] = toLocalOf(b, bx, bz);
+    if ((Math.abs(ua) < b.hu && Math.abs(va) < b.hv) || (Math.abs(ub) < b.hu && Math.abs(vb) < b.hv)) return false;
+    return crosses(ua, va, ub, vb, b.hu, b.hv);
   }
 
   /** Whether the leg comes within a body's breadth of obstacle `o` (a house by its index, else a fence segment). */

@@ -44,6 +44,8 @@ export const inn: InnDef = {
   models,
   scales,
   pack: 'inn',
+  // A dozen long tables at most, spread over the floor: the bigger taproom keeps its open floor and its ways between.
+  spread: 12,
   // What people carry and may drop in the street (a purse, a clay pipe, keys), and the notice they pin up for it.
   notices: { notice: 'notice', lose: ['coins', 'pipe', 'keys'], dear: { coins: 0.75, keys: 0.6, pipe: 0.4 } },
   // The fire eats a log each time it is tended; a mug from the keg takes a little ale. Low, the house sees to it: the

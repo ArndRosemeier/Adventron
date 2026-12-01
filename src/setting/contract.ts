@@ -1533,6 +1533,12 @@ export interface InnDef {
   readonly stocks?: readonly StockDef[];
   /** The pieces laid by hand, in order; one that does not fit the room is left out. */
   readonly lay: readonly InnPiece[];
+  /**
+   * At most this many of the pieces laid with room round them (`InnPiece.clear`: the long tables), spread over the floor
+   * (each where it stands furthest from those laid before), so a big room keeps its open floor and its ways between.
+   * None: as many as fit, in order.
+   */
+  readonly spread?: number;
   /** Then the rest, by the kinds' rules. */
   readonly dress: readonly DressItem[];
 }

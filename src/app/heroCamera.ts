@@ -19,6 +19,14 @@ const LOOK = 0.0035;
 const NEAR = 0, FAR = 18, FIRST = 0.6;
 /** The camera's own reach as a body (m), the radius from which a body counts as a giant's, and how far under the head the hero's feet are. */
 const CAM_R = 0.3, GIANT_R = 2, HERO_EYE = 1.6;
+/** In a room the camera keeps this far (m) under its ceiling and over its floor (a little past the sight margin). */
+const ROOM_CLEAR = 0.4;
+/** The camera keeps this far (m) from walls and rock; by a wall the hero stands closer to, as close as they are but no closer than SIGHT_LEAST (the near plane's reach). */
+const SIGHT_MARGIN = 0.35, SIGHT_LEAST = 0.22;
+/** How far past the free distance the camera may still be while it comes in (m): SIGHT_MARGIN less the near plane's reach. */
+const SIGHT_GIVE = 0.12;
+/** Backed against a wall in a room, the camera rises over the hero by up to LIFT_MOST (rad, in LIFT_STEP steps) until LIFT_ENOUGH m is free. */
+const LIFT_MOST = 1.2, LIFT_STEP = 0.15, LIFT_ENOUGH = 2.2;
 /** A talk's view (m): this far above the aim (about eye height, under a room's wall tops), and at least this far above the hero's head. */
 const TALK_UP = 0.3, TALK_OVER_HEAD = 0.1;
 /** The top of a hood or helmet above the head point (m), and how far a talk's view may rise to leave it out of the shot. */
@@ -59,6 +67,7 @@ export class HeroCamera {
   private lmb = false;
   private rmb = false;
   private readonly eye = new Vector3();
+  private readonly off = new Vector3();
   /**
    * Through a portal (app/portals.ts): a point behind the head that lies beyond an opening is looked up in the
    * world on the far side, at the point it joins (null: not beyond one).
@@ -257,23 +266,81 @@ export class HeroCamera {
   /** Place the camera behind the hero's head (`head` the point it orbits). */
   trail(head: Vector3, dt: number): void {
     if (this.talking) return;
-    const cp = Math.cos(this.pitch);
-    const dir = new Vector3(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
-    // As far back as wanted, short of ground and rock (with a margin), eased out again after.
-    let free = this.zoom;
-    const steps = Math.ceil(this.zoom / 0.25);
-    for (let i = 1; i <= steps; i++) {
-      const d = (i / steps) * this.zoom;
-      const at = { x: head.x - dir.x * d, y: head.y - dir.y * d, z: head.z - dir.z * d };
+    // In a room the camera keeps between its floor and its ceiling, sliding along under the ceiling (and over the
+    // floor) instead of being pulled in to the head: looking down at the hero in a taproom is from under its beams.
+    // With a wall close behind the hero it rises over their head, looking down on them, as far as the ceiling lets it,
+    // rather than coming into their eyes (`lift`, eased).
+    const room = this.world.roomAt?.(head.x, head.y - HERO_EYE, head.z) ?? null;
+    let want = 0;
+    if (room && this.zoom > FIRST) {
+      let most = -1;
+      for (let lift = 0; lift <= LIFT_MOST + 1e-6; lift += LIFT_STEP) {
+        const { free, len } = this.trailAim(head, room, lift);
+        if (free > most + 0.05) { most = free; want = lift; }
+        if (free >= Math.min(len, LIFT_ENOUGH)) { want = lift; break; }
+      }
+    }
+    this.lift += (want - this.lift) * (dt > 0 ? damp(6, dt) : 1);
+    const { back, len, free, slid } = this.trailAim(head, room, this.lift);
+    // As far back as wanted, short of walls, ground and rock (with a margin), eased out again after.
+    // (Coming in it eases too, but never more than SIGHT_GIVE past what is free: still short of the wall by the near
+    // plane's reach. Snapping in at once, it jumped as the hero turned by a wall.)
+    this.dist = free < this.dist
+      ? Math.max(free, Math.min(free + SIGHT_GIVE, this.dist - (this.dist - free) * (dt > 0 ? damp(14, dt) : 1)))
+      : this.dist + (free - this.dist) * damp(room ? 6 : 3, dt);
+    this.eye.copy(head).addScaledVector(back, this.dist);
+    this.camera.position.copy(this.eye);
+    if ((slid || this.lift > 0.02) && this.dist > FIRST && len > 1e-6) this.camera.lookAt(head);
+    else this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+  }
+
+  /** How much more the camera looks down on the hero than asked, to keep clear of a wall behind them in a room (rad). */
+  private lift = 0;
+
+  /**
+   * The camera's way back from `head` (a unit vector), the distance it wants and the distance free along it: the
+   * pitch asked for, `lift` steeper, and in a `room` kept under its ceiling and over its floor (`slid`: it was).
+   */
+  private trailAim(head: Vector3, room: { floor: number; ceiling: number } | null, lift: number): { back: Vector3; len: number; free: number; slid: boolean } {
+    const pitch = Math.max(-1.45, this.pitch - lift), cp = Math.cos(pitch);
+    const back = this.off.set(Math.sin(this.yaw) * cp, -Math.sin(pitch), Math.cos(this.yaw) * cp).multiplyScalar(this.zoom);
+    let slid = false;
+    if (room && this.zoom > 0) {
+      const top = Math.max(0, room.ceiling - ROOM_CLEAR - head.y), bottom = Math.min(0, room.floor + ROOM_CLEAR - head.y);
+      const y = clamp(back.y, bottom, top);
+      if (y !== back.y) { back.y = y; slid = true; }
+    }
+    const len = back.length();
+    if (len > 1e-6) back.divideScalar(len);
+    return { back, len, free: len > 1e-6 ? this.reach(head, back, len) : 0, slid };
+  }
+
+  /**
+   * How far (m) the camera may stand from `head` along `ray` (a unit vector), up to `len`: the last clear point before
+   * the first that is in ground, rock, a wall or a giant, found to a couple of centimetres (stepping by a quarter metre
+   * alone, the camera jumped a step at a time as the hero turned by a wall).
+   */
+  private reach(head: Vector3, ray: Vector3, len: number): number {
+    // (Where the hero stands closer to a wall than the margin, by a doorway's jamb, the camera may come as close as
+    // they are, or it would be in their eyes the moment it turned to that wall.)
+    const own = (this.world.sightSurface ?? this.world.rockSurface)(head.x, head.y, head.z);
+    const margin = own === null ? SIGHT_MARGIN : Math.min(SIGHT_MARGIN, Math.max(SIGHT_LEAST, own - 0.02));
+    const blocked = (d: number): boolean => {
+      const at = { x: head.x + ray.x * d, y: head.y + ray.y * d, z: head.z + ray.z * d };
       const far = this.lens?.(head, at), w = far?.world ?? this.world, { x, y, z } = far?.p ?? at;
       const rock = (w.sightSurface ?? w.rockSurface)(x, y, z);
-      if (y < w.height(x, z) + 0.35 || (rock !== null && rock < 0.35)) { free = Math.max(0, d - 0.3); break; }
+      if (y < w.height(x, z) + 0.35 || (rock !== null && rock < (far ? SIGHT_MARGIN : margin))) return true;
       // Nor inside a giant: a body wider than a bear's that the hero stands against has the camera in front of it (feet: the hero's, the body is judged by its footprint).
-      if (!far && w.bodies?.(x, z, CAM_R, head.y - HERO_EYE, head.x, head.z, GIANT_R)) { free = Math.max(0, d - 0.3); break; }
+      return !far && !!w.bodies?.(x, z, CAM_R, head.y - HERO_EYE, head.x, head.z, GIANT_R);
+    };
+    const steps = Math.ceil(len / 0.25);
+    for (let i = 1; i <= steps; i++) {
+      const d = (i / steps) * len;
+      if (!blocked(d)) continue;
+      let lo = ((i - 1) / steps) * len, hi = d;
+      for (let k = 0; k < 4; k++) { const mid = (lo + hi) / 2; if (blocked(mid)) hi = mid; else lo = mid; }
+      return Math.max(0, lo - 0.05);
     }
-    this.dist = free < this.dist ? free : this.dist + (free - this.dist) * damp(3, dt);
-    this.eye.copy(head).addScaledVector(dir, -this.dist);
-    this.camera.position.copy(this.eye);
-    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    return len;
   }
 }

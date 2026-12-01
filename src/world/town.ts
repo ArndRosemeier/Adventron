@@ -15,6 +15,17 @@ import { paddockFences } from './townWays';
 /** The kinds of building that stand open (plan 2b): a smithy's front is open to the street, its forge in sight. */
 const OPEN_KINDS: ReadonlySet<TownBuilding['kind']> = new Set(['smithy', 'inn']);
 
+/**
+ * The buildings one walks into stand bigger than the house their plot gave them (Arnd: the inn felt crammed): the inn's
+ * taproom takes a crowd of an evening, the smithy its forge and the smith's work, and in both the camera has room to
+ * stand behind the hero. Plain houses in their way give way to them (settlement's growBuilding).
+ */
+const GROW: Partial<Record<TownBuilding['kind'], number>> = { inn: 2, smithy: 1.4 };
+/** But no wider or deeper than this (m): a big plot's inn stays an inn. */
+const GROW_MOST: Partial<Record<TownBuilding['kind'], number>> = { inn: 20, smithy: 16 };
+/** The inn's taproom is a hall: a higher ceiling than a cottage's (m). */
+const GROW_HEIGHT: Partial<Record<TownBuilding['kind'], number>> = { inn: 3.4 };
+
 /** Ground of a town, per square metre of its raster. */
 export const TownGround = {
   /** Outside the town. */
@@ -545,7 +556,7 @@ export function byHarbour(harbours: readonly Town[], x: number, z: number, withi
 }
 
 export function townPlanOf(d: TownSite, t: Terrain): TownPlan {
-  return planTown({ seed: d.seed ?? t.seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}), ...(d.roads ? { roads: [...d.roads] } : {}) });
+  return planTown({ grow: GROW, growMost: GROW_MOST, growHeight: GROW_HEIGHT, seed: d.seed ?? t.seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}), ...(d.roads ? { roads: [...d.roads] } : {}) });
 }
 
 /** A building's key among every town's (building ids count from 0 in each town). */

@@ -50,8 +50,7 @@ import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { PeopleNear } from './app/peopleNear';
 import { PeopleBodies } from './render/people/PeopleBodies';
-import { toLocalOf } from './world/furnish';
-import { WALL_THICK, type TownBuilding } from '@futuremagic/settlement';
+import { roomCeiling, roomClearance, roomFloor, toLocalOf, type Furnished } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
@@ -201,12 +200,14 @@ export async function start(b: Boot): Promise<void> {
     let bodiesBlock: NonNullable<WalkWorld['bodies']> = () => false;
     const flow = { x: 0, z: 0 };
     let cameraSight = (x: number, y: number, z: number): number | null => terrain.rockSurface(x, y, z);
+    let cameraRoom = (_x: number, _y: number, _z: number): { floor: number; ceiling: number } | null => null;
     const world: WalkWorld = {
       height: (x, z) => drawn.footing(x, z),
       floor: (x, z) => settlements?.floorAt(x, z) ?? null,
       rockSurface: (x, y, z) => terrain.rockSurface(x, y, z),
       // What the camera keeps clear of: rock, and the town's walls (it ended in the inn's wall, or out in the street).
       sightSurface: (x, y, z) => cameraSight(x, y, z),
+      roomAt: (x, y, z) => cameraRoom(x, y, z),
       // The surface as drawn, waves and all: a swimmer rides the swell.
       waterLevel: (x, _y, z) => water?.surfaceAt(x, z) ?? null,
       // The sea far out carries a swimmer back to the land (A10).
@@ -230,7 +231,7 @@ export async function start(b: Boot): Promise<void> {
       const b = plan && (/^\d+$/.test(params.room!) ? plan.buildings[Number(params.room)] : plan.buildings.find((x) => x.kind === params.room));
       if (!b) return null;
       const dx = b.cx - b.door[0], dz = b.cz - b.door[1], d = Math.hypot(dx, dz) || 1;
-      return { at: [b.door[0] + (dx / d) * 1.5, b.door[1] + (dz / d) * 1.5] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
+      return { at: [b.door[0] + (dx / d) * 2.5, b.door[1] + (dz / d) * 2.5] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
     })();
     player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [begin.x, begin.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : startLook));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
@@ -317,23 +318,32 @@ export async function start(b: Boot): Promise<void> {
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
     /** The open building of a town near whose walls (x, z) is inside, if any. */
-    const roomOf = (x: number, z: number): TownBuilding | null => {
+    const houseAt = (x: number, z: number): Furnished | null => {
       for (const town of terrain.towns) {
         if (Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) > 500) continue;
-        for (const h of town.furnished().open.values()) { const [u, v] = toLocalOf(h.building, x, z); if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) return h.building; }
+        for (const h of town.furnished().open.values()) { const [u, v] = toLocalOf(h.building, x, z); if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) return h; }
       }
       return null;
     };
-    const inRoom = (x: number, z: number): boolean => roomOf(x, z) !== null;
-    // In a room the camera stays inside its walls (its doorway shut too), pulled in short of them; out of doors it
-    // keeps out of the houses' walls below their eaves.
+    const inRoom = (x: number, z: number): boolean => houseAt(x, z) !== null;
+    // In a room the camera stays inside its walls (its doorway shut too), under its ceiling and out of its chimney
+    // breast, short of them by CAMERA_CLEAR; out of doors it keeps out of the houses' walls below their eaves.
+    /** The room the hero stands in (not on its threshold, in the thickness of its doorway): the camera keeps to it. */
+    const heroRoom = (): Furnished | null => {
+      const p = player.walker.pos, h = houseAt(p.x, p.z);
+      return h && roomClearance(h, p.x, p.y + 1, p.z, p.y) > 0.05 ? h : null;
+    };
     cameraSight = (x, y, z) => {
-      const p = player.walker.pos, room = roomOf(p.x, p.z);
-      if (room) {
-        const [u, v] = toLocalOf(room, x, z), m = Math.min(room.hu - WALL_THICK - Math.abs(u), room.hv - WALL_THICK - Math.abs(v));
-        if (m < CAMERA_CLEAR) return Math.max(0, m);
+      const p = player.walker.pos, h = heroRoom();
+      if (h) {
+        const m = roomClearance(h, x, y, z, p.y);
+        if (m < CAMERA_CLEAR) return m;
       } else if (y < terrain.roofOver(x, z) + CAMERA_CLEAR && settlements?.standsAgainst(x, z, 0.05)) return 0;
       return terrain.rockSurface(x, y, z);
+    };
+    cameraRoom = (_x, y, _z) => {
+      const h = heroRoom();
+      return h ? { floor: roomFloor(h, y), ceiling: roomCeiling(h, y) } : null;
     };
     const drawThings = (x: number, z: number, dt: number, hero: { x: number; y: number; z: number }) => {
       if (!things) return;

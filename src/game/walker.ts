@@ -31,6 +31,11 @@ export interface WalkWorld {
   floor?(x: number, z: number, y?: number): number | null;
   /** What the camera keeps clear of, if not `rockSurface` (a building one is in: its doorway shut too, so the camera stays in the room). */
   sightSurface?(x: number, y: number, z: number): number | null;
+  /**
+   * The room a body with its feet at (x, y, z) stands in, by its floor and its ceiling (world y), or null out of doors:
+   * the camera keeps between them instead of being pulled in to the head.
+   */
+  roomAt?(x: number, y: number, z: number): { readonly floor: number; readonly ceiling: number } | null;
   /** Walls (buildings, furniture): does a body of radius `r` at (x, z), its feet at `y` (the storey it is on), touch one? */
   wall?(x: number, z: number, r: number, y?: number): boolean;
   /** The water's own current at (x, z), m/s (the sea far out pushing back, plan A10): it carries a swimmer along. */

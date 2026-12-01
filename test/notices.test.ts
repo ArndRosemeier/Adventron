@@ -60,6 +60,7 @@ test('when the night\'s mugs still wait in the morning the innkeeper asks for ha
   assert.ok(!['tamsin', 'corwin', 'aldo'].includes(hand));
   // From then on they are offered the inn's work, as its hands are (once a spot of it is free: within the hour).
   let offered = false;
-  for (let t = s.now; t <= s.now + 60 && !offered; t += 5) { s.advance(t); offered = s.opportunities(hand, t).some((o) => o.activity === 'help'); }
+  const from = s.now;
+  for (let t = from; t <= from + 60 && !offered; t += 5) { s.advance(t); offered = s.opportunities(hand, t).some((o) => o.activity === 'help'); }
   assert.ok(offered, 'the inn\'s work is theirs to do');
 });

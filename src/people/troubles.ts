@@ -68,6 +68,8 @@ export interface TroubleWorld {
   hired(): ReadonlyMap<string, readonly string[]>;
   /** `id` takes on a group's work (`tag`) for a household (and is one of its hands at its things from now on). */
   hire(id: string, tag: string, household: string): void;
+  /** What a household's new hand is shown when taken on: what stands in its open house and lies about there (sight atoms). */
+  shown(household: string): readonly Happening['atoms'][number][];
   /** Who belongs to which household. */
   householdOf(id: string): string;
 }
@@ -270,7 +272,11 @@ export class Troubles {
       const n = this.w.things.get(about);
       this.w.hire(id, String(n.state.wants), this.w.householdOf(String(n.state.author)));
       this.w.things.setState(n.id, { settled: t });
+      // (Shown round: the house's things are theirs to see to now.)
+      const household = this.w.householdOf(String(n.state.author));
       this.w.community.record({ id: `hired:${n.id}`, time: t, atoms: [{ predicate: 'works_at', args: { who: id, place: String(n.state.about) } }], kind: 'hired', place: String(n.state.about), salience: 0.3 });
+      this.w.community.record({ id: `shown:${n.id}`, time: t, atoms: [...this.w.shown(household)], kind: 'home', place: String(n.state.about), salience: 0.05 });
+      this.w.community.witness(id, `shown:${n.id}`, { sense: 'sight', time: t });
       for (const who of [id, String(n.state.author)]) this.w.community.witness(who, `hired:${n.id}`, { sense: 'sight', time: t });
     }
     else if (e === 'return' && this.w.things.has(about) && this.w.things.get(about).state.holder === id && this.w.things.get(about).owner !== id) {

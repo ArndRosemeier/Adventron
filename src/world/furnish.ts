@@ -13,7 +13,7 @@
  * and a thing's yaw as @futuremagic/things has it (yaw 0 faces +z).
  */
 import { Catalogue, dress, offerSpots, spotPose, type KindSpec, type Thing, type Things } from '@futuremagic/things';
-import type { Fixture, InteriorFixture, InteriorFixtureKind, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
+import { storeyAt, type Fixture, type InteriorFixture, type InteriorFixtureKind, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
 import type { HomesDef } from '../setting/contract';
 
@@ -241,4 +241,37 @@ export function layDoorway(things: Things, h: Furnished): void {
   if (!things.catalogue.has('doorway')) return;
   const b = h.building, S = h.plan.storeys[0], [x, z] = toWorldOf(b, 0, S.b0 + 0.55);
   things.create('doorway', { id: `doorway:${h.room}`, x, y: b.floorY + S.y, z, yaw: yawOfLocal(b, 0, -1), area: h.room, owner: h.household });
+}
+
+/**
+ * How far (m) the point (x, y, z) is from what closes in a camera standing in room `h` on the storey of feet at `feetY`:
+ * its walls (the doorway shut), floor and ceiling, and the hearth with its chimney breast, a forge or an oven standing
+ * in it (0: in or past them). The trailing camera keeps this far off them.
+ */
+export function roomClearance(h: Furnished, x: number, y: number, z: number, feetY: number): number {
+  const b = h.building, P = h.plan, k = storeyAt(P, feetY - b.floorY), S = P.storeys[k];
+  const [u, v] = toLocalOf(b, x, z), ly = y - b.floorY;
+  let m = Math.min(u - S.a0, S.a1 - u, v - S.b0, S.b1 - v, ly - S.y, S.y + S.height - ly);
+  if (m <= 0) return 0;
+  for (const f of P.fixtures) {
+    if (f.storey !== k || !(f.kind === 'hearth' || f.kind === 'flue' || f.kind === 'forge' || f.kind === 'oven')) continue;
+    // (A breast goes up to the ceiling.)
+    const top = f.kind === 'hearth' ? S.y + Math.min(f.h, S.height) : S.y + S.height;
+    const da = Math.max(f.a - f.w / 2 - u, 0, u - f.a - f.w / 2), db = Math.max(f.b - f.d / 2 - v, 0, v - f.b - f.d / 2), dy = Math.max(S.y - ly, 0, ly - top);
+    m = Math.min(m, Math.hypot(da, db, dy));
+    if (m <= 0) return 0;
+  }
+  return m;
+}
+
+/** The underside of the ceiling over the storey of feet at `feetY` in room `h` (world y). */
+export function roomCeiling(h: Furnished, feetY: number): number {
+  const b = h.building, P = h.plan, S = P.storeys[storeyAt(P, feetY - b.floorY)];
+  return b.floorY + S.y + S.height;
+}
+
+/** The floor of that storey (world y). */
+export function roomFloor(h: Furnished, feetY: number): number {
+  const b = h.building, P = h.plan;
+  return b.floorY + P.storeys[storeyAt(P, feetY - b.floorY)].y;
 }
