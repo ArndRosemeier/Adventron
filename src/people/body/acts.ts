@@ -46,9 +46,10 @@ export const ACTS: ActLibrary = {
     stand: { loop: [{ clip: 'idle' }, { clip: 'arms folded' }], mirror: true },
     sit: { enter: SIT_IN, loop: [{ clip: 'sit' }], exit: SIT_OUT, mirror: true },
   },
+  // Talking, then listening a while (player.ts LOOP_STAY): nobody talks with the hands for the whole of an hour.
   talk: {
-    stand: { loop: [{ clip: 'talk' }], mirror: true },
-    sit: { enter: SIT_IN, loop: [{ clip: 'sit and talk' }], exit: SIT_OUT, mirror: true },
+    stand: { loop: [{ clip: 'talk' }, { clip: 'idle' }], mirror: true },
+    sit: { enter: SIT_IN, loop: [{ clip: 'sit and talk' }, { clip: 'sit' }], exit: SIT_OUT, mirror: true },
   },
   // At the anvil: blows of the hammer, the whole body in them (a chop of an axe in motion capture, fitted to one hand
   // and a smith's timing and reach: strike.ts), the tongs in the left hand holding the work; a moment standing at the

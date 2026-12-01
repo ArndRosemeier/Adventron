@@ -137,6 +137,10 @@ const SLIDE_TURNS = [0.5, -0.5, 1, -1, 1.5, -1.5];
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
 const STEP_LIFT = 0.08;
+/** How far a wrist bends with ease, and at most (radians, the hand's turn on its forearm from straight). */
+const WRIST_EASY = 0.87, WRIST_MOST = 1.15;
+/** No turn (a quaternion, xyzw). */
+const NO_TURN = new Float32Array([0, 0, 0, 1]);
 /** Which way the elbows point reaching to a table: down, back and out. */
 const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
 /** How far into the hands' work at the anvil (`armK`) the hammer and tongs are in hand (taken up or laid down there). */
@@ -686,6 +690,8 @@ export class PersonBody {
     const posture = this.mode === 'act' ? this.player.posture : 'stand';
     // Bearing: a slumped body bends forward at the chest and hangs its head; an upright one stands tall.
     const upright = clamp(st.bearing?.upright ?? 0.5, 0, 1);
+    // (Not with a tool or a thing in hand: its hold is the clip's.)
+    if (!this.strike && !this.forged && !(this.mode === 'act' && this.player.def?.hold)) this.easeWrists(pose);
     t.fk(pose);
     if (posture !== 'lie') {
       t.turn(pose, this.spine, 1, 0, 0, (0.5 - upright) * 0.28);
@@ -917,6 +923,21 @@ export class PersonBody {
   private table: Point | null = null;
   private readonly armsR: number[];
   private readonly armsL: number[];
+
+  /**
+   * Wrists bent no further than a wrist goes with ease: the capture played on another body bends some past it
+   * (talking with the palms turned up, eating, getting up), and a hand then looks broken off at the wrist. A bend
+   * past WRIST_EASY is let through ever less, never past WRIST_MOST (the hand's turn on its forearm, from straight).
+   */
+  private easeWrists(pose: Pose): void {
+    const r = pose.rotations;
+    for (const hand of [this.armsR[2], this.armsL[2]]) {
+      const o = hand * 4, a = 2 * Math.acos(Math.min(1, Math.abs(r[o + 3])));
+      if (a <= WRIST_EASY) continue;
+      const to = Math.min(WRIST_MOST, WRIST_EASY + (a - WRIST_EASY) * 0.4);
+      qNlerp(NO_TURN, 0, r, o, to / a, r, o);
+    }
+  }
 
   /**
    * At a meal: the hands on the table's top before the body (`work` its middle), within an easy reach of the
