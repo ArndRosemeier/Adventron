@@ -43,11 +43,11 @@ test('at the busiest hours of the market nobody stands on anybody, at the well o
       here.push({ id, x: w.x, z: w.z });
     }
     most = Math.max(most, here.length);
-    // At the market in groups: few stand alone in a circle of their own.
+    // At the market in groups: few stand alone in a circle of their own, nobody there or on their way to it.
     const circles = new Map<string, number>();
     for (const id of s.residents.keys()) {
       const w = s.whereabouts(id, t), m = /^spot:market:[^|]+\|(\d+)\|/.exec(w.view.place);
-      if (m && !w.walking) circles.set(m[1], (circles.get(m[1]) ?? 0) + 1);
+      if (m) circles.set(m[1], (circles.get(m[1]) ?? 0) + 1);
     }
     const at = [...circles.values()].reduce((a, b) => a + b, 0), alone = [...circles.values()].filter((n) => n === 1).length;
     if (alone > Math.max(1, at / 3)) bad.push(`${(t / 60).toFixed(2)}: ${alone} of ${at} at the market alone`);

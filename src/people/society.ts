@@ -349,8 +349,10 @@ export class Society implements World {
     // held from setting off to leaving it.
     const own = this.people.get(id).now(t).place;
     for (const thing of this.square) {
-      const free = chances(this.things, { ...user, x: 0, z: 0 }, { t, among: [thing] }).filter((c) => this.standable(c.thing, c.offer, c.spot));
       const offers = this.things.kindOf(thing).offers;
+      // (One of many circles alike with room for only one, the rest of it in a stall or a wall, is no circle: never offered.)
+      const room = (offer: number) => offerSpots(this.things.kindOf(thing), offers[offer]).filter((_, i) => this.standable(thing, offer, i)).length;
+      const free = chances(this.things, { ...user, x: 0, z: 0 }, { t, among: [thing] }).filter((c) => this.standable(c.thing, c.offer, c.spot) && (offers.filter((o) => o.activity === c.activity).length < 2 || room(c.offer) >= 2));
       for (const doing of new Set(free.map((c) => OFFERED[c.activity]?.activity).filter((x) => x !== undefined))) {
         const can = free.filter((c) => OFFERED[c.activity]?.activity === doing);
         const others = (offer: number) => offerSpots(this.things.kindOf(thing), offers[offer]).filter((_, i) => { const r = this.things.reservation(thing, spotIndex(offer, i), t); return !!r && r.by !== id; }).length;
