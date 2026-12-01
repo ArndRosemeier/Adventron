@@ -1791,7 +1791,8 @@ export class Society implements World {
       }
       this.held = { t, at };
     }
-    return this.held.at.some((q) => q.who !== id && q.place !== place && q.inside === p.inside && Math.hypot(q.x - p.x, q.z - p.z) < APART);
+    // (The very place too: one who has done there and waits on where they are holds it, though no longer as its user.)
+    return this.held.at.some((q) => q.who !== id && q.inside === p.inside && Math.hypot(q.x - p.x, q.z - p.z) < APART);
   }
 
   /** Where everyone is or is going indoors at a time (`heldByOther`), made anew when the time moves or someone sets out. */
