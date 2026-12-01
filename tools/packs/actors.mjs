@@ -36,6 +36,10 @@ const cuts = [];
 // The climb cut out of a CMU ladder take (src/render/hero/clips.ts CLIMB_CUTS), one `{ clip, take, rise }` a line.
 for (const m of heroClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', rise: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], climb: true, rise: Number(m[3]) });
 if (!cuts.some((c) => c.climb)) throw new Error('no CLIMB_CUTS in src/render/hero/clips.ts');
+// The hero's runs (src/render/hero/clips.ts HERO_RUNS_CUT), one `{ clip, take, speed }` a line: a running cycle cut out
+// of a straight CMU run, on the spot like the pack's own loops (the pack's stylized jog and sprint lean like a dive).
+for (const m of heroClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', speed: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], pace: Number(m[3]), run: true });
+if (!cuts.some((c) => c.run)) throw new Error('no HERO_RUNS_CUT in src/render/hero/clips.ts');
 // The people's clips and the stances cut for them out of CMU takes (src/people/body/clips.ts PEOPLE_CUTS), one
 // `{ clip, take, from, to }` a line: a loop on the spot found within those frames of the take.
 const peopleClips = readFileSync(join(root, 'src/people/body/clips.ts'), 'utf8');
@@ -164,20 +168,20 @@ function cutTakes(src, manifest) {
     const all = framesOf(def, decodeClip(def, buf(join(src, 'clips/cmu', entry.file))));
     // A window of the take (its loop is sought within it; the seconds of `still` are shares of the window).
     // (A CMU take's first frame is the capture's rest pose, never part of a walk.)
-    const taken = c.from !== undefined ? all.slice(c.from, c.to + 1) : c.travel ? all.slice(1) : all;
+    const taken = c.from !== undefined ? all.slice(c.from, c.to + 1) : c.travel || c.run ? all.slice(1) : all;
     const still = c.from !== undefined ? { ...c.still, secs: c.still.secs.map((k) => (k * (c.to - c.from)) / def.fps) } : c.still;
     const frames = c.mirror ? mirrorFrames(def, taken) : taken;
     // A climb: one step and its mirror image make the cycle; the others find their loop in the take itself.
     const step = c.climb ? findClimb(def, frames, mirrorFrames(def, frames)) : null;
     if (c.climb && (!step || step.score > MAX_CLIMB_SEAM)) throw new Error(`${c.take}: no clean climbing step (${step ? `seam ${step.score.toFixed(3)}` : 'none'})`);
     const cycle = c.climb ? climbLoop(frames, mirrorFrames(def, frames), step) : frames;
-    const loop = c.climb ? { start: 0, len: cycle.length - 1, score: step.score } : c.still ? findStill(def, frames, still) : findLoop(def, frames);
+    const loop = c.climb ? { start: 0, len: cycle.length - 1, score: step.score } : c.still ? findStill(def, frames, still) : findLoop(def, frames, c.run ? { cycle: [0.5, 1.5] } : undefined);
     if (!loop || (!c.still && !c.climb && loop.score > MAX_SEAM)) throw new Error(`${c.take}: no clean loop (${loop ? `seam ${loop.score.toFixed(3)}` : 'no fitting stretch'})`);
     const out = { ...def, loop: true, frameCount: loop.len + 1 };
     let data = cutLoop(def, cycle, loop, 0, !!c.travel);
     data = cutLoop(def, cycle, loop, (ground.lo - lowest({ def: out, data }).lo) / ground.hip, !!c.travel);
     // (A loop walking on: its own travel, hip heights a second.)
-    const pace = c.still || c.climb ? 0 : c.travel ? loop.pace * ground.hip : (walkPace * measureGait(skeleton, { def: out, data }).speed) / walkFeet;
+    const pace = c.still || c.climb ? 0 : c.travel || c.run ? loop.pace * ground.hip : (walkPace * measureGait(skeleton, { def: out, data }).speed) / walkFeet;
     if (!c.still && !c.climb && Math.abs(pace - c.pace) > 0.05 * c.pace) console.warn(`${c.clip}: paces ${pace.toFixed(2)} m/s, the cut says ${c.pace}`);
     if (c.climb && Math.abs(2 * step.rise - c.rise) > 0.03 * c.rise) console.warn(`${c.clip}: the body rises ${(2 * step.rise).toFixed(3)} hip heights a cycle, src/render/hero/clips.ts CLIMB_CUTS says ${c.rise}`);
     const file = `clips/cut/${c.clip.replace(/[^a-z0-9]+/g, '-')}.bin`;
