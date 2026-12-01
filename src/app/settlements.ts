@@ -7,7 +7,7 @@
 import type { Vector3 } from 'three/webgpu';
 import type { Stage } from '@futuremagic/stage';
 import type { Terrain } from '../world/terrain';
-import { TOWN_RASTER, TownGround, type Town } from '../world/town';
+import { TOWN_RASTER, type Town } from '../world/town';
 import type { TownCellMesh } from '../world/townMesh';
 import { inWindow, maskWindow } from '../world/townMask';
 import { TownView } from '../render/town/TownView';
@@ -97,8 +97,7 @@ export class Settlements {
       const t = p.town;
       if (x < t.x0 - r || z < t.z0 - r || x > t.x0 + t.nx * TOWN_RASTER + r || z > t.z0 + t.nz * TOWN_RASTER + r) continue;
       // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
-      if ((t.groundAt(x, z) === TownGround.Building || t.groundAt(x + r, z) === TownGround.Building || t.groundAt(x - r, z) === TownGround.Building
-        || t.groundAt(x, z + r) === TownGround.Building || t.groundAt(x, z - r) === TownGround.Building) && t.solid(x, z, r)) return true;
+      if (t.againstBuilding(x, z, r)) return true;
       if (t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r)) return true;
     }
     return false;
