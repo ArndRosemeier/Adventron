@@ -26,7 +26,7 @@ const SIGHT_MARGIN = 0.35, SIGHT_LEAST = 0.22;
 /** How far past the free distance the camera may still be while it comes in (m): SIGHT_MARGIN less the near plane's reach. */
 const SIGHT_GIVE = 0.12;
 /** Backed against a wall in a room, the camera rises over the hero by up to LIFT_MOST (rad, in LIFT_STEP steps) until LIFT_ENOUGH m is free. */
-const LIFT_MOST = 1.2, LIFT_STEP = 0.15, LIFT_ENOUGH = 2.2;
+const LIFT_MOST = 0.8, LIFT_STEP = 0.1, LIFT_ENOUGH = 1.8;
 /** A talk's view (m): this far above the aim (about eye height, under a room's wall tops), and at least this far above the hero's head. */
 const TALK_UP = 0.3, TALK_OVER_HEAD = 0.1;
 /** The top of a hood or helmet above the head point (m), and how far a talk's view may rise to leave it out of the shot. */

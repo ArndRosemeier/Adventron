@@ -47,6 +47,8 @@ export const TownGround = {
 } as const;
 export type TownGround = (typeof TownGround)[keyof typeof TownGround];
 
+/** How far out from a door the ground before it is trodden bare (m). */
+const DOORSTEP = 3.5;
 /** Raster cell size, metres. */
 export const TOWN_RASTER = 1;
 /** How far beyond a body's reach a building's ground cell is looked for (m, `againstBuilding`). */
@@ -461,6 +463,12 @@ export class Town {
     // A capital's seat of rule stands in a paved court.
     if (p.seatGrounds) this.fill(p.seatGrounds.outer, TownGround.Market);
     for (const b of p.buildings) this.fill(b.poly, TownGround.Building);
+    // Before each door the ground is trodden bare, out to where people come and go (and nothing grows on it, nor
+    // a tree's crown over it): only on yard and open ground, never over a street, a house or a field.
+    for (const b of p.buildings) {
+      const ax = b.cx - b.vx * (b.hv + 0.1), az = b.cz - b.vz * (b.hv + 0.1);
+      this.stroke([ax, az, ax - b.vx * DOORSTEP, az - b.vz * DOORSTEP], 0.8, TownGround.Path, (g) => g === TownGround.Yard || g === TownGround.Farmland);
+    }
   }
 
   /** Every cell whose middle lies in the polygon gets `v` (and the field id `field`, if given). */
@@ -485,8 +493,8 @@ export class Town {
     }
   }
 
-  /** Every cell within `half` of the polyline gets `v`. */
-  private stroke(pts: ArrayLike<number>, half: number, v: TownGround): void {
+  /** Every cell within `half` of the polyline gets `v` (with `over`: only where the ground was such). */
+  private stroke(pts: ArrayLike<number>, half: number, v: TownGround, over?: (g: TownGround) => boolean): void {
     for (let k = 0; k + 3 < pts.length; k += 2) {
       const ax = pts[k], az = pts[k + 1], bx = pts[k + 2], bz = pts[k + 3];
       const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
@@ -496,7 +504,7 @@ export class Town {
         const x = this.x0 + (i + 0.5) * TOWN_RASTER, z = this.z0 + (j + 0.5) * TOWN_RASTER;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
         const ex = ax + dx * t - x, ez = az + dz * t - z;
-        if (ex * ex + ez * ez <= half * half) { this.ground[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = 0; }
+        if (ex * ex + ez * ez <= half * half && (!over || over(this.ground[i + j * this.nx] as TownGround))) { this.ground[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = 0; }
       }
     }
   }

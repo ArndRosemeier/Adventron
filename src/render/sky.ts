@@ -37,6 +37,10 @@ const SHELTER_EXPOSURE = 1.7;
 const SHELTER_EXPOSURE_CAP = 0.8;
 /** Seen from a lamplit room at night, the share of the moon's, the sky's and the haze's light left (the rest the eye, open to the lamps, does not take in). */
 const SHELTER_NIGHT = 0.35;
+/** A lamplit room's own glow at night: its strength (the hemisphere fill's) and colour from above and below, warm but not red. */
+const ROOM_GLOW = 0.35;
+const ROOM_GLOW_TOP = new Color(0.62, 0.52, 0.4);
+const ROOM_GLOW_FLOOR = new Color(0.3, 0.24, 0.18);
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
@@ -285,6 +289,15 @@ export class SkyView extends SkyRig {
       this.U.skyFog.value += (1 - this.U.skyFog.value) * night;
       this.U.fogCol.value.copy(fog);
       (this.stars.material as { opacity: number }).opacity *= 1 - night;
+      // In its place the room's own glow at night, off its walls and ceiling from the hearth and the lamps: the few
+      // lights that follow the eye (warmLights) light what is near; this keeps a big taproom's far tables and the
+      // people at them in sight (they went black past a few metres).
+      if (night > 0) {
+        const k = night * ROOM_GLOW;
+        this.hemi.color.lerp(ROOM_GLOW_TOP, night);
+        this.hemi.groundColor.lerp(ROOM_GLOW_FLOOR, night);
+        this.hemi.intensity += k;
+      }
       const room = Math.min(L.exposure, SHELTER_EXPOSURE_CAP) * this.exposure * SHELTER_EXPOSURE;
       this.renderer.toneMappingExposure += (room - this.renderer.toneMappingExposure) * s;
     }

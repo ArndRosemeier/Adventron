@@ -158,6 +158,12 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
   tool.updateMatrix();
 }
 
+/**
+ * A body this near the camera (m) is not drawn, nor one within CUT_SIDE of the line from the camera to the hero over
+ * the nearer CUT_SHARE of it, while the camera is within CUT_REACH of the hero (the third-person view).
+ */
+const CUT_NEAR = 0.8, CUT_SIDE = 0.45, CUT_SHARE = 0.8, CUT_REACH = 12;
+
 export class PeopleBodies {
   readonly group = new Group();
   private motion: Promise<SharedMotion> | null = null;
@@ -368,6 +374,23 @@ export class PeopleBodies {
     return false;
   }
 
+  /**
+   * Whether a body at (x, z) stands in the way of the view: within CUT_NEAR of the camera, or within CUT_SIDE of the
+   * line from it to the hero over the nearer CUT_SHARE of the way (a drinker passing behind the hero's chair, or
+   * one standing at the camera's place in a full taproom, hid the room).
+   */
+  private inTheWay(x: number, z: number): boolean {
+    const v = this.viewer, h = this.hero;
+    if (!v) return false;
+    if (Math.hypot(x - v.x, z - v.z) < CUT_NEAR) return true;
+    if (!h) return false;
+    const dx = h.x - v.x, dz = h.z - v.z, L2 = dx * dx + dz * dz;
+    if (L2 < 1e-6 || L2 > CUT_REACH * CUT_REACH) return false;
+    const t = ((x - v.x) * dx + (z - v.z) * dz) / L2;
+    if (t <= 0 || t >= CUT_SHARE) return false;
+    return Math.hypot(v.x + dx * t - x, v.z + dz * t - z) < CUT_SIDE;
+  }
+
   /** Whether a body standing at (x, y, z) (world) is in the camera's view. */
   private inView(x: number, y: number, z: number): boolean {
     this.sphere.center.set(x, y + 0.9, z);
@@ -414,6 +437,8 @@ export class PeopleBodies {
     s.place.position.copy(p);
     s.place.rotation.y = p.yaw;
     s.place.visible = true;
+    // A body standing at the camera or in the line from it to the hero is not drawn: the view looks past it.
+    s.ch.object.visible = !this.inTheWay(p.x, p.z);
     // The eyes on what the head turned to (scene space: the world less the floating origin).
     s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);
     this.handTools(s, state);

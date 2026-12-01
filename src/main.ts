@@ -225,13 +225,15 @@ export async function start(b: Boot): Promise<void> {
     const startTown = terrain.towns.find((t) => Math.hypot(t.plan.centre[0] - home.x, t.plan.centre[1] - home.z) < t.plan.radius);
     const begin = startTown ? heroStart(startTown.plan, firstHome) : { x: home.x, z: home.z, look: null };
     const startLook = begin.look ? [(-yawTowards(begin.look[0], begin.look[1]) * 180) / Math.PI, -6] : null;
-    // `room=`: just inside a building of the start town (by kind or number), facing in from its door.
+    // `room=`: just inside a building of the start town (by kind or number), facing in from its door, 4 m in.
     const room = (() => {
       const plan = params.room ? plans.get(setting.inhabitants?.[0]?.home.town ?? '') : undefined;
-      const b = plan && (/^\d+$/.test(params.room!) ? plan.buildings[Number(params.room)] : plan.buildings.find((x) => x.kind === params.room));
+      // (By kind: the start town's, else the nearest town's that has one, a village's inn in a world whose start town has none.)
+      const near = params.room && !/^\d+$/.test(params.room) ? terrain.towns.map((t) => t.plan).filter((p) => p.buildings.some((x) => x.kind === params.room)).sort((p, q) => Math.hypot(p.centre[0] - home.x, p.centre[1] - home.z) - Math.hypot(q.centre[0] - home.x, q.centre[1] - home.z))[0] : undefined;
+      const b = plan && (/^\d+$/.test(params.room!) ? plan.buildings[Number(params.room)] : (plan.buildings.find((x) => x.kind === params.room) ?? near?.buildings.find((x) => x.kind === params.room)));
       if (!b) return null;
       const dx = b.cx - b.door[0], dz = b.cz - b.door[1], d = Math.hypot(dx, dz) || 1;
-      return { at: [b.door[0] + (dx / d) * 2.5, b.door[1] + (dz / d) * 2.5] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
+      return { at: [b.door[0] + (dx / d) * 4, b.door[1] + (dz / d) * 4] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
     })();
     player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [begin.x, begin.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : startLook));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);

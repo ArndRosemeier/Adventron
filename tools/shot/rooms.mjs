@@ -5,7 +5,7 @@
  * just inside the door; pictures from behind the hero looking in, round the room, and down from high; then the camera
  * is swung right round the hero at three pitches and every frame measured: how far it is from the head, whether
  * the hero is drawn, and how much that distance jumps from one frame to the next.
- * Checks: no page errors; the camera never jumps more than JUMP m between frames for each degree the view turned in that frame while it swings (it popped into the
+ * Checks: no page errors; the hero starts inside; the camera never jumps more than JUMP m between frames for each degree the view turned in that frame while it swings (it popped into the
  * hero's eyes by a wall) and never shakes back and forth; the hero stays in view (not pulled into first person) in at least 90 % of
  * the frames. SEEDS (default adventron) picks the worlds; last, a picture of the front from a few steps before the door. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
  */
@@ -46,6 +46,8 @@ for (const seed of SEEDS) for (const room of ROOMS) {
     console.log(file);
   };
   await shoot('in');
+  // (In the room, not left outside: a world whose towns have no such house, or a start that missed it.)
+  if (!(await page.evaluate(() => window.game.view.sky.sheltered))) fails.push(`${at}: the hero did not start inside the ${room}`);
   const base0 = await page.evaluate(() => window.game.player.heroCam.yaw);
   for (const [name, turn, pitch, zoom] of [['left', 1.6, -0.25, 6], ['back', Math.PI, -0.25, 6], ['right', -1.6, -0.25, 6], ['down', 0.5, -0.9, 8], ['up', 0.5, 0.35, 5]]) {
     await page.evaluate(([y, p, z]) => { const c = window.game.player.heroCam; c.yaw = y; c.pitch = p; c.zoom = z; }, [base0 + turn, pitch, zoom]);
