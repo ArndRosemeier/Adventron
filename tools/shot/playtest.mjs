@@ -103,6 +103,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
     const q = window.__qa;
     if (!q) return null;
     const f = [...q.frames].sort((a, b) => a - b), pct = (p) => +(f[Math.min(f.length - 1, Math.floor(f.length * p))] ?? 0).toFixed(1);
+    const hitches = (() => { try { return String(window.game.hitches?.report?.(12) ?? ''); } catch { return ''; } })();
     const doings = (() => { try { return window.game.keepPeople?.doings?.(window.game.player.walker.pos, 12) ?? ''; } catch { return ''; } })();
     return {
       frames: { n: f.length, p50: pct(0.5), p95: pct(0.95), max: pct(1), over33: f.filter((x) => x > 33).length },
@@ -111,12 +112,14 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
       heroInSolid: q.heroInSolid,
       overlaps: [...q.overlaps].filter(([, n]) => n > 2).map(([k, n]) => `${k} (${n})`),
       doings,
+      hitches,
     };
   });
   const bad = (qa?.bodies ?? []).filter((b) => b.inSolid > 1 || b.stuck > 2 || b.jumps > 0);
   report.push({ scene: scene.name, query: scene.query, ready, loadMs, errors, warnings: warnings.slice(0, 20), shots, ...qa, bad: bad.map((b) => b.id) });
   console.log(`${scene.name}: ready ${ready} in ${loadMs} ms, ${errors.length} errors, frames p50 ${qa?.frames.p50} p95 ${qa?.frames.p95} (${qa?.frames.over33} > 33 ms), ${qa?.bodies.length ?? 0} bodies, hero in solid ${qa?.heroInSolid}, overlapping ${qa?.overlaps.join(', ') || 'none'}, flagged ${bad.map((b) => `${b.id} (solid ${b.inSolid}, stuck ${b.stuck}, lag ${b.maxLag.toFixed(1)}, jumps ${b.jumps})`).join('; ') || 'none'}`);
   for (const e of errors.slice(0, 8)) console.log(`  ERROR ${e}`);
+  if (qa?.frames.over33 > 20 && qa.hitches) console.log(qa.hitches.split('\n').slice(0, 14).map((l) => `  ${l}`).join('\n'));
   await page.close();
 }
 writeFileSync(join(dir, 'report.json'), JSON.stringify(report, null, 1));
