@@ -1,0 +1,13 @@
+# 2f bodies, twelfth GPU check (main @ d5834bf; live page from 7fbda3a)
+
+RTX 5070, ANGLE D3D11, Chromium headless on the real GPU, 1600x900, scale 1, seed `adventron`. `npm run packs`: "forge clips: forge hammer in (2.0 s), forge hammer (30.7 s, 25 blows), forge hammer out (2.0 s), forge heat (36.0 s, 0 blows)". `public/packs` not committed.
+
+**Repo checks:** `check:steps`: "0.6 m up or down at most 0.55 m/s (brannoc at 9:49); a foot down slid along the floor at most 0.00 m/s; into a house other than through its door: never; ok". `check:bodies`: ok; "at the forge: the tongs in hand 100% of the time, the hands moving 0.31 m/s, the head up and down 32 cm, the shoulders turned 30 deg from the hearth"; tools taken up/laid down 6 times, a hand at most 0.2-2.2 cm from them.
+
+| # | Point | Result |
+|---|---|---|
+| 1 | Wenna at 9:00 from the garden | **Wall: pass. But she gets stuck: fail.** She no longer crosses the wall (largest frame step 0.7 cm). She walks round the front of the smithy past the door steps, greets, then walks back to the side wall under the window (49.3, 8404.8) and stands there facing the wall for the rest of the run (20+ s, HUD "chores · mend"), slowly creeping, her height easing down 13.25 -> 13.17 m. She never goes in to mend (wenna-9am/, sheets/sheet-f13-wenna.png). |
+| 2 | Brannoc stoking | **Pass, one small doubt.** At 6:18, 9:00 and 13:12 he holds tongs with glowing iron, moves (head 1.18-1.58 m, 26 % of frames moving), lifts the iron to look at it, not frozen. He stands side-on to the hearth (about 30 deg per check:bodies), which looks natural. In one frame (forge-stoking/h013.2-03) the tongs pass very close behind his neck. Laying the tongs back was not caught in the 25 s windows. |
+| 3 | Yard anvil arrival about 17:48 | **Fail (unchanged).** A planted foot slides 1.25 m/s on arrival (day/ 17.8). |
+| 4 | Day pass (13 moments) | **Natural apart from points 1 and 3.** Sleep, mending, breakfast, stoking with the tongs, hammering with both tools, noon meal, supper with Wenna, the walk to the harbour inn and back. No popping (largest frame move 6.4 cm while walking), no tools from nowhere. One more slide: 1.04 m/s once on the night walk home (22:24). |
+| 5 | Live page | **Pass after 7fbda3a.** Deploy of d5834bf served `{"clips":[]}`: its PrivateAssets checkout took the repo's default branch (claude/project-thread-8irx18) instead of main. After 7fbda3a (`ref: main`) the live index lists forge hammer in, forge hammer, forge hammer out and forge heat; forge-heat.bin is served (200). The live game loads (ready in about 27 s, WebGL2 in this headless browser), no console errors, no failed requests; Brannoc hammers with the captured blows at the yard anvil (live/). |
