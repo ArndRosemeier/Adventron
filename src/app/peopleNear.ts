@@ -76,27 +76,28 @@ export class PeopleNear {
   /**
    * One frame: settlements come within reach or are let be; the day of those near brought on (a few ms a frame till it
    * is there), and theirs kept to game minute `t` with the hero's coming noticed and each body told what to do.
+   * `eye`: where the settlements are seen from, when not the hero (a camera flying free): those near it live.
    */
-  update(dt: number, t: number, rate: number, hero: Hero): void {
+  update(dt: number, t: number, rate: number, hero: Hero, eye: { readonly x: number; readonly z: number } = hero): void {
     for (const s of this.all) {
-      if (!s.awake && s.town.near(hero.x, hero.z, WAKE)) s.awake = true;
-      else if (s.awake && !s.town.near(hero.x, hero.z, SLEEP)) { s.awake = s.ready = false; s.residents?.hide(); }
+      if (!s.awake && s.town.near(eye.x, eye.z, WAKE)) s.awake = true;
+      else if (s.awake && !s.town.near(eye.x, eye.z, SLEEP)) { s.awake = s.ready = false; s.residents?.hide(); }
     }
-    // The nearest first: of two brought on in one frame, the one the hero walks into.
-    const near = this.all.filter((s) => s.awake).sort((a, b) => fromMiddle(a, hero) - fromMiddle(b, hero));
+    // The nearest first: of two brought on in one frame, the one the eye goes into.
+    const near = this.all.filter((s) => s.awake).sort((a, b) => fromMiddle(a, eye) - fromMiddle(b, eye));
     let caught = false;
     for (const s of near) {
       const r = this.residentsOf(s);
       if (!s.ready) {
         // (One brought on a frame: the rest wait their turn.)
         if (caught) continue;
-        s.ready = r.catchUp(t, s.town.near(hero.x, hero.z, 0) ? BUDGET_INSIDE : BUDGET, this.msNow);
+        s.ready = r.catchUp(t, s.town.near(eye.x, eye.z, 0) ? BUDGET_INSIDE : BUDGET, this.msNow);
         if (!s.ready) { caught = true; continue; }
       }
       // (Once there, kept to the clock every frame, whatever it does.)
       r.update(dt, t, rate, hero);
     }
-    this.focus = this.nearestReady(hero.x, hero.z);
+    this.focus = this.nearestReady(eye.x, eye.z);
   }
 
   private nearestReady(x: number, z: number): Settlement | null {

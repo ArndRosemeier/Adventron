@@ -37,7 +37,7 @@ const GATE_OUT = 0.5, GATE_IN = 1.6, GATE_UP = 3.4;
 const FIRE = 12;
 /** Candela of a candle on a table, and of a lamp of candles (a wheel over the bar). */
 const CANDLE = 2.5;
-const LAMP = 6;
+const LAMP = 10;
 /** How much a fire or lamp counts before a candle when the room's few lights are given out. */
 const ROOM_FIRST = 100;
 /** Candela of the soft fill in a room, how far it reaches (m) and how high over the eye it hangs (m). */

@@ -763,7 +763,8 @@ export async function start(b: Boot): Promise<void> {
       part('people');
       // (The crowd thinned to the nearest, seen from the eye: the hero's camera, or wherever one flies.)
       if (residents && !params.bodies) people.seenFrom(dt, view.camera.position.x, view.camera.position.z);
-      residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
+      // (Flying, the settlements under the camera live, as the hero's do on foot.)
+      residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, player.flying ? view.camera.position : w.pos);
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
       drawThings(view.camera.position.x, view.camera.position.z, dt, w.pos);

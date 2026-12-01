@@ -135,17 +135,24 @@ export class ThingsView {
     for (const h of houses) {
       const b = h.building;
       if (Math.hypot(b.cx - cx, b.cz - cz) > NEAR) continue;
+      // The candles on a bar are one light over them, the keeper's lamp: brighter, at night, for the shelves behind
+      // (two alike shared the room's lights between them and faded each other out).
+      const bar: { x: number; y: number; z: number }[] = [];
       for (const t of things.find({ area: h.room })) {
         if (t.state.lit !== 1) continue;
         // A candle burning on a table: a little light over it.
-        // (The candles on a bar light the shelves behind it, the keeper's lamp: brighter, at night.)
-        if (things.is(t, 'candle')) { out.push({ x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z, candle: true, lamp: onBar(things, t) }); continue; }
+        if (things.is(t, 'candle')) {
+          const spot = { x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z };
+          if (onBar(things, t)) bar.push(spot); else out.push({ ...spot, candle: true });
+          continue;
+        }
         if (!things.is(t, { any: ['hearth', 'forge'] })) continue;
         // In its mouth, at the height of the flames: one who stokes it kneels a body's length off the light, not in it
         // (a light at the stoker's place burned them white).
         const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 - 0.15);
         out.push({ x, y: t.y + 0.5, z });
       }
+      if (bar.length) out.push({ x: bar.reduce((a, p) => a + p.x, 0) / bar.length, y: bar.reduce((a, p) => a + p.y, 0) / bar.length + 0.4, z: bar.reduce((a, p) => a + p.z, 0) / bar.length, lamp: true });
     }
     return out;
   }
