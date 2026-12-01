@@ -32,6 +32,24 @@ function diary(s: Society, from: number, to: number, step = 15): Record<string, 
   return out;
 }
 
+test('up the steps into the smithy the floor rises a step at a time, never down into the ground between them', () => {
+  const [house] = [...town.furnished().open.values()].filter((h) => h.building.kind === 'smithy');
+  const b = house.building, v = Math.hypot(b.vx, b.vz);
+  let was = -Infinity, steps = 0;
+  // From three metres out before the door to two in, every 2 cm.
+  for (let d = 3; d > -2; d -= 0.02) {
+    const x = b.door[0] - (b.vx / v) * d, z = b.door[1] - (b.vz / v) * d;
+    const y = town.stand(x, z) ?? terrain.height(x, z);
+    if (was > -Infinity) {
+      assert.ok(y > was - 0.02, `down ${(was - y).toFixed(2)} m going in at ${d.toFixed(2)} m from the door`);
+      assert.ok(y - was < 0.35, `up ${(y - was).toFixed(2)} m at once at ${d.toFixed(2)} m from the door`);
+      if (y - was > 0.1) steps++;
+    }
+    was = y;
+  }
+  assert.ok(steps >= 3, `${steps} steps up`);
+});
+
 test('the smith and his daughter live their day: work, meals, the inn, rest', () => {
   const s = make();
   const d = diary(s, 0, DAY);

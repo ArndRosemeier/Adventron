@@ -41,6 +41,8 @@ const WALLED_CELL = 4;
 /** A fixture blocks feet from this far below its ground (a step down) to this far above it (its top, a crane's beam aside), metres. */
 const FIXTURE_BELOW = 1;
 const FIXTURE_TALL = 2.4;
+/** How far a flight's top step is taken to reach on, onto the floor it leads up to (the steps stop 6 cm short of it), metres. */
+const STEP_JOIN = 0.08;
 
 export class Town {
   readonly plan: TownPlan;
@@ -250,8 +252,10 @@ export class Town {
       const [u, v] = toLocalOf(b, x, z);
       const open = this.openHouse(b.id);
       if (open && Math.abs(u) <= b.hu && Math.abs(v) <= b.hv) top = Math.max(top ?? -Infinity, b.floorY + open.plan.storeys[0].y);
+      // (A flight's top step reaches the floor it leads up to: the hand's breadth between them is not a hole down to the
+      // ground. A step lower than the ground before it is buried there, not stood on.)
       for (const f of this.entrance(b).floors) {
-        if (u >= f.u0 && u <= f.u1 && v >= f.v0 && v <= f.v1) top = Math.max(top ?? -Infinity, b.floorY + f.top);
+        if (u >= f.u0 && u <= f.u1 && v >= f.v0 && v <= f.v1 + STEP_JOIN && b.floorY + f.top > this.landHeight(x, z)) top = Math.max(top ?? -Infinity, b.floorY + f.top);
       }
     }
     return top;

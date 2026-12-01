@@ -9,7 +9,7 @@
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
 import { Group, Matrix4, Quaternion, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
-import { deriveSeed } from '@futuremagic/core';
+import { deriveSeed, smoothstep } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
 import { nodeMaterials } from '@actors/three/webgpu';
@@ -63,6 +63,8 @@ function lay(o: Object3D, rest: ToolRest): void {
   o.updateMatrix();
 }
 
+/** How far into the hand's reach to it a tool in hand is turned the way it lies on the anvil (the rest of the way it is only moved). */
+const LAID_FLAT = 0.35;
 const held = new Matrix4(), lying = new Matrix4(), inv = new Matrix4();
 const pA = new Vector3(), pB = new Vector3(), qA = new Quaternion(), qB = new Quaternion(), sA = new Vector3(), sB = new Vector3();
 /**
@@ -80,7 +82,8 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
   held.multiplyMatrices(bone.matrixWorld, tool.matrix).decompose(pA, qA, sA);
   basis.makeBasis(new Vector3(...rest.x), new Vector3(...rest.y), new Vector3(...rest.z)).setPosition(rest.grip.x, rest.grip.y, rest.grip.z);
   lying.multiplyMatrices(group.matrixWorld, basis).decompose(pB, qB, sB);
-  held.compose(pA.lerp(pB, k), qA.slerp(qB, k), sA);
+  // (Turned flat early, while the hand is still over the face: the reins and the bar never hang down past its side.)
+  held.compose(pA.lerp(pB, k), qA.slerp(qB, smoothstep(0, LAID_FLAT, k)), sA);
   held.premultiply(inv.copy(bone.matrixWorld).invert()).decompose(tool.position, tool.quaternion, sB);
   tool.updateMatrix();
 }
