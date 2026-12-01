@@ -164,6 +164,18 @@ export class Voices {
     }
   }
 
+  /** Who has been heard as each stranger's title ("the sailor's wife"), in the order first heard. */
+  private readonly titled = new Map<string, string[]>();
+
+  /** How person `id`, not yet met, is named in the chat: by `known`, and two who share it told apart ("The other sailor's wife"). */
+  private seenAs(id: string, known: string): string {
+    const ids = this.titled.get(known) ?? [];
+    if (!ids.includes(id)) { ids.push(id); this.titled.set(known, ids); }
+    const i = ids.indexOf(id), bare = known.replace(/^(the|a|an) /i, '');
+    const title = i === 0 ? known : i === 1 ? `the other ${bare}` : `a ${['third', 'fourth', 'fifth'][i - 2] ?? 'further'} ${bare}`;
+    return title.replace(/^./, (c) => c.toUpperCase());
+  }
+
   /** Whether person `id` is drawn within `r` of the hero. */
   private within(id: string, r: number): boolean {
     const at = this.residents.drawnAt(id);
@@ -279,7 +291,7 @@ export class Voices {
     this.talks?.hear(said.text, this.now);
     if (said.moment && SHARED_MOMENTS.has(said.moment)) this.momentHeard.set(said.moment, this.now);
     this.speech.say(said.text, () => this.residents.drawnAt(said.speaker), `p:${said.speaker}`, secs);
-    const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : def.known.replace(/^./, (c) => c.toUpperCase());
+    const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : this.seenAs(said.speaker, def.known);
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
     return secs;
   }

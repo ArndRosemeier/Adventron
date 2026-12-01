@@ -207,7 +207,15 @@ export async function start(b: Boot): Promise<void> {
     const places = townPlaces(terrain.towns.map((t) => ({ id: t.decision.id, plan: t.plan })), setting.inhabitants ?? []);
     const firstHome = places.find((p) => p.kind === 'home');
     const towardsHome = firstHome ? [(-yawTowards(firstHome.x - home.x, firstHome.z - home.z) * 180) / Math.PI, -10] : null;
-    player.goTo(params.pos ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : towardsHome));
+    // `room=`: just inside a building of the start town (by kind or number), facing in from its door.
+    const room = (() => {
+      const plan = params.room ? plans.get(setting.inhabitants?.[0]?.home.town ?? '') : undefined;
+      const b = plan && (/^\d+$/.test(params.room!) ? plan.buildings[Number(params.room)] : plan.buildings.find((x) => x.kind === params.room));
+      if (!b) return null;
+      const dx = b.cx - b.door[0], dz = b.cz - b.door[1], d = Math.hypot(dx, dz) || 1;
+      return { at: [b.door[0] + (dx / d) * 1.5, b.door[1] + (dz / d) * 1.5] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
+    })();
+    player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [home.x, home.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : towardsHome));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
     let followOrigin = params.origin;
     // Dialogs (and the title) hold the game's keys and mouse while open.
