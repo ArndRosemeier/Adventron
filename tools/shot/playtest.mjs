@@ -110,7 +110,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
           if (cw <= 0) continue;
           const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
           if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) continue;
-          out.push({ id, px: [Math.round(sx), Math.round(sy)], m: +(-vz).toFixed(1), mode: sh.body.mode, act: sh.body.actKey || '' });
+          out.push({ id, px: [Math.round(sx), Math.round(sy)], m: +(-vz).toFixed(1), mode: sh.body.mode, act: sh.body.actKey || '', playing: sh.body.playing ?? '' });
         }
         return out;
       }).catch(() => []);
