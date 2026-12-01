@@ -50,7 +50,7 @@ export class Voices {
   private heroAt = { x: 0, y: 0, z: 0 };
 
   constructor(
-    private readonly residents: Residents,
+    private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'>,
     private readonly talk: TalkDef,
     private readonly seed: number,
     private readonly speech: Speech,

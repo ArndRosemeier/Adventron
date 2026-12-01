@@ -46,8 +46,7 @@ import { PortalView } from './render/portal/PortalView';
 import { PortalStoneUse } from './app/portalStoneUse';
 import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
-import { Residents } from './app/residents';
-import { castOf } from './people/cast';
+import { PeopleNear } from './app/peopleNear';
 import { PeopleBodies } from './render/people/PeopleBodies';
 import { toLocalOf } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
@@ -261,32 +260,34 @@ export async function start(b: Boot): Promise<void> {
     // The settlements (step 1d): their masks before the warm-up builds the terrain shader, which samples them.
     settlements = new Settlements(view.stage, terrain, terrainJobs);
     settlements.useMasks();
-    // The town's people (plan 2e): their day kept to the sky's clock, the same whether anyone watches or not.
+    // The people of every settlement (plan 2e, 3c): their day kept to the sky's clock, the same whether anyone watches or not.
     const peopleTown = setting.inhabitants?.length ? terrain.town(setting.inhabitants[0].home.town) : undefined;
+    /** The settlement whose ground (x, z) is on, if any. */
+    const townAt = (x: number, z: number) => terrain.towns.find((t) => t.near(x, z, 0));
     // (Their feet on the town's floors and steps where there are any, else on the ground; never through a house's wall,
     // only in at its door.)
-    const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => peopleTown?.stand(x, z) ?? terrain.height(x, z), (x, z, r) => !!peopleTown?.solid(x, z, r));
-    // Everyone who lives there: the hand-made people and those made from the other houses (plan 3c).
-    const townPeople = peopleTown ? castOf(seed, { id: peopleTown.decision.id, plan: peopleTown.plan }, setting) : [];
-    const residents = peopleTown ? new Residents(seed, peopleTown, townPeople, {
+    const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => townAt(x, z)?.stand(x, z) ?? terrain.height(x, z), (x, z, r) => !!townAt(x, z)?.solid(x, z, r));
+    // Everyone who lives in each: the hand-made people and those made from the other houses, worked out only near the
+    // hero (app/peopleNear.ts).
+    const residents = setting.cast || setting.inhabitants?.length ? new PeopleNear(seed, terrain.towns, setting, {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
-    }, params.bodies ? null : people) : null;
-    // Their day so far laid out while loading, not on the first frame.
-    residents?.at(hours() * 60);
+    }, params.bodies ? null : people, () => performance.now()) : null;
+    // The day so far of those near the hero laid out while loading, not over the first frames.
+    residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
     /** Is (x, z) inside the walls of an open building of a town near? */
     const inRoom = (x: number, z: number): boolean => terrain.towns.some((town) => Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) < 500 && [...town.furnished().open.values()].some((h) => { const [u, v] = toLocalOf(h.building, x, z); return Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv; }));
-    const drawThings = (x: number, z: number, t: number, dt: number, hero: { x: number; y: number; z: number }) => {
+    const drawThings = (x: number, z: number, dt: number, hero: { x: number; y: number; z: number }) => {
       if (!things) return;
       const fires: { x: number; y: number; z: number }[] = [];
       for (const town of terrain.towns) {
         const [tx, tz] = town.plan.centre;
         if (Math.hypot(tx - x, tz - z) > 500) continue;
-        const f = town.furnished(), held = town === peopleTown && residents ? residents.at(t).things : f.things;
+        const f = town.furnished(), held = residents?.societyOf(town)?.things ?? f.things;
         things.dressRooms(held, f.open.values(), x, z);
         fires.push(...things.firesNear(held, f.open.values(), x, z));
       }
@@ -294,7 +295,8 @@ export async function start(b: Boot): Promise<void> {
       view.warm.lightFires(fires);
       view.warm.shine(view.camera.position, WINDOWS.glow.value, WINDOWS.share.value, dt, inRoom(x, z) ? hero : null);
       // What someone dropped in the streets, where it lies.
-      if (residents) { const s = residents.at(t); things.dressStreets(s.things, s.lying, x, z); }
+      const s = residents?.societyNow;
+      if (s) things.dressStreets(s.things, s.lying, x, z);
     };
     // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
     const roadMask = new FollowedMask(ROAD.mask, (x0, z0, side, res) => jobs.roadMask(x0, z0, side, res), ROAD.mask.side / 2 - 300, 16);
@@ -704,7 +706,7 @@ export async function start(b: Boot): Promise<void> {
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
-      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60, dt, w.pos);
+      drawThings(view.camera.position.x, view.camera.position.z, dt, w.pos);
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();

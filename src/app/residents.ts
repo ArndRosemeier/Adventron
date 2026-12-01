@@ -28,6 +28,8 @@ const LEAP = 2 * DAY;
 const WAY_END = 0.5;
 /** A body this far off the way it is to follow (the furniture or a wall between) is given its own from where it stands (m). */
 const OFF_WAY = 1;
+/** Their day is brought on in steps this long when caught up a little each frame (game minutes). */
+const CATCH_STEP = 5;
 
 /** What a body is told each frame (the walker's yaw convention: 0 faces −z). */
 export interface ResidentBody {
@@ -88,15 +90,38 @@ export class Residents {
 
   /** The society at game minute `t` (laid out again when the clock jumped). */
   at(t: number): Society {
+    const s = this.laidOut(t);
+    s.advance(t);
+    return s;
+  }
+
+  /** The society, laid out again from the day's start when there is none yet or the clock moved back or leapt. */
+  private laidOut(t: number): Society {
     const s = this.society;
-    if (!s || t < s.now - 1 || t - s.now > LEAP) {
-      // From the day's start, when everyone is abed: what they do from there on is theirs alone.
-      this.society = new Society(this.seed, this.town, this.inhabitants, this.world, Math.floor(t / DAY) * DAY);
-      this.greeted.clear();
-      this.layTools(this.society);
-    }
-    this.society!.advance(t);
-    return this.society!;
+    if (s && t >= s.now - 1 && t - s.now <= LEAP) return s;
+    // From the day's start, when everyone is abed: what they do from there on is theirs alone.
+    this.society = new Society(this.seed, this.town, this.inhabitants, this.world, Math.floor(t / DAY) * DAY);
+    this.greeted.clear();
+    this.layTools(this.society);
+    return this.society;
+  }
+
+  /**
+   * Their day brought on towards game minute `t` a few game minutes at a time, for no longer than `budget` ms of
+   * `msNow` (the same day as `at(t)`: it happens at event times, however it is cut). True once it is there.
+   */
+  catchUp(t: number, budget: number, msNow: () => number): boolean {
+    const s = this.laidOut(t), end = msNow() + budget;
+    while (s.now < t - 1 && msNow() < end) s.advance(Math.min(t, s.now + CATCH_STEP));
+    return s.now >= t - 1;
+  }
+
+  /** Every body let go (the hero gone far off): their day stays as it was, to be brought on when they come near again. */
+  hide(): void {
+    if (this.bodies) for (const id of this.shown) this.bodies.remove(id);
+    this.shown.clear();
+    this.walked.clear();
+    this.lastPlace.clear();
   }
 
   /**

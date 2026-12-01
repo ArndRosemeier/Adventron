@@ -5,6 +5,9 @@ import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
 import { Residents, type ResidentBody } from '../src/app/residents';
 import { SMALL } from './small';
+import { PeopleNear } from '../src/app/peopleNear';
+import { castOf } from '../src/people/cast';
+import { homeBuilding } from '../src/world/places';
 
 const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
 const town = terrain.town('town:start')!;
@@ -62,4 +65,42 @@ test('up the smithy\'s steps a body is given a stair\'s pace, on the level a wal
   }
   assert.ok(onSteps > 0 && onLevel > 0, `${onSteps} looks on steps, ${onLevel} on the level`);
   assert.ok(fastest < 0.6, `up or down the steps at ${fastest.toFixed(2)} m/s`);
+});
+
+test('every settlement has its people: the start town, each village and each farmstead', () => {
+  for (const t of terrain.towns) {
+    const folk = castOf(1234, { id: t.decision.id, plan: t.plan }, classic);
+    assert.ok(folk.length > 0, `nobody lives in ${t.decision.id}`);
+    for (const d of folk) assert.ok(d.home.town === t.decision.id && homeBuilding(t.plan, d.home), `${d.id} has no home in ${t.decision.id}`);
+  }
+});
+
+test('a far village costs nothing; coming near, its day is brought on a little each frame to the day it had all along', () => {
+  const village = terrain.towns.filter((t) => t.decision.id.startsWith('village:')).sort((a, b) => a.plan.buildings.length - b.plan.buildings.length)[0];
+  const shown = new Set<string>();
+  const bodies = { add: (id: string) => void shown.add(id), frame: () => {}, remove: (id: string) => void shown.delete(id) };
+  // A clock a millisecond on each time it is read: a few game minutes a frame.
+  let ms = 0;
+  const near = new PeopleNear(1234, [village], classic, world, bodies, () => ms++);
+  const [cx, cz] = village.plan.centre, rate = 24 / 60, t = 7 * 60;
+  const far = { x: cx + 5000, y: 0, z: cz }, there = { x: cx, y: 0, z: cz };
+  near.update(0.016, t, rate, far);
+  assert.equal(near.societyOf(village), null, 'nothing worked out far off');
+  assert.equal(near.nearest, null);
+  // The hero comes: frame by frame the day is brought on, nobody shown till it is there.
+  let frames = 0;
+  while (!near.societyOf(village) && frames < 1000) { near.update(0.016, t, rate, there); frames++; if (!near.societyOf(village)) assert.equal(shown.size, 0); }
+  assert.ok(frames > 3 && frames < 1000, `${frames} frames`);
+  assert.ok(shown.size > 0, 'its people are shown once their day is there');
+  // The same day as worked out at once from the day's start.
+  const s = near.societyOf(village)!, all = new Residents(1234, village, castOf(1234, { id: village.decision.id, plan: village.plan }, classic), world).at(t);
+  assert.ok(s.residents.size > 0);
+  for (const id of s.residents.keys()) {
+    const a = s.whereabouts(id, t), b = all.whereabouts(id, t);
+    assert.deepEqual([a.activity, a.walking, a.x.toFixed(3), a.z.toFixed(3)], [b.activity, b.walking, b.x.toFixed(3), b.z.toFixed(3)], id);
+  }
+  // The hero leaves: the bodies go, the day stops being worked out.
+  near.update(0.016, t + 1, rate, far);
+  assert.equal(near.societyOf(village), null);
+  assert.equal(shown.size, 0);
 });

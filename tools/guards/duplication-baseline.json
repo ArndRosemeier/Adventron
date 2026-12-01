@@ -422,5 +422,29 @@
   {
     "key": "same name: adventron/render/people/PeopleBodies.ts#remove + stage/stage.ts#remove",
     "reason": "A method name common to many classes (stop drawing something); a person forgotten and their body let go vs an object taken off the stage."
+  },
+  {
+    "key": "same name: adventron/app/flyCamera.ts#update + adventron/app/peopleNear.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/app/player.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/app/residents.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/people/body/body.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/render/sky.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/render/terrain/TerrainView.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
   }
 ]
