@@ -512,7 +512,7 @@ export class HeroView {
   private gaitClip(p: HeroPose, speed: number): string {
     switch (p.gait) {
       case 'walk': return 'walk';
-      case 'run': return speed > 3.5 ? 'run loop' : 'jog loop';
+      case 'run': return 'run loop';
       case 'swim': return speed > 0.4 ? 'swim' : 'tread water';
       case 'jump': case 'fall': return 'jump';
       case 'dead': return 'death';

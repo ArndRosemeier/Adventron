@@ -117,7 +117,7 @@ export function foeClip(def: CreatureDef, d: FoeDoing): string {
   if (d.action === 'slam') return dead ? 'zombie scratch' : 'hook';
   const gesture = d.signal && d.speed < 0.2 && !dead && !d.low ? SIGNAL_CLIPS[d.signal] : null;
   if (gesture) return gesture;
-  if (d.speed > 2.6) return 'jog loop';
+  if (d.speed > 2.6) return 'run loop';
   if (d.speed > 0.2) return dead ? 'zombie walk' : 'walk';
   if (d.low === 'beg') return 'repair (kneeling)';
   if (d.low === 'rummage') return 'crouch';

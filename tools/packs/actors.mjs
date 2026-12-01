@@ -16,7 +16,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import * as core from '@actors/core';
-import { climbLoop, cutLoop, findClimb, findLoop, findStill, framesOf, mirrorFrames } from './cutLoop.mjs';
+import { climbLoop, cutLoop, findClimb, findLoop, findStill, fitArms, framesOf, mirrorFrames } from './cutLoop.mjs';
 
 /** A cut whose ends differ more than this (cutLoop's measure) is refused: it would hitch at the seam. */
 const MAX_SEAM = 0.06;
@@ -40,6 +40,10 @@ if (!cuts.some((c) => c.climb)) throw new Error('no CLIMB_CUTS in src/render/her
 // of a straight CMU run, on the spot like the pack's own loops (the pack's stylized jog and sprint lean like a dive).
 for (const m of heroClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', speed: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], pace: Number(m[3]), run: true });
 if (!cuts.some((c) => c.run)) throw new Error('no HERO_RUNS_CUT in src/render/hero/clips.ts');
+// The reference runner's arms (degrees, 5th and 95th percentiles): `RUN_ARMS = { flex: [a, b], elbow: [c, d] }`.
+const armsLine = heroClips.match(/RUN_ARMS = \{ flex: \[(-?[\d.]+), (-?[\d.]+)\], elbow: \[([\d.]+), ([\d.]+)\] \}/);
+if (!armsLine) throw new Error('no RUN_ARMS in src/render/hero/clips.ts');
+const runArms = { flex: [Number(armsLine[1]), Number(armsLine[2])], elbow: [Number(armsLine[3]), Number(armsLine[4])] };
 // The people's clips and the stances cut for them out of CMU takes (src/people/body/clips.ts PEOPLE_CUTS), one
 // `{ clip, take, from, to }` a line: a loop on the spot found within those frames of the take.
 const peopleClips = readFileSync(join(root, 'src/people/body/clips.ts'), 'utf8');
@@ -180,6 +184,11 @@ function cutTakes(src, manifest) {
     const out = { ...def, loop: true, frameCount: loop.len + 1 };
     let data = cutLoop(def, cycle, loop, 0, !!c.travel);
     data = cutLoop(def, cycle, loop, (ground.lo - lowest({ def: out, data }).lo) / ground.hip, !!c.travel);
+    // A run's arms swung as the reference runner's (src/render/hero/clips.ts RUN_ARMS).
+    if (c.run) {
+      const fit = fitArms(def, data, out.frameCount, runArms);
+      console.log(`  ${c.clip}: arms fitted, swing ${fit.l.flex.map((v) => v.toFixed(0)).join('..')} -> ${fit.l.fitted.flex.map((v) => v.toFixed(0)).join('..')} deg, elbow ${fit.l.elbow.map((v) => v.toFixed(0)).join('..')} -> ${fit.l.fitted.elbow.map((v) => v.toFixed(0)).join('..')} deg`);
+    }
     // (A loop walking on: its own travel, hip heights a second.)
     const pace = c.still || c.climb ? 0 : c.travel || c.run ? loop.pace * ground.hip : (walkPace * measureGait(skeleton, { def: out, data }).speed) / walkFeet;
     if (!c.still && !c.climb && Math.abs(pace - c.pace) > 0.05 * c.pace) console.warn(`${c.clip}: paces ${pace.toFixed(2)} m/s, the cut says ${c.pace}`);
