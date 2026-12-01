@@ -12,6 +12,9 @@ type Lines = Partial<Record<SayWhen, readonly string[]>>;
 
 /** Warm: kind, glad of company, asks after people. */
 const warm: Lines = {
+  helpThanks: ['Bless you. Bring {who} home safe, and yourself too.', 'Would you? Oh, thank you. I\'ll not forget it.'],
+  talkedOut: ['You\'re right. I\'ll wait, and pray I\'m not wrong to.', 'Perhaps you\'re right. I\'ll let it be, for now.'],
+  notTalkedOut: ['I can\'t, {them}. I just can\'t leave it.', 'Kindly meant, but my mind\'s made up.'],
   busy: ['Forgive me, I can\'t stop just now. Later?', 'Oh, I\'m in such a hurry. Another time, I promise.'],
   greet: ['Hello, {them}! Good to see you.', '{them}, there you are. Keeping well?', '{them}! Come here, let me look at you.', 'There\'s a face I\'m glad of.'],
   greetStranger: ['Good day to you. Not from round here, are you?', 'Welcome, traveller. You look like you\'ve come a way.', 'Hello there. If you need anything, just ask.', 'You\'re welcome here, friend. Mind the cobbles.'],
@@ -50,6 +53,9 @@ const warm: Lines = {
 
 /** Shy: few words, polite, keeps to themselves. */
 const shy: Lines = {
+  helpThanks: ['You would? Th-thank you. Truly.', 'Oh. Thank you. Please be careful.'],
+  talkedOut: ['All right. If you think so.', 'I... yes. I\'ll leave it.'],
+  notTalkedOut: ['I have to. Sorry.', 'No. I... I can\'t.'],
   busy: ['Sorry, I... I have to go.', 'Not now, sorry.'],
   greet: ['{them}.', 'Good day, {them}.', 'Oh, h-hello, {them}.', 'Hi, {them}...'],
   greetStranger: ['Good day.', 'Can I help you?', 'Oh! Um... hello.', 'S-sorry, I don\'t know you.'],
@@ -88,6 +94,9 @@ const shy: Lines = {
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
 const calm: Lines = {
+  helpThanks: ['Thank you. Go carefully, and take someone with you.', 'That\'s good of you. I won\'t forget it.'],
+  talkedOut: ['A fair point. I\'ll sleep on it.', 'You may be right. I\'ll hold off.'],
+  notTalkedOut: ['I\'ve thought it through. I\'m going.', 'I hear you. My answer\'s the same.'],
   busy: ['Not now, I\'m afraid. It can\'t wait.', 'Another time. I\'m needed elsewhere.'],
   greet: ['Good day, {them}.', 'Ah, {them}. All well with you?', 'Good to see you, {them}.', '{them}. Well met.'],
   greetStranger: ['Good day to you, traveller.', 'Well met. Passing through?', 'Welcome. Take your time.', 'Good day, traveller. Peace to you.'],
@@ -126,6 +135,9 @@ const calm: Lines = {
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
 const brash: Lines = {
+  helpThanks: ['Ha! Good. Two are better than one.', 'You? Well, I\'ll not say no. Don\'t be slow.'],
+  talkedOut: ['Hmph. Fine. This once.', 'All right, all right. I\'ll leave it. For now.'],
+  notTalkedOut: ['Nobody\'s stopping me, {them}.', 'Save your breath. I\'m going.'],
   busy: ['Can\'t stop! Out of the way!', 'Not now, friend. Later!'],
   greet: ['{them}! Still standing, I see!', 'Oi, {them}!', '{them}! Out of my way. Ha, no. Hello.', '{them}. Still standing, I see.'],
   greetStranger: ['You there! Who are you, then?', 'New in town? Don\'t get in my way.', 'You. Who are you, then?', 'Stranger! State your business.'],
@@ -164,6 +176,9 @@ const brash: Lines = {
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
 const fretful: Lines = {
+  helpThanks: ['Oh, would you? Oh, thank you, thank you!', 'You will? Please, please be careful!'],
+  talkedOut: ['You think so? Oh... all right. I\'ll wait.', 'Maybe you\'re right. Oh, I don\'t know. I\'ll wait.'],
+  notTalkedOut: ['I can\'t just sit here! I can\'t!', 'Don\'t ask me that. I have to do something!'],
   busy: ['Oh, not now, not now! I have to go!', 'I can\'t stop, I\'m sorry, I really can\'t!'],
   greet: ['Oh, {them}! You gave me a start.', '{them}, there you are. Is everything all right?', '{them}! Is everything all right?', 'Oh, {them}, thank goodness.'],
   greetStranger: ['Oh! A stranger. Can I... help you?', 'You\'re not from here. Is something wrong?', 'Oh! A stranger. Is something wrong?', 'Who are you? Sorry, sorry, hello.'],
@@ -202,6 +217,9 @@ const fretful: Lines = {
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
 const gruff: Lines = {
+  helpThanks: ['Hm. Good. Don\'t make me regret it.', 'Fine. Bring {who} back.'],
+  talkedOut: ['Hm. Maybe.', 'Fine. I\'ll leave it.'],
+  notTalkedOut: ['No.', 'My business. I\'m going.'],
   busy: ['Not now.', 'Later. I\'m busy.'],
   greet: ['{them}. Still alive, then.', 'Ah, {them}. Thought I heard trouble.', '{them}. All right?', 'Hm. {them}.'],
   greetStranger: ['Lost, are you?', 'Well. A stranger. Mind the mud.', 'Hm. Stranger.', 'Don\'t know you.'],
@@ -240,6 +258,9 @@ const gruff: Lines = {
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
 const merry: Lines = {
+  helpThanks: ['Now there\'s a friend! Off you go, then.', 'Ha, you\'re a good sort! Bring {who} back grinning.'],
+  talkedOut: ['Ah, you talked me round. Again!', 'Fair enough. Let\'s not, then.'],
+  notTalkedOut: ['Not this time, friend. Not this time.', 'Ha! No. Nice try, though.'],
   busy: ['Can\'t stop, sorry! Catch me later!', 'Ha, not now! I\'m off!'],
   greet: ['{them}! Hello, hello!', 'There\'s {them}! Good day to you!', '{them}! Look who it is!', 'Well met, {them}! What news?'],
   greetStranger: ['Hello there! Welcome, welcome!', 'Well met, stranger! First time here?', 'A new face! Things are looking up.', 'Hello, hello! Come for the fun?'],
@@ -329,6 +350,8 @@ export const talk: TalkDef = {
     missing: { says: '{who} never came home', asks: 'Has anyone gone missing?', not: '{who} is home again' },
     asked_help: { says: '{asker} is asking for help to bring {who} back from {by}', asks: 'Is anyone asking for help?' },
     going_after: { says: '{who} has gone after {about}', asks: 'Has anyone gone after them?' },
+    refused: { says: '{who} would not give {owner} back {thing}', asks: 'Has anyone fallen out?' },
+    quarrel: { says: '{a} and {b} had words', asks: 'Has there been any quarrelling?' },
   },
   names: {
     hero: 'the stranger', inn: 'the inn', smithy: 'the smithy', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',

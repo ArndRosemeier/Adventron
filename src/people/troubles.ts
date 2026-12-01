@@ -151,8 +151,7 @@ export class Troubles {
       const at = this.w.outdoors(id, t);
       if (!at || !at.walking) continue;
       const kind = this.lose[Math.floor(hashU(this.w.seed, 'lose what', id, day) * this.lose.length) % this.lose.length];
-      this.ids.add(thing);
-      this.w.things.create(kind, { id: thing, x: at.x, y: at.y, z: at.z, yaw: hashU(this.w.seed, 'lose yaw', id, day) * Math.PI * 2, owner: id, state: { lost: t } });
+      this.drop(thing, kind, id, at, hashU(this.w.seed, 'lose yaw', id, day) * Math.PI * 2, t);
     }
   }
 
@@ -173,6 +172,12 @@ export class Troubles {
       }
       if (best) this.pickUp(thing, best.def, t);
     }
+  }
+
+  /** Thing `id` (a `kind` of `owner`'s) falls where they are, unseen: lost from now. */
+  drop(id: string, kind: string, owner: string, at: { x: number; y: number; z: number }, yaw: number, t: number): Thing {
+    this.ids.add(id);
+    return this.w.things.create(kind, { id, x: at.x, y: at.y, z: at.z, yaw, owner, state: { lost: t } });
   }
 
   /** Lost things lying out (dropped, not picked up). */
@@ -240,10 +245,7 @@ export class Troubles {
   /** The errands `id` has now: a notice to post or take down, a found thing to take back. */
   errands(id: string): Opportunity[] {
     const out: Opportunity[] = [], board = this.w.board();
-    for (const x of this.ours().filter((x) => x.owner === id && x.state.lost !== undefined)) {
-      if (x.state.known === undefined || x.state.given !== undefined || x.state.holder === id || !board || this.notices().some((n) => n.state.about === x.id)) continue;
-      out.push({ activity: 'errand', place: board.place, minutes: 8, data: { act: 'idle', errand: 'post', about: x.id, urge: URGE.post } });
-    }
+    // (Their own losses are goals now, weighed by who they are: src/people/goals.ts, `lostOf`, `post`.)
     if (board) for (const n of this.notices()) {
       if (n.state.author === id && n.state.settled !== undefined) out.push({ activity: 'errand', place: board.place, minutes: 3, data: { act: 'idle', errand: 'down', about: n.id, urge: URGE.down } });
     }
@@ -261,8 +263,7 @@ export class Troubles {
   /** An errand done (`errands`). */
   done(id: string, d: Doing, t: number): void {
     const e = d.opportunity.data?.errand, about = String(d.opportunity.data?.about ?? '');
-    if (e === 'post' && this.w.things.has(about) && this.w.things.get(about).state.holder !== id && !this.notices().some((n) => n.state.about === about)) this.post(id, about, t);
-    else if (e === 'down' && this.w.things.has(about)) this.w.things.remove(about);
+    if (e === 'down' && this.w.things.has(about)) this.w.things.remove(about);
     else if (e === 'call' && this.wants.get(about)?.head === id) this.call(id, about, t);
     else if (e === 'offer' && this.w.things.has(about) && this.w.things.get(about).state.taker === id && this.w.things.get(about).state.settled === undefined) {
       // Taken on: they are one of the house's hands from now on, and its call is answered.
@@ -298,6 +299,54 @@ export class Troubles {
     return this.w.things.create(this.notice, {
       id: nid, x, y: board.y + 0.47 - row * 0.36, z, yaw: board.yaw, area: board.area, on: board.id, level: 0, owner: id, state: { author: id, posted: t, ...state },
     });
+  }
+
+  /**
+   * The things `id` knows are lost and has not given up (they missed them at home and have not had them back), with
+   * when they missed each.
+   */
+  lostOf(id: string): { thing: string; kind: string; known: number }[] {
+    return this.ours().filter((x) => x.owner === id && x.state.lost !== undefined && x.state.known !== undefined && x.state.given === undefined && x.state.holder !== id)
+      .map((x) => ({ thing: x.id, kind: x.kind, known: Number(x.state.known) }));
+  }
+
+  /** Has `id` anything of theirs out of their hands they may know of (lost, or kept by a finder)? Cheap. */
+  mindful(id: string): boolean {
+    return this.ours().some((x) => x.owner === id && x.state.lost !== undefined && x.state.holder !== id && x.state.given === undefined);
+  }
+
+  /** Is a notice up for thing `about`? */
+  noticed(about: string): boolean {
+    return this.notices().some((n) => n.state.about === about);
+  }
+
+  /** `id` pins a notice for their lost thing `about` (a goal's step): false if it cannot or need not go up. */
+  postFor(id: string, about: string, t: number): boolean {
+    if (!this.w.board() || !this.w.things.has(about) || this.w.things.get(about).state.holder === id || this.noticed(about)) return false;
+    this.post(id, about, t);
+    return true;
+  }
+
+  /** Thing `id` lying out within `reach` m of `way` (x, z pairs): where it lies, else null. */
+  lyingBy(id: string, way: readonly number[], reach: number): Thing | null {
+    const x = this.lying().find((l) => l.id === id);
+    if (!x) return null;
+    for (let i = 2; i < way.length; i += 2) {
+      const ax = way[i - 2], az = way[i - 1], sx = way[i] - ax, sz = way[i + 1] - az, L2 = sx * sx + sz * sz;
+      const u = L2 > 0 ? Math.max(0, Math.min(1, ((x.x - ax) * sx + (x.z - az) * sz) / L2)) : 0;
+      if (Math.hypot(ax + sx * u - x.x, az + sz * u - x.z) <= reach) return x;
+    }
+    return null;
+  }
+
+  /** Its owner, looking for it, picks thing `id` up. */
+  recover(id: string, owner: InhabitantDef, t: number): void {
+    this.pickUp(this.w.things.get(id), owner, t);
+  }
+
+  /** Whoever kept thing `id` gives it back into its owner's hands. */
+  giveBack(id: string, t: number): void {
+    this.back(id, t, true);
   }
 
   /** `id` pins a notice for their lost thing `about` on the board. */

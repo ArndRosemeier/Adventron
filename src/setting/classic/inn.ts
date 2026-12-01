@@ -43,7 +43,14 @@ export const inn: InnDef = {
   models,
   pack: 'inn',
   // What people carry and may drop in the street (a purse, a clay pipe, keys), and the notice they pin up for it.
-  notices: { notice: 'notice', lose: ['coins', 'pipe', 'keys'] },
+  notices: { notice: 'notice', lose: ['coins', 'pipe', 'keys'], dear: { coins: 0.75, keys: 0.6, pipe: 0.4 } },
+  // The fire eats a log each time it is tended; a mug from the keg takes a little ale. Low, the house sees to it: the
+  // woodcutter is asked to bring a load, else someone goes to the woods; ale is fetched from the next village.
+  stocks: [
+    { what: 'wood', kind: 'firewood', state: 'logs', low: 3, full: 9, uses: ['tend the fire', 'cook at the fire'], each: 0.5, dealers: ['woodcutter'], from: 'woods' },
+    { what: 'wood', kind: 'woodpile', state: 'logs', low: 3, full: 12, uses: ['fetch wood'], each: 1, dealers: ['woodcutter'], from: 'woods' },
+    { what: 'ale', kind: 'keg', state: 'ale', low: 0.25, full: 1, uses: ['drink', 'drink at the bar'], each: 0.012, dealers: ['brewer'], from: 'village' },
+  ],
   lay: [
     // The bar across the back, on the side away from the fire, with room behind it for whoever serves.
     { kind: 'bar', hearth: 'side', a: [0.42, 0], b: [1, -1.45], face: 'front', must: true, seats: { kind: 'bar-stool', sides: 'front', each: 1 } },

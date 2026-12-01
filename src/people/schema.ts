@@ -64,6 +64,25 @@ export const PEOPLE_SCHEMA: Schema = {
   missing: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.6, staleness: 10 * 24 * 60, appraisal: { valence: -0.3 } },
   /** Someone brought word of someone's trouble to their house. */
   brought_word: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.2, staleness: 10 * 24 * 60 },
+  /** Someone looked for something along the ways they walked. */
+  looked: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.15, staleness: 3 * 24 * 60 },
+  /** Someone asked whoever kept their thing for it back. */
+  asked_back: { roles: { who: 'entity', thing: 'entity' }, keyRoles: ['who', 'thing'], salience: 0.3, staleness: 5 * 24 * 60 },
+  /** Someone kept what another lost and would not give it back. A wrong: bad to learn for those who like the loser. */
+  refused: {
+    roles: { who: 'entity', owner: 'entity', thing: 'entity' }, keyRoles: ['who', 'thing'], salience: 0.6, staleness: 20 * 24 * 60,
+    appraisal: { valence: -0.3 },
+  },
+  /** Two had words (`a` came to `b`'s door over a wrong). */
+  quarrel: { roles: { a: 'entity', b: 'entity' }, keyRoles: ['a', 'b'], salience: 0.5, staleness: 5 * 24 * 60, appraisal: { valence: -0.2 } },
+  /** Someone spoke ill of another where people gather. */
+  spoke_of: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.3, staleness: 5 * 24 * 60 },
+  /** A house's store of something runs short (`store`: the thing that holds it; false: filled again). */
+  short: { roles: { store: 'entity', what: 'string' }, keyRoles: ['store'], salience: 0.35, staleness: 4 * 24 * 60 },
+  /** Someone of the house is seeing to a store that ran short. */
+  seen_to: { roles: { store: 'entity' }, keyRoles: ['store'], salience: 0.2, staleness: 24 * 60 },
+  /** Someone asked a dealer to bring what a store is short of (false: brought). */
+  order: { roles: { dealer: 'entity', what: 'string', store: 'entity' }, keyRoles: ['dealer', 'store'], salience: 0.4, staleness: 3 * 24 * 60 },
   /** Someone took up something to fight with. */
   armed: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.3, staleness: 3 * 24 * 60 },
 };

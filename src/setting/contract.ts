@@ -1494,6 +1494,24 @@ export interface SettingModule {
  * hearth with its chimney, the stairs up), then dressed in layers of tagged things by their kinds' rules (stools round
  * the bar, benches at the tables, mugs left on them). Its kinds extend the homes' (one catalogue).
  */
+/** A house's stock of something it uses up (InnDef.stocks). */
+export interface StockDef {
+  /** What it is, as people say it (`wood`, `ale`). */
+  readonly what: string;
+  /** The kind of thing that holds it, and which of its state's keys. */
+  readonly kind: string;
+  readonly state: string;
+  readonly low: number;
+  readonly full: number;
+  /** The offers whose use takes some (`tend the fire`), and how much each time. */
+  readonly uses: readonly string[];
+  readonly each: number;
+  /** Who deals in it (their tags): one asks them to bring more. */
+  readonly dealers: readonly string[];
+  /** Where one fetches it oneself (`woods`, `village`: the society's world says where that is). */
+  readonly from: string;
+}
+
 export interface InnDef {
   readonly kinds: readonly KindSpec[];
   /** The model drawn for a kind (`public/props/<pack>.fmpk`), by state where the state changes the look. */
@@ -1504,7 +1522,13 @@ export interface InnDef {
    * The notice board's notices (plan 3b): the kind a notice pinned up is, and the small things people carry and may drop
    * on their walks (what goes lost, and onto the board). None: nobody loses anything.
    */
-  readonly notices?: { readonly notice: string; readonly lose: readonly string[]; /** A person's chance a day to drop one. */ readonly chance?: number };
+  readonly notices?: { readonly notice: string; readonly lose: readonly string[]; /** A person's chance a day to drop one. */ readonly chance?: number; /** How much each matters to its owner, 0..1 (default 0.5). */ readonly dear?: Readonly<Record<string, number>> };
+  /**
+   * What the house lives by and runs short of (src/people/goals.ts): a thing of `kind` holds it in its `state` (the
+   * firewood's logs, the keg's ale); using `uses` (an offer, done) takes `each` of it; at `low` or less those of the
+   * house who see it are short, and seeing to it brings it back to `full`. None: nothing runs short.
+   */
+  readonly stocks?: readonly StockDef[];
   /** The pieces laid by hand, in order; one that does not fit the room is left out. */
   readonly lay: readonly InnPiece[];
   /** Then the rest, by the kinds' rules. */
@@ -1583,6 +1607,7 @@ export interface InhabitantDef {
 export const SAY_WHEN = [
   'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear', 'busy',
+  'helpThanks', 'talkedOut', 'notTalkedOut',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 

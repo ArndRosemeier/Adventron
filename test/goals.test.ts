@@ -12,6 +12,7 @@ import { parseSeed } from '@futuremagic/core';
 import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
 import { Society } from '../src/people/society';
+import { Talks } from '../src/people/talk/talks';
 import { concernsOf, type Troubled } from '../src/people/goals';
 import type { InhabitantDef } from '../src/setting/contract';
 import { SMALL } from './small';
@@ -143,4 +144,15 @@ test('a trouble under way ends the same advanced every few minutes, hourly, or s
   const hourly = run(60, null);
   assert.equal(run(7.5, null), hourly);
   assert.equal(run(60, H(11)), hourly);
+});
+
+test('the hero can offer to go after one taken: those who love them believe it, and wait on it', () => {
+  const s = smithy(CAUTIOUS, false);
+  s.take('wenna', 'goblin', CAMP.x, CAMP.z, H(10));
+  s.advance(H(10) + 5);
+  const h = new Talks(s, classic.talk!, 5).withHero('brannoc', s.now);
+  const topic = h.topics(s.now).find((o) => o.deed?.kind === 'help' && o.deed.about === 'wenna');
+  assert.ok(topic, h.topics(s.now).map((o) => o.label).join(' | '));
+  assert.equal(h.choose(topic, s.now).moment, 'helpThanks');
+  assert.ok(s.community.beliefs('brannoc', { predicate: 'going_after', args: { who: 'hero', about: 'wenna' } }, s.now).length);
 });

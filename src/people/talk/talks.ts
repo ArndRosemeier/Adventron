@@ -42,6 +42,11 @@ export interface Topic {
   readonly act: Act;
   /** Ends the talk. */
   readonly ends?: boolean;
+  /**
+   * A deed in words, not a question: the hero offers to go after `about` (one taken or missing) or tries to talk them
+   * out of going after `about` (their takers, one who wronged them). The answer is what they make of it.
+   */
+  readonly deed?: { readonly kind: 'help' | 'dissuade'; readonly about: string };
 }
 
 export class Talks {
@@ -340,6 +345,8 @@ export class HeroTalk {
     if (talk.claims.hands_wanted) out.push({ label: 'Is anyone looking for help?', act: { function: 'ask', query: { predicate: 'hands_wanted', args: { place: { $var: 'place' }, by: { $var: 'by' } } } } });
     if (talk.claims.lost) out.push({ label: 'Has anyone lost anything?', act: { function: 'ask', query: { predicate: 'lost', args: { thing: { $var: 'thing' }, owner: { $var: 'owner' } } } } });
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
+    // Their trouble, if it shows in what they are set on: offer to help, or try to talk them out of it.
+    out.push(...this.troubleTopics(t));
     // The people they know, by name.
     for (const r of c.relations(this.person, t).filter((v) => v.other !== 'hero' && v.familiarity > 0.05).slice(0, 3)) {
       const name = this.talks.speaking.name(r.other);
@@ -351,9 +358,27 @@ export class HeroTalk {
     return fresh;
   }
 
+  /**
+   * What the hero can say to the trouble they are set on now (their aim, aims `goal:key`): one taken or missing, an offer
+   * to go after them; going after them, or after one who wronged them, words to hold them back.
+   */
+  private troubleTopics(t: number): Topic[] {
+    const s = this.talks.society, aim = s.people.get(this.person).now(t).aim ?? '', out: Topic[] = [];
+    if (!aim) return out;
+    for (const c of s.concerns(this.person, t)) {
+      const who = String(c.args?.who ?? c.key);
+      if (!s.residents.has(who) || !aim.endsWith(`:${c.key}`)) continue;
+      if (c.kind === 'taken' || c.kind === 'missing' || c.kind === 'asked') out.push({ label: `I'll go and look for ${this.talks.speaking.name(who)}.`, act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'help', about: who } });
+      if ((c.kind === 'taken' || c.kind === 'asked') && aim.startsWith('go_after:')) out.push({ label: 'Don\'t go out there yourself. Think again.', act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'dissuade', about: who } });
+      if (c.kind === 'grudge') out.push({ label: `Let it rest with ${this.talks.speaking.name(who)}. It isn't worth it.`, act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'dissuade', about: who } });
+    }
+    return out;
+  }
+
   /** The hero picks `topic` at `t`: the person's answer. */
   choose(topic: Topic, t: number): Said {
     this.asked.add(topic.label);
+    if (topic.deed) return this.deed(topic.deed, t);
     return this.respond(topic.act, t, topic.ends);
   }
 
@@ -369,6 +394,19 @@ export class HeroTalk {
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'notFollowing', { to: 'hero' }), moment: 'notFollowing' };
     }
     return this.respond(act, t, act.function === 'farewell');
+  }
+
+  /** The hero offers help or tries to hold them back (`Topic.deed`): done in the world, and they answer to it. */
+  private deed(d: NonNullable<Topic['deed']>, t: number): Said {
+    this.talks.at(t);
+    this.held = t;
+    this.talks.society.addressed(this.person, t, this.from);
+    const s = this.talks.society;
+    let moment: SayWhen;
+    if (d.kind === 'help') { s.offerHelp(this.person, d.about, 'hero', t); moment = 'helpThanks'; }
+    else moment = s.dissuade(this.person, d.about, 'hero', t) ? 'talkedOut' : 'notTalkedOut';
+    this.lastWasClaim = false;
+    return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who: this.talks.speaking.name(d.about) }), moment };
   }
 
   private respond(act: Act, t: number, ends = false): Said {

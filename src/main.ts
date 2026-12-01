@@ -7,6 +7,7 @@
  * the camera, and the frame loop runs the hero, the camp and the sky.
  */
 // First: every three.js matrix made from here on keeps its numbers unboxed (render/typedMatrices.ts).
+import { fetchFrom } from './world/fetchFrom';
 import './render/typedMatrices';
 import type { Object3D } from 'three/webgpu';
 import { GraphicsUnavailable } from '@futuremagic/stage';
@@ -291,6 +292,7 @@ export async function start(b: Boot): Promise<void> {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
+      whereFrom: fetchFrom(terrain),
     }, params.bodies ? null : people, () => performance.now(), keptPeople) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
     residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);

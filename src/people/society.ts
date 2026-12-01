@@ -102,6 +102,11 @@ export interface SocietyWorld {
   light(t: number): number;
   /** The ground's height (yards, streets). */
   height(x: number, z: number): number;
+  /**
+   * Where one goes oneself for something a house runs short of (`woods`, `village`), nearest (x, z): world x, z, or
+   * null if nowhere. Missing: nowhere.
+   */
+  whereFrom?(from: string, x: number, z: number): { x: number; z: number } | null;
 }
 
 export interface SocietySnapshot {
@@ -113,7 +118,7 @@ export interface SocietySnapshot {
   readonly hires?: Record<string, readonly string[]>;
   readonly troubles?: TroublesSnapshot;
   /** Who is held where by whom (ground truth), and whether anyone was ever taken (src/people/goals.ts). */
-  readonly goals?: { readonly held: Readonly<Record<string, Captive>>; readonly troubled: boolean };
+  readonly goals?: { readonly held: Readonly<Record<string, Captive>>; readonly troubled: boolean; readonly minded?: readonly string[] };
 }
 
 /** Someone taken and held: by what kind of foe, where (a place: `at:x,z`), since when. */
@@ -179,8 +184,10 @@ export class Society implements World {
   readonly domain = GOAL_DOMAIN;
   /** Who is held where (ground truth: their takers keep them there until freed). */
   private readonly captives = new Map<string, Captive>();
-  /** Was anyone ever taken here? Until then nobody's troubles are read (the day costs nothing more). */
+  /** Was anyone ever taken here? Until then nobody's troubles of that kind are read (the day costs nothing more). */
   private troubled = false;
+  /** Who has something on their mind besides (a wrong done them, a store running short, an order to bring). */
+  private readonly minded = new Set<string>();
 
   constructor(
     readonly seed: number, readonly town: Town, readonly inhabitants: readonly InhabitantDef[], readonly world: SocietyWorld,
@@ -240,6 +247,7 @@ export class Society implements World {
     if (saved?.goals) {
       for (const id in saved.goals.held) this.captives.set(id, { ...saved.goals.held[id] });
       this.troubled = saved.goals.troubled;
+      for (const id of saved.goals.minded ?? []) this.minded.add(id);
     }
     if (saved?.hires) for (const id in saved.hires) this.hires.set(id, [...saved.hires[id]]);
     const notices = town.inn?.notices;
@@ -402,11 +410,21 @@ export class Society implements World {
    * truth; empty while nobody was ever taken.
    */
   beliefs(id: string, t: number): Beliefs {
-    if (!this.troubled) return {};
+    if (!this.onMind(id)) return {};
     const r = this.residents.get(id)!, out: Record<string, Beliefs[string]> = {
-      home: this.homePlace(r), able: !r.def.tags.includes('child'), asking: this.askingPlace(),
+      home: this.homePlace(r), able: !r.def.tags.includes('child'), asking: this.askingPlace(), board: this.troubleWorld().board()?.place ?? null,
       armed: this.believes(id, { predicate: 'armed', args: { who: id } }, t),
     };
+    // The ways they walked the day before they missed a thing (their own memory of their day), the last three.
+    for (const l of this.troubles?.lostOf(id) ?? []) out[KEY.walked(l.thing)] = this.walkedBefore(id, l.known).join('\n') || null;
+    // Whom to ask for what their house runs short of, and where they would fetch it themselves.
+    for (const st of this.town.inn?.stocks ?? []) {
+      const dealer = [...this.residents.values()].filter((o) => o.home.household !== r.home.household && st.dealers.some((d) => o.def.tags.includes(d)))
+        .sort((a, b) => (a.def.id < b.def.id ? -1 : 1))[0];
+      out[KEY.dealer(st.what)] = dealer ? this.homePlace(dealer) : null;
+      const home = this.placeOf(this.homePlace(r)), at = this.world.whereFrom?.(st.from, home.x, home.z) ?? null;
+      out[KEY.source(st.what)] = at ? `at:${at.x.toFixed(2)},${at.z.toFixed(2)}` : null;
+    }
     const m = this.troubledOf(id, t);
     const about = new Map<string, string>();
     for (const k of m.taken) about.set(k.who, k.by);
@@ -425,8 +443,21 @@ export class Society implements World {
 
   /** aims' World: what troubles `id` now (someone dear taken, a friend asking for help), from their beliefs. */
   concerns(id: string, t: number): readonly Concern[] {
-    if (!this.troubled || this.captives.has(id)) return [];
+    if (!this.onMind(id) || this.captives.has(id)) return [];
     return concernsOf(id, this.troubledOf(id, t), t);
+  }
+
+  /** May `id` have anything on their mind (cheap: who could have no trouble is never asked about it)? */
+  private onMind(id: string): boolean {
+    return this.troubled || this.minded.has(id) || !!this.troubles?.mindful(id);
+  }
+
+  /** The legs walked (`from\tto`) in the day before minute `known`, from their own day's log: the last three. */
+  private walkedBefore(id: string, known: number): string[] {
+    const places = this.people.get(id).snapshot().log.filter((e) => (e.what === 'do' || e.what === 'resume') && e.place && e.t <= known && e.t >= known - 1440).map((e) => e.place!);
+    const legs: string[] = [];
+    for (let i = 1; i < places.length; i++) if (places[i] !== places[i - 1]) legs.push(`${places[i - 1]}\t${places[i]}`);
+    return legs.slice(-3);
   }
 
   weather(id: string, t: number): Readonly<Record<string, number>> {
@@ -473,6 +504,88 @@ export class Society implements World {
         if (!there.length) return false;
         this.note(`brought_word:${tag}`, [{ predicate: 'brought_word', args: { who: id, about: who } }, { predicate: 'taken', args: { who, by } }], step.place, t, [id, ...there]);
         for (const o of there.sort()) this.people.get(o).notice({ id: `word:${tag}:${o}`, kind: 'news', t, data: { about: who } });
+        return true;
+      }
+      case 'look': {
+        // Along the way walked: a thing of theirs lying by it is seen, and picked up.
+        const thing = String(step.args.thing ?? '');
+        this.note(`looked:${tag}`, [{ predicate: 'looked', args: { who: id, about: thing } }], step.place, t, [id]);
+        const x = this.troubles?.lyingBy(thing, this.wayBetween(String(step.args.from), String(step.args.to)), 5);
+        if (x) this.troubles!.recover(thing, this.residents.get(id)!.def, t);
+        return true;
+      }
+      case 'post':
+        return this.troubles?.postFor(id, String(step.args.thing ?? ''), t) ?? false;
+      case 'ask_back_at': {
+        const thing = String(step.args.thing ?? ''), who2 = String(step.args.who ?? '');
+        if (!this.isAt(who2, step.place, t)) return false;
+        this.note(`asked_back:${tag}`, [{ predicate: 'asked_back', args: { who: id, thing } }], step.place, t, [id, who2]);
+        const x = this.things.has(thing) ? this.things.get(thing) : null;
+        if (!x || x.state.holder !== who2) return true;
+        // Theirs to give or keep: shame, a kindly nature and liking for the one asking against wanting it.
+        const tr = this.community.traits(who2), liking = this.community.relation(who2, id, t)?.liking ?? 0;
+        const gives = 0.15 + 0.35 * tr.agreeableness + 0.25 * tr.conscientiousness + 0.3 * liking;
+        if (hashToFloat(deriveSeed(this.seed, 'give back', who2, thing, Math.round(t * 60))) < gives) { this.troubles!.giveBack(thing, t); return true; }
+        this.wronged(who2, id, thing, step.place, t);
+        return true;
+      }
+      case 'quarrel': {
+        const who2 = String(step.args.who ?? ''), thing = String(step.args.thing ?? '');
+        if (!this.isAt(who2, step.place, t)) return false;
+        const hid = `quarrel:${tag}`;
+        this.community.record({ id: hid, time: t, atoms: [{ predicate: 'quarrel', args: { a: id, b: who2 } }], kind: 'quarrel', place: step.place, salience: 0.5 });
+        const p = this.placeOf(step.place);
+        // (Raised voices at a door: heard down the lane.)
+        const heard = new Set(perceivers(this.sensors(t), { x: p.x, y: p.y + 1.5, z: p.z, loud: 25 }, this.senseAt(t)).map((q) => q.holder));
+        for (const h of [...new Set([id, who2, ...heard])].sort()) this.community.witness(h, hid, { sense: 'hearing', time: t });
+        this.community.impress(id, who2, { liking: -0.15 }, t);
+        this.community.impress(who2, id, { liking: -0.2 }, t);
+        // Shamed before the lane, some give it up after all.
+        const tr = this.community.traits(who2);
+        if (this.things.has(thing) && this.things.get(thing).state.holder === who2 && hashToFloat(deriveSeed(this.seed, 'yield', who2, thing, Math.round(t * 60))) < 0.1 + 0.3 * tr.agreeableness + 0.2 * tr.neuroticism) this.troubles!.giveBack(thing, t);
+        return true;
+      }
+      case 'speak': {
+        // What they did, told to whoever is about: it gets round, and those who side with the teller think less of them.
+        const who2 = String(step.args.who ?? ''), thing = String(step.args.thing ?? '');
+        const hid = `spoke_of:${tag}`;
+        this.community.record({ id: hid, time: t, atoms: [{ predicate: 'refused', args: { who: who2, owner: id, thing } }, { predicate: 'spoke_of', args: { who: id, about: who2 } }], kind: 'spoke_of', place: step.place, salience: 0.5 });
+        const heard = new Set(perceivers(this.sensors(t), src, this.senseAt(t)).map((q) => q.holder));
+        heard.add(id);
+        for (const h of [...heard].sort()) {
+          this.community.witness(h, hid, { sense: 'hearing', time: t });
+          if (h !== id && h !== who2 && (this.community.relation(h, id, t)?.liking ?? 0) > (this.community.relation(h, who2, t)?.liking ?? 0)) this.community.impress(h, who2, { liking: -0.1, trust: -0.15 }, t);
+        }
+        return true;
+      }
+      case 'order': {
+        // The dealer, at home, takes the order: it is theirs to bring now.
+        const st = this.stockByWhat(String(step.args.what)), store = String(step.args.store);
+        const dealer = [...this.residents.values()].find((r) => this.homePlace(r) === step.place && st?.dealers.some((d) => r.def.tags.includes(d)));
+        if (!dealer || !this.isAt(dealer.def.id, step.place, t)) return false;
+        this.note(`order:${tag}`, [{ predicate: 'order', args: { dealer: dealer.def.id, what: String(step.args.what), store } }, { predicate: 'seen_to', args: { store } }], step.place, t, [id, dealer.def.id]);
+        this.houseKnows(id, store, t);
+        this.minded.add(dealer.def.id);
+        this.people.get(dealer.def.id).notice({ id: `order:${tag}`, kind: 'news', t, data: { about: store } });
+        return true;
+      }
+      case 'gather': {
+        // Seeing to it themselves: their house knows not to go too.
+        const store = String(step.args.store);
+        if (this.storeHouse(store) === this.residents.get(id)!.home.household) {
+          this.note(`seen_to:${tag}`, [{ predicate: 'seen_to', args: { store } }], step.place, t, [id]);
+          this.houseKnows(id, store, t);
+        }
+        return true;
+      }
+      case 'stack': {
+        const store = String(step.args.store), st = this.things.has(store) ? this.stockOfThing(store) : null;
+        if (!st) return false;
+        this.things.setState(store, { [st.state]: st.full });
+        const there = [...this.residents.values()].filter((r) => r.home.household === this.storeHouse(store) && this.isAt(r.def.id, step.place, t)).map((r) => r.def.id);
+        const atoms: Happening['atoms'] = [{ predicate: 'short', args: { store, what: st.what }, polarity: false }];
+        if (this.believes(id, { predicate: 'order', args: { dealer: id, store } }, t)) atoms.push({ predicate: 'order', args: { dealer: id, what: st.what, store }, polarity: false });
+        this.note(`stocked:${tag}`, atoms, step.place, t, [id, ...there]);
         return true;
       }
       case 'offer': {
@@ -536,7 +649,9 @@ export class Society implements World {
     const c = this.chanceOf(d, t);
     if (c) {
       if (how === 'done') {
-        if (this.things.kindOf(c.thing).offers[c.offer]?.activity === 'read the notices') this.troubles?.read(id, t);
+        const offered = this.things.kindOf(c.thing).offers[c.offer]?.activity;
+        if (offered === 'read the notices') this.troubles?.read(id, t);
+        if (offered) this.useStock(offered, this.things.get(c.thing).area, t);
         finish(this.things, this.userAt(id, c), c, t, deriveSeed(this.seed, 'use', id, Math.round(t)));
       }
       else this.things.release(c.thing, spotIndex(c.offer, c.spot), id);
@@ -567,6 +682,12 @@ export class Society implements World {
   }
 
   // ---- troubles that grow into deeds (src/people/goals.ts)
+
+  /** `owner`'s `kind` of thing falls at (x, z), unseen (a scuffle, a torn pocket): lost from now, as a dropped one is. */
+  lose(id: string, kind: string, owner: string, x: number, z: number, t: number): void {
+    if (!this.troubles) throw new Error('no troubles here: this town loses nothing');
+    this.troubles.drop(id, kind, owner, { x, y: this.world.height(x, z), z }, 0, t);
+  }
 
   /**
    * Foes of kind `by` take `who` at game minute `t` and hold them at (x, z) (plan 5a's raids and captives call this;
@@ -600,7 +721,7 @@ export class Society implements World {
   }
 
   /**
-   * `by` (the hero, or anyone) tries to talk `id` out of going after `about` at game minute `t`. Whether it holds is
+   * `by` (the hero, or anyone) tries to talk `id` out of going after `about` (one taken, one who wronged them) at game minute `t`. Whether it holds is
    * who they are and whom they hear it from: trust in the speaker and a yielding nature against how dear `about` is
    * and how bold they feel. If it holds they think again and leave it, for a while (goals.ts `TALKED_OUT_FOR`).
    */
@@ -609,13 +730,28 @@ export class Society implements World {
     t = Math.max(t, this.time);
     this.advance(t);
     const rel = this.community.relation(id, by, t), tr = this.community.traits(id), lean = this.community.expression(id, t).leanings;
-    const stake = careFor(this.community.relation(id, about, t));
+    // How much it means to them: the trouble's own weight (a grudge, a loved one taken), else how dear `about` is.
+    let stake = careFor(this.community.relation(id, about, t));
+    for (const c of this.concerns(id, t)) if (c.key === about || c.args?.who === about) stake = Math.max(stake, c.stake);
     const yields = 0.35 + 0.35 * (rel?.trust ?? 0) + 0.3 * (tr.agreeableness - 0.5) - 0.35 * stake - 0.2 * ((lean.boldness ?? 1) - 1);
     if (hashToFloat(deriveSeed(this.seed, 'dissuade', id, about, by, Math.round(t * 60))) >= Math.max(0.05, Math.min(0.95, yields))) return false;
     this.note(`talked_out:${id}:${about}:${Math.round(t * 60)}`, [{ predicate: 'talked_out', args: { who: id, about, by } }], this.residents.get(id)!.def.home.town, t, [id]);
     this.people.get(id).reconsider(t);
     this.people.get(id).advance(t);
     return true;
+  }
+
+  /**
+   * `by` (the hero, or anyone) tells `id` at game minute `t` that they will go after `about` (one taken, or missing):
+   * `id` believes it, as they would of a neighbour who said so, and waits on them the more for it (goals.ts `helped`).
+   */
+  offerHelp(id: string, about: string, by: string, t: number): void {
+    if (!this.residents.has(id)) return;
+    t = Math.max(t, this.time);
+    this.advance(t);
+    this.note(`going_after:${by}:${id}:${about}:${Math.round(t * 60)}`, [{ predicate: 'going_after', args: { who: by, about } }], this.residents.get(id)!.def.home.town, t, [id]);
+    this.people.get(id).reconsider(t);
+    this.people.get(id).advance(t);
   }
 
   /** Going to bed at home, `id` sees whose bed of their house stays empty: held ones they did not know were taken. */
@@ -629,6 +765,33 @@ export class Society implements World {
       this.note(`missing:${id}:${who}:${Math.round(t * 60)}`, [{ predicate: 'missing', args: { who } }], home, t, [id]);
       this.people.get(id).notice({ id: `missing:${id}:${who}:${Math.round(t * 60)}`, kind: 'news', t, data: { about: who } });
     }
+  }
+
+  /** `who` would not give `owner` back their thing: a wrong, felt and remembered. */
+  private wronged(who: string, owner: string, thing: string, place: string, t: number): void {
+    this.note(`refused:${owner}:${thing}:${Math.round(t * 60)}`, [{ predicate: 'refused', args: { who, owner, thing } }], place, t, [owner, who]);
+    this.community.impress(owner, who, { liking: -0.4, trust: -0.5 }, t);
+    this.community.impress(who, owner, { liking: -0.1 }, t);
+    this.minded.add(owner);
+  }
+
+  /** The stock def a store thing holds. */
+  private stockOfThing(store: string) {
+    const x = this.things.get(store);
+    return this.town.inn?.stocks?.find((st) => st.kind === x.kind && x.state[st.state] !== undefined) ?? null;
+  }
+
+  /** The stock def for `what` (the first: they share dealers and where it comes from). */
+  private stockByWhat(what: string) {
+    return this.town.inn?.stocks?.find((st) => st.what === what) ?? null;
+  }
+
+  /** `id`'s house learns a store is seen to (they tell each other at home): whoever of it is in now. */
+  private houseKnows(id: string, store: string, t: number): void {
+    const house = this.storeHouse(store);
+    const others = [...this.residents.values()].filter((r) => r.home.household === house && r.def.id !== id && !this.captives.has(r.def.id)).map((r) => r.def.id).sort();
+    if (!others.length) return;
+    this.note(`told_seen_to:${id}:${store}:${Math.round(t * 60)}`, [{ predicate: 'seen_to', args: { store } }], this.storeAt(store), t, others);
   }
 
   /** Free `who` (by those at it, `with_`): they go home, and those there know it. */
@@ -665,7 +828,39 @@ export class Society implements World {
       return { asker, who: String(b.atom.args.who), by: String(b.atom.args.by), home: r ? this.homePlace(r) : '' };
     }).filter((a) => a.home);
     const missing = this.community.beliefs(id, { predicate: 'missing' }, t).filter(fresh).map((b) => ({ who: String(b.atom.args.who), since: b.aboutTime }));
+    const own = (who: string, q: { predicate: string; args: Record<string, string> }) => this.believes(who, q, t);
+    // Their own things lost (they missed them), how dear: a purse more than a pipe.
+    const lost = (this.troubles?.lostOf(id) ?? []).filter((l) => !this.community.beliefs(id, { predicate: 'found', args: { thing: l.thing } }, t).some(fresh)).map((l) => ({
+      thing: l.thing, dear: this.town.inn?.notices?.dear?.[l.kind] ?? 0.5, gone: t - l.known,
+      looked: own(id, { predicate: 'looked', args: { who: id, about: l.thing } }),
+      asked: !!this.troubles?.noticed(l.thing) || own(id, { predicate: 'asked_round', args: { who: id, about: l.thing } }),
+    }));
+    // Found by someone they know of and not brought back after a while: kept.
+    const kept = this.community.beliefs(id, { predicate: 'found', args: { owner: id } }, t).filter((b) => fresh(b) && b.atom.args.who !== id && t - b.aboutTime > 360)
+      .filter((b) => { const th = String(b.atom.args.thing); return this.things.has(th) && this.things.get(th).state.holder !== id && this.things.get(th).state.given === undefined; })
+      .map((b) => {
+        const th = String(b.atom.args.thing), who = String(b.atom.args.who), r = this.residents.get(who);
+        return { thing: th, who, home: r ? this.homePlace(r) : '', dear: this.town.inn?.notices?.dear?.[this.things.get(th).kind] ?? 0.5, asked: own(id, { predicate: 'asked_back', args: { who: id, thing: th } }) };
+      }).filter((k) => k.home && !this.community.beliefs(id, { predicate: 'refused', args: { thing: k.thing } }, t).some(fresh));
+    // Refused what was theirs: it rankles the more the less they like them now.
+    const grudges = this.community.beliefs(id, { predicate: 'refused', args: { owner: id } }, t).filter((b) => fresh(b) && t - b.aboutTime < 10 * 1440).map((b) => {
+      const who = String(b.atom.args.who), r = this.residents.get(who), liking = this.community.relation(id, who, t)?.liking ?? 0;
+      return {
+        who, home: r ? this.homePlace(r) : '', thing: String(b.atom.args.thing), rankles: Math.max(0.2, Math.min(1, 0.45 - 0.5 * liking)),
+        hadOut: own(id, { predicate: 'quarrel', args: { a: id, b: who } }), spoken: own(id, { predicate: 'spoke_of', args: { who: id, about: who } }),
+      };
+    }).filter((g) => g.home && this.things.has(g.thing) && this.things.get(g.thing).state.holder !== id);
+    // Their house's stores they saw run short, not yet seen to.
+    const short = this.community.beliefs(id, { predicate: 'short' }, t).filter(fresh).filter((b) => {
+      const st = String(b.atom.args.store);
+      return this.things.has(st) && this.storeHouse(st) === this.residents.get(id)!.home.household;
+    }).map((b) => ({ what: String(b.atom.args.what), store: String(b.atom.args.store), at: this.storeAt(String(b.atom.args.store)), duty: 0.75, ordered: own(id, { predicate: 'seen_to', args: { store: String(b.atom.args.store) } }) }));
+    // What they were asked to bring.
+    const orders = this.community.beliefs(id, { predicate: 'order', args: { dealer: id } }, t).filter(fresh)
+      .filter((b) => this.things.has(String(b.atom.args.store)))
+      .map((b) => ({ what: String(b.atom.args.what), store: String(b.atom.args.store), at: this.storeAt(String(b.atom.args.store)), by: '' }));
     return {
+      lost, kept, grudges, short, orders,
       taken, asked, missing, askedRound: (who) => this.believes(id, { predicate: 'asked_round', args: { who: id, about: who } }, t), home: this.homePlace(this.residents.get(id)!),
       broughtWord: (who) => this.believes(id, { predicate: 'brought_word', args: { who: id, about: who } }, t),
       care: (other) => careFor(this.community.relation(id, other, t)),
@@ -693,6 +888,58 @@ export class Society implements World {
       if (score > 0.15 && (!best || score > best.score || (score === best.score && r.other < best.other))) best = { score, other: r.other };
     }
     return best ? this.homePlace(this.residents.get(best.other)!) : null;
+  }
+
+  /** The household of the open house a thing stands in (its room or yard), else null. */
+  /** Where one stands to fill store `thing`: where one takes from it. */
+  private storeAt(thing: string): string {
+    return placeOfChance({ thing, offer: 0, spot: 0 });
+  }
+
+  private storeHouse(thing: string): string | null {
+    const area = this.things.get(thing).area;
+    for (const h of this.town.furnished().open.values()) if (h.room === area || h.yard === area) return h.household;
+    return null;
+  }
+
+  /** An offer done (`activity`) in `area` takes from that house's stock; those of the house there see it run short. */
+  private useStock(activity: string, area: string | undefined, t: number): void {
+    for (const st of this.town.inn?.stocks ?? []) {
+      if (!st.uses.includes(activity) || area === undefined) continue;
+      const stores = this.things.find({ area }).filter((x) => x.kind === st.kind && x.state[st.state] !== undefined)
+        .sort((a, b) => Number(b.state[st.state]) - Number(a.state[st.state]) || (a.id < b.id ? -1 : 1));
+      const store = stores[0];
+      if (!store) continue;
+      const left = Math.max(0, Number(store.state[st.state]) - st.each);
+      this.things.setState(store.id, { [st.state]: Math.round(left * 1000) / 1000 });
+      if (left <= st.low) this.seeShort(store, st.what, t);
+    }
+  }
+
+  /** Those of a store's house in its room see it is low (and know it until it is filled). */
+  private seeShort(store: Thing, what: string, t: number): void {
+    const house = this.storeHouse(store.id);
+    const there = [...this.residents.values()].filter((r) => r.home.household === house && !this.captives.has(r.def.id)).map((r) => r.def.id)
+      .filter((o) => { const v = this.people.get(o).now(t); return !v.walking && this.inArea(v.place, store.area); })
+      .filter((o) => !this.believes(o, { predicate: 'short', args: { store: store.id } }, t));
+    if (!there.length) return;
+    this.note(`short:${store.id}:${Math.round(t * 60)}`, [{ predicate: 'short', args: { store: store.id, what } }], store.area ?? 'inn', t, there);
+    for (const o of there) this.minded.add(o);
+  }
+
+  /** Is place `p` (a spot or a house) in `area` (a room or yard)? */
+  private inArea(p: string, area: string | undefined): boolean {
+    const m = SPOT.exec(p);
+    return !!m && this.things.has(m[1]) && this.things.get(m[1]).area === area;
+  }
+
+  /** Is `who` at `place` (or in the same room, near) at `t`, not walking? */
+  private isAt(who: string, place: string, t: number): boolean {
+    const v = this.people.get(who).now(t);
+    if (v.walking || this.captives.has(who)) return false;
+    if (v.place === place) return true;
+    const a = this.placeOf(place), b = this.placeOf(v.place);
+    return (a.inside ?? -1) === (b.inside ?? -2) || (place.startsWith('home:') && b.inside === Number(place.slice(5))) || (a.hidden === true && v.place === place);
   }
 
   /** Where one goes to ask around: the inn's notice board, or its door when its taproom is not laid out. */
@@ -807,7 +1054,7 @@ export class Society implements World {
     return {
       t: this.time, community: this.community.snapshot(this.time, opts), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
       hires: Object.fromEntries([...this.hires].sort((a, b) => (a[0] < b[0] ? -1 : 1))), ...(this.troubles ? { troubles: this.troubles.snapshot() } : {}),
-      ...(this.troubled ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: true } } : {}),
+      ...(this.troubled || this.minded.size ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: this.troubled, minded: [...this.minded].sort() } } : {}),
     };
   }
 

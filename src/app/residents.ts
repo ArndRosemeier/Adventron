@@ -8,10 +8,11 @@
  */
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
-import { alongWay, nearestAlong, walkOn } from '../world/townWays';
+import { alongWay, nearestAlong } from '../world/townWays';
 import { Society, WALK_PER_MINUTE, type SocietySnapshot, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
 import { deriveSeed } from '@futuremagic/core';
 import { lookOf, type PersonLook } from '../setting/classic/looks';
+import { Controls, along, wishOf } from '../game/controls';
 
 const DAY = 1440;
 /** How near the hero must come to be noticed as someone to greet (m), and how often one person greets them (game minutes). */
@@ -166,18 +167,34 @@ export class Residents {
     }
   }
 
+  /** Each person's controls (plan 2a): their mind steers here, as the hero's keys do theirs; the body takes only these. */
+  private readonly controls = new Map<string, Controls>();
+
+  /** The controls of person `id` (made on first use). */
+  controlsOf(id: string): Controls {
+    let c = this.controls.get(id);
+    if (!c) this.controls.set(id, c = new Controls());
+    return c;
+  }
+
   /** What `id`'s body should do now. */
   bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
     const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;
     const look = awake && near ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
-    let want: ResidentBody['want'] = null, act: ResidentBody['act'] = null;
+    let act: ResidentBody['act'] = null;
     const spot = /^spot:|^home:|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
+    // Their mind steers: along the way the day walks (at its pace: slower up and down steps), else stand.
+    const c = this.controlsOf(id), stride = WALK_PER_MINUTE * rate;
     if (w.walking && w.way && w.along !== undefined) {
-      // (At the pace the day walks it there: slower up and down steps.)
-      const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate * s.paceAt(w.way, w.along);
-      want = walkOn(p, speed, w.yaw);
+      const p = alongWay(w.way, w.along);
+      c.steer(along(p.dx, p.dz, s.paceAt(w.way, w.along)));
+    } else c.halt(w.yaw);
+    // The body takes its controls, and nothing else, for where it goes.
+    const go = c.move.forward !== 0 || c.move.strafe !== 0 ? wishOf(c.move, stride) : null;
+    const want: ResidentBody['want'] = go && { ...go, yaw: w.yaw };
+    if (w.walking && w.way && w.along !== undefined) {
       const left = Math.hypot(w.way[w.way.length - 2] - w.x, w.way[w.way.length - 1] - w.z);
       if (spot && left < ONTO_SPOT) act = actAt(w.act, spot);
     } else if (spot) {

@@ -33,8 +33,8 @@ test('a lost thing goes on the inn\'s board: pinned by its owner with the day, r
   // Others know of them (read at the board, or told over a mug).
   const others = [...s.residents.keys()].filter((id) => s.community.beliefs(id, { predicate: 'notice_of' }, s.now).some((b) => b.atom.args.author !== id));
   assert.ok(others.length >= 3, others.join(' '));
-  // One whose thing came back was taken down; none is up for a thing its owner knows is back.
-  const down = [...posted].filter(([id]) => !s.things.has(id));
+  // One whose thing came back is done with (marked, or taken down when next by); none is up for a thing its owner knows is back.
+  const down = [...posted].filter(([id]) => !s.things.has(id) || s.things.get(id).state.settled !== undefined);
   assert.ok(down.length >= 1 && down.every(([, p]) => s.things.get(p.about).state.holder === p.author || Number(s.things.get(p.about).state.given) > 0), JSON.stringify(down));
   for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined && x.state.wants === undefined)) assert.ok(s.things.get(String(n.state.about)).state.told === undefined || n.state.settled !== undefined);
 });

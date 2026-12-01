@@ -40,6 +40,9 @@ const notTalkedOut = consider('not talked out of it', inputs.concern('persuaded'
 const howDear = consider('how dear', inputs.concern(), { kind: 'linear', slope: 1, offset: 0 });
 /** Foes they believe too many for them make going hopeless; the bold read the same foes as less. */
 const notHopeless = consider('not hopeless', inputs.concern('threat'), { kind: 'linear', slope: -0.7, offset: 1 });
+/** By daylight: looking along the lanes, knocking at a door. */
+const byDay = [consider('after seven', inputs.hour(), { kind: 'step', at: 7 }), consider('before eight', inputs.hour(), { kind: 'step', at: 20, invert: true })];
+const notYet = (key: string, name: string) => consider(name, inputs.concern(key), curves.no);
 /** Fit to go: grown, not a child. */
 const able = consider('able to go', inputs.belief('able'), curves.yes);
 
@@ -65,6 +68,7 @@ export const GOALS: readonly GoalSpec[] = [
     // Someone of theirs did not come home: ask after them where people gather.
     id: 'look_for', on: 'missing', task: 'look_for', priority: 2, weight: 2.5, retry: 720, replans: 1,
     leans: { caution: 0.4, sociability: 0.4 },
+    going: [howDear],
     considerations: [howDear, consider('not asked yet', inputs.concern('asked'), curves.no)],
   },
   {
@@ -72,6 +76,59 @@ export const GOALS: readonly GoalSpec[] = [
     id: 'bring_word', on: 'word', task: 'bring_word', priority: 2, weight: 2, retry: 360, replans: 1,
     leans: { kindness: 1, sociability: 0.5 },
     considerations: [consider('how dear', inputs.concern(), { kind: 'linear', slope: 0.8, offset: 0.2 })],
+  },
+  // ---- something of theirs lost
+  {
+    // Retrace one's steps: look along the ways one walked that day.
+    id: 'retrace', on: 'lost', task: 'retrace', priority: 1, weight: 2, retry: 720, replans: 1,
+    leans: { diligence: 1, caution: 0.3 },
+    going: [howDear, ...byDay],
+    considerations: [howDear, notYet('looked', 'not looked yet'), ...byDay],
+  },
+  {
+    // Ask for it: a notice on the inn's board (or asking round when there is none); sooner for the outgoing, after a look for the rest.
+    id: 'ask_for_it', on: 'lost', task: 'ask_for_it', priority: 1, weight: 2, retry: 720, replans: 1,
+    leans: { sociability: 1 },
+    going: [howDear],
+    considerations: [howDear, notYet('asked', 'not asked yet'), ...byDay,
+      consider('looked, or some while gone', inputs.concern('gone'), { kind: 'linear', slope: 0.7, offset: 0.3 })],
+  },
+  // ---- something of theirs kept by whoever found it
+  {
+    // Go to them and ask for it back.
+    id: 'ask_back', on: 'kept', task: 'ask_back', priority: 1, weight: 2, retry: 1440, replans: 1,
+    leans: { boldness: 0.8, sociability: 0.4, caution: -0.4 },
+    going: [howDear],
+    considerations: [howDear, notYet('asked', 'not asked yet'), ...byDay],
+  },
+  // ---- a wrong done them (asked back, refused)
+  {
+    // Have it out with them, at their door.
+    id: 'have_it_out', on: 'grudge', task: 'have_it_out', priority: 1, weight: 1.6, retry: 1440, replans: 1,
+    leans: { boldness: 1.2, kindness: -1, caution: -0.8 },
+    going: [howDear, notTalkedOut],
+    considerations: [howDear, notTalkedOut, notYet('had_out', 'not had out yet'), ...byDay],
+  },
+  {
+    // Speak of it where people gather: what they did gets round.
+    id: 'speak_of_it', on: 'grudge', task: 'speak_of_it', priority: 1, weight: 1.6, retry: 1440, replans: 1,
+    leans: { sociability: 1, kindness: -0.6 },
+    going: [howDear, notTalkedOut],
+    considerations: [howDear, notTalkedOut, notYet('spoken', 'not spoken of yet'), ...byDay],
+  },
+  // ---- running short of what the house lives by (firewood, ale)
+  {
+    // Get more in: from whoever deals in it, else fetch it oneself from where it comes from.
+    id: 'restock', on: 'short', task: 'restock', priority: 1, weight: 2.2, retry: 720, replans: 2,
+    leans: { diligence: 1.2 },
+    going: [howDear, able],
+    considerations: [howDear, notYet('ordered', 'not seen to yet'), ...byDay, able],
+  },
+  {
+    // An order to bring: someone asked them for what they deal in.
+    id: 'deliver', on: 'order', task: 'deliver', priority: 1, weight: 2.4, retry: 360, replans: 2,
+    leans: { diligence: 1, kindness: 0.3 },
+    considerations: [howDear, ...byDay],
   },
   {
     // Someone dear to them asked for help: go to them, and go along.
@@ -88,6 +145,12 @@ export const KEY = {
   seen: (by: unknown) => `foes_of:${by}`,
   askedRound: (who: unknown) => `asked_round:${who}`,
   friend: (who: unknown) => `friend:${who}`,
+  /** The ways walked the day a thing went missing (legs `from\tto`, one a line: places hold `|` and `>`). */
+  walked: (thing: unknown) => `walked:${thing}`,
+  /** Whose house to go to for what one is short of. */
+  dealer: (what: unknown) => `dealer:${what}`,
+  /** Where one gets it oneself (the woods, the next village's alehouse). */
+  source: (what: unknown) => `source:${what}`,
 } as const;
 
 const str = (v: unknown) => (v === undefined || v === null || v === false ? null : String(v));
@@ -109,6 +172,28 @@ export const GOAL_DOMAIN: Domain = {
         { name: 'ask at the inn', subtasks: (_b, a) => [{ task: 'plead', args: a }] },
       ],
     },
+    retrace: { kind: 'compound', methods: [{ name: 'along the ways walked that day', pre: (b, a) => !!str(b[KEY.walked(a.thing)]),
+      subtasks: (b, a) => String(b[KEY.walked(a.thing)]).split('\n').map((leg) => { const [from, to] = leg.split('\t'); return { task: 'look', args: { ...a, from, to } }; }) }] },
+    look: { kind: 'primitive', activity: 'look', place: (_b, a) => String(a.to), minutes: 12, outdoors: true },
+    ask_for_it: { kind: 'compound', methods: [
+      { name: 'a notice on the board', pre: (b) => !!str(b.board), subtasks: (_b, a) => [{ task: 'post', args: a }] },
+      { name: 'ask round', subtasks: (_b, a) => [{ task: 'ask_round', args: { ...a, who: a.thing } }] },
+    ] },
+    post: { kind: 'primitive', activity: 'post', place: (b) => String(b.board), minutes: 8 },
+    ask_back: { kind: 'compound', methods: [{ name: 'at their door', subtasks: (_b, a) => [{ task: 'ask_back_at', args: a }] }] },
+    ask_back_at: { kind: 'primitive', activity: 'ask back', place: (_b, a) => String(a.home), minutes: 10 },
+    have_it_out: { kind: 'compound', methods: [{ name: 'at their door', subtasks: (_b, a) => [{ task: 'quarrel', args: a }] }] },
+    quarrel: { kind: 'primitive', activity: 'quarrel', place: (_b, a) => String(a.home), minutes: 15 },
+    speak_of_it: { kind: 'compound', methods: [{ name: 'where people gather', subtasks: (_b, a) => [{ task: 'speak', args: a }] }] },
+    speak: { kind: 'primitive', activity: 'speak', place: (b) => String(b.asking), minutes: 25 },
+    restock: { kind: 'compound', methods: [
+      { name: 'from whoever deals in it', pre: (b, a) => !!str(b[KEY.dealer(a.what)]), subtasks: (_b, a) => [{ task: 'order', args: a }] },
+      { name: 'fetch it from where it comes from', pre: (b, a) => !!str(b[KEY.source(a.what)]), subtasks: (_b, a) => [{ task: 'gather', args: a }, { task: 'stack', args: a }] },
+    ] },
+    order: { kind: 'primitive', activity: 'order', place: (b, a) => String(b[KEY.dealer(a.what)]), minutes: 10 },
+    gather: { kind: 'primitive', activity: 'gather', place: (b, a) => String(b[KEY.source(a.what)]), minutes: 90, outdoors: true },
+    stack: { kind: 'primitive', activity: 'stack', place: (_b, a) => String(a.at), minutes: 10 },
+    deliver: { kind: 'compound', methods: [{ name: 'bring it', subtasks: (_b, a) => [{ task: 'gather', args: a }, { task: 'stack', args: a }] }] },
     look_for: { kind: 'compound', methods: [{ name: 'ask after them', subtasks: (_b, a) => [{ task: 'ask_round', args: a }] }] },
     bring_word: { kind: 'compound', methods: [{ name: 'to their house', subtasks: (_b, a) => [{ task: 'tell', args: a }] }] },
     tell: { kind: 'primitive', activity: 'tell', place: (_b, a) => String(a.home), minutes: 15 },
@@ -147,6 +232,16 @@ export interface Troubled {
   goneAfter(who: string): number;
   /** How threatening they find foes of this kind (0..1). */
   dread(by: string): number;
+  /** Their own things they know are lost and not given up: what, how long gone, whether they looked or asked. */
+  readonly lost?: readonly { readonly thing: string; readonly dear: number; readonly gone: number; readonly looked: boolean; readonly asked: boolean }[];
+  /** Their things they believe someone found and kept: who, their house, whether they asked for it back. */
+  readonly kept?: readonly { readonly thing: string; readonly who: string; readonly home: string; readonly dear: number; readonly asked: boolean }[];
+  /** Those who wronged them (refused what was theirs), how much it rankles, and whether they had it out or spoke of it. */
+  readonly grudges?: readonly { readonly who: string; readonly home: string; readonly thing: string; readonly rankles: number; readonly hadOut: boolean; readonly spoken: boolean }[];
+  /** What their house runs short of (`what`, where it is kept), and whether they saw to it. */
+  readonly short?: readonly { readonly what: string; readonly store: string; readonly at: string; readonly ordered: boolean; readonly duty: number }[];
+  /** Orders brought to them: what, for whom, where to bring it. */
+  readonly orders?: readonly { readonly what: string; readonly by: string; readonly store: string; readonly at: string }[];
 }
 
 /** A person's concerns from what they believe (`aims`' `World.concerns`). Pure. */
@@ -188,6 +283,14 @@ export function concernsOf(me: string, m: Troubled, t: number): Concern[] {
       data: { persuaded: out_ !== null && t - out_ < TALKED_OUT_FOR, threat: m.dread(a.by) },
     });
   }
+  for (const l of m.lost ?? []) out.push({ kind: 'lost', key: l.thing, args: { thing: l.thing }, stake: l.dear, data: { looked: l.looked, asked: l.asked, gone: l.looked ? 1 : Math.min(1, l.gone / 720) } });
+  for (const k of m.kept ?? []) out.push({ kind: 'kept', key: k.thing, args: { thing: k.thing, who: k.who, home: k.home }, stake: k.dear, data: { asked: k.asked } });
+  for (const g of m.grudges ?? []) {
+    const out_ = m.talkedOut(g.who);
+    out.push({ kind: 'grudge', key: g.who, args: { who: g.who, home: g.home, thing: g.thing }, stake: g.rankles, data: { had_out: g.hadOut, spoken: g.spoken, persuaded: out_ !== null && t - out_ < TALKED_OUT_FOR } });
+  }
+  for (const x of m.short ?? []) out.push({ kind: 'short', key: x.what, args: { what: x.what, store: x.store, at: x.at }, stake: x.duty, data: { ordered: x.ordered } });
+  for (const o of m.orders ?? []) out.push({ kind: 'order', key: `${o.what}@${o.store}`, args: { what: o.what, store: o.store, at: o.at, by: o.by }, stake: 0.8 });
   return out;
 }
 

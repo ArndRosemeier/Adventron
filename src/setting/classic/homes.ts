@@ -145,7 +145,7 @@ export const homes: HomesDef = {
     {
       drawn: { outside: 'woodpile' },
       kind: {
-        id: 'woodpile', tags: ['wood', 'fuel'], size: { w: 1.6, d: 0.6, h: 1 }, place: { layer: 0, stand: 'floor' },
+        id: 'woodpile', tags: ['wood', 'fuel'], size: { w: 1.6, d: 0.6, h: 1 }, state: { logs: 12 }, place: { layer: 0, stand: 'floor' },
         offers: [{ activity: 'fetch wood', minutes: 10, satisfies: { chores: 0.25 }, spots: [before(0.7)] }],
         words: { noun: 'woodpile', also: ['wood', 'logs'] },
       },

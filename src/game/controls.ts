@@ -22,6 +22,24 @@ export function still(heading: number): WalkIntent {
   return { forward: 0, strafe: 0, heading, walk: false, up: false, down: false };
 }
 
+/**
+ * Where a move wants to go in world xz, at `speed` (m/s) times its `pace`: the walker's own reading of forward, strafe
+ * and heading (game/walker.ts `step`), for any body that takes its controls.
+ */
+export function wishOf(move: WalkIntent, speed: number): { vx: number; vz: number } {
+  const sh = Math.sin(move.heading), ch = Math.cos(move.heading);
+  let fx = -sh * move.forward + ch * move.strafe, fz = -ch * move.forward - sh * move.strafe;
+  const len = Math.hypot(fx, fz);
+  if (len > 1) { fx /= len; fz /= len; }
+  const v = speed * (move.pace ?? 1);
+  return { vx: fx * v, vz: fz * v };
+}
+
+/** Walking along world direction (dx, dz) (unit) at `pace` (0..1 of the walk's speed): what a mind writes to steer a body. */
+export function along(dx: number, dz: number, pace = 1): WalkIntent {
+  return { forward: 1, strafe: 0, heading: Math.atan2(-dx, -dz), walk: true, up: false, down: false, pace };
+}
+
 export class Controls {
   /** How the body wants to move this frame; its `heading` is the way it faces. */
   move: WalkIntent;
