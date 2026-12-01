@@ -146,6 +146,9 @@ export class PeopleNear {
   }
 
   private nearestReady(x: number, z: number): Settlement | null {
+    // With someone come along with the hero, theirs is the society the hero is among (they talk, are heard, are let go).
+    const withThem = this.all.find((s) => s.ready && s.residents?.societyNow?.followers.length);
+    if (withThem) return withThem;
     let best: Settlement | null = null;
     for (const s of this.all) if (s.ready && (!best || fromMiddle(s, { x, z }) < fromMiddle(best, { x, z }))) best = s;
     return best;

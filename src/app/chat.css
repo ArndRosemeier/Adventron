@@ -8,12 +8,12 @@
   font: 15px/1.35 'EB Garamond', Georgia, serif; color: var(--ink);
 }
 .chat .log {
-  max-height: 22vh; overflow-y: auto; padding: 8px 12px; border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--brass-lo) transparent;
+  padding: 8px 12px; border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--brass-lo) transparent;
   background: linear-gradient(170deg, #2e2016cc, #1a120ccc); box-shadow: inset 0 0 0 1px var(--brass-lo);
   transition: opacity 1.2s; opacity: .92; pointer-events: auto;
-  /* A line scrolled half out of the top fades away rather than being cut through. */
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
 }
+/* The last few lines whole, never one cut through at the top: older ones are let go. */
+.chat .log p:nth-last-child(n + 6) { display: none; }
 .chat.idle .log { opacity: .35; }
 .chat .log:empty { display: none; }
 .chat .log p { margin: 0 0 3px; }

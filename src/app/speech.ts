@@ -16,7 +16,11 @@ const FAR = 40;
 /** A bubble keeps this far inside the screen's edges (px), and this far below its top, clear of the hud and the minimap. */
 const EDGE_PX = 8, TOP_PX = 56;
 /** Bubbles keep this far apart (px); the hero's head is this tall on screen, about (px). */
-const GAP_PX = 4, HEAD_PX = 40;
+const GAP_PX = 10, HEAD_PX = 120;
+/** How often each bubble's speaker is looked for behind walls (s), and the step of that look (m). */
+const SIGHT_EVERY = 0.25, SIGHT_STEP = 0.5;
+/** What on the screen bubbles keep clear of: the chat and the minimap. */
+const KEEP_CLEAR = ['.chat', '#compass'];
 
 type Where = () => { x: number; y: number; z: number } | null;
 
@@ -24,6 +28,9 @@ interface Bubble {
   readonly el: HTMLDivElement;
   who: Where;
   left: number;
+  /** Seconds until its speaker is looked for again, and whether they were hidden (behind a wall) at the last look. */
+  look: number;
+  hidden: boolean;
 }
 
 export class Speech {
@@ -44,7 +51,7 @@ export class Speech {
     if (!b) {
       const el = overlay(`speech-${key}`, 'position:fixed;left:0;top:0;pointer-events:none;display:none;z-index:6') as HTMLDivElement;
       el.className = 'speech';
-      b = { el, who, left: 0 };
+      b = { el, who, left: 0, look: 0, hidden: false };
       this.bubbles.set(key, b);
     }
     b.el.textContent = text;
@@ -59,6 +66,16 @@ export class Speech {
 
   /** Where the hero stands (their feet): others' words are kept off their head, so they do not read as the hero's. */
   hero: Where | null = null;
+  /** Whether something solid stands at (x, y, z) (a wall, a rock): a speaker behind one is not seen, nor their words. */
+  solid: ((x: number, y: number, z: number) => boolean) | null = null;
+
+  /** Whether a wall stands between the camera and the point (x, y, z). */
+  private behindWall(x: number, y: number, z: number): boolean {
+    if (!this.solid) return false;
+    const c = this.camera.position, d = Math.hypot(x - c.x, y - c.y, z - c.z), n = Math.floor(d / SIGHT_STEP);
+    for (let i = 1; i < n - 1; i++) { const k = i / n; if (this.solid(c.x + (x - c.x) * k, c.y + (y - c.y) * k, c.z + (z - c.z) * k)) return true; }
+    return false;
+  }
 
   /** Each frame: follow the speakers; out of view or far, hidden; each fades at its end; none over another. */
   hover(dt: number): void {
@@ -68,8 +85,10 @@ export class Speech {
       const p = b.left > 0 ? b.who() : null;
       const far = p ? this.camera.position.distanceTo(this.at.set(p.x, p.y, p.z)) : Infinity;
       if (!p || far > FAR) { b.el.style.display = 'none'; continue; }
+      // Only those seen: on the screen, and not behind a wall.
+      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && this.behindWall(p.x, p.y + OVER_HEAD * 0.75, p.z); }
       const v = this.at.set(p.x, p.y + OVER_HEAD, p.z).project(this.camera);
-      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { b.el.style.display = 'none'; continue; }
+      if (b.hidden || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
       b.el.style.opacity = String(Math.min(1, b.left / 0.6));
       shown.push({ b, key, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, w: b.el.offsetWidth, h: b.el.offsetHeight, far });
@@ -78,7 +97,8 @@ export class Speech {
     const hp = this.hero?.();
     const head = hp ? this.at.set(hp.x, hp.y + OVER_HEAD * 0.8, hp.z).project(this.camera) : null;
     const hx = head && head.z <= 1 ? ((head.x + 1) / 2) * innerWidth : NaN, hy = head ? ((1 - head.y) / 2) * innerHeight : NaN;
-    const chat = document.querySelector('.chat')?.getBoundingClientRect();
+    const clear = KEEP_CLEAR.map((q) => document.querySelector(q)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r && r.width > 0)
+      .map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
     // Nearest first: theirs stays where it is; those behind give way upwards.
     shown.sort((a, c) => a.far - c.far);
     const placed: { l: number; r: number; t: number; b: number }[] = [];
@@ -87,7 +107,7 @@ export class Speech {
       // Kept whole on the screen: a speaker at its edge has their words just inside it.
       const clampX = () => { x = Math.min(innerWidth - s.w / 2 - EDGE_PX, Math.max(s.w / 2 + EDGE_PX, x)); };
       clampX();
-      if (s.key !== 'hero' && Math.abs(x - hx) < s.w / 2 + EDGE_PX && hy > y - s.h - EDGE_PX && hy < y + HEAD_PX) {
+      if (s.key !== 'hero' && Math.abs(x - hx) < s.w / 2 + EDGE_PX && hy > y - s.h - EDGE_PX && hy - y < HEAD_PX) {
         x = s.x < hx ? hx - s.w / 2 - EDGE_PX : hx + s.w / 2 + EDGE_PX;
         clampX();
       }
@@ -95,7 +115,7 @@ export class Speech {
       const box = () => ({ l: x - s.w / 2, r: x + s.w / 2, t: y - s.h, b: y });
       const hits = (a: { l: number; r: number; t: number; b: number }, c: { l: number; r: number; t: number; b: number }) => a.l < c.r && c.l < a.r && a.t < c.b + GAP_PX && c.t < a.b + GAP_PX;
       for (let i = 0; i < 8; i++) {
-        const k = box(), over = placed.find((o) => hits(k, o)) ?? (chat && hits(k, { l: chat.left, r: chat.right, t: chat.top, b: chat.bottom }) ? { t: chat.top } : undefined);
+        const k = box(), over = placed.find((o) => hits(k, o)) ?? clear.find((o) => hits(k, o));
         if (!over) break;
         y = over.t - GAP_PX;
       }
