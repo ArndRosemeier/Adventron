@@ -57,6 +57,8 @@ import { bodiesScene } from './app/bodiesScene';
 import { SAVE_SLOT, loadOnRestart, newGameId, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
 import { PeopleKeeper, readPeople } from './app/peopleSave';
 
+/** How clear of tables, benches and walls a `room=` start stands (m). */
+const ROOM_START_CLEAR = 0.45;
 /** Seconds of play between saves. */
 const SAVE_EVERY = 20;
 /** Real seconds between writes of the people's minds (packing a big town's takes a few hundred ms; also on leaving). */
@@ -233,7 +235,12 @@ export async function start(b: Boot): Promise<void> {
       const b = plan && (/^\d+$/.test(params.room!) ? plan.buildings[Number(params.room)] : (plan.buildings.find((x) => x.kind === params.room) ?? near?.buildings.find((x) => x.kind === params.room)));
       if (!b) return null;
       const dx = b.cx - b.door[0], dz = b.cz - b.door[1], d = Math.hypot(dx, dz) || 1;
-      return { at: [b.door[0] + (dx / d) * 4, b.door[1] + (dz / d) * 4] as [number, number], look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
+      // (4 m in if the floor is clear there, else the nearest clear spot nearer the door or to the side: never in a
+      // table, a bench or the hearth.)
+      const town = terrain.towns.find((t) => t.near(b.cx, b.cz, 0));
+      const spots = [4, 3.5, 3, 2.5, 2, 1.5, 1].flatMap((k) => [0, 0.8, -0.8, 1.6, -1.6].map((s) => [b.door[0] + (dx / d) * k - (dz / d) * s, b.door[1] + (dz / d) * k + (dx / d) * s] as [number, number]));
+      const at = spots.find(([x, z]) => !town?.solid(x, z, ROOM_START_CLEAR)) ?? spots[0];
+      return { at, look: [(-yawTowards(dx, dz) * 180) / Math.PI, -5] as [number, number] };
     })();
     player.goTo(params.pos ?? room?.at ?? (resume ? [resume.at[0], resume.at[1]] : [begin.x, begin.z]), params.look ?? room?.look ?? (resume ? [(-resume.at[2] * 180) / Math.PI, -10] : startLook));
     if (params.origin) ORIGIN.moveTo(view.camera.position.x, view.camera.position.z);
