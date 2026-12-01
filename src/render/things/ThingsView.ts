@@ -141,7 +141,7 @@ export class ThingsView {
         if (things.is(t, 'candle')) { out.push({ x: t.x, y: t.y + things.kindOf(t).size!.h + 0.25, z: t.z, candle: true }); continue; }
         if (!things.is(t, { any: ['hearth', 'forge'] })) continue;
         // Out before it, at the height of the flames.
-        const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 + 0.3);
+        const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 + 0.8);
         out.push({ x, y: t.y + 0.7, z });
       }
     }
