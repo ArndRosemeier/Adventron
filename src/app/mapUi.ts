@@ -46,13 +46,17 @@ export interface MapSign {
 const SPAN = 640;
 const SIZE = 640;
 /**
- * The land is painted in tiles of TILE metres, FINE samples per side (3.2 m a sample); zoomed out until a tile is
- * smaller than FINE_PIXELS on the sheet, COARSE samples (16 m) do.
+ * The land is painted in two layers of tiles: coarse ones of COARSE_TILE metres, COARSE samples per side (16 m a
+ * sample), always under everything, and close up fine ones of TILE metres, FINE samples per side (3.2 m a sample),
+ * from where a fine tile is FINE_PIXELS on the sheet. Only the last FINE_KEPT fine tiles are kept: every tile is a
+ * canvas, and thousands of them (the whole land in fine tiles) ran the graphics card out of memory.
  */
 const TILE = 128;
 const FINE = 40;
-const COARSE = 8;
+const COARSE_TILE = 1024;
+const COARSE = 64;
 const FINE_PIXELS = 48;
+const FINE_KEPT = 400;
 /** Milliseconds of tile painting per drawing of the map; the rest follows in later frames. */
 const INK_BUDGET = 6;
 /** Zoom limits: about 10 km across the sheet at the widest, 80 m at the closest. */
@@ -64,8 +68,9 @@ const INK = '#3a2c1c';
 
 export class MapUi extends KeyWindow {
   private readonly canvas: HTMLCanvasElement;
-  /** Painted land, by tile key. */
+  /** Painted land, by tile key: the fine tiles (the most recently drawn last) and the coarse ones. */
   private readonly tiles = new Map<number, HTMLCanvasElement>();
+  private readonly coarse = new Map<number, HTMLCanvasElement>();
   private inking = 0;
   private zoom = 1.4;
   private cx = 0;
@@ -115,8 +120,8 @@ export class MapUi extends KeyWindow {
    * One tile of land: hill shade, water and contours (the land does not change, so once). It carries one sample more
    * on every side, so the smoothed picture has no light seam where tiles meet.
    */
-  private paintTile(ti: number, tj: number, raster: number): HTMLCanvasElement {
-    const R = raster + 2, step = TILE / raster, x0 = ti * TILE - step, z0 = tj * TILE - step;
+  private paintTile(ti: number, tj: number, tile: number, raster: number): HTMLCanvasElement {
+    const R = raster + 2, step = tile / raster, x0 = ti * tile - step, z0 = tj * tile - step;
     const c = el('canvas', { width: R, height: R });
     const g = c.getContext('2d')!;
     const img = g.createImageData(R, R);
@@ -155,23 +160,28 @@ export class MapUi extends KeyWindow {
     g.fillStyle = '#d8c49a';
     g.fillRect(0, 0, size, size);
     const half = size / 2 / s;
-    const ti0 = Math.floor((cx - half) / TILE), ti1 = Math.floor((cx + half) / TILE);
-    const tj0 = Math.floor((cz - half) / TILE), tj1 = Math.floor((cz + half) / TILE);
     const t0 = performance.now();
     let missing = false;
-    const fine = TILE * s >= FINE_PIXELS ? 1 : 0;
     g.imageSmoothingEnabled = true;
-    for (let tj = tj0; tj <= tj1; tj++) for (let ti = ti0; ti <= ti1; ti++) {
-      const key = ((ti + 32768) * 65536 + (tj + 32768)) * 2;
-      let tile = this.tiles.get(key + fine);
-      if (!tile && performance.now() - t0 <= INK_BUDGET) this.tiles.set(key + fine, (tile = this.paintTile(ti, tj, fine ? FINE : COARSE)));
-      if (!tile) missing = true;
-      // While the fine tile waits, the coarse one stands in.
-      tile ??= this.tiles.get(key);
-      if (!tile) continue;
-      const r = tile.width - 2;
-      g.drawImage(tile, 1, 1, r, r, X(ti * TILE), Z(tj * TILE), TILE * s, TILE * s);
-    }
+    /** Each tile of a layer on the sheet: painted when there is time left (one at least each drawing), else left out. */
+    const inkLayer = (tile: number, raster: number, cache: Map<number, HTMLCanvasElement>, keep: number) => {
+      const ti0 = Math.floor((cx - half) / tile), ti1 = Math.floor((cx + half) / tile);
+      const tj0 = Math.floor((cz - half) / tile), tj1 = Math.floor((cz + half) / tile);
+      let painted = 0;
+      for (let tj = tj0; tj <= tj1; tj++) for (let ti = ti0; ti <= ti1; ti++) {
+        const key = (ti + 32768) * 65536 + (tj + 32768);
+        let c = cache.get(key);
+        if (c) { cache.delete(key); cache.set(key, c); }
+        else if (!painted++ || performance.now() - t0 <= INK_BUDGET) cache.set(key, (c = this.paintTile(ti, tj, tile, raster)));
+        else { missing = true; continue; }
+        const r = c.width - 2;
+        g.drawImage(c, 1, 1, r, r, X(ti * tile), Z(tj * tile), tile * s, tile * s);
+      }
+      for (const key of cache.keys()) { if (cache.size <= keep) break; cache.delete(key); }
+    };
+    // The coarse land under everything (it stands in while the fine tiles are painted), the fine close up.
+    inkLayer(COARSE_TILE, COARSE, this.coarse, Infinity);
+    if (TILE * s >= FINE_PIXELS) inkLayer(TILE, FINE, this.tiles, FINE_KEPT);
     if (missing && !small && this.isOpen && !this.inking) this.inking = requestAnimationFrame(() => { this.inking = 0; if (this.isOpen) this.drawSheet(); });
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (const r of this.map.roadLines()) {
