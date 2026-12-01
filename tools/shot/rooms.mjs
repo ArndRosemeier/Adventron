@@ -40,10 +40,14 @@ for (const seed of SEEDS) for (const room of ROOMS) {
   await page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none'; });
   // (The people settle: those come into view take up what they do.)
   await page.waitForTimeout(10000);
+  let from = null;
   const shoot = async (name) => {
     const file = join(dir, `${at}-${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
-    console.log(file);
+    // (Where the hero stands, and whether the eye is in the room: a hero pushed out into the doorway leaves the room's camera.)
+    const s = await page.evaluate(() => { const w = window.game.player.walker, c = window.game.view.camera; return { x: w.pos.x, z: w.pos.z, up: c.position.y - w.pos.y, inside: window.game.view.sky.sheltered }; });
+    from ??= s;
+    console.log(`${file}  hero moved ${Math.hypot(s.x - from.x, s.z - from.z).toFixed(2)} m, camera ${s.up.toFixed(2)} m over the feet, eye ${s.inside ? 'inside' : 'OUTSIDE'}`);
   };
   await shoot('in');
   // (In the room, not left outside: a world whose towns have no such house, or a start that missed it.)
