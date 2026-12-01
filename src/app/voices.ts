@@ -114,6 +114,7 @@ export class Voices {
     if (!listening) this.among(dt, t, near);
     else if (this.gathering) this.part(this.gathering, t);
     if (this.hero) {
+      this.hero.hold(t);
       const at = this.residents.standing(this.hero.person);
       if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR || Math.hypot(this.talkFrom.x - hero.x, this.talkFrom.z - hero.z) > WALK_OFF) this.endTalk(false);
     }
@@ -169,6 +170,7 @@ export class Voices {
   private openWith(talks: Talks, id: string): void {
     if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
     this.hero = talks.withHero(id, this.now);
+    this.hero.from = { x: this.heroAt.x, z: this.heroAt.z };
     this.met.add(id);
     this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
     const at = this.residents.standing(id);
@@ -182,6 +184,7 @@ export class Voices {
     }
     this.heroSays('Good day.');
     this.show(this.hero.open(this.now));
+    if (this.hero.ended) { this.endTalk(false); return; }
     this.offerTopics();
   }
 

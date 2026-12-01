@@ -129,6 +129,7 @@ const CHANCES_EACH = 4;
 const TALK_WITH = 3;
 
 const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
+const AT = /^at:(-?[\d.]+),(-?[\d.]+)$/;
 const placeOfChance = (c: { thing: string; offer: number; spot: number }) => `spot:${c.thing}|${c.offer}|${c.spot}`;
 
 export class Society implements World {
@@ -424,11 +425,24 @@ export class Society implements World {
    * The hero speaks to person `id` at game minute `t`: they stop where they are to answer, for a few minutes after
    * each word (people/day.ts's `talk` reaction), then go back to their day.
    */
-  addressed(id: string, t: number): void {
+  addressed(id: string, t: number, from?: { readonly x: number; readonly z: number }): void {
     if (!this.residents.has(id)) return;
     t = Math.max(t, this.time);
     this.advance(t);
+    if (from) this.spokenFrom.set(id, { x: from.x, z: from.z });
     this.people.get(id).notice({ id: `talk:${id}:${Math.round(t * 60)}`, kind: 'talk', t, place: this.residents.get(id)!.def.home.town });
+    // Heard at once: they answer now, not at the next step of the day.
+    this.people.get(id).advance(t);
+  }
+
+  /** Where whoever spoke to each person last stood (world x, z): answering, they face them. */
+  private readonly spokenFrom = new Map<string, { x: number; z: number }>();
+
+  /** aims' World: where someone walking stands at `t` (`at:x,z`), so that a walk cut short stops there. */
+  stopAt(_id: string, d: Doing, t: number): string {
+    const way = this.wayBetween(d.from, d.place), span = d.arrive - d.began;
+    const p = alongWay(way, this.alongPaced(way, span > 0 ? Math.min(1, Math.max(0, (t - d.began) / span)) : 1));
+    return `at:${p.x.toFixed(2)},${p.z.toFixed(2)}`;
   }
 
   /** Where person `id` is at game minute `t` (at or after the society's time; the body shows this). */
@@ -441,7 +455,9 @@ export class Society implements World {
       const p = alongWay(way, along), y = this.groundAt(p.x, p.z, to);
       return { x: p.x, y, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), walking: true, way, along, act, posture: 'stand', hidden: false, activity: view.activity, view };
     }
-    return { x: to.x, y: to.y, z: to.z, yaw: to.yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
+    const by = view.reaction?.startsWith('talk:') ? this.spokenFrom.get(id) : undefined;
+    const yaw = by && Math.hypot(by.x - to.x, by.z - to.z) > 0.3 ? Math.atan2(to.x - by.x, to.z - by.z) : to.yaw;
+    return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
   }
 
   snapshot(): SocietySnapshot {
@@ -530,6 +546,9 @@ export class Society implements World {
   }
 
   private locate(place: string): Spot {
+    // A spot on a way, where a walk was cut short (`stopAt`): in whichever house's room or yard it lies.
+    const at = AT.exec(place);
+    if (at) return this.spotAt(Number(at[1]), Number(at[2]));
     const m = SPOT.exec(place);
     if (m) {
       const thing = this.things.get(m[1]), kind = this.things.kindOf(thing), offer = kind.offers[Number(m[2])];
@@ -642,6 +661,11 @@ export class Society implements World {
    * house it stands in by the doorway (or across its room round what stands in it), along the streets, in at the other's.
    */
   wayFrom(x: number, z: number, to: string): number[] {
+    return this.wayOf(this.spotAt(x, z), this.placeOf(to), false, to === 'inn');
+  }
+
+  /** A point (world x, z) as a spot: in the open house whose room it lies in, or by whose walls (its yard). */
+  private spotAt(x: number, z: number): Spot {
     let inside: number | undefined, yard: number | undefined;
     for (const [id, h] of this.town.furnished().open) {
       const [u, v] = toLocalOf(h.building, x, z);
@@ -650,7 +674,7 @@ export class Society implements World {
       else if (Math.abs(u) < h.building.hu + 2 && Math.abs(v) < h.building.hv + 2) yard = id;
     }
     const a: Spot = { x, y: 0, z, yaw: 0, posture: 'stand', ...(inside !== undefined ? { inside } : yard !== undefined ? { yard } : {}) };
-    return this.wayOf(a, this.placeOf(to), false, to === 'inn');
+    return { ...a, y: this.groundAt(x, z, a) };
   }
 
   /** The way from spot `a` to spot `b` (`innA`, `innB`: the inn's door, reached up its steps). */

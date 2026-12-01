@@ -248,16 +248,32 @@ export class HeroTalk {
   /** What the hero has asked already (by its words; not offered twice). */
   private readonly asked = new Set<string>();
   ended = false;
+  /** Where the hero stands (world x, z): the one spoken to turns to them. */
+  from?: { readonly x: number; readonly z: number };
+  private held = -Infinity;
 
   constructor(private readonly talks: Talks, private readonly session: PartySession, readonly person: string) {}
+
+  /** While the talk goes on, at `t`: they stay stopped and turned to the hero (each game minute, a word renews it). */
+  hold(t: number): void {
+    if (this.ended || t - this.held < 1) return;
+    this.held = t;
+    this.talks.society.addressed(this.person, t, this.from);
+  }
 
   /** The hero greets them at `t`: their answer (a stranger greeted as one). They come to know the hero. */
   open(t: number): Said {
     this.talks.at(t);
+    this.held = t;
+    this.talks.society.addressed(this.person, t, this.from);
+    // Set on something that cannot wait (a fight, fleeing): they say so and go on.
+    if (this.talks.society.whereabouts(this.person, t).activity !== 'greet') {
+      this.ended = true;
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'busy', { to: 'hero' }), moment: 'busy' };
+    }
     const moment: SayWhen = this.talks.knowsHero(this.person, t) ? 'greet' : 'greetStranger';
     const text = this.talks.lineOf(this.person, moment, { to: 'hero' });
     this.talks.society.community.acquaint(this.person, { other: 'hero', familiarity: 0.2 }, t);
-    this.talks.society.addressed(this.person, t);
     return { speaker: this.person, to: 'hero', text, moment };
   }
 
@@ -306,7 +322,7 @@ export class HeroTalk {
   private respond(act: Act, t: number, ends = false): Said {
     this.talks.at(t);
     // Spoken to, they stay to answer (and go back to what they were doing once the hero is done).
-    if (!ends) this.talks.society.addressed(this.person, t);
+    if (!ends) { this.held = t; this.talks.society.addressed(this.person, t, this.from); }
     if (act.function === 'greet') {
       const moment: SayWhen = this.talks.knowsHero(this.person, t) ? 'greet' : 'greetStranger';
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero' }), moment };

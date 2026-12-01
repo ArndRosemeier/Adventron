@@ -12,6 +12,7 @@ type Lines = Partial<Record<SayWhen, readonly string[]>>;
 
 /** Warm: kind, glad of company, asks after people. */
 const warm: Lines = {
+  busy: ['Forgive me, I can\'t stop just now. Later?', 'Oh, I\'m in such a hurry. Another time, I promise.'],
   greet: ['Hello, {them}! Good to see you.', '{them}, there you are. Keeping well?'],
   greetStranger: ['Good day to you. Not from round here, are you?', 'Welcome, traveller. You look like you\'ve come a way.'],
   wellGood: ['Well, thank you. The day\'s been kind.', 'Very well, and better for the company.'],
@@ -49,6 +50,7 @@ const warm: Lines = {
 
 /** Shy: few words, polite, keeps to themselves. */
 const shy: Lines = {
+  busy: ['Sorry, I... I have to go.', 'Not now, sorry.'],
   greet: ['{them}.', 'Good day, {them}.'],
   greetStranger: ['Good day.', 'Can I help you?'],
   wellGood: ['Well enough.', 'Fine, thank you.'],
@@ -86,6 +88,7 @@ const shy: Lines = {
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
 const calm: Lines = {
+  busy: ['Not now, I\'m afraid. It can\'t wait.', 'Another time. I\'m needed elsewhere.'],
   greet: ['Good day, {them}.', 'Ah, {them}. All well with you?'],
   greetStranger: ['Good day to you, traveller.', 'Well met. Passing through?'],
   wellGood: ['Well, thank you. A good day\'s work behind me.', 'Content enough.'],
@@ -123,6 +126,7 @@ const calm: Lines = {
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
 const brash: Lines = {
+  busy: ['Can\'t stop! Out of the way!', 'Not now, friend. Later!'],
   greet: ['{them}! Still standing, I see!', 'Oi, {them}!'],
   greetStranger: ['You there! Who are you, then?', 'New in town? Don\'t get in my way.'],
   wellGood: ['Never better! Why wouldn\'t I be?', 'Strong as an ox, as ever.'],
@@ -160,6 +164,7 @@ const brash: Lines = {
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
 const fretful: Lines = {
+  busy: ['Oh, not now, not now! I have to go!', 'I can\'t stop, I\'m sorry, I really can\'t!'],
   greet: ['Oh, {them}! You gave me a start.', '{them}, there you are. Is everything all right?'],
   greetStranger: ['Oh! A stranger. Can I... help you?', 'You\'re not from here. Is something wrong?'],
   wellGood: ['Well, I think. Touch wood.', 'All right, for now.'],
@@ -197,6 +202,7 @@ const fretful: Lines = {
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
 const gruff: Lines = {
+  busy: ['Not now.', 'Later. I\'m busy.'],
   greet: ['{them}. Still alive, then.', 'Ah, {them}. Thought I heard trouble.'],
   greetStranger: ['Lost, are you?', 'Well. A stranger. Mind the mud.'],
   wellGood: ['Can\'t complain. Well, I could.', 'Still standing. I\'ll call that good.'],
@@ -234,6 +240,7 @@ const gruff: Lines = {
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
 const merry: Lines = {
+  busy: ['Can\'t stop, sorry! Catch me later!', 'Ha, not now! I\'m off!'],
   greet: ['{them}! Hello, hello!', 'There\'s {them}! Good day to you!'],
   greetStranger: ['Hello there! Welcome, welcome!', 'Well met, stranger! First time here?'],
   wellGood: ['Splendid! Couldn\'t be better!', 'Grand, thank you, grand!'],
