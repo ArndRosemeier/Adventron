@@ -23,37 +23,38 @@ const LAID = { layer: 0, stand: 'floor' as const };
 const facingTo = (x: number, z: number, dx: number, dz: number) => ({ x, z, yaw: Math.atan2(-dx, -dz), posture: 'stand' as const });
 
 /**
- * Round the well (its front: the side to the lane): six at it, the first at its front, then rings further out of 10,
- * 14 and 18, waiting; all facing it. The first free is taken first.
+ * At the well (a square stone wall 1.56 m across, its front the side to the lane): one at each of its four sides, a
+ * body's breadth and the reach of the arms off its wall (1.5 m from its middle), the first at its front, facing it.
  */
-const WELL_SPOTS = [
-  ...[0, 1, -1, 2, -2, 3].map((k) => [1.5, k * (Math.PI / 3)] as const),
-  ...[[2.5, 10], [3.3, 14], [4.1, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r, ((k + 0.5) * Math.PI * 2) / n] as const)),
-].map(([r, a]) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, posture: 'stand' as const }));
+const WELL_SPOTS = [0, 2, 1, 3].map((k) => ({ x: Math.sin((k * Math.PI) / 2) * 1.5, z: Math.cos((k * Math.PI) / 2) * 1.5, posture: 'stand' as const }));
+
+/**
+ * Waiting one's turn at the well, a few steps off it: ten round it, facing it, filled spread round (the first across
+ * from each other, then between), not all on one side. A full well and a full ring: one draws water at home.
+ */
+const WELL_WAIT = [0, 5, 3, 8, 1, 6, 4, 9, 2, 7].map((k) => {
+  const a = ((k + 0.5) * Math.PI * 2) / 10;
+  return { x: Math.sin(a) * 2.6, z: Math.cos(a) * 2.6, posture: 'stand' as const };
+});
 
 /**
  * The market's talk circles (F-formations, after Kendon): sixteen small circles about its middle, six near and ten
- * further out, of three to five people, each standing on its circle facing its middle (its o-space), about 0.7 m from
- * the next. In the order they fill: two to a circle first (a pair talking), circle after circle, then a third to
- * each, and so on; so a market of a few is a few pairs, and a full one many little rings. At most 64 (one offer).
+ * further out, of three to five people, each standing on its circle facing its middle (its o-space), a step or so from
+ * the next. Each circle is an offer of its own, its spots in the order they fill: the first two across from each other
+ * (a pair talking), then the rest round it. One joins the fullest circle with room (people/society.ts), so a market of
+ * a few is a few groups, not a few people each alone.
  */
-const MARKET_SPOTS = (() => {
+const MARKET_CIRCLES = (() => {
   const SIZES = [4, 3, 5, 4];
-  const circles = [[6, 6], [10.5, 10]].flatMap(([R, n], ring) => Array.from({ length: n }, (_, k) => {
+  return [[6, 6], [10.5, 10]].flatMap(([R, n], ring) => Array.from({ length: n }, (_, k) => {
     const a = ((k + (ring ? 0.5 : 0)) * Math.PI * 2) / n, size = SIZES[(k + ring) % SIZES.length];
-    return { cx: Math.sin(a) * R, cz: Math.cos(a) * R, size, r: 0.55 + 0.08 * size };
+    const cx = Math.sin(a) * R, cz = Math.cos(a) * R, r = 0.55 + 0.08 * size, half = Math.floor(size / 2);
+    const order = [0, half, ...Array.from({ length: size }, (_, i) => i).filter((i) => i !== 0 && i !== half)];
+    return order.map((m) => {
+      const b = (m * Math.PI * 2) / size + a, x = cx + Math.sin(b) * r, z = cz + Math.cos(b) * r;
+      return facingTo(x, z, cx - x, cz - z);
+    });
   }));
-  // Member k of a circle: the first two across from each other, then the rest round it.
-  const member = (c: (typeof circles)[number], k: number) => {
-    const order = [0, Math.floor(c.size / 2), ...Array.from({ length: c.size }, (_, i) => i).filter((i) => i !== 0 && i !== Math.floor(c.size / 2))];
-    const a = (order[k] * Math.PI * 2) / c.size + Math.atan2(c.cx, c.cz);
-    const x = c.cx + Math.sin(a) * c.r, z = c.cz + Math.cos(a) * c.r;
-    return facingTo(x, z, c.cx - x, c.cz - z);
-  };
-  const out: ReturnType<typeof facingTo>[] = [];
-  for (const c of circles) out.push(member(c, 0), member(c, 1));
-  for (let k = 2; k < 5; k++) for (const c of circles) if (k < c.size) out.push(member(c, k));
-  return out.slice(0, 64);
 })();
 
 /** Just inside the doorway (the thing's front is the door), looking out: three abreast, two behind. */
@@ -68,10 +69,13 @@ export const homes: HomesDef = {
 
     // ---- the town's own places: ground people stand on, not things they work at (no top for the hands: `ground`) ----
     {
-      // The well at the market: one draws water at its side, the next waits round it, more further out.
+      // The well at the market: four draw water at its sides, a few more wait their turn round it.
       kind: {
-        id: 'town-well', tags: ['well', 'ground', 'outdoors'], size: { w: 1.4, d: 1.4, h: 0.8 }, solid: false, place: LAID,
-        offers: [{ activity: 'draw water', open: true, minutes: 25, satisfies: { work: 0.12 }, spots: WELL_SPOTS }],
+        id: 'town-well', tags: ['well', 'ground', 'outdoors'], size: { w: 1.56, d: 1.56, h: 0.75 }, solid: false, place: LAID,
+        offers: [
+          { activity: 'draw water', open: true, minutes: 25, satisfies: { work: 0.12 }, spots: WELL_SPOTS },
+          { activity: 'wait at the well', open: true, minutes: 4, satisfies: { work: 0.01 }, spots: WELL_WAIT },
+        ],
         words: { noun: 'well' },
       },
     },
@@ -79,7 +83,7 @@ export const homes: HomesDef = {
       // The market's open ground: people meet there in small circles, each facing the middle of their own (an F-formation).
       kind: {
         id: 'market-square', tags: ['market', 'ground', 'outdoors'], size: { w: 0.2, d: 0.2, h: 0.01 }, solid: false, place: LAID,
-        offers: [{ activity: 'meet at the market', open: true, minutes: 45, satisfies: { company: 0.3 }, spots: MARKET_SPOTS }],
+        offers: MARKET_CIRCLES.map((spots) => ({ activity: 'meet at the market', open: true, minutes: 45, satisfies: { company: 0.3 }, spots })),
         words: { noun: 'market', also: ['square'] },
       },
     },

@@ -17,7 +17,7 @@ test('the market and the well are things of the town, each spot one person\'s, t
   const market = square.find((t) => things.is(t, 'market'))!, well = square.find((t) => things.is(t, 'well'))!;
   assert.ok(market && well, 'a market and a well');
   // The circles: each spot has a neighbour of its own circle beside it (0.5 to 1.5 m off), and faces into its circle.
-  const k = things.kindOf(market), spots = offerSpots(k, k.offers[0]);
+  const k = things.kindOf(market), spots = k.offers.flatMap((o) => offerSpots(k, o));
   assert.ok(spots.length >= 40 && spots.length <= 64, `${spots.length} spots`);
   for (const [i, s] of spots.entries()) {
     const others = spots.filter((_, j) => j !== i).map((o) => Math.hypot(o.x - s.x, o.z - s.z));
@@ -28,7 +28,7 @@ test('the market and the well are things of the town, each spot one person\'s, t
   assert.ok(Math.abs(Math.cos(ya - yb) + 1) < 0.01, 'a pair face each other');
 });
 
-test('at the busiest hours of the market nobody stands on anybody, at the well or about the market', () => {
+test('at the busiest hours of the market nobody stands on anybody, at the well or about the market, and few stand alone', () => {
   // Everyone of the start town from ten in the morning to half past one.
   const s = new Society(77, town, classic.inhabitants!, world, 600);
   const bad: string[] = [];
@@ -43,6 +43,14 @@ test('at the busiest hours of the market nobody stands on anybody, at the well o
       here.push({ id, x: w.x, z: w.z });
     }
     most = Math.max(most, here.length);
+    // At the market in groups: few stand alone in a circle of their own.
+    const circles = new Map<string, number>();
+    for (const id of s.residents.keys()) {
+      const w = s.whereabouts(id, t), m = /^spot:market:[^|]+\|(\d+)\|/.exec(w.view.place);
+      if (m && !w.walking) circles.set(m[1], (circles.get(m[1]) ?? 0) + 1);
+    }
+    const at = [...circles.values()].reduce((a, b) => a + b, 0), alone = [...circles.values()].filter((n) => n === 1).length;
+    if (alone > Math.max(1, at / 3)) bad.push(`${(t / 60).toFixed(2)}: ${alone} of ${at} at the market alone`);
   }
   assert.ok(most >= 6, `${most} at the market and the well at once`);
   assert.deepEqual(bad, []);

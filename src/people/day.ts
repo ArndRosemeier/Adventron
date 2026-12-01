@@ -129,6 +129,7 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'read the notices': { activity: 'inn', act: 'idle', minutes: 6, relieves: { company: 0.05 } },
   // ---- the town's own places and an open house's doorway (classic/homes.ts)
   'draw water': { activity: 'chores', act: 'draw', minutes: 25, relieves: { work: 0.12 } },
+  'wait at the well': { activity: 'chores', act: 'idle', minutes: 4, relieves: { work: 0.01 } },
   'meet at the market': { activity: 'market', act: 'talk', minutes: 45, relieves: { company: 0.3 } },
   'take shelter': { activity: 'flee', act: 'idle', minutes: 40, relieves: {} },
 };

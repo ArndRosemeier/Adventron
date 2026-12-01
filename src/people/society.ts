@@ -342,17 +342,24 @@ export class Society implements World {
         outdoors: area === r.home.yard, thing: c.thing, data: { offer: c.offer, spot: c.spot, act: o.act },
       });
     }
-    // The town's own places (the market, the well), known to all: each offer at its first free spot one can stand at,
-    // in the order its spots fill (round the well nearest first; at the market a pair to each circle, then a third...),
-    // or the one they hold already. Two never stand in one: a spot is held from setting off to leaving it.
+    // The town's own places (the market, the well), known to all. For each thing a person may do there, one spot:
+    // the one they hold already; else, of the first of its offers with room (at the well before waiting one's turn),
+    // or of the circles alike the fullest with room (one joins a group talking before one stands alone), the first free
+    // spot (a pair across from each other first). Never one in a wall or a stall. Two never stand in one: a spot is
+    // held from setting off to leaving it.
     const own = this.people.get(id).now(t).place;
     for (const thing of this.square) {
       const free = chances(this.things, { ...user, x: 0, z: 0 }, { t, among: [thing] }).filter((c) => this.standable(c.thing, c.offer, c.spot));
-      for (const offer of new Set(free.map((c) => c.offer))) {
-        const mine = free.filter((c) => c.offer === offer);
-        const c = mine.find((x) => placeOfChance(x) === own) ?? mine.find((x) => this.things.reservation(thing, spotIndex(x.offer, x.spot), t)?.by === id) ?? mine.sort((a, b) => a.spot - b.spot)[0];
-        const o = OFFERED[c.activity];
-        if (o) out.push({ activity: o.activity, place: placeOfChance(c), minutes: o.minutes, relieves: o.relieves, costs: o.costs, outdoors: true, thing, data: { offer: c.offer, spot: c.spot, act: o.act } });
+      const offers = this.things.kindOf(thing).offers;
+      for (const doing of new Set(free.map((c) => OFFERED[c.activity]?.activity).filter((x) => x !== undefined))) {
+        const can = free.filter((c) => OFFERED[c.activity]?.activity === doing);
+        const others = (offer: number) => offerSpots(this.things.kindOf(thing), offers[offer]).filter((_, i) => { const r = this.things.reservation(thing, spotIndex(offer, i), t); return !!r && r.by !== id; }).length;
+        const first = can.reduce((m, c) => Math.min(m, offers.findIndex((o) => o.activity === c.activity)), Infinity);
+        const best = can.filter((c) => offers.findIndex((o) => o.activity === c.activity) === first)
+          .sort((a, b) => others(b.offer) - others(a.offer) || a.offer - b.offer || a.spot - b.spot)[0];
+        const c = can.find((x) => placeOfChance(x) === own) ?? can.find((x) => this.things.reservation(thing, spotIndex(x.offer, x.spot), t)?.by === id) ?? best;
+        const o = OFFERED[c.activity]!;
+        out.push({ activity: o.activity, place: placeOfChance(c), minutes: o.minutes, relieves: o.relieves, costs: o.costs, outdoors: true, thing, data: { offer: c.offer, spot: c.spot, act: o.act } });
       }
     }
     const home = this.homePlace(r);
@@ -888,8 +895,9 @@ export class Society implements World {
     const m = /^(well|market)(?::(\d+))?$/.exec(place);
     const thing = m && this.square.find((x) => this.things.is(x, m[1]));
     if (!thing) return place;
-    const n = offerSpots(this.things.kindOf(thing), this.things.kindOf(thing).offers[0]).length;
-    return placeOfChance({ thing, offer: 0, spot: Number(m![2] ?? 0) % n });
+    // (The well's n-th place, the market's n-th circle.)
+    const k = this.things.kindOf(thing), n = Number(m![2] ?? 0), many = k.offers.length > 2;
+    return placeOfChance({ thing, offer: many ? n % k.offers.length : 0, spot: many ? 0 : n % offerSpots(k, k.offers[0]).length });
   }
 
   /**
@@ -901,7 +909,7 @@ export class Society implements World {
     return once(this.clear, `${thing}|${offer}|${spot}`, () => {
       const p = this.placeOf(placeOfChance({ thing, offer, spot }));
       if (p.inside !== undefined || !this.things.is(thing, 'outdoors')) return true;
-      if (this.town.solid(p.x, p.z, 0.35)) return false;
+      if (this.town.solid(p.x, p.z, 0.35) || this.town.fixtureAt(p.x, p.z, 0.35)) return false;
       // (The tighter keeps the wider off: the well's ring stays clear of the market's circles, not the other way.)
       const reach = (id: string) => { const k = this.things.kindOf(id); return Math.max(0, ...k.offers.flatMap((o) => offerSpots(k, o).map((q) => Math.hypot(q.x, q.z)))); };
       for (const other of this.square) {
@@ -1168,7 +1176,7 @@ export class Society implements World {
    */
   private placeKind(place: string): string {
     const m = SPOT.exec(this.legacy(place));
-    return m && this.square.includes(m[1]) ? m[1] : place;
+    return m && this.square.includes(m[1]) ? `${m[1]}|${m[2]}` : place;
   }
 
   private chanceOf(d: Doing, t: number): Chance | null {
