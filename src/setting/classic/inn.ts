@@ -42,6 +42,8 @@ export const inn: InnDef = {
   kinds: [...INN_KINDS, UPSTAIRS],
   models,
   pack: 'inn',
+  // What people carry and may drop in the street (a purse, a clay pipe, keys), and the notice they pin up for it.
+  notices: { notice: 'notice', lose: ['coins', 'pipe', 'keys'] },
   lay: [
     // The bar across the back, on the side away from the fire, with room behind it for whoever serves.
     { kind: 'bar', hearth: 'side', a: [0.42, 0], b: [1, -1.45], face: 'front', must: true, seats: { kind: 'bar-stool', sides: 'front', each: 1 } },

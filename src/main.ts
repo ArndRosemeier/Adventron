@@ -284,6 +284,8 @@ export async function start(b: Boot): Promise<void> {
         const f = town.furnished();
         things.dressRooms(town === peopleTown && residents ? residents.at(t).things : f.things, f.open.values(), x, z);
       }
+      // What someone dropped in the streets, where it lies.
+      if (residents) { const s = residents.at(t); things.dressStreets(s.things, s.lying, x, z); }
     };
     // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
     const roadMask = new FollowedMask(ROAD.mask, (x0, z0, side, res) => jobs.roadMask(x0, z0, side, res), ROAD.mask.side / 2 - 300, 16);

@@ -37,6 +37,14 @@ export const ACTIVITIES: readonly ActivitySpec[] = [
   { id: 'inn', leans: { sociability: 1 }, considerations: [consider('company', inputs.need('company'), { kind: 'linear', slope: 0.8, offset: 0.2 }), near] },
   { id: 'market', leans: { sociability: 1, curiosity: 0.5 }, considerations: [consider('company', inputs.need('company'), { kind: 'linear', slope: 0.8, offset: 0.2 }), near, dry, fresh] },
   { id: 'sleep', considerations: [consider('tired', inputs.need('rest'), { kind: 'linear', slope: 0.8, offset: 0.25 })] },
+  // Something of one's own to see to (a notice to pin up or take down, a found thing to take back): by day, as it presses.
+  {
+    id: 'errand', considerations: [
+      consider('something to see to', (s) => Number(s.opportunity?.data?.urge ?? 0), { kind: 'linear', slope: 1, offset: 0 }),
+      consider('after seven', (s) => s.hour, { kind: 'step', at: 7 }), consider('before nine', (s) => s.hour, { kind: 'step', at: 21, invert: true }),
+      near, dry, ...fit,
+    ],
+  },
   { id: 'rest', weight: 0.5, considerations: [consider('tired', inputs.need('rest'), curves.rising), near] },
 ];
 
@@ -108,6 +116,7 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'mop up': { activity: 'work', act: 'tend', minutes: 3, relieves: { work: 0.02 } },
   'tend the fire': { activity: 'work', act: 'stoke', minutes: 10, relieves: { work: 0.02 } },
   'cook at the fire': { activity: 'work', act: 'stoke', minutes: 40, relieves: { work: 0.1 } },
+  'read the notices': { activity: 'inn', act: 'idle', minutes: 6, relieves: { company: 0.05 } },
 };
 
 /** Habits for a day of work (a smith's: up before six, at the anvil till evening, the inn after supper). */

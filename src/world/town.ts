@@ -63,7 +63,7 @@ export class Town {
   /** The setting's homes (what stands in them), and the land's height (where yards stand). */
   private readonly homes: HomesDef | undefined;
   /** The setting's inn (its taproom laid out and dressed); none: the inn stays shut. */
-  private readonly inn: InnDef | undefined;
+  readonly inn: InnDef | undefined;
   private readonly landHeight: (x: number, z: number) => number;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {

@@ -21,6 +21,7 @@ import { TownWays, alongWay, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
 import { PEOPLE_SCHEMA } from './schema';
 import { perceivers, type SenseWorld, type Source } from './senses';
+import { Troubles, type TroubleWorld } from './troubles';
 
 /** Real seconds in a game minute: the game's day is an hour long (settings' day length), so 2.5 s. */
 export const SECONDS_PER_GAME_MINUTE = 2.5;
@@ -134,6 +135,8 @@ export class Society implements World {
   readonly residents: ReadonlyMap<string, Resident>;
   readonly ways: TownWays;
   private readonly places = new Map<string, Spot>();
+  /** Things lost and found, and the notices on the inn's board (none: the setting has no notices). */
+  private readonly troubles: Troubles | null;
   private readonly walks = new Map<string, number[]>();
   /** Rain spans told to everyone, by their start (minutes). */
   private told = new Set<number>();
@@ -190,11 +193,18 @@ export class Society implements World {
       id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: kept(DAYS[r.def.day] ?? {}, r.def.keeps ?? 0), reactions: REACTIONS,
     }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
     if (saved) for (let t = Math.floor((saved.t - RAIN_AHEAD) / RAIN_STEP) * RAIN_STEP; t <= saved.t; t += RAIN_STEP) this.told.add(t);
+    const notices = town.inn?.notices;
+    this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance) : null;
   }
 
   /** Is the town's inn open, its taproom laid out (else its door is a place one goes in at and is not seen)? */
   private get innOpen(): boolean {
     return [...this.town.furnished().open.values()].some((h) => h.building.kind === 'inn');
+  }
+
+  /** What lies dropped in the streets, not yet picked up (plan 3b). */
+  get lying(): Thing[] {
+    return this.troubles?.lying() ?? [];
   }
 
   /** The game minute the society has been advanced to. */
@@ -301,6 +311,8 @@ export class Society implements World {
       const o = out[i], n = o.activity === 'chores' || o.activity === 'market' || o.activity === 'work' || o.activity === 'eat' ? done.get(o.place) ?? 0 : 0;
       if (n) out[i] = { ...o, data: { ...o.data, done: n } };
     }
+    // Their own troubles to see to.
+    if (this.troubles) out.push(...this.troubles.errands(id));
     // Responses: under the roof (the doorway, looking out), home.
     out.push({ activity: 'shelter', place: home, minutes: 30, data: { act: 'idle' } }, { activity: 'flee', place: home, minutes: 40, data: { act: 'idle' } });
     return out;
@@ -324,6 +336,7 @@ export class Society implements World {
   }
 
   start(id: string, d: Doing, t: number): boolean {
+    this.troubles?.started(id, d, t);
     const c = this.chanceOf(d, t);
     return !c || begin(this.things, this.userAt(id, c), c, t);
   }
@@ -331,40 +344,58 @@ export class Society implements World {
   end(id: string, d: Doing, t: number, how: 'done' | 'stopped'): void {
     const c = this.chanceOf(d, t);
     if (c) {
-      if (how === 'done') finish(this.things, this.userAt(id, c), c, t, deriveSeed(this.seed, 'use', id, Math.round(t)));
+      if (how === 'done') {
+        if (this.things.kindOf(c.thing).offers[c.offer]?.activity === 'read the notices') this.troubles?.read(id, t);
+        finish(this.things, this.userAt(id, c), c, t, deriveSeed(this.seed, 'use', id, Math.round(t)));
+      }
       else this.things.release(c.thing, spotIndex(c.offer, c.spot), id);
     }
+    if (how === 'done' && d.activity === 'errand') this.troubles?.done(id, d, t);
     // A meal or a rest at home with the others there: they talk (and pass on what they know).
     if (how === 'done' && (d.activity === 'eat' || d.activity === 'rest' || d.activity === 'inn' || d.activity === 'market')) this.meetAt(id, d, t);
   }
 
   // ---- running
 
-  /** Advance everyone to game minute `to`: their days, the rain they notice, who meets whom. */
+  /** Advance everyone to game minute `to`: their days, the rain they notice, their troubles, who meets whom. */
   advance(to: number): void {
     if (to <= this.time) return;
     // The rain's spans start on a fixed grid of minutes, so everyone notices a shower at the same time however
-    // often this is called.
-    for (let t = Math.ceil(this.time / RAIN_STEP) * RAIN_STEP; t <= to; t += RAIN_STEP) {
-      if (this.told.has(t)) continue;
-      this.told.add(t);
-      const start = this.rainStart(t);
-      if (start === null) continue;
+    // often this is called; things lost and found are looked at on their own grid.
+    const times = new Set<number>();
+    for (let t = Math.ceil(this.time / RAIN_STEP) * RAIN_STEP; t <= to; t += RAIN_STEP) if (!this.told.has(t)) times.add(t);
+    const trouble = new Set(this.troubles?.times(this.time, to) ?? []);
+    for (const t of trouble) times.add(t);
+    for (const t of [...times].sort((a, b) => a - b)) {
       this.people.advance(t);
-      for (const r of this.residents.values()) {
-        const p = this.people.get(r.def.id), s = this.whereabouts(r.def.id, t);
-        if (s.hidden) continue;
-        p.notice({ id: `rain:${t}`, kind: 'rain', t, until: start });
-        this.witnessWeather(r.def.id, s, t);
-      }
+      if (t % RAIN_STEP === 0 && !this.told.has(t)) this.rainAt(t);
+      if (trouble.has(t)) this.troubles!.at(t);
     }
     this.people.advance(to);
     this.time = to;
   }
 
+  /** At grid minute `t`: if a shower starts, those out in it notice. */
+  private rainAt(t: number): void {
+    this.told.add(t);
+    const start = this.rainStart(t);
+    if (start === null) return;
+    for (const r of this.residents.values()) {
+      const p = this.people.get(r.def.id), s = this.whereabouts(r.def.id, t);
+      if (s.hidden) continue;
+      p.notice({ id: `rain:${t}`, kind: 'rain', t, until: start });
+      this.witnessWeather(r.def.id, s, t);
+    }
+  }
+
   /** Something happened at `src` at game minute `t` that people may see or hear (a fight, a stranger passing). */
   happen(h: Omit<Happening, 'time'>, src: Source, t: number, react?: { kind: string; until?: number; data?: Record<string, number | string> }): string[] {
     this.advance(t);
+    return this.perceive(h, src, t, react);
+  }
+
+  /** Happening `h` recorded at `t` (the society already there), and witnessed by whoever sees or hears it at `src`. */
+  private perceive(h: Omit<Happening, 'time'>, src: Source, t: number, react?: { kind: string; until?: number; data?: Record<string, number | string> }): string[] {
     this.community.record({ ...h, time: t });
     const light = this.world.light(t);
     const sense: SenseWorld = { light, clear: (ax, az, bx, bz) => this.town.sightClear(ax, az, bx, bz) };
@@ -406,6 +437,40 @@ export class Society implements World {
 
   snapshot(): SocietySnapshot {
     return { t: this.time, community: this.community.snapshot(this.time), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot() };
+  }
+
+  /** What the troubles (lost things, notices) see of the society. */
+  private troubleWorld(): TroubleWorld {
+    return {
+      seed: this.seed, things: this.things, community: this.community,
+      people: () => this.residents.values(),
+      outdoors: (id, t) => {
+        const w = this.whereabouts(id, t);
+        if (w.hidden || this.underRoof(w.x, w.z)) return null;
+        return { x: w.x, y: w.y, z: w.z, walking: w.walking };
+      },
+      placeNow: (id, t) => { const v = this.people.get(id).now(t); return v.walking ? null : v.place; },
+      homeOf: (id) => this.homePlace(this.residents.get(id)!),
+      light: (t) => this.world.light(t),
+      board: () => {
+        const inn = [...this.town.furnished().open.values()].find((h) => h.building.kind === 'inn');
+        const board = inn && this.things.find({ area: inn.room }).find((x) => this.things.kindOf(x).offers.some((o) => o.activity === 'read the notices'));
+        if (!board) return null;
+        const offer = this.things.kindOf(board).offers.findIndex((o) => o.activity === 'read the notices');
+        return { thing: board, place: placeOfChance({ thing: board.id, offer, spot: 0 }) };
+      },
+      happen: (h, src, t) => this.perceive(h, src, t),
+    };
+  }
+
+  /** Is (x, z) under a house's roof (inside its walls)? */
+  private underRoof(x: number, z: number): boolean {
+    for (const b of this.town.plan.buildings) {
+      if (Math.abs(b.cx - x) > b.hu + b.hv || Math.abs(b.cz - z) > b.hu + b.hv) continue;
+      const [u, v] = toLocalOf(b, x, z);
+      if (Math.abs(u) < b.hu && Math.abs(v) < b.hv) return true;
+    }
+    return false;
   }
 
   // ---- places and ways

@@ -105,7 +105,11 @@ export const INN_PROPS: readonly InnProp[] = [
   {
     model: 'inn_notice_board',
     kind: { id: 'notice-board', extends: 'wall-fitting', tags: ['board'], size: { w: 1.2, d: 0.19, h: 0.83 },
-      place: at(2, 'hang', { hang: 1.05, near: [{ tags: 'door', within: 3 }] }), words: { noun: 'board', also: ['notice board'] } },
+      place: at(2, 'hang', { hang: 1.05, near: [{ tags: 'door', within: 3 }] }), words: { noun: 'board', also: ['notice board'] },
+      offers: [
+        // What is pinned there is read standing before it (and a notice is pinned or taken down from there).
+        { activity: 'read the notices', open: true, minutes: 6, satisfies: { company: 0.05 }, spots: [{ x: -0.3, z: 0.65, posture: 'stand' }, { x: 0.3, z: 0.65, posture: 'stand' }] },
+      ] },
   },
   {
     model: 'inn_peg_rail',

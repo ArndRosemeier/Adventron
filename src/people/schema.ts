@@ -34,4 +34,10 @@ export const PEOPLE_SCHEMA: Schema = {
   },
   /** Someone not from here came by (the hero, a carter). */
   stranger_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.25, staleness: 6 * 60 },
+  /** Someone's thing is lost (false: it is back with them). Sad for its owner and those who like them. */
+  lost: { roles: { thing: 'entity', owner: 'entity' }, keyRoles: ['thing'], salience: 0.35, staleness: 10 * 24 * 60 },
+  /** Someone picked up someone's lost thing. */
+  found: { roles: { thing: 'entity', who: 'entity', owner: 'entity' }, keyRoles: ['thing'], salience: 0.4, staleness: 10 * 24 * 60 },
+  /** A notice on the inn's board: who pinned it and what it is about. */
+  notice_of: { roles: { notice: 'entity', author: 'entity', about: 'entity' }, keyRoles: ['notice'], salience: 0.3, staleness: 10 * 24 * 60 },
 };

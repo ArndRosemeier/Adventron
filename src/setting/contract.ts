@@ -1500,6 +1500,11 @@ export interface InnDef {
   readonly models: Readonly<Record<string, string | { readonly state: string; readonly by: Readonly<Record<string, string>> }>>;
   /** The props pack the models are in (`inn`: public/props/inn.fmpk). */
   readonly pack: string;
+  /**
+   * The notice board's notices (plan 3b): the kind a notice pinned up is, and the small things people carry and may drop
+   * on their walks (what goes lost, and onto the board). None: nobody loses anything.
+   */
+  readonly notices?: { readonly notice: string; readonly lose: readonly string[]; /** A person's chance a day to drop one. */ readonly chance?: number };
   /** The pieces laid by hand, in order; one that does not fit the room is left out. */
   readonly lay: readonly InnPiece[];
   /** Then the rest, by the kinds' rules. */

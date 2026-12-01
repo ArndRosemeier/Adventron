@@ -113,6 +113,26 @@ export class ThingsView {
     for (const [id, l] of d.loose) if (!seen.has(id)) { d.group.remove(l.mesh); freeMesh(l.mesh); d.loose.delete(id); }
   }
 
+  /** What lies out in the streets near the camera (a purse someone dropped), each where it lies, until it is picked up. */
+  dressStreets(things: Things, lying: readonly Thing[], cx: number, cz: number): void {
+    if (!this.models) return;
+    const seen = new Set<string>();
+    for (const t of lying) {
+      if (Math.hypot(t.x - cx, t.z - cz) > NEAR) continue;
+      const name = modelOf(this.def.models, things, t), model = name ? this.models.get(name) : undefined;
+      if (!model) continue;
+      seen.add(t.id);
+      if (this.street.has(t.id)) continue;
+      const mesh = buildingMeshAt(propMesh(model, 0, t.y, 0, t.yaw), t.x, 0, t.z, t.id);
+      this.street.set(t.id, mesh);
+      void this.stage.add(mesh);
+    }
+    for (const [id, m] of this.street) if (!seen.has(id)) { this.stage.remove(m); freeMesh(m); this.street.delete(id); }
+  }
+
+  /** What lies out in the streets, drawn (`dressStreets`), by thing id. */
+  private readonly street = new Map<string, Mesh>();
+
   /** Thing `t` in the building format, relative to its building's middle (ground level 0). */
   private propOf(t: Thing, things: Things, b: Furnished['building']): BuildingMesh | null {
     const name = modelOf(this.def.models, things, t), model = name ? this.models!.get(name) : undefined;

@@ -320,8 +320,8 @@
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
-    "key": "same name: adventron/people/society.ts#start + adventron/render/followedMask.ts#start",
-    "reason": "Society's start is @futuremagic/aims' World callback (a person begins at a thing); the mask's starts a draw. The name is the package's."
+    "key": "same name: adventron/app/title/title.ts#start + adventron/people/society.ts#start",
+    "reason": "Society's start is @futuremagic/aims' World callback (a person begins at a thing); the title screen's starts the game (and the mask's starts a draw). The name is the package's."
   },
   {
     "key": "same name: adventron/render/flora/FloraView.ts#placeStart + adventron/render/rocks/RockView.ts#placeStart",
