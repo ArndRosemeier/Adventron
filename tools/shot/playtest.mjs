@@ -65,8 +65,9 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
         const b = s.body?.place, k = P.known?.get(id);
         if (!b || !s.place?.visible) continue;
         let r = seen.get(id);
-        if (!r) seen.set(id, r = { id, samples: 0, inSolid: 0, lagging: 0, stuck: 0, maxLag: 0, jumps: 0, last: null, modes: {}, where: [] });
+        if (!r) seen.set(id, r = { id, samples: 0, inSolid: 0, lagging: 0, stuck: 0, maxLag: 0, jumps: 0, last: null, modes: {}, acts: {}, where: [] });
         r.samples++;
+        if (s.body.actKey) r.acts[s.body.actKey.replace(/\/[-\d.]+,[-\d.]+$/, '')] = 1;
         r.modes[s.body.mode] = (r.modes[s.body.mode] ?? 0) + 1;
         const solid = s.body.mode === 'walk' && P.blocked ? P.blocked(b.x, b.z, 0.1) : false;
         if (solid) r.inSolid++;
@@ -94,7 +95,26 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
     if (Math.abs(t % scene.every) < 1e-6) {
       const file = join(dir, `${scene.name}-${String(t).padStart(2, '0')}s.jpg`);
       await page.screenshot({ path: file, type: 'jpeg', quality: 78, timeout: TIMEOUT }).catch((e) => errors.push(`screenshot: ${e.message}`));
-      shots.push(file);
+      // Who is where in the picture (pixels), and what they are doing: to tell whose a pose is.
+      const who = await page.evaluate(() => {
+        const P = window.game?.people, cam = window.game?.player?.camera;
+        if (!P?.shown || !cam) return [];
+        cam.updateMatrixWorld();
+        const m = cam.matrixWorldInverse.elements, pr = cam.projectionMatrix.elements, W = innerWidth, H = innerHeight, out = [];
+        for (const [id, sh] of P.shown) {
+          const b = sh.body?.place;
+          if (!b || !sh.place?.visible) continue;
+          const x = b.x, y = b.y + 1, z = b.z;
+          const vx = m[0] * x + m[4] * y + m[8] * z + m[12], vy = m[1] * x + m[5] * y + m[9] * z + m[13], vz = m[2] * x + m[6] * y + m[10] * z + m[14];
+          const cx = pr[0] * vx + pr[4] * vy + pr[8] * vz + pr[12], cy = pr[1] * vx + pr[5] * vy + pr[9] * vz + pr[13], cw = pr[3] * vx + pr[7] * vy + pr[11] * vz + pr[15];
+          if (cw <= 0) continue;
+          const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
+          if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) continue;
+          out.push({ id, px: [Math.round(sx), Math.round(sy)], m: +(-vz).toFixed(1), mode: sh.body.mode, act: sh.body.actKey || '' });
+        }
+        return out;
+      }).catch(() => []);
+      shots.push({ file, who });
     }
     await page.waitForTimeout(500);
   }
