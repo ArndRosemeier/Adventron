@@ -88,6 +88,8 @@ export const REACTIONS: readonly ReactionSpec[] = [
     ],
   },
   { kind: 'news', priority: 4, responses: [{ id: 'think', reconsider: true, considerations: [] }] },
+  // Taken: held where their takers keep them until someone frees them (src/people/goals.ts).
+  { kind: 'held', priority: 9, responses: [{ id: 'held', activity: 'held', considerations: [] }] },
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */

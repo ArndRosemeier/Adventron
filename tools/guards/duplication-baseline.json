@@ -316,10 +316,6 @@
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {
-    "key": "same name: adventron/app/title/title.ts#start + adventron/people/society.ts#start",
-    "reason": "Society's start is @futuremagic/aims' World callback (a person begins at a thing); the title screen's starts the game (and the mask's starts a draw). The name is the package's."
-  },
-  {
     "key": "same name: adventron/render/flora/FloraView.ts#placeStart + adventron/render/rocks/RockView.ts#placeStart",
     "reason": "Both views placed before the first frame (main.ts): the same step of the load on purpose; the cell keeping they share is render/cameraCells.ts."
   },
@@ -446,5 +442,17 @@
   {
     "key": "same name: adventron/app/peopleNear.ts#update + adventron/render/terrain/TerrainView.ts#update",
     "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
+  },
+  {
+    "key": "clone: core/pack.ts#shape + core/pack.ts#str",
+    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
+  },
+  {
+    "key": "same name: adventron/app/spellFx/fxView.ts#put + core/pack.ts#put",
+    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
+  },
+  {
+    "key": "same name: adventron/world/dungeon/cellar.ts#put + core/pack.ts#put",
+    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
   }
 ]

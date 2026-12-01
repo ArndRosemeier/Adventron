@@ -324,6 +324,11 @@ export const talk: TalkDef = {
     notice_of: { says: '{author} put up {notice} at the inn', asks: 'Any notices up at the inn?' },
     hands_wanted: { says: '{by} wants hands at {place}', asks: 'Is anyone looking for help?', not: '{place} has all the hands it needs' },
     works_at: { says: '{who} works at {place} now', asks: 'Who works where?' },
+    taken: { says: '{by} took {who}', asks: 'Has anyone been taken?', not: '{who} is free again' },
+    held_at: { says: '{who} is held out at {place}', asks: 'Where are they keeping {who}?', not: '{who} is not at {place}' },
+    missing: { says: '{who} never came home', asks: 'Has anyone gone missing?', not: '{who} is home again' },
+    asked_help: { says: '{asker} is asking for help to bring {who} back from {by}', asks: 'Is anyone asking for help?' },
+    going_after: { says: '{who} has gone after {about}', asks: 'Has anyone gone after them?' },
   },
   names: {
     hero: 'the stranger', inn: 'the inn', smithy: 'the smithy', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',

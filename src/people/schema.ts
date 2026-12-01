@@ -11,7 +11,7 @@ import type { Schema } from '@futuremagic/mind';
 import { THING_PREDICATES } from '@futuremagic/things';
 
 /** How threatening a kind of foe is to learn of, near at hand (0..1). */
-const FOE_THREAT: Readonly<Record<string, number>> = { wolf: 0.35, goblin: 0.55, bandit: 0.6, undead: 0.75, troll: 0.9 };
+export const FOE_THREAT: Readonly<Record<string, number>> = { wolf: 0.35, goblin: 0.55, bandit: 0.6, undead: 0.75, troll: 0.9 };
 
 export const PEOPLE_SCHEMA: Schema = {
   ...THING_PREDICATES,
@@ -44,4 +44,26 @@ export const PEOPLE_SCHEMA: Schema = {
   /** Someone works at a house they do not live in (took on its work). */
   works_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.2, staleness: Infinity },
   notice_of: { roles: { notice: 'entity', author: 'entity', about: 'entity' }, keyRoles: ['notice'], salience: 0.3, staleness: 10 * 24 * 60 },
+  // ---- troubles that grow into deeds (src/people/goals.ts)
+  /** Someone was taken by foes of a kind (false: they are free again). Dreadful for those who love them. */
+  taken: {
+    roles: { who: 'entity', by: 'string' }, keyRoles: ['who'], salience: 0.9, staleness: 30 * 24 * 60,
+    appraisal: { valence: -0.6, threat: (a) => FOE_THREAT[String(a.by)] ?? 0.4 },
+  },
+  /** Where someone taken is held (false: not there). */
+  held_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.8, staleness: 10 * 24 * 60 },
+  /** Someone asked for help with someone taken. */
+  asked_help: { roles: { asker: 'entity', who: 'entity', by: 'string' }, keyRoles: ['asker', 'who'], salience: 0.7, staleness: 10 * 24 * 60 },
+  /** Someone set out after someone taken. */
+  going_after: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.6, staleness: 3 * 24 * 60 },
+  /** Someone was talked out of going after someone taken (by whom). */
+  talked_out: { roles: { who: 'entity', about: 'entity', by: 'entity' }, keyRoles: ['who', 'about'], salience: 0.4, staleness: 3 * 24 * 60 },
+  /** Someone asked around after someone taken. */
+  asked_round: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.2, staleness: 24 * 60 },
+  /** Someone is gone from home and nobody there knows where (false: they are back). */
+  missing: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.6, staleness: 10 * 24 * 60, appraisal: { valence: -0.3 } },
+  /** Someone brought word of someone's trouble to their house. */
+  brought_word: { roles: { who: 'entity', about: 'entity' }, keyRoles: ['who', 'about'], salience: 0.2, staleness: 10 * 24 * 60 },
+  /** Someone took up something to fight with. */
+  armed: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.3, staleness: 3 * 24 * 60 },
 };

@@ -229,7 +229,17 @@ export class Talks {
       const r = [...this.society.residents.values()].find((x) => `home:${x.home.building.id}` === id);
       return !r ? 'a house in town' : this.talk.names[r.def.home.building] ?? `${r.def.name}'s house`;
     };
-    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id] ?? house(id)
+    // A spot out in the land (`at:x,z`: where someone is held): which way from town and how far, as one would say it.
+    const out = (id: string): string | undefined => {
+      const m = /^at:(-?[\d.]+),(-?[\d.]+)$/.exec(id);
+      if (!m) return undefined;
+      const [cx, cz] = this.society.town.plan.centre, dx = Number(m[1]) - cx, dz = Number(m[2]) - cz;
+      // (North is −z, east +x.)
+      const way = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((Math.atan2(dx, -dz) / (Math.PI * 2)) * 8 + 8)) % 8];
+      const far = Math.hypot(dx, dz);
+      return far < 250 ? `just ${way} of town` : far < 1500 ? `out in the fields ${way} of town` : `a long way ${way} of here`;
+    };
+    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id] ?? house(id) ?? out(id)
       // A thing (a purse dropped in the lane, a notice): by its kind; one gone from the world is 'something'.
       ?? (things.has(id) ? this.talk.names[things.kindOf(id).id] ?? 'something' : id.startsWith('lost:') ? 'something' : undefined)
       ?? (id.startsWith('town:') ? 'town' : id.replace(/^\w+:/, '').replace(/[-_]/g, ' '));
