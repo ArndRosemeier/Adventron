@@ -122,7 +122,8 @@ async function main(): Promise<void> {
         if (i > 0 && body.mode === 'act' && !body.player.loopsNow && d / DT > swing) { swing = d / DT; swingWhat = `${body.playing} @${frames}`; }
         // (Both frames' heels within 2 cm of the floor: a foot set down or not yet lifted.)
         const floor = body.mode === 'act' ? body.player.floorY : st.y, low = (y: number) => y - floor < heel + 0.02 * scale;
-        if (i > 0 && body.mode === 'act' && !body.player.loopsNow && low(w[1]) && low(p[1])) {
+        // (Sat at it too: the feet that sitting down set on the floor stay there.)
+        if (i > 0 && body.mode === 'act' && (!body.player.loopsNow || body.player.posture === 'sit') && low(w[1]) && low(p[1])) {
           const v = Math.hypot(w[0] - p[0], w[2] - p[2]) / DT;
           if (v > FLOOR_SLIDE) floorSliding++;
           if (v > floorSlide) { floorSlide = v; floorSlideWhat = `${body.playing} @${frames}`; }
@@ -211,7 +212,7 @@ async function main(): Promise<void> {
     console.log(`  a heel went ${(through * 100).toFixed(1)} cm through the floor at most (${throughWhat})`);
     worstThrough = Math.max(worstThrough, through);
     console.log(`  the hips moved ${(jump * 100).toFixed(1)} cm in a frame at most (${jumpWhat}); feet going into or out of an activity at most ${swing.toFixed(1)} m/s (${swingWhat})`);
-    console.log(`  feet on the floor going into or out of an activity: slid at most ${floorSlide.toFixed(2)} m/s (${floorSlideWhat}), ${floorSliding} frames over ${FLOOR_SLIDE}; getting into bed and out of it ${bedSlide.toFixed(2)} m/s`);
+    console.log(`  feet on the floor going into or out of an activity or sat at it: slid at most ${floorSlide.toFixed(2)} m/s (${floorSlideWhat}), ${floorSliding} frames over ${FLOOR_SLIDE}; getting into bed and out of it ${bedSlide.toFixed(2)} m/s`);
     worstJump = Math.max(worstJump, jump); worstSwing = Math.max(worstSwing, swing); worstBed = Math.max(worstBed, bedSlide);
     console.log(`  at the meal: both hands on the table ${((100 * onTable) / Math.max(1, meal)).toFixed(0)}% of the time, a hand up from it ${lifts} times`);
     mealOk = mealOk && meal > 0 && onTable / meal > 0.5 && lifts >= 1;

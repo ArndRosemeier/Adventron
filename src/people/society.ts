@@ -11,7 +11,7 @@ import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity
 import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
 import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
-import { roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
+import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import type { InhabitantDef } from '../setting/contract';
 import type { Town } from '../world/town';
 import type { Furnished } from '../world/furnish';
@@ -33,6 +33,8 @@ export const WALK_PER_MINUTE = 1.3 * SECONDS_PER_GAME_MINUTE;
  * flight to a door takes its time, a step to a stride). Ways are measured for it every PACE_STEP metres.
  */
 const STAIR_RISE = 0.5, PACE_STEP = 0.25;
+/** A walker's pace is taken over this far either side (m): about a stride. */
+const PACE_STRIDE = 0.5;
 /** Ways' paces worked out (`Society.paceOf`), by world and way. */
 const PACES = new WeakMap<SocietyWorld, Map<string, Float64Array>>();
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
@@ -172,13 +174,13 @@ export class Society implements World {
   }
 
   /** Each way's pace (`paceOf`), by the way. */
-  private readonly paces = new WeakMap<number[], Float64Array>();
+  private readonly paces = new WeakMap<readonly number[], Float64Array>();
 
   /**
    * How long walking `way` takes, as the flat metres that would take as long, at every PACE_STEP along it (the last
    * entry: all of it): a stretch up or down steps counts as long as it takes at STAIR_RISE.
    */
-  private paceOf(way: number[]): Float64Array {
+  private paceOf(way: readonly number[]): Float64Array {
     const had = this.paces.get(way);
     if (had) return had;
     // (The same way in the same world paces the same in every society: worked out once.)
@@ -201,6 +203,18 @@ export class Society implements World {
     this.paces.set(way, out);
     known.set(key, out);
     return out;
+  }
+
+  /**
+   * How fast one walks at `along` metres into `way`, as a share of a flat walk's pace (1 on the level, less up and down
+   * steps: `paceOf`). The body is given this pace, so it goes up the steps no faster than its place along the way does.
+   */
+  paceAt(way: readonly number[], along: number): number {
+    // (Over a stride either side, not a single step's tread and riser: an even pace up the flight.)
+    const pace = this.paceOf(way), last = pace.length - 1;
+    const i0 = Math.max(0, Math.floor((along - PACE_STRIDE) / PACE_STEP)), i1 = Math.min(last, Math.ceil((along + PACE_STRIDE) / PACE_STEP));
+    const run = Math.min(i1 * PACE_STEP, wayLength(way)) - i0 * PACE_STEP, cost = pace[i1] - pace[i0];
+    return cost > 0 && run > 0 ? Math.min(1, run / cost) : 1;
   }
 
   /** How far along `way` one is who has gone `share` of its walk (0..1; slower up and down steps, `paceOf`). */
@@ -431,8 +445,9 @@ export class Society implements World {
     let way: number[];
     if (a.inside !== undefined && a.inside === b.inside) way = this.inRoom(a.inside, a, b);
     else {
-      const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : [a.x, a.z];
-      const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : [b.x, b.z];
+      // (The inn's door is reached up its steps, as a house's is: from the foot of the flight.)
+      const out = a.inside !== undefined ? this.toDoor(a.inside, a, true) : from === 'inn' ? this.innSteps(true) : [a.x, a.z];
+      const into = b.inside !== undefined ? this.toDoor(b.inside, b, false) : to === 'inn' ? this.innSteps(false) : [b.x, b.z];
       const street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
       way = [...out.slice(0, -2), ...street, ...into.slice(2)];
       // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
@@ -469,7 +484,24 @@ export class Society implements World {
     const doorstep: [number, number] = [0, -b.hv - 1.2];
     const p = roomPath(plan, out ? toLocalOf(b, s.x, s.z) : doorstep, out ? doorstep : toLocalOf(b, s.x, s.z));
     const local = p ?? (out ? [...toLocalOf(b, s.x, s.z), ...doorstep] : [...doorstep, ...toLocalOf(b, s.x, s.z)]);
+    // Straight down the steps before the door and off them (or straight up them): never onto the floor from the side
+    // of the flight, a man's height up from the ground beside it.
+    const foot = this.flightFoot(b);
+    if (foot < doorstep[1]) { if (out) local.push(0, foot); else local.unshift(0, foot); }
     return worldPath(b, local);
+  }
+
+  /** From the inn's door down its steps to their foot (`out`), or up them to it. */
+  private innSteps(out: boolean): number[] {
+    const b = this.town.plan.buildings.find((x) => x.kind === 'inn') ?? this.town.plan.buildings[0];
+    const foot = worldPath(b, [0, this.flightFoot(b)]), door = [b.door[0], b.door[1]];
+    return out ? [...door, ...foot] : [...foot, ...door];
+  }
+
+  /** Where the steps before house `b`'s door end on the ground (local v, along the door's middle), a pace off them. */
+  private flightFoot(b: TownBuilding): number {
+    const out = buildingEntrance(b).floors.filter((f) => f.u0 <= 0 && f.u1 >= 0).reduce((m, f) => Math.min(m, f.v0), -b.hv - 0.7);
+    return out - 0.5;
   }
 
   private groundAt(x: number, z: number, near: Spot): number {

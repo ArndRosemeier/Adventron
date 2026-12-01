@@ -66,6 +66,20 @@ test('out of the smithy and down its steps to the yard anvil one goes at a stair
   for (let i = 0; i + w <= N; i++) fastest = Math.max(fastest, Math.abs(ys[i + w] - ys[i]) / (w * secs / N));
   assert.ok(fall > 0.5, `down ${fall.toFixed(2)} m from the floor`);
   assert.ok(fastest < 0.6, `${fastest.toFixed(2)} m a second up or down`);
+  // Out of the house to anywhere the day goes, and in again: down the flight and up it a step at a time, never off
+  // the floor's edge or a step's side beside it. (Not the inn: the way there climbs onto the quay over its edge.)
+  const outside = [to, 'well', 'market', ...things.find({ area: house.yard }).map((t) => `spot:${t.id}|0|0`).filter((k) => { try { return s.placeOf(k).inside === undefined; } catch { return false; } })];
+  const jumps: string[] = [];
+  for (const there of outside) for (const [a, b] of [[from, there], [there, from]]) {
+    const w = s.wayBetween(a, b);
+    let prev: number | null = null;
+    for (let d = 0; d <= wayLength(w); d += 0.05) {
+      const p = alongWay(w, d), y = town.stand(p.x, p.z) ?? terrain.height(p.x, p.z);
+      if (prev !== null && Math.abs(y - prev) > 0.25) { jumps.push(`${a} -> ${b}: ${(y - prev).toFixed(2)} m at ${d.toFixed(2)} m`); break; }
+      prev = y;
+    }
+  }
+  assert.deepEqual(jumps, []);
 });
 
 test('the smith and his daughter live their day: work, meals, the inn, rest', () => {

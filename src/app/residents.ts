@@ -110,7 +110,8 @@ export class Residents {
     let want: ResidentBody['want'] = null, act: ResidentBody['act'] = null;
     const spot = /^spot:|^home:|^well$|^market$|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
     if (w.walking && w.way && w.along !== undefined) {
-      const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate;
+      // (At the pace the day walks it there: slower up and down steps.)
+      const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate * s.paceAt(w.way, w.along);
       want = { vx: p.dx * speed, vz: p.dz * speed, yaw: w.yaw };
       const left = Math.hypot(w.way[w.way.length - 2] - w.x, w.way[w.way.length - 1] - w.z);
       if (spot && left < ONTO_SPOT) act = actAt(w.act, spot);

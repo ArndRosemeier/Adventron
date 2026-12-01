@@ -509,7 +509,9 @@ export class PersonBody {
     this.eyes = this.gaze.update(dt, pose, this.place, this.rig.soles, look, b?.glance ?? 0.4, b?.eyeContact ?? 0.5, posture !== 'lie');
     // Feet: planted ones held where they came down, on the ground or floor (standing only).
     // (Sitting down and standing up too: the feet stand on the floor until the body is on the seat.)
-    if (posture === 'stand' || (this.mode === 'act' && posture !== 'kneel' && this.player.onFeet)) {
+    // (Sat down, too: the feet stay where sitting down set them, not drawn over the floor to where the sitting clip has
+    // them; one lifted is set down again where it goes. And stood up again: held on into what comes next.)
+    if (posture === 'stand' || (this.mode === 'act' && posture !== 'kneel' && (this.player.onFeet || this.player.done || (posture === 'sit' && this.player.loopsNow)))) {
       this.bendKnees(pose);
       // (Sitting down on a seat, the body kept up over feet the capture lets sink as it sits.)
       if (posture !== 'stand') this.feetOverFloor(pose);
