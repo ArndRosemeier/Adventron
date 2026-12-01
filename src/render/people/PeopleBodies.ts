@@ -45,6 +45,8 @@ interface Shown {
   holdingLeft: string | null;
   /** How long a held thing has been swung (s). */
   swingT: number;
+  /** How relaxed each hand's fingers are ([left, right]; 1 empty, 0 open to close on what it holds), eased. */
+  relax: [number, number];
   readonly eye: Vector3;
   /** The work place whose things are in hand (its key in `anvils`), while they are. */
   anvil: string | null;
@@ -70,6 +72,8 @@ const LET_GO = 10, LET_GO_RANK = 4;
 const REWEIGH = 0.5;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
 const SHADOW_FAR = 25, SHADOW_KEEP = 3;
+/** How long a hand takes to go from relaxed to open on what it takes up, or back (s). */
+const RELAX_TIME = 0.2;
 /** A body is posed every frame nearer than the first, every second frame nearer than the second, else every fourth. */
 const POSED_EVERY: readonly (readonly [number, number])[] = [[15, 1], [40, 2], [Infinity, 4]];
 
@@ -227,7 +231,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0 });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0 });
   }
 
   /**
@@ -286,7 +290,11 @@ export class PeopleBodies {
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
     b.update(dt, st);
-    toFullPose(b.rig, b.pose, s.full.rotations, s.full.root);
+    // (An empty hand hangs relaxed; one that takes something up opens to close on it, and relaxes again as it lets go.)
+    const ease = Math.min(1, dt / RELAX_TIME);
+    s.relax[0] += ((b.holdingLeft ? 0 : 1) - s.relax[0]) * ease;
+    s.relax[1] += ((b.holding ? 0 : 1) - s.relax[1]) * ease;
+    toFullPose(b.rig, b.pose, s.full.rotations, s.full.root, s.relax);
     s.ch.actor.setPose(s.full);
     const p = b.place;
     s.place.position.copy(p);
