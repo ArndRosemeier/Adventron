@@ -49,7 +49,8 @@ export function readRelease(cwd: string, onMain: boolean): Release {
   const git = (...args: string[]): string[] => execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\n').filter(Boolean);
   try {
     if (git('rev-parse', '--is-shallow-repository')[0] === 'true') throw new Error('shallow');
-    const changes = numberChanges(git('log', '--first-parent', '--reverse', '--format=%cs%x09%s', `${BASE}..HEAD`), true);
+    // (Every change once, merges left out: a push that merged main in would otherwise hide the changes it merged.)
+    const changes = numberChanges(git('log', '--no-merges', '--reverse', '--format=%cs%x09%s', `${BASE}..HEAD`), true);
     const earlier = numberChanges(git('log', '--first-parent', '--reverse', '--format=%cs%x09%s', BASE), false);
     const dirty = git('status', '--porcelain', '--untracked-files=no').length > 0;
     return { version: changes[0]?.version ?? versionName(0), dev: !onMain || dirty, changes, earlier };
