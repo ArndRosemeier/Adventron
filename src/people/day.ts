@@ -115,5 +115,86 @@ export const HOUSEHOLD_HABITS: Habits = {
   rest: { hours: [[0, 0.6], [24, 0.6]] },
 };
 
+type Hours = readonly (readonly [number, number])[];
+/** Points round the clock in order (an hour past midnight wraps to the next morning's). */
+const clock = (points: readonly (readonly [number, number])[]): Hours => points.map(([h, v]) => [((h % 24) + 24) % 24, v] as const).sort((a, b) => a[0] - b[0]);
+/** Liking `v` from hour `from` to `to` (round midnight if `to` is the smaller), rising and falling over `edge` hours, `low` outside. */
+const span = (from: number, to: number, v = 1, low = 0, edge = 0.5): Hours => clock([[from - edge, low], [from, v], [to < from ? to + 24 : to, v], [(to < from ? to + 24 : to) + edge, low]]);
+/** Several spans of one habit, one after the other (they may touch, not overlap). */
+const spans = (...s: Hours[]): Hours => {
+  // Where one span's fall meets the next one's rise, the hour keeps the higher.
+  const at = new Map<number, number>();
+  for (const [h, v] of clock(s.flat())) at.set(h, Math.max(v, at.get(h) ?? 0));
+  return [...at];
+};
+/** Abed from `bed` to `rise` (hours). */
+const abed = (bed: number, rise: number): Hours => span(bed, rise, 1, 0.02);
+/** Meals at `b`, `l` and `s` o'clock: breakfast an hour, dinner and supper longer. */
+const meals = (b: number, l: number, s: number): Hours => clock([
+  [b - 1, 0.05], [b, 0.9], [b + 0.75, 0.9], [b + 1.25, 0.15], [l - 0.25, 0.6], [l, 1], [l + 1, 1], [l + 1.5, 0.15], [s - 0.5, 0.15], [s, 1], [s + 0.75, 1], [s + 1.25, 0.05],
+]);
+const none: Hours = [[0, 0]];
+const idle = (v: number): Hours => [[0, v], [12, v]];
+/** The seventh day is kept from work. */
+const sabbath = (d: number) => d % 7 === 6;
+const day = (h: { sleep: Hours; work?: Hours; chores?: Hours; eat: Hours; inn?: Hours; market?: Hours; rest?: Hours }, workOff = true): Habits => ({
+  sleep: { hours: h.sleep },
+  work: { hours: h.work ?? none, ...(workOff ? { off: sabbath, offValue: 0.02 } : {}) },
+  chores: { hours: h.chores ?? none },
+  eat: { hours: h.eat },
+  inn: { hours: h.inn ?? none },
+  market: { hours: h.market ?? none },
+  rest: { hours: h.rest ?? idle(0.6) },
+});
+
+/**
+ * The kinds of life of the land's people beyond the smith's and the household's (plan 3c): when each likes to sleep,
+ * work, eat and go out. Preferences, not a timetable: hunger, weariness, the weather and the others still decide.
+ */
+const KINDS: Readonly<Record<string, Habits>> = {
+  /** At the trough at half past three, the first loaves out by six, selling till noon, a nap after. */
+  baker: day({ sleep: abed(20.5, 3), work: span(3.5, 11), market: span(11, 12.5, 0.8), chores: span(15, 17, 0.7), eat: meals(7, 12.75, 18), rest: span(13.5, 15, 0.9) }),
+  /** Dawn to dusk in the fields with a long dinner; a mug at the inn now and then. */
+  farmer: day({ sleep: abed(21, 4.75), work: spans(span(5.25, 11.75), span(13.5, 18.5)), chores: span(19, 20, 0.6, 0, 0.25), eat: meals(5, 12, 19.25), inn: span(20, 21, 0.3) }),
+  /** Out on the water before light, the catch sold by mid-morning, nets mended in the afternoon, the inn at dusk. */
+  fisher: day({ sleep: abed(20.5, 3.5), work: span(4, 10), chores: span(13.25, 17), market: span(10.25, 11.5, 0.8), eat: meals(3.75, 12, 18), inn: span(18.75, 20.25, 0.6), rest: span(11.75, 12.75, 0.8, 0.3) }),
+  /** The rites at dawn and dusk, the sick and the poor between; never at the inn. */
+  keeper: day({ sleep: abed(21.5, 5), work: spans(span(5.25, 7, 1, 0, 0.25), span(9, 11.5, 0.7), span(17.25, 19, 1, 0, 0.25)), chores: span(13.5, 16.5, 0.8), market: span(11.5, 12, 0.4, 0, 0.25), eat: meals(7.5, 12.25, 19.5) }, false),
+  /** The town's business at the hall, a walk round the market at noon, the inn's best seat in the evening. */
+  reeve: day({ sleep: abed(22.5, 6.5), work: spans(span(8, 11.75), span(14, 17)), market: span(12, 12.75, 0.6, 0, 0.25), eat: meals(7, 13, 18.5), inn: span(19.5, 22, 0.7) }),
+  /** A craftsman's shop hours, the shutters down at six, the inn after supper. */
+  craft: day({ sleep: abed(22, 6), work: spans(span(7, 12), span(13, 18)), chores: span(18.25, 19, 0.5, 0, 0.25), eat: meals(6.5, 12, 18.75), inn: span(19.75, 21.5, 0.5), market: idle(0.05) }),
+  /** Late up, the warehouse in the morning, the market at its busiest, the inn late. */
+  merchant: day({ sleep: abed(23, 7), work: spans(span(8.25, 11), span(14, 17.25)), market: span(11, 13.5), eat: meals(7.75, 13.75, 19.25), inn: span(20, 22.75, 0.8) }),
+  /** On the road from first light with the cart, home by supper. */
+  carter: day({ sleep: abed(21, 4.5), work: span(5, 17), eat: meals(4.75, 11.75, 18), inn: span(18.75, 20.75, 0.7) }),
+  /** Gathering in the dew, brewing and drying through the day, the market for what is wanted. */
+  herbalist: day({ sleep: abed(21, 5.25), chores: span(5.75, 9.5), work: span(11.25, 17), market: span(9.75, 10.75, 0.5, 0, 0.25), eat: meals(9.75, 13, 18.5), rest: span(19.25, 20.75, 0.9, 0.4) }),
+  /** The night watch: rounds from dusk to dawn, asleep through the morning, the inn before going out. */
+  watch: day({ sleep: abed(7.5, 14.5), work: spans(span(19, 2.5), span(3.25, 6.5, 0.7, 0, 0.25)), eat: meals(15, 18.25, 6.75), inn: span(16.25, 18, 0.4), market: span(16, 16.5, 0.3, 0, 0.25) }, false),
+  /** Heavy work on the quay from six, the inn till late. */
+  labourer: day({ sleep: abed(22.75, 5.5), work: spans(span(6, 11.75), span(13, 17.5)), eat: meals(5.75, 12, 18), inn: span(18.5, 22.5) }),
+  /** Old bones: up early, a little work in the morning, the market for company, a nap, abed early. */
+  elder: day({ sleep: abed(20.75, 6), chores: span(8, 10.5, 0.7), market: span(10.5, 12, 0.6), eat: meals(7, 12.25, 17.75), inn: span(18.25, 19.75, 0.3), rest: idle(0.85) }),
+  /** Up at ten, a little work after dinner, the inn half the night. */
+  carouser: day({ sleep: abed(1.75, 10), work: span(14, 17, 0.5), market: span(12, 13.75, 0.6), eat: meals(10.5, 15, 19), inn: span(19.25, 1.25) }, false),
+  /** Letters and accounts in the morning and the late afternoon, a long dinner and a rest between. */
+  scribe: day({ sleep: abed(22.5, 6.25), work: spans(span(7.25, 11), span(14.5, 18)), market: span(11.25, 12, 0.5, 0, 0.25), eat: meals(6.75, 12.5, 18.75), rest: span(13.25, 14.25, 0.9, 0.5), inn: span(19.5, 20.5, 0.2) }),
+  /** At the water with the washing from dawn, drying and folding in the afternoon. */
+  washer: day({ sleep: abed(21, 5), work: span(5.5, 11), chores: span(13, 17), market: span(11.25, 12.25, 0.6, 0, 0.25), eat: meals(5.25, 12.5, 18.25) }),
+  /** Out on the land (the flock, the woods, the snares) from before light till the evening. */
+  herder: day({ sleep: abed(20.5, 4), work: span(4.5, 17.25), eat: meals(4.25, 12, 18), inn: span(18.5, 20, 0.4) }),
+  /** An alehouse's keeper: brewing in the morning, the rest at noon, pouring from four till late. */
+  alewife: day({ sleep: abed(23.5, 7), work: spans(span(8, 11), span(16, 23)), chores: span(11.25, 13, 0.7), eat: meals(7.25, 13.25, 15.5), rest: span(13.75, 15.5, 0.9, 0.4) }, false),
+};
+
 /** The habits of a kind of life, by name (an inhabitant's `day`). */
-export const DAYS: Readonly<Record<string, Habits>> = { smith: SMITH_HABITS, household: HOUSEHOLD_HABITS };
+export const DAYS: Readonly<Record<string, Habits>> = { smith: SMITH_HABITS, household: HOUSEHOLD_HABITS, ...KINDS };
+
+/** Habits kept `minutes` later (negative: earlier) round the clock: one person's own hours within their kind of life. */
+export function kept(base: Habits, minutes: number): Habits {
+  if (!minutes) return base;
+  const out: Record<string, Habits[string]> = {};
+  for (const k of Object.keys(base)) out[k] = { ...base[k], hours: clock(base[k].hours.map(([x, y]) => [x + minutes / 60, y] as const)) };
+  return out;
+}

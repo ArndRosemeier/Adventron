@@ -34,6 +34,8 @@ export interface PersonLook {
   readonly vary: { readonly years: number; readonly colors: number };
 }
 
+import { castLooks } from './households/looks';
+
 /** Worn leather, sooty and dark. */
 const LEATHER = '#3a281a';
 /** Undyed linen, and wool dyed with madder. */
@@ -62,4 +64,6 @@ export const looks: Readonly<Record<string, PersonLook>> = {
     ],
     vary: { years: 0, colors: 0.2 },
   },
+  // The rest of the start town's people (src/setting/classic/households/looks.ts).
+  ...castLooks,
 };

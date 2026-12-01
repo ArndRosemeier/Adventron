@@ -1,5 +1,6 @@
 /**
- * The land's hand-made people (plan A13: 40 to 60 of them in the end, each with their own writing). Phase 2 has
+ * The start town's hand-made people (plan A13, 3c: each with their own writing; the other settlements' people are
+ * made from their buildings and the seed, to the same standard: src/people/generate.ts). Phase 2 had
  * the first two: Brannoc, the start town's smith, and his daughter Wenna, who live in the smithy by the road out.
  *
  * Brannoc is a steady, quiet man who does his work well and says little; he frets more than he shows, above all for
@@ -7,6 +8,9 @@
  * the market and the well, and impatient with the forge's smoke.
  */
 import type { InhabitantDef } from '../contract';
+import { edge } from './households/edge';
+import { market } from './households/market';
+import { quay } from './households/quay';
 
 export const inhabitants: readonly InhabitantDef[] = [
   {
@@ -78,4 +82,6 @@ export const inhabitants: readonly InhabitantDef[] = [
       topics: [{ name: 'the market', why: ['Everyone passes through. You hear all sorts.'] }],
     },
   },
+  // The rest of the start town's people, by where they live (src/setting/classic/households).
+  ...market, ...quay, ...edge,
 ];

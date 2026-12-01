@@ -47,6 +47,7 @@ import { PortalStoneUse } from './app/portalStoneUse';
 import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
+import { castOf } from './people/cast';
 import { PeopleBodies } from './render/people/PeopleBodies';
 import { bodiesScene } from './app/bodiesScene';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
@@ -260,7 +261,9 @@ export async function start(b: Boot): Promise<void> {
     // (Their feet on the town's floors and steps where there are any, else on the ground; never through a house's wall,
     // only in at its door.)
     const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => peopleTown?.stand(x, z) ?? terrain.height(x, z), (x, z, r) => !!peopleTown?.solid(x, z, r));
-    const residents = peopleTown ? new Residents(seed, peopleTown, setting.inhabitants!, {
+    // Everyone who lives there: the hand-made people and those made from the other houses (plan 3c).
+    const townPeople = peopleTown ? castOf(seed, { id: peopleTown.decision.id, plan: peopleTown.plan }, setting) : [];
+    const residents = peopleTown ? new Residents(seed, peopleTown, townPeople, {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),

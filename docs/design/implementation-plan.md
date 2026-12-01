@@ -81,7 +81,7 @@ setting data (people, trades, words) stays here.
 | --- | --- | --- |
 | 3a | The inn as the first real interior, laid out by hand and dressed in layers of tagged things | Mugs stay where drinkers left them until someone clears them |
 | 3b | The innkeeper and the notice board: word gathers at the inn, notices are real things with an author and a date | A notice is posted by an NPC, read by others, and taken down when the matter is settled |
-| 3c | 40 to 60 hand-made townsfolk (A13), each with their own writing, barks and animations | Variety counts hold: no two alike in look, day and voice |
+| 3c | 40 to 60 hand-made people of the start town (A13), each with their own writing, barks and animations; everyone else in every settlement made from its houses, trades and the seed to the same standard (src/people/cast.ts) | Variety counts hold, for hand-made and made people alike: no two alike in look, day and voice |
 | 3d | Talk: barks by rules, NPCs talking among themselves, guided talk with the player through Conversations, the local chat transcript (A8, A12) | Every line in character; a test scans for game-mechanic words |
 | 3e | Word spreading by who meets whom; travel to the villages and to and from the outside (A5) | News of an event reaches the far village late, and sometimes wrong |
 

@@ -4,7 +4,7 @@
  * Pure: read from the town plans the layout made (A2), the same for everyone.
  */
 import type { BuildingKind, TownBuilding, TownPlan } from '@futuremagic/settlement';
-import type { InhabitantDef } from '../setting/contract';
+import type { HomeDef, InhabitantDef } from '../setting/contract';
 
 /** A place in a town: `home` where inhabitants live and work, `place` a house everyone knows. */
 export interface TownPlace {
@@ -15,14 +15,20 @@ export interface TownPlace {
   readonly kind: 'home' | 'place';
 }
 
-/** An inhabitant's home in a town's plan: the first building of its kind there (InhabitantDef.home). */
-export function homeBuilding(plan: TownPlan, kind: BuildingKind): TownBuilding | undefined {
-  return plan.buildings.find((b) => b.kind === kind);
+/** An inhabitant's home in a town's plan (InhabitantDef.home): the nth building of its kind and trade, else the first of `or` that stands. */
+export function homeBuilding(plan: TownPlan, home: HomeDef & { readonly or?: readonly HomeDef[] }): TownBuilding | undefined {
+  for (const h of [home, ...(home.or ?? [])]) {
+    const b = plan.buildings.filter((b) => b.kind === h.building && (h.trade === undefined || b.trade === h.trade))[h.nth ?? 0];
+    if (b) return b;
+  }
+  return undefined;
 }
 
 /** What the houses everyone knows are called (by kind; a hall by its keeper's trade). */
 const KNOWN: Partial<Record<BuildingKind, string>> = { inn: 'Inn', temple: 'Temple', hall: 'Moot hall', smithy: 'Smithy', bakery: 'Bakery', mill: 'Mill', stable: 'Stable' };
 const HALLS: Readonly<Record<string, string>> = { harbourmaster: 'Harbour hall' };
+/** Homes that are only homes. */
+const PLAIN: ReadonlySet<BuildingKind> = new Set(['house', 'cottage']);
 
 /** The places of every town (`towns`: each town's layout id and plan), the inhabitants' homes first. */
 export function townPlaces(towns: readonly { readonly id: string; readonly plan: TownPlan }[], inhabitants: readonly InhabitantDef[]): TownPlace[] {
@@ -31,10 +37,12 @@ export function townPlaces(towns: readonly { readonly id: string; readonly plan:
     const homes = new Set<number>();
     for (const d of inhabitants) {
       if (d.home.town !== id) continue;
-      const b = homeBuilding(plan, d.home.building);
-      if (!b || homes.has(b.id)) continue;
+      const b = homeBuilding(plan, d.home);
+      // A plain house is no one's sign on the map (the town would be all names); a house of a trade is its keeper's.
+      if (!b || homes.has(b.id) || PLAIN.has(b.kind)) continue;
       homes.add(b.id);
-      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label: `${d.name}'s ${(KNOWN[b.kind] ?? b.kind).toLowerCase()}`, kind: 'home' });
+      const what = (b.kind === 'hall' && HALLS[b.trade]) || KNOWN[b.kind] || b.kind;
+      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label: `${d.name}'s ${what.toLowerCase()}`, kind: 'home' });
     }
     for (const b of plan.buildings) {
       const label = (b.kind === 'hall' && HALLS[b.trade]) || KNOWN[b.kind];

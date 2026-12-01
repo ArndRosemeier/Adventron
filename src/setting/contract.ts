@@ -1480,6 +1480,15 @@ export interface SettingModule {
   readonly homes?: HomesDef;
   /** The land's hand-made people (plan A13; classic/inhabitants.ts): each their own home, trade, kin and nature. */
   readonly inhabitants?: readonly InhabitantDef[];
+  /** How everyone else of every settlement is made from its buildings and the seed (plan 3c; src/people/cast.ts). */
+  readonly cast?: CastDef;
+}
+
+/** A building one lives in, in a settlement's plan: the `nth` (default 0) of its kind, and of its trade if named. */
+export interface HomeDef {
+  readonly building: BuildingKind;
+  readonly trade?: string;
+  readonly nth?: number;
 }
 
 /** One hand-made person of the land (A13): who they are, where they live, who they are to the others. */
@@ -1490,12 +1499,18 @@ export interface InhabitantDef {
   readonly name: string;
   /** How a stranger would name them ("the smith", "the smith's girl"). */
   readonly known: string;
-  /** Their home: the first building of this kind in this settlement (by layout id). */
-  readonly home: { readonly town: string; readonly building: BuildingKind };
+  /**
+   * Their home in a settlement (by layout id): the `nth` building (from 0, in the plan's order) of this kind, and of
+   * this trade if one is named; where the seed planned none such, the first of `or` that stands. A town planned
+   * without any of them has no such person.
+   */
+  readonly home: HomeDef & { readonly town: string; readonly or?: readonly HomeDef[] };
   /** What they are, for what things offer them (`smith`, `adult`, `child`). */
   readonly tags: readonly string[];
   /** The habits of their days, by kind of life (src/people/day.ts `DAYS`: `smith`, `household`). */
   readonly day: string;
+  /** Minutes later (negative: earlier) they keep that day than others of its kind: a lark, a slugabed. */
+  readonly keeps?: number;
   /** Their nature, 0..1 each (@futuremagic/mind Big Five); ordinary where not given. */
   readonly traits: { readonly openness?: number; readonly conscientiousness?: number; readonly extraversion?: number; readonly agreeableness?: number; readonly neuroticism?: number };
   /** Who they already know and how (kin, a neighbour): liking, trust, respect -1..1, familiarity 0..1 as a floor. */
@@ -1539,6 +1554,46 @@ export interface VoiceDef {
   readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
   /** Their own lines by moment, used before their temperament's shared ones. Moments left out use the shared lines. */
   readonly says: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
+}
+
+/** A temperament, read from a person's traits (src/people/cast.ts): what colours their manner. */
+export type Temper = 'warm' | 'merry' | 'brash' | 'gruff' | 'shy' | 'calm' | 'fretful';
+
+/** A way of life (plan 3c): what those who follow it are called and do, and the words of their trade. */
+export interface TradeDef {
+  /** How a stranger names one who follows it ("the weaver"); kin are named by it ("the weaver's girl"). */
+  readonly title: string;
+  /** Tags for what things offer them (`smith`) and how they dress (bodies' wardrobe): their trade's first. */
+  readonly tags: readonly string[];
+  /** Their kind of day (src/people/day.ts `DAYS`). */
+  readonly day: string;
+  /** Who works it at their side when the house has room (an apprentice, a hand): that one's title after the head's. */
+  readonly helper?: string;
+  /** Men or women only follow it (left out: either). */
+  readonly sex?: 'man' | 'woman';
+  /** How those who take it up lean in nature (0..1, 0.5 ordinary). */
+  readonly lean?: { readonly openness?: number; readonly conscientiousness?: number; readonly extraversion?: number; readonly agreeableness?: number; readonly neuroticism?: number };
+  /** What it gives them to talk about (one is theirs), its turns of phrase (a few drawn for each), its lines by moment. */
+  readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
+  readonly sayings: readonly string[];
+  readonly says: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
+}
+
+/** How a setting's ordinary people are made (plan 3c): to the hand-made people's standard, from what a settlement has. */
+export interface CastDef {
+  readonly names: { readonly man: readonly string[]; readonly woman: readonly string[] };
+  readonly trades: Readonly<Record<string, TradeDef>>;
+  /** The trade kept in a building, by `kind:trade` or `kind` ('workshop:weaver', 'smithy'); none: no one lives there by it. */
+  readonly buildings: Readonly<Record<string, string>>;
+  /** What a plain home's household lives by, with weights, by the settlement: 'town', 'village', 'hamlet', and 'harbour' added by the sea. */
+  readonly homes: Readonly<Record<string, readonly (readonly [string, number])[]>>;
+  /** Sayings anyone may have (each once in a settlement), and oaths made of a form and what it swears by. */
+  readonly sayings: readonly string[];
+  readonly oaths: { readonly forms: readonly string[]; readonly by: readonly string[] };
+  /** Manner: a tone by temperament, a habit of speech and a quirk, put together into the direction for their lines. */
+  readonly manner: { readonly tone: Readonly<Record<Temper, readonly string[]>>; readonly habit: readonly string[]; readonly quirk: readonly string[] };
+  /** A second thing to talk about, besides their trade, for anyone. */
+  readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */

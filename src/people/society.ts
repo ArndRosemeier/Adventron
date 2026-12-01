@@ -18,7 +18,7 @@ import type { Furnished } from '../world/furnish';
 import { toLocalOf, toWorldOf } from '../world/furnish';
 import { homeBuilding } from '../world/places';
 import { TownWays, alongWay, wayLength } from '../world/townWays';
-import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, type Act } from './day';
+import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
 import { PEOPLE_SCHEMA } from './schema';
 import { perceivers, type SenseWorld, type Source } from './senses';
 
@@ -131,7 +131,7 @@ export class Society implements World {
     this.ways = new TownWays(town.plan);
     const residents = new Map<string, Resident>();
     for (const d of inhabitants) {
-      const b = d.home.town === town.decision.id ? homeBuilding(town.plan, d.home.building) : undefined;
+      const b = d.home.town === town.decision.id ? homeBuilding(town.plan, d.home) : undefined;
       const home = b && f.open.get(b.id);
       if (!home) continue;
       residents.set(d.id, { def: d, home, user: { id: d.id, tags: d.tags, groups: [home.household] } });
@@ -158,7 +158,7 @@ export class Society implements World {
       }
     }
     this.people = new People([...residents.values()].map((r) => new Person({
-      id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: DAYS[r.def.day] ?? {}, reactions: REACTIONS,
+      id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: kept(DAYS[r.def.day] ?? {}, r.def.keeps ?? 0), reactions: REACTIONS,
     }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
     if (saved) for (let t = Math.floor((saved.t - RAIN_AHEAD) / RAIN_STEP) * RAIN_STEP; t <= saved.t; t += RAIN_STEP) this.told.add(t);
   }
