@@ -124,7 +124,34 @@ export function buildBodyDatabase(fitted: FittedLike, clips: readonly ClipIn[]):
   const db = buildDatabase(rig.skeleton, motion, {
     schema: bipedSchema(['foot_l', 'foot_r'], 'pelvis'), fps: BODY_FPS, feet: FEET, toes: TOES,
   });
+  markCrouched(db);
   return { db, rig };
+}
+
+/** A frame whose head is lower than this share of its height standing about is crouched (`crouch`). */
+const CROUCHED = 0.8;
+
+/**
+ * Tags `crouch` the frames of walking takes where the body is bent down low: a runner's start crouched over, a stop
+ * that ends squatting (CMU 127_04 sinks to two thirds of its height). A body walking or hurrying after its place in
+ * the game never plays them (body.ts): seen from a few metres off it is kneeling or sitting on nothing. Activity
+ * clips (`act`) are left as they are: their crouches are what they are for.
+ */
+function markCrouched(db: Database): void {
+  const sk = db.skeleton, nb = db.bones, head = boneIndex(sk, 'head'), wr = new Float64Array(nb * 4), wp = new Float64Array(nb * 3);
+  const idle = db.clips.find((c) => c.name === WALK_TOO[0]);
+  if (head < 0 || !idle) return;
+  const headY = (f: number) => { forward(sk, db.rotations, f * nb * 4, db.roots, f * 3, wr, wp); return wp[head * 3 + 1]; };
+  const tall = headY(idle.start), act = db.tags.indexOf('act');
+  let bit = db.tags.indexOf('crouch');
+  for (const c of db.clips) {
+    if (act >= 0 && db.tagBits[c.start] & (1 << act)) continue;
+    for (let f = c.start; f < c.end; f++) {
+      if (headY(f) >= CROUCHED * tall) continue;
+      if (bit < 0) { bit = db.tags.length; (db.tags as string[]).push('crouch'); }
+      db.tagBits[f] |= 1 << bit;
+    }
+  }
 }
 
 /**

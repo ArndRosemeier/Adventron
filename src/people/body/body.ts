@@ -97,7 +97,8 @@ export interface SharedMotion {
 /** Walking frames only (no activity clips), and no running unless wanted. */
 function masks(db: Database): { act: number; run: number; stand: number } {
   const of = (t: string) => (db.tags.includes(t) ? tagMask(db, [t]) : 0);
-  return { act: of('act'), run: of('run'), stand: of('stand') };
+  // (Crouched frames of walking takes count as activity: never played walking, database.ts markCrouched.)
+  return { act: of('act') | of('crouch'), run: of('run'), stand: of('stand') };
 }
 
 const ARRIVE = 0.12;
