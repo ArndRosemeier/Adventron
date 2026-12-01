@@ -132,3 +132,20 @@ test('asked along by the hero, an adventurer may come, goes with them, and goes 
   s.advance(night + 30);
   assert.notEqual(s.people.get(who).now(night + 30).activity, 'follow');
 });
+
+test('the hero fallen is found, brought into a house with an open door and the finder stays by them; it is talked of', () => {
+  const town = terrain.town('town:start')!;
+  const folk = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => d.day !== 'carter').slice(0, 20);
+  const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps: () => [] };
+  const s = new Society(SEED, town, folk, world, 0);
+  const [cx, cz] = town.plan.centre;
+  const n = s.nurseHero(`at:${cx + 400},${cz}`, 15 * 60);
+  assert.ok(n, 'someone finds them');
+  assert.ok(n.place.startsWith('home:') && s.placeOf(n.place).inside !== undefined, 'in a house one can see into');
+  s.advance(15 * 60 + 10);
+  const v = s.people.get(n.who).now(15 * 60 + 10);
+  assert.equal(v.activity, 'nurse');
+  assert.ok(s.community.belief(n.who, { predicate: 'brought_in', args: { who: n.who, whom: 'hero' } }, 15 * 60 + 10));
+  s.advance(17 * 60);
+  assert.notEqual(s.people.get(n.who).now(17 * 60).activity, 'nurse', 'and back to their day after');
+});

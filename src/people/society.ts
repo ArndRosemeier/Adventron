@@ -196,6 +196,8 @@ const WORD_KEPT = 20 * 1440;
 const DAY = 1440;
 /** Those out with the hero go home at this minute of the day (21:30). */
 const HOME_AT = 21 * 60 + 30;
+/** Whoever brought the hero in is home with them this long (game minutes; the hero comes to half an hour in). */
+const NURSE_FOR = 75;
 
 const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
 const AT = /^at:(-?[\d.]+),(-?[\d.]+)$/;
@@ -236,6 +238,8 @@ export class Society implements World {
   private readonly parties = new Map<string, Party>();
   /** Who has gone along with the hero (plan 4c): with them until they part. */
   private readonly withHero = new Set<string>();
+  /** Who is by the hero they brought in, where, and until when (not saved: an hour's care). */
+  private readonly nursing = new Map<string, { readonly place: string; readonly until: number }>();
 
   constructor(
     readonly seed: number, readonly town: Town, readonly inhabitants: readonly InhabitantDef[], readonly world: SocietyWorld,
@@ -502,6 +506,9 @@ export class Society implements World {
     // On a journey (plan 3e): down the road towards where they go, and gone.
     const trip = this.world.travel?.onTrip(id, t);
     if (trip && trip.home === this.town.decision.id) out.push({ activity: 'away', place: `road:${trip.to}`, minutes: 60, outdoors: true, data: { act: 'idle' } });
+    // By the hero they brought in, at the house they brought them to.
+    const nursing = this.nursing.get(id);
+    if (nursing && nursing.until > t) out.push({ activity: 'nurse', place: nursing.place, minutes: 30, data: { act: 'idle' } });
     // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
     // (The town's own places are weighed below, each at its first free spot.)
     const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing)).filter((x) => !this.square.includes(x));
@@ -1016,6 +1023,46 @@ export class Society implements World {
       if (why !== 'quarrel') p.notice({ id: `leave:${id}:${Math.round(t * 60)}`, kind: `leave_${why}`, t });
     }
     p.advance(t);
+  }
+
+  /**
+   * The hero lies fallen at `at` (`at:x,z`) and someone of here finds them (plan 4c, Arnd: found and nursed back): one
+   * out with them, else whoever of a house with an open door would go out of their way for a stranger (the kindly, an
+   * adventurer), seeded. They bring the hero in to their house (or the inn, theirs shut) by game minute `t` and stay
+   * by them a while; it is talked of. Returns who, and where the hero wakes (just inside, facing the door), or null
+   * when nobody here could.
+   */
+  nurseHero(at: string, t: number): { readonly who: string; readonly place: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null {
+    t = Math.max(t, this.time);
+    this.advance(t);
+    const open = (r: Resident) => !('road' in r.home) && !('shut' in r.home);
+    const able = [...this.residents.values()].filter((r) => !r.def.tags.includes('child') && !this.captives.has(r.def.id) && !this.visitors.has(r.def.id) && !this.absent(r.def.id, t));
+    let finder = able.find((r) => this.withHero.has(r.def.id)) ?? null;
+    if (!finder) {
+      const weigh = (r: Resident) => (open(r) ? 1 : 0.3) * (0.2 + this.community.traits(r.def.id).agreeableness + (this.adventurers.has(r.def.id) ? 0.6 : 0));
+      const all = able.sort((a, b) => (a.def.id < b.def.id ? -1 : 1)), total = all.reduce((n, r) => n + weigh(r), 0);
+      let u = hashToFloat(deriveSeed(this.seed, 'finds the hero', Math.round(t))) * total;
+      finder = all.find((r) => (u -= weigh(r)) < 0) ?? all[all.length - 1] ?? null;
+    }
+    if (!finder) return null;
+    const id = finder.def.id;
+    // Their own house if its door is open to the hero, else the inn's (laid out), else none.
+    const inn = [...this.town.furnished().open.values()].find((h) => h.building.kind === 'inn');
+    const place = open(finder) ? this.homePlace(finder) : inn ? `home:${inn.building.id}` : null;
+    if (!place) return null;
+    this.leaveHero(id, null, t);
+    const hid = `found_hero:${id}:${Math.round(t * 60)}`;
+    this.community.record({ id: hid, time: t, atoms: [{ predicate: 'brought_in', args: { who: id, whom: 'hero', place: at } }], kind: 'brought_in', place: at, salience: 0.6 });
+    const house = [...this.residents.values()].filter((r) => r.home.household === finder!.home.household).map((r) => r.def.id);
+    for (const h of [...new Set([id, ...house])].sort()) this.community.witness(h, hid, { sense: h === id ? 'sight' : 'hearing', time: t });
+    this.community.impress(id, 'hero', { liking: 0.1, trust: 0.05 }, t);
+    this.nursing.set(id, { place, until: t + NURSE_FOR });
+    const p = this.people.get(id);
+    p.notice({ id: `nurse:${id}:${Math.round(t * 60)}`, kind: 'nurse', t, until: t + NURSE_FOR, place });
+    p.advance(t);
+    // Just inside, a stride further in than they stand, facing them and the door.
+    const d = this.placeOf(place), x = d.x - Math.sin(d.yaw) * 1.4, z = d.z - Math.cos(d.yaw) * 1.4;
+    return { who: id, place, x, y: d.y, z, yaw: d.yaw };
   }
 
   /** An adventurer not laid up with a wound, not held, not away, not needed at home: fit to go out today. */

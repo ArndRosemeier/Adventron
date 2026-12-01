@@ -36,6 +36,8 @@ const BUDGET = 4, BUDGET_INSIDE = 24;
  * behind the clock it may fall first (game minutes): word they carry is asked for hours after they set out.
  */
 const AFAR = 2, AFAR_BEHIND = 120;
+/** The hero fallen comes to this long after (game minutes): carried in by one out with them, or found by someone passing. */
+const CARRIED_IN = 90, FOUND_AFTER = 360, BRING_IN = 30;
 
 interface Settlement {
   readonly town: Town;
@@ -150,6 +152,22 @@ export class PeopleNear {
   }
 
   /** The day of settlement `town` as the last frame left it, while near and there (null: far, or still being brought on). */
+  /**
+   * The hero lies fallen at (x, z) at game minute `t` (Arnd: found and nursed back): one out with them carries them in
+   * (to their settlement) after a while, else someone of the nearest settlement finds them later. Their day is brought
+   * on to then; returns when and where the hero comes to and who brought them in, or null when nobody could.
+   */
+  nurseHero(x: number, z: number, t: number): { readonly t: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly who: string; readonly town: string } | null {
+    const withThem = this.all.find((s) => s.residents?.societyNow?.followers.length);
+    const s = withThem ?? [...this.all].sort((a, b) => fromMiddle(a, { x, z }) - fromMiddle(b, { x, z }))[0];
+    if (!s) return null;
+    const at = t + (withThem ? CARRIED_IN : FOUND_AFTER);
+    // (They set out for home with the hero a while before the hero comes to, so they are there by then.)
+    const r = this.residentsOf(s), society = r.at(at - BRING_IN);
+    const n = society.nurseHero(`at:${x.toFixed(2)},${z.toFixed(2)}`, at - BRING_IN);
+    return n && { t: at, x: n.x, y: n.y, z: n.z, yaw: n.yaw, who: society.residents.get(n.who)!.def.name, town: s.town.decision.id };
+  }
+
   societyOf(town: Town): Society | null {
     const s = this.all.find((x) => x.town === town);
     return s?.ready ? s.residents?.societyNow ?? null : null;

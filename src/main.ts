@@ -481,11 +481,19 @@ export async function start(b: Boot): Promise<void> {
     const fightHost: FightHost = {
       get bindings() { return settings.current.bindings; },
       get blocked() { return open > 0; },
-      // The player's own death is still open (docs/design/adventron-plan.md): for now the hero comes to where the game began, nothing lost.
+      // Fallen (Arnd, 1 Dec: found and nursed back): someone out with the hero, else someone of the nearest settlement,
+      // finds them and brings them in; they come to hours later in that house, the finder by them. Nobody: where the road began.
       wake: () => {
         character.health = Math.max(1, Math.round(character.maxHealth * 0.5));
-        player.teleport(begin.x, undefined, begin.z, player.walker.yaw);
-        return 'You come to where your road began, aching.';
+        const n = residents?.nurseHero(player.walker.pos.x, player.walker.pos.z, hours() * 60) ?? null;
+        if (!n) {
+          player.teleport(begin.x, undefined, begin.z, player.walker.yaw);
+          return 'You come to where your road began, aching.';
+        }
+        view.sky.day = Math.floor(n.t / 1440);
+        view.sky.hour = (n.t % 1440) / 60;
+        player.teleport(n.x, n.y, n.z, yawTowards(Math.sin(n.yaw), Math.cos(n.yaw)));
+        return `You come to under a roof, aching and bound up. ${n.who} is by you.`;
       },
       still: (on) => paused(on),
       armed: armHero,

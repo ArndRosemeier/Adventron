@@ -102,6 +102,8 @@ export const PEOPLE_SCHEMA: Schema = {
     appraisal: { valence: 0.2 },
   },
   /** Someone came home wounded by foes of a kind. */
+  /** Someone found another lying hurt out at a place and brought them in (the hero, fallen). */
+  brought_in: { roles: { who: 'entity', whom: 'entity', place: 'entity' }, keyRoles: ['who', 'whom'], salience: 0.6, staleness: 20 * 24 * 60, appraisal: { valence: 0.1 } },
   /** Someone threw in with another to go out together (plan 4c). */
   joined: { roles: { who: 'entity', with: 'entity' }, keyRoles: ['who'], salience: 0.35, staleness: 30 * 24 * 60 },
   /** Someone went their own way from those they went out with, and why (`why:hurt`, `why:quarrel`, `why:called_home`). */
@@ -115,5 +117,5 @@ export const PEOPLE_SCHEMA: Schema = {
  */
 export const TRAVELS: ReadonlySet<string> = new Set([
   'fight_at', 'foes_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
-  'took_up', 'gave_up', 'beat', 'wounded', 'joined', 'left',
+  'took_up', 'gave_up', 'beat', 'wounded', 'joined', 'left', 'brought_in',
 ]);
