@@ -551,9 +551,12 @@ export class PersonBody {
       }
     }
     if (switched && dt > 0 && this.hasPrev) {
-      // From what played (and its momentum) to what plays now: the offsets take up the difference.
+      // From what played (and its momentum) to what plays now: the offsets take up the difference. (Just come into
+      // view, nothing played long enough to have a momentum: none, not the jump itself over one frame, which flung the
+      // legs up for half a second.)
       const src = this.src, dst = this.dst;
-      src.rotations.set(prev.rotations); src.root.set(prev.root); src.angular.set(this.srcVel ?? this.rawVel); src.rootVelocity.set(this.rootVel);
+      src.rotations.set(prev.rotations); src.root.set(prev.root);
+      if (this.srcVel) src.angular.set(this.srcVel); else src.angular.fill(0); src.rootVelocity.set(this.rootVel);
       dst.rotations.set(raw.rotations); dst.root.set(raw.root); dst.angular.fill(0); dst.rootVelocity.fill(0);
       this.inertia.transition(src, dst);
     }

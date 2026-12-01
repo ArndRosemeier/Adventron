@@ -112,7 +112,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/sim/camps.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/people/society.ts + adventron/sim/camps.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -140,7 +140,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
+    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/people/society.ts + adventron/render/terrain/groundTextures.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
     "reason": "Array.from to build a list, each from its own source."
   },
   {

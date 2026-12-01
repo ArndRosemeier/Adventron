@@ -91,7 +91,7 @@ export const REACTIONS: readonly ReactionSpec[] = [
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */
-export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'mend' | 'sleep' | 'tend' | 'fetch' | 'chop';
+export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'mend' | 'sleep' | 'tend' | 'fetch' | 'chop' | 'draw';
 
 /** A thing's offer as an activity of the day: which, what the body does, one go's minutes, what it answers and costs. */
 export interface Offered {

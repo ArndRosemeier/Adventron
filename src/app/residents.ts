@@ -127,7 +127,7 @@ export class Residents {
     const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;
     const look = awake && near ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
     let want: ResidentBody['want'] = null, act: ResidentBody['act'] = null;
-    const spot = /^spot:|^home:|^well$|^market$|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
+    const spot = /^spot:|^home:|^well(:\d+)?$|^market(:\d+)?$|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
     if (w.walking && w.way && w.along !== undefined) {
       // (At the pace the day walks it there: slower up and down steps.)
       const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate * s.paceAt(w.way, w.along);

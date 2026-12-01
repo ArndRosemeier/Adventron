@@ -96,6 +96,8 @@ export const ACTS: ActLibrary = {
   // On the knees at a tub or the floor, a brush in hand.
   scrub: { kneel: KNEELING({ hold: { right: 'brush' }, mirror: false }) },
   fetch: { stand: { loop: [{ clip: 'harvest' }], mirror: true } },
+  // At the well: standing at its side, a jug in hand, now and then bending to the rope and the bucket.
+  draw: { stand: { loop: STAND, upper: 'pick up', upperRest: [3, 8], hold: { right: 'jug' } } },
   // Gathering into a basket on the arm.
   gather: { stand: { loop: [{ clip: 'harvest' }], hold: { left: 'basket' } } },
   chop: { stand: { loop: [{ clip: 'chop wood' }], hold: { right: 'axe' } } },

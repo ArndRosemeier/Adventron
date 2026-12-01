@@ -132,6 +132,16 @@ const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
 const AT = /^at:(-?[\d.]+),(-?[\d.]+)$/;
 const placeOfChance = (c: { thing: string; offer: number; spot: number }) => `spot:${c.thing}|${c.offer}|${c.spot}`;
 
+/** Places round the well: [how far from it (m), turned from its open side (rad)]; six round it, then rings further out, waiting. */
+const WELL_SLOTS: readonly (readonly [number, number])[] = [
+  ...[0, 1, -1, 2, -2, 3].map((k) => [1.15, k * (Math.PI / 3)] as const),
+  ...[[2.2, 10], [3, 14], [3.8, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r, ((k + 0.5) * Math.PI * 2) / n] as const)),
+];
+/** Places about the market's middle: rings of 8, 14, 18 and 24 [how far (m), angle (rad)]. */
+const MARKET_SLOTS: readonly (readonly [number, number])[] = [[3.5, 8], [6, 14], [8.5, 18], [11, 24]].flatMap(([r, n], i) => Array.from({ length: n }, (_, k) => [r, ((k + (i % 2 ? 0.5 : 0)) * Math.PI * 2) / n] as const));
+/** A shared place's name without its slot (the well, the market), for what one did lately. */
+const placeKind = (place: string): string => place.replace(/^(well|market):\d+$/, '$1');
+
 export class Society implements World {
   readonly community: Community;
   readonly people: People;
@@ -313,12 +323,13 @@ export class Society implements World {
     // Out in the town: the inn (where its taproom is laid out, its tables and bar are among what they know of), the
     // well, the market.
     if (!this.innOpen) out.push({ activity: 'inn', place: 'inn', minutes: 60, relieves: { company: 0.3, rest: 0.03 }, data: { act: 'idle' } });
-    out.push({ activity: 'market', place: 'market', minutes: 45, outdoors: true, relieves: { company: 0.3 }, data: { act: 'talk' } });
-    out.push({ activity: 'chores', place: 'well', minutes: 25, outdoors: true, relieves: { work: 0.12 }, data: { act: 'fetch' } });
+    // (Each at a place of their own there: round the well, about the market's middle; never one on top of another.)
+    out.push({ activity: 'market', place: this.freeAt('market', id, t), minutes: 45, outdoors: true, relieves: { company: 0.3 }, data: { act: 'talk' } });
+    out.push({ activity: 'chores', place: this.freeAt('well', id, t), minutes: 25, outdoors: true, relieves: { work: 0.12 }, data: { act: 'draw' } });
     // A chore just done needs less doing again: one wants water once a morning, not all morning.
     const done = this.lately(id, t);
     for (let i = 0; i < out.length; i++) {
-      const o = out[i], n = o.activity === 'chores' || o.activity === 'market' || o.activity === 'work' || o.activity === 'eat' ? done.get(o.place) ?? 0 : 0;
+      const o = out[i], n = o.activity === 'chores' || o.activity === 'market' || o.activity === 'work' || o.activity === 'eat' ? done.get(placeKind(o.place)) ?? 0 : 0;
       if (n) out[i] = { ...o, data: { ...o.data, done: n } };
     }
     // Their own troubles to see to.
@@ -540,6 +551,26 @@ export class Society implements World {
     return `home:${r.home.building.id}`;
   }
 
+  /**
+   * The first free place at a shared place (`kind`: the well, the market) for `id` at `t`: one nobody else is at or
+   * on their way to, so that no two stand in one (nearest the well first, then waiting further out).
+   */
+  private freeAt(kind: 'well' | 'market', id: string, t: number): string {
+    const mine = (p: string) => p.startsWith(`${kind}:`);
+    const own = this.people.get(id).now(t).place;
+    if (mine(own)) return own;
+    const taken = new Set<string>();
+    for (const other of this.residents.keys()) if (other !== id) { const p = this.people.get(other).now(t).place; if (mine(p)) taken.add(p); }
+    // The one offered them before, while still free; else the first free one.
+    let place = [...this.offered].find(([p, c]) => c.id === id && mine(p) && !taken.has(p))?.[0];
+    for (let slot = 0; place === undefined; slot++) if (!taken.has(`${kind}:${slot}`)) place = `${kind}:${slot}`;
+    for (const [p, c] of this.offered) if (c.id === id && mine(p)) this.offered.delete(p);
+    this.offered.set(place, { id, t });
+    return place;
+  }
+
+  private readonly offered = new Map<string, { id: string; t: number }>();
+
   /** Where a place is. */
   placeOf(place: string): Spot {
     return once(this.places, place, () => this.locate(place));
@@ -584,18 +615,40 @@ export class Society implements World {
       const b = plan.buildings.find((x) => x.kind === 'inn') ?? plan.buildings[0];
       return { x: b.door[0], y: this.world.height(b.door[0], b.door[1]), z: b.door[1], yaw: 0, posture: 'stand', hidden: true };
     }
-    if (place === 'well') {
-      const [mx, mz] = plan.centre, w = plan.fixtures.filter((f) => f.kind === 'well').sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz))[0];
+    const [mx, mz] = plan.centre, slot = Number(place.split(':')[1] ?? 0);
+    // The floor there: the town's own (its paving, a step), else the land.
+    const standY = (x: number, z: number): number => this.town.stand(x, z) ?? this.world.height(x, z);
+    if (place.startsWith('well')) {
+      const w = this.well();
       if (w) {
-        const x = w.x - Math.cos(w.yaw) * 1.2, z = w.z - Math.sin(w.yaw) * 1.2;
-        return { x, y: this.world.height(x, z), z, yaw: Math.atan2(-Math.cos(w.yaw), -Math.sin(w.yaw)), posture: 'stand' };
+        // Round the well, facing it: the first at its side to the lane, the others round it and then further out, waiting.
+        const [r, turn] = WELL_SLOTS[slot % WELL_SLOTS.length], a = w.yaw + Math.PI + turn;
+        const x = w.x + Math.cos(a) * r, z = w.z + Math.sin(a) * r;
+        return { x, y: standY(x, z), z, yaw: Math.atan2(w.x - x, w.z - z), posture: 'stand' };
       }
     }
-    // The market: a little off its middle.
-    const [mx, mz] = plan.centre, a = hashToFloat(deriveSeed(this.seed, 'market', place)) * Math.PI * 2;
-    const x = mx + Math.cos(a) * 4, z = mz + Math.sin(a) * 4;
-    return { x, y: this.world.height(x, z), z, yaw: a, posture: 'stand' };
+    // The market: about its middle in rings, each facing in towards it (so the near ones face each other as they talk).
+    const [x, z] = this.marketSlots()[slot % this.marketSlots().length];
+    return { x, y: standY(x, z), z, yaw: Math.atan2(mx - x, mz - z), posture: 'stand' };
   }
+
+  /** The well at the market (the one nearest the town's middle), if the town has one. */
+  private well(): { x: number; z: number; yaw: number } | undefined {
+    const [mx, mz] = this.town.plan.centre;
+    return this.town.plan.fixtures.filter((f) => f.kind === 'well').sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz))[0];
+  }
+
+  /** The market's places (x, z): its rings, less those among the ones waiting at the well or in a stall. */
+  private marketSlots(): readonly (readonly [number, number])[] {
+    if (this.market) return this.market;
+    const [mx, mz] = this.town.plan.centre, spin = hashToFloat(deriveSeed(this.seed, 'market')) * Math.PI * 2, w = this.well();
+    const all = MARKET_SLOTS.map(([r, a]) => [mx + Math.cos(a + spin) * r, mz + Math.sin(a + spin) * r] as const);
+    const free = all.filter(([x, z]) => (!w || Math.hypot(x - w.x, z - w.z) > WELL_SLOTS[WELL_SLOTS.length - 1][0] + 0.7) && !this.town.solid(x, z, 0.4));
+    this.market = free.length ? free : all;
+    return this.market;
+  }
+
+  private market: readonly (readonly [number, number])[] | undefined;
 
   /**
    * The stool drawn up at place `spot` of a table's meal: the table's places take the seats round it nearest first,
@@ -755,7 +808,7 @@ export class Society implements World {
   private lately(id: string, t: number): Map<string, number> {
     const out = new Map<string, number>();
     for (const e of this.people.get(id).snapshot().log) {
-      if ((e.what === 'do' || e.what === 'resume') && e.place && e.t > t - 180) out.set(e.place, (out.get(e.place) ?? 0) + 1);
+      if ((e.what === 'do' || e.what === 'resume') && e.place && e.t > t - 180) { const k = placeKind(e.place); out.set(k, (out.get(k) ?? 0) + 1); }
     }
     return out;
   }
@@ -768,7 +821,7 @@ export class Society implements World {
       const o = offer && OFFERED[offer.activity];
       if (o && o.activity === v.activity) return o.act;
     }
-    return v.activity === 'market' || v.activity === 'greet' ? 'talk' : v.activity === 'chores' && v.place === 'well' ? 'fetch' : 'idle';
+    return v.activity === 'market' || v.activity === 'greet' ? 'talk' : v.activity === 'chores' && v.place.startsWith('well') ? 'draw' : 'idle';
   }
 
   private chanceOf(d: Doing, t: number): Chance | null {
