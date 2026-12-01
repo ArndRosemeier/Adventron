@@ -148,10 +148,14 @@ export class Voices {
       const d = Math.hypot(at.x - hero.x, at.z - hero.z);
       if (d < bestD) { best = id; bestD = d; }
     }
-    if (!best) return;
-    if (this.gathering && (this.gathering.a === best || this.gathering.b === best)) this.part(this.gathering, this.now);
-    this.hero = talks.withHero(best, this.now);
-    this.met.add(best);
+    if (best) this.openWith(talks, best);
+  }
+
+  /** The hero greets `id` and the talk with them is open. */
+  private openWith(talks: Talks, id: string): void {
+    if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
+    this.hero = talks.withHero(id, this.now);
+    this.met.add(id);
     this.heroSays('Good day.');
     this.show(this.hero.open(this.now));
     this.offerTopics();
@@ -221,12 +225,13 @@ export class Voices {
     const talks = this.current();
     const at = this.residents.standing(person);
     if (!talks || !at || !talks.society.residents.has(person)) return false;
-    // Two metres before them, from the side of the town's middle (where the hero came from), facing them.
-    const towards = talks.society.town.decision, d = Math.hypot(towards.x - at.x, towards.z - at.z) || 1;
-    const x = at.x + ((towards.x - at.x) / d) * 2, z = at.z + ((towards.z - at.z) / d) * 2;
+    // Two metres before them, where they look (so in the same room or yard as they are), facing them.
+    const yaw = talks.society.whereabouts(person, this.now).yaw;
+    const x = at.x - Math.sin(yaw) * 2, z = at.z - Math.cos(yaw) * 2;
     put(x, z, yawTowards(at.x - x, at.z - z));
     this.heroAt = { x, y: at.y, z };
-    this.toggleTalk();
+    if (this.hero) this.endTalk(false);
+    this.openWith(talks, person);
     for (const n of topics) {
       const h = this.hero;
       if (!h) break;
