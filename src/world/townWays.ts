@@ -110,6 +110,51 @@ export class TownWays {
     return way.slice();
   }
 
+  /** The nearest point on any street to (x, z), where a way from there steps onto it (null: no streets). */
+  streetPoint(x: number, z: number): { x: number; z: number } | null {
+    const on = this.streetNear(x, z);
+    return on && { x: on.x, z: on.z };
+  }
+
+  /**
+   * How long the way `route` would find from (ax, az) to (bx, bz) is (m), without finding it: onto the nearest street,
+   * the shortest along the streets (from each crossing to all others, worked out once per crossing), off it again.
+   */
+  routeLength(ax: number, az: number, bx: number, bz: number): number {
+    const on = this.streetNear(ax, az), off = this.streetNear(bx, bz), straight = Math.hypot(bx - ax, bz - az);
+    if (!on || !off || straight <= on.d + off.d) return straight;
+    if (on.seg === off.seg) return on.d + Math.hypot(off.x - on.x, off.z - on.z) + off.d;
+    const S = this.segs[on.seg], G = this.segs[off.seg];
+    let best = Infinity;
+    for (const s of [S.a, S.b]) {
+      const [sx, sz] = this.pointAt(s), from = this.distancesFrom(s), into = Math.hypot(sx - on.x, sz - on.z);
+      for (const g of [G.a, G.b]) { const [gx, gz] = this.pointAt(g); best = Math.min(best, into + from[g] + Math.hypot(gx - off.x, gz - off.z)); }
+    }
+    return best === Infinity ? straight : on.d + best + off.d;
+  }
+
+  /** Each crossing's distance along the streets from crossing `s`, by crossing (worked out once). */
+  private distancesFrom(s: number): Float64Array {
+    const had = this.fromNode.get(s);
+    if (had) return had;
+    const n = this.xz.length / 2, dist = new Float64Array(n).fill(Infinity), heap = new MinHeap();
+    dist[s] = 0;
+    heap.push(0, s);
+    while (heap.size) {
+      const u = heap.pop(), d0 = heap.lastPriority;
+      if (d0 !== dist[u]) continue;
+      const [ux, uz] = this.pointAt(u);
+      for (const v of this.adj[u]) {
+        const [vx, vz] = this.pointAt(v), d = d0 + Math.hypot(vx - ux, vz - uz);
+        if (d < dist[v]) { dist[v] = d; heap.push(d, v); }
+      }
+    }
+    this.fromNode.set(s, dist);
+    return dist;
+  }
+
+  private readonly fromNode = new Map<number, Float64Array>();
+
   /** Ways found, by their ends. */
   private readonly routes = new Map<string, number[]>();
 

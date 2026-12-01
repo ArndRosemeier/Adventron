@@ -15,8 +15,8 @@ const FOLK = classic.inhabitants!.filter((d, i) => d.home.building === 'smithy' 
 test('a lost thing goes on the inn\'s board: pinned by its owner with the day, read by others, taken down once it is back', () => {
   const s = new Society(1234, town, FOLK, world, 0);
   const posted = new Map<string, { author: string; about: string; posted: number }>();
-  // (Two days and a bit: a thing is dropped on the way somewhere, and most of a day is spent at work in the yard.)
-  for (let t = 0; t <= 2.25 * 1440; t += 60) {
+  // (Three days: a thing is dropped on the way somewhere, missed, looked for, and asked after; most of a day is spent at work in the yard.)
+  for (let t = 0; t <= 3 * 1440; t += 60) {
     s.advance(t);
     for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined && x.state.wants === undefined)) {
       // (A lost thing's notice: not one for hands wanted, which is about a house.)

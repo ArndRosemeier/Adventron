@@ -42,6 +42,8 @@ export const WALK_PER_MINUTE = 1.3 * SECONDS_PER_GAME_MINUTE;
 const STAIR_RISE = 0.5, PACE_STEP = 0.25;
 /** Where someone walks, the land's height is taken between the corners of a grid of this (m; `gridHeight`). */
 const GROUND_CELL = 1;
+/** A walk to or from a yard nearer than this (m) is reckoned by its way (`walk`). */
+const YARD_NEAR = 30;
 /** A walker's pace is taken over this far either side (m): about a stride. */
 const PACE_STRIDE = 0.5;
 /** Ways' paces worked out (`Society.paceOf`), by world and way. */
@@ -376,10 +378,61 @@ export class Society implements World {
 
   // ---- the world as the people's days see it (aims' World)
 
+  /**
+   * How long the walk from one place to another takes (game minutes). Weighed for every place someone might go each
+   * time they choose (a crowd at the market choosing in one minute asked hundreds of new ways at once, a stall of a
+   * quarter second), so it is reckoned without finding the way: the walk out of the house (its steps at their pace),
+   * the shortest along the streets, the walk in at the other (from a yard, round the house). Within one room or yard, the way itself. The way is found only
+   * when walked (`wayBetween`), a few metres longer where it goes round a well or a house's corner.
+   */
   walk(from: string, to: string): number {
-    const pace = this.paceOf(this.wayBetween(from, to));
-    return pace[pace.length - 1] / WALK_PER_MINUTE;
+    const key = `${from}>${to}`, had = this.walkTimes.get(key);
+    if (had !== undefined) return had;
+    const a = this.placeOf(from), b = this.placeOf(to);
+    let paced: number;
+    // (Within a room, or to or from a yard close by (its own house's door, the neighbours'), the way itself: there are
+    // few of them, and the way round the house is much of such a walk.)
+    if ((a.inside !== undefined && a.inside === b.inside) || ((a.yard !== undefined || b.yard !== undefined) && Math.hypot(a.x - b.x, a.z - b.z) < YARD_NEAR)) {
+      const pace = this.paceOf(this.wayBetween(from, to));
+      paced = pace[pace.length - 1];
+    } else {
+      const out = this.endOf(from, a, true), into = this.endOf(to, b, false), po = this.paceOf(out), pi = this.paceOf(into);
+      paced = po[po.length - 1] + this.ways.routeLength(out[out.length - 2], out[out.length - 1], into[0], into[1]) + pi[pi.length - 1] + this.roundYard(from, a, true) + this.roundYard(to, b, false);
+    }
+    const minutes = paced / WALK_PER_MINUTE;
+    this.walkTimes.set(key, minutes);
+    return minutes;
   }
+
+  /** Walks reckoned (`walk`), by `from>to`. */
+  private readonly walkTimes = new Map<string, number>();
+  /** Each place's way out to the street, or in from it (`endOf`), by place and which. */
+  private readonly ends = new Map<string, number[]>();
+
+  /** The way out of place `name` (at `p`) to where it meets the street (`out`), or in from there to it, as wayOf takes it. */
+  private endOf(name: string, p: Spot, out: boolean): number[] {
+    const key = `${out ? '>' : '<'}${name}`, had = this.ends.get(key);
+    if (had) return had;
+    const inn = name === 'inn';
+    const way = p.inside !== undefined ? this.toDoor(p.inside, p, out) : inn ? this.innSteps(out) : [p.x, p.z];
+    this.ends.set(key, way);
+    return way;
+  }
+
+  /** How much further than straight to the street the way from yard place `name` (at `p`) goes round the house, or to it (paced m; 0 off a yard). */
+  private roundYard(name: string, p: Spot, out: boolean): number {
+    if (p.yard === undefined || p.inside !== undefined) return 0;
+    return once(this.yardRounds, `${out ? '>' : '<'}${name}`, () => {
+      const st = this.ways.streetPoint(p.x, p.z);
+      if (!st) return 0;
+      const there: Spot = { x: st.x, y: p.y, z: st.z, yaw: 0, posture: 'stand' };
+      const pace = this.paceOf(out ? this.wayOf(p, there, false, false) : this.wayOf(there, p, false, false));
+      return Math.max(0, pace[pace.length - 1] - Math.hypot(st.x - p.x, st.z - p.z));
+    });
+  }
+
+  /** Yards' ways round their house (`roundYard`), by place and which way. */
+  private readonly yardRounds = new Map<string, number>();
 
   /** Each way's pace (`paceOf`), by the way. */
   private readonly paces = new WeakMap<readonly number[], Float64Array>();
@@ -476,13 +529,17 @@ export class Society implements World {
     for (const thing of this.square) {
       const offers = this.things.kindOf(thing).offers;
       // (One of many circles alike with room for only one, the rest of it in a stall or a wall, is no circle: never offered.)
-      const room = (offer: number) => offerSpots(this.things.kindOf(thing), offers[offer]).filter((_, i) => this.standable(thing, offer, i)).length;
-      const free = chances(this.things, { ...user, x: 0, z: 0 }, { t, among: [thing] }).filter((c) => this.standable(c.thing, c.offer, c.spot) && (offers.filter((o) => o.activity === c.activity).length < 2 || room(c.offer) >= 2));
+      // (Each counted once a call, not once per spot weighed: a crowd choosing at once asked them thousands of times.)
+      const kind = this.things.kindOf(thing), rooms = new Map<number, number>(), held = new Map<number, number>(), alike = new Map<string, number>(), firstOf = new Map<string, number>();
+      const room = (offer: number) => once(rooms, offer, () => offerSpots(kind, offers[offer]).filter((_, i) => this.standable(thing, offer, i)).length);
+      const many = (activity: string) => once(alike, activity, () => offers.filter((o) => o.activity === activity).length);
+      const firstAt = (activity: string) => once(firstOf, activity, () => offers.findIndex((o) => o.activity === activity));
+      const free = chances(this.things, { ...user, x: 0, z: 0 }, { t, among: [thing] }).filter((c) => this.standable(c.thing, c.offer, c.spot) && (many(c.activity) < 2 || room(c.offer) >= 2));
       for (const doing of new Set(free.map((c) => OFFERED[c.activity]?.activity).filter((x) => x !== undefined))) {
         const can = free.filter((c) => OFFERED[c.activity]?.activity === doing);
-        const others = (offer: number) => offerSpots(this.things.kindOf(thing), offers[offer]).filter((_, i) => { const r = this.things.reservation(thing, spotIndex(offer, i), t); return !!r && r.by !== id; }).length;
-        const first = can.reduce((m, c) => Math.min(m, offers.findIndex((o) => o.activity === c.activity)), Infinity);
-        const best = can.filter((c) => offers.findIndex((o) => o.activity === c.activity) === first)
+        const others = (offer: number) => once(held, offer, () => offerSpots(kind, offers[offer]).filter((_, i) => { const r = this.things.reservation(thing, spotIndex(offer, i), t); return !!r && r.by !== id; }).length);
+        const first = can.reduce((m, c) => Math.min(m, firstAt(c.activity)), Infinity);
+        const best = can.filter((c) => firstAt(c.activity) === first)
           .sort((a, b) => others(b.offer) - others(a.offer) || a.offer - b.offer || a.spot - b.spot)[0];
         const c = can.find((x) => placeOfChance(x) === own) ?? can.find((x) => this.things.reservation(thing, spotIndex(x.offer, x.spot), t)?.by === id) ?? best;
         const o = OFFERED[c.activity]!;
@@ -2108,7 +2165,7 @@ function few<T>(who: string, all: readonly T[], group: (c: T) => string): T[] {
 }
 
 /** `map`'s value for `key`, made by `make` the first time it is asked for. */
-function once<T>(map: Map<string, T>, key: string, make: () => T): T {
+function once<K, T>(map: Map<K, T>, key: K, make: () => T): T {
   const had = map.get(key);
   if (had !== undefined) return had;
   const v = make();

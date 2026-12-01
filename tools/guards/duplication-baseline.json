@@ -32,6 +32,10 @@
     "reason": "2D and 3D variants of the same noise in one file (shared package); merging them would cost the hot path a dimension branch."
   },
   {
+    "key": "idiom: [.pop .size] in adventron/world/hydro.ts + adventron/world/lakes.ts + adventron/world/townWays.ts",
+    "reason": "A heap-driven shortest-path loop over each one's own graph (rivers' cells, lake basins, a town's streets); MinHeap from @futuremagic/core is the shared part, the graphs and costs differ."
+  },
+  {
     "key": "idiom: [.add .mul .sub] in adventron/render/materials/flame.ts + adventron/render/materials/spellFx.ts + adventron/render/materials/water.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },

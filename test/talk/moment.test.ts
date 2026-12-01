@@ -85,6 +85,10 @@ test('late on a dry night, nobody bids the hero good morning or in out of the we
 test('the news heard among people is what one told the other', () => {
   const s = new Society(77, town, classic.inhabitants!, { ...world(false), rain: (_x, _z, t) => (t >= 1080 && t < 1150 ? 0.8 : 0) }, 1050);
   const talks = new Talks(s, talk, 5);
+  // (Something worth talking of: a brawl on the market, seen by those there, told on at the inn that evening.)
+  s.advance(1060);
+  const [mx, mz] = town.plan.centre;
+  s.happen({ id: 'brawl', atoms: [{ predicate: 'fight_at', args: { who: 'carter', foe: 'drunkards', place: 'market' } }], place: 'market' }, { x: mx, y: terrain.height(mx, mz), z: mz, loud: 60, size: 3 }, 1060);
   s.advance(1300);
   const e = s.exchangesSince(0).find((x) => talks.newsIn(x.told).length);
   assert.ok(e, 'people told each other something worth talking of over a day');
