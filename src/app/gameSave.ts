@@ -1,6 +1,8 @@
 /**
  * The saved game (step 1f): the world's seed (the land and everything on it come from it again, A2), where the hero
  * stood and faced, the hero's sheet (game/character.ts), and the camps' dead and what was searched at them (app/camps.ts).
+ * The people's minds and days are kept beside it (app/peopleSave.ts, too large for this storage), tied to it by the
+ * game's id; the clock says where in the days the game stood.
  * Kept in this browser, written now and then while playing and when the page is left. Continue on the title loads it:
  * the page restarts with the save's slot pending (persist/local.ts PENDING_LOAD) and the game starts from it.
  */
@@ -25,6 +27,10 @@ export interface GameSave {
   readonly camps: CampsKept;
   /** The portal stone's home and far glyphs (game/portalStone.ts); none in a save from before it worked. */
   readonly stone?: PortalStoneSave;
+  /** This game's own id, from its first start (the people saved beside it carry it). None in a save from before it. */
+  readonly game?: string;
+  /** The game minute it was written at (the sky's clock, from the first day's midnight). None in a save from before it. */
+  readonly clock?: number;
   /** When it was written (ms since 1970), for the title's line. */
   readonly when: number;
 }
@@ -57,4 +63,9 @@ export function loadOnRestart(slot = SAVE_SLOT): void {
 /** The title's line for a save: when it was written. */
 export function saveLabel(s: GameSave): string {
   return new Date(s.when).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+/** An id for a new game: when it began (no two games begun in one browser share it). */
+export function newGameId(now = Date.now()): string {
+  return now.toString(36);
 }

@@ -12,7 +12,8 @@
 import type { Town } from '../world/town';
 import type { CastDef, InhabitantDef } from '../setting/contract';
 import { castOf } from '../people/cast';
-import type { Society, SocietyWorld } from '../people/society';
+import type { Society, SocietySnapshot, SocietyWorld } from '../people/society';
+import type { KeptTown } from './peopleSave';
 import { Residents, type Hero, type ResidentBodies } from './residents';
 
 /**
@@ -47,13 +48,15 @@ export class PeopleNear {
     private readonly bodies: ResidentBodies | null,
     /** Real time in ms (performance.now in the game), for the frame's budget. */
     private readonly msNow: () => number,
+    /** Each settlement's people as saved (app/peopleSave.ts), by its id: they go on from there. */
+    private readonly saved: Readonly<Record<string, SocietySnapshot>> | null = null,
   ) {
     this.all = towns.map((town) => ({ town, residents: null, awake: false, ready: false }));
   }
 
   /** Settlement `town`'s people (made when first asked). */
   private residentsOf(s: Settlement): Residents {
-    s.residents ??= new Residents(this.seed, s.town, castOf(this.seed, { id: s.town.decision.id, plan: s.town.plan }, this.setting), this.world, this.bodies);
+    s.residents ??= new Residents(this.seed, s.town, castOf(this.seed, { id: s.town.decision.id, plan: s.town.plan }, this.setting), this.world, this.bodies, this.saved?.[s.town.decision.id] ?? null);
     return s.residents;
   }
 
@@ -119,6 +122,18 @@ export class PeopleNear {
 
   /** Where person `id` of the nearest settlement is drawn (see Residents.drawnAt). */
   drawnAt(id: string): { x: number; y: number; z: number } | null { return this.nearest?.drawnAt(id) ?? null; }
+
+  /**
+   * Every settlement's people to save, by its id: those met this time as they stand, the others as they were saved
+   * (packed by app/peopleSave.ts at once: they share the living minds).
+   */
+  *keptTowns(): Iterable<readonly [string, KeptTown]> {
+    for (const s of this.all) {
+      const id = s.town.decision.id, saved = this.saved?.[id];
+      if (s.residents) yield [id, s.residents];
+      else if (saved) yield [id, { now: saved.t, snapshot: () => saved }];
+    }
+  }
 
   /** For the hud: which settlements live near, and what the nearest people do. */
   doings(at: { x: number; z: number }): string {

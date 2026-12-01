@@ -442,17 +442,5 @@
   {
     "key": "same name: adventron/app/peopleNear.ts#update + adventron/render/terrain/TerrainView.ts#update",
     "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
-  },
-  {
-    "key": "clone: core/pack.ts#shape + core/pack.ts#str",
-    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
-  },
-  {
-    "key": "same name: adventron/app/spellFx/fxView.ts#put + core/pack.ts#put",
-    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
-  },
-  {
-    "key": "same name: adventron/world/dungeon/cellar.ts#put + core/pack.ts#put",
-    "reason": "AssetGenerator's @futuremagic/core pack.ts (packing plain data, #208), from the submodule: its own small helpers, not Adventron's code to fold."
   }
 ]

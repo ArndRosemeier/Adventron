@@ -284,7 +284,7 @@ export class Troubles {
     const w = this.wants.get(place)!;
     this.wants.delete(place);
     const n = this.pin(id, `notice:hands:${place}:${Math.floor(t / 1440)}`, { about: place, wants: w.tag }, t);
-    this.w.happen({ id: n.id, atoms: [{ predicate: 'notice_of', args: { notice: n.id, author: id, about: place } }, { predicate: 'hands_wanted', args: { place, by: id } }], place: n.area ?? 'inn', kind: 'notice' } as Omit<Happening, 'time'>, { x: n.x, y: n.y, z: n.z, loud: 0.3 }, t);
+    this.w.happen({ id: n.id, atoms: [{ predicate: 'notice_of', args: { notice: n.id, author: id, about: place } }, { predicate: 'hands_wanted', args: { place, by: id } }], place: n.area ?? 'inn', kind: 'notice', lasting: true } as Omit<Happening, 'time'>, { x: n.x, y: n.y, z: n.z, loud: 0.3 }, t);
   }
 
   /** `id` pins notice `nid` on the board, with their name and the day, and `state`. */
@@ -307,7 +307,7 @@ export class Troubles {
     this.w.happen({ id: `notice:${about}`, atoms: [
       { predicate: 'notice_of', args: { notice: n.id, author: id, about } },
       { predicate: 'lost', args: { thing: about, owner: id } },
-    ], place: n.area ?? 'inn', kind: 'notice' } as Omit<Happening, 'time'>, src, t);
+    ], place: n.area ?? 'inn', kind: 'notice', lasting: true } as Omit<Happening, 'time'>, src, t);
   }
 
   /** `id` read the notices on the board. */

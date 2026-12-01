@@ -787,9 +787,13 @@ export class Society implements World {
     return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
   }
 
-  snapshot(): SocietySnapshot {
+  /**
+   * Everything about the people as plain data, to save or move. `share`: it shares records with the living minds
+   * (much quicker for a large town), so it must be used up (packed, written) before the society moves on.
+   */
+  snapshot(opts: { share?: boolean } = {}): SocietySnapshot {
     return {
-      t: this.time, community: this.community.snapshot(this.time), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
+      t: this.time, community: this.community.snapshot(this.time, opts), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
       hires: Object.fromEntries([...this.hires].sort((a, b) => (a[0] < b[0] ? -1 : 1))), ...(this.troubles ? { troubles: this.troubles.snapshot() } : {}),
       ...(this.troubled ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: true } } : {}),
     };

@@ -52,10 +52,13 @@ import { toLocalOf } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
-import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
+import { SAVE_SLOT, loadOnRestart, newGameId, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
+import { PeopleKeeper, readPeople } from './app/peopleSave';
 
 /** Seconds of play between saves. */
 const SAVE_EVERY = 20;
+/** Real seconds between writes of the people's minds (packing a big town's takes a few hundred ms; also on leaving). */
+const PEOPLE_EVERY = 300;
 import { useGroundTextures } from './render/materials';
 import { settingById } from './setting/index';
 import { abilityOf, validateSetting } from './setting/contract';
@@ -129,6 +132,11 @@ export async function start(b: Boot): Promise<void> {
   try {
     // A saved game this start was asked to load (Continue): its world and where it was left (step 1f).
     const resume = pendingSave();
+    // This game's id (the people saved beside it carry it), and those people as they were left (by settlement).
+    const game = resume?.game ?? newGameId();
+    const keptPeople = resume?.game ? await readPeople(SAVE_SLOT, resume.game) : null;
+    // Where in the days the game was left: the save's clock, or later if a town's people were written after it.
+    const keptClock = resume?.clock === undefined ? null : Math.max(resume.clock, ...Object.values(keptPeople ?? {}).map((t) => t.t));
     const setting = settingById(resume?.setting ?? params.setting);
     const errors = validateSetting(setting);
     if (errors.length) throw new Error(errors.join('; '));
@@ -152,11 +160,11 @@ export async function start(b: Boot): Promise<void> {
     void worldPool.run({ kind: 'mask', seed, setting: setting.id, x0: 0, z0: 0, size: 1, res: 1 }).catch(() => {});
     const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
     const weather = new Weather(seed, setting.world.weather, (x, z) => terrain.skeleton.sample(x, z));
-    const hour = title && !params.hourSet ? title.draw.hour : params.hour;
+    const hour = keptClock !== null && !params.hourSet ? (keptClock % 1440) / 60 : title && !params.hourSet ? title.draw.hour : params.hour;
     if (params.weather) {
       if (!WEATHER_KINDS.includes(params.weather as WeatherKind)) throw new Error(`?weather=${params.weather}: one of ${WEATHER_KINDS.join(', ')}`);
       weather.order({ kind: params.weather as WeatherKind, from: -1e6, to: 1e6 });
-    } else if (title) {
+    } else if (title && keptClock === null) {
       // The title's weather, into the first hour of play.
       weather.order({ kind: title.draw.weather, from: -1e6, to: hour + 1 });
     }
@@ -165,6 +173,7 @@ export async function start(b: Boot): Promise<void> {
     BUNDLES.on = params.bundles;
     const view = await createView(canvas, { forceWebGL: boot.webgl, hour, dayMinutes: boot.dayMinutes, tone: params.tone, post: params.post, postSamples: params.postSamples, postFloatDepth: params.postFloatDepth, ao: params.ao, bloom: params.bloom, envGround: params.envGround });
     view.sky.look = setting.look?.grade ?? [];
+    if (keptClock !== null && !params.hourSet) view.sky.day = Math.floor(keptClock / 1440);
     let water: WaterView | null = null;
     // Tree trunks and rocks one walks round, asked ahead from the world workers around the hero.
     const trunks = new Trunks(terrain, (x0, z0, size, spacing) => jobs.flora(x0, z0, size, spacing));
@@ -273,7 +282,7 @@ export async function start(b: Boot): Promise<void> {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
-    }, params.bodies ? null : people, () => performance.now()) : null;
+    }, params.bodies ? null : people, () => performance.now(), keptPeople) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
     residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
@@ -459,12 +468,19 @@ export async function start(b: Boot): Promise<void> {
     const saveNow = () => {
       if (!playing || !character.alive) return;
       const w = player.walker;
-      writeSave({ seed: seedText, setting: setting.id, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave() });
+      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave() });
+    };
+    // The people's minds and days (app/peopleSave.ts): less often, and when the page is left.
+    const keeper = new PeopleKeeper(SAVE_SLOT, game);
+    const savePeople = () => {
+      if (!playing || !character.alive || !residents) return;
+      void keeper.keepTowns(residents.keptTowns()).catch((e: unknown) => console.error('[save] the people were not kept', e));
     };
     saveSoon = saveNow;
     let sinceSave = 0;
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
-    window.addEventListener('pagehide', saveNow);
+    let sincePeople = 0;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveNow(); savePeople(); } });
+    window.addEventListener('pagehide', () => { saveNow(); savePeople(); });
     const encounters = () => campLand.encounters;
     bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger));
     const leading = () => encounters().find((e) => e.leading) ?? null;
@@ -698,6 +714,8 @@ export async function start(b: Boot): Promise<void> {
       campLand.keep(dt, w.pos);
       sinceSave += dt;
       if (sinceSave > SAVE_EVERY) { sinceSave = 0; saveNow(); }
+      sincePeople += dt;
+      if (sincePeople > PEOPLE_EVERY) { sincePeople = 0; savePeople(); }
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
       part('people');

@@ -9,7 +9,7 @@
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
 import { alongWay, nearestAlong, walkOn } from '../world/townWays';
-import { Society, WALK_PER_MINUTE, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
+import { Society, WALK_PER_MINUTE, type SocietySnapshot, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
 import { deriveSeed } from '@futuremagic/core';
 import { lookOf, type PersonLook } from '../setting/classic/looks';
 
@@ -22,8 +22,6 @@ const LOOK_NEAR = 7;
 const ONTO_SPOT = 0.8;
 /** Within this of the hero a body counts as seen (m). */
 const SEEN = 150;
-/** The clock moved back or leapt ahead this far: lay their day out again from that day's start (game minutes). */
-const LEAP = 2 * DAY;
 /** A place this near a way's end is at it (m). */
 const WAY_END = 0.5;
 /** A body this far off the way it is to follow (the furniture or a wall between) is given its own from where it stands (m). */
@@ -86,19 +84,29 @@ export class Residents {
     private readonly inhabitants: readonly InhabitantDef[],
     private readonly world: SocietyWorld,
     private readonly bodies: ResidentBodies | null = null,
+    /** Their society as saved (app/peopleSave.ts): they go on from there, not from a new day. */
+    private saved: SocietySnapshot | null = null,
   ) {}
 
-  /** The society at game minute `t` (laid out again when the clock jumped). */
+  /** The society at game minute `t` (laid out again when the clock went back). */
   at(t: number): Society {
-    const s = this.laidOut(t);
+    const s = this.dayLaidOut(t);
     s.advance(t);
     return s;
   }
 
-  /** The society, laid out again from the day's start when there is none yet or the clock moved back or leapt. */
-  private laidOut(t: number): Society {
+  /** The society: as saved, or laid out from the day's start when there is none yet or the clock moved back. */
+  private dayLaidOut(t: number): Society {
     const s = this.society;
-    if (s && t >= s.now - 1 && t - s.now <= LEAP) return s;
+    if (!s && this.saved) {
+      // As saved: they go on from there (catchUp and at bring their day on to the clock).
+      this.society = new Society(this.seed, this.town, this.inhabitants, this.world, this.saved.t, this.saved);
+      this.saved = null;
+      this.layTools(this.society);
+      return this.society;
+    }
+    // (However far the clock went on, their day is brought on to it: what they know and feel is never thrown away.)
+    if (s && t >= s.now - 1) return s;
     // From the day's start, when everyone is abed: what they do from there on is theirs alone.
     this.society = new Society(this.seed, this.town, this.inhabitants, this.world, Math.floor(t / DAY) * DAY);
     this.greeted.clear();
@@ -111,7 +119,7 @@ export class Residents {
    * `msNow` (the same day as `at(t)`: it happens at event times, however it is cut). True once it is there.
    */
   catchUp(t: number, budget: number, msNow: () => number): boolean {
-    const s = this.laidOut(t), end = msNow() + budget;
+    const s = this.dayLaidOut(t), end = msNow() + budget;
     while (s.now < t - 1 && msNow() < end) s.advance(Math.min(t, s.now + CATCH_STEP));
     return s.now >= t - 1;
   }
@@ -122,6 +130,19 @@ export class Residents {
     this.shown.clear();
     this.walked.clear();
     this.lastPlace.clear();
+  }
+
+  /**
+   * Their society as plain data, to save: as it stands, or as it was saved if it was not taken up since. It shares the
+   * living minds' records: pack it before the game goes on.
+   */
+  snapshot(): SocietySnapshot | null {
+    return this.society?.snapshot({ share: true }) ?? this.saved;
+  }
+
+  /** The game minute their day stands at (null: not laid out yet). */
+  get now(): number | null {
+    return this.society?.now ?? this.saved?.t ?? null;
   }
 
   /**

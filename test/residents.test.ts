@@ -104,3 +104,28 @@ test('a far village costs nothing; coming near, its day is brought on a little e
   assert.equal(near.societyOf(village), null);
   assert.equal(shown.size, 0);
 });
+
+test('a village saved and taken up again goes on from where it was: nothing it knew is lost', () => {
+  const village = terrain.towns.filter((t) => t.decision.id.startsWith('village:')).sort((a, b) => a.plan.buildings.length - b.plan.buildings.length)[0];
+  const folk = castOf(1234, { id: village.decision.id, plan: village.plan }, classic), id = village.decision.id;
+  const before = new Residents(1234, village, folk, world);
+  before.at(300);
+  const saved = JSON.parse(JSON.stringify(before.snapshot()));
+  const nobody = { add: () => {}, frame: () => {}, remove: () => {} };
+  const near = new PeopleNear(1234, [village], classic, world, nobody, () => 0, { [id]: saved });
+  // Not met yet this time: handed on as it was saved.
+  assert.deepEqual([...near.keptTowns()].map(([k, r]) => [k, r.now]), [[id, 300]]);
+  // Back later: the same day as never put away.
+  const t = 300 + 120;
+  const [cx, cz] = village.plan.centre;
+  let ms = 0;
+  const later = new PeopleNear(1234, [village], classic, world, nobody, () => ms++, { [id]: saved });
+  let frames = 0;
+  // (Coming near, not yet among them: nobody sees a stranger.)
+  const coming = { x: cx + 350, y: 0, z: cz };
+  while (!later.societyOf(village) && frames < 20000) { later.update(0.016, t, 0.4, coming); frames++; }
+  const s = later.societyOf(village)!;
+  const all = new Residents(1234, village, folk, world).at(t);
+  assert.ok(JSON.stringify(s.snapshot()) === JSON.stringify(all.snapshot()), 'the same day as never put away');
+  assert.equal([...later.keptTowns()][0][1].now, t);
+});
