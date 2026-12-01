@@ -1,0 +1,261 @@
+[
+ {
+  "hour": 4.5,
+  "hud": "Brannoc: sleep · sleep",
+  "hudEnd": "Brannoc: sleep · sleep",
+  "frames": 1302,
+  "maxJumpXZ": 0.026,
+  "maxStepY": 0.018,
+  "maxPlantedSlide": 5.14,
+  "movingFrac": 0.16,
+  "headMin": 0.17,
+  "headMax": 1.55,
+  "tools": [],
+  "pos": [
+   42.7,
+   14.5,
+   8406.6
+  ],
+  "errors": []
+ },
+ {
+  "hour": 5.6,
+  "hud": "Brannoc: chores · mend",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1409,
+  "maxJumpXZ": 0.015,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.17,
+  "movingFrac": 0.17,
+  "headMin": 0.9,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   46.8,
+   13.95,
+   8407.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 6.2,
+  "hud": "Brannoc: eat · eat",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1395,
+  "maxJumpXZ": 0.035,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.2,
+  "movingFrac": 0.33,
+  "headMin": 1.36,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   47.8,
+   13.95,
+   8411.2
+  ],
+  "errors": []
+ },
+ {
+  "hour": 7.2,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1393,
+  "maxJumpXZ": 0.014,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.23,
+  "movingFrac": 0.28,
+  "headMin": 1.07,
+  "headMax": 1.56,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   47.9,
+   13.95,
+   8410
+  ],
+  "errors": []
+ },
+ {
+  "hour": 9,
+  "hud": "Brannoc: work · stoke",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1366,
+  "maxJumpXZ": 0.001,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "movingFrac": 0.02,
+  "headMin": 1.45,
+  "headMax": 1.46,
+  "tools": [],
+  "pos": [
+   47.8,
+   13.95,
+   8411.2
+  ],
+  "errors": []
+ },
+ {
+  "hour": 12,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1340,
+  "maxJumpXZ": 0.038,
+  "maxStepY": 0.041,
+  "maxPlantedSlide": 0.58,
+  "movingFrac": 0.64,
+  "headMin": 0.96,
+  "headMax": 1.56,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   47.3,
+   13.95,
+   8407.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 13.2,
+  "hud": "Brannoc: work · stoke",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 1357,
+  "maxJumpXZ": 0.001,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "movingFrac": 0.02,
+  "headMin": 1.45,
+  "headMax": 1.46,
+  "tools": [],
+  "pos": [
+   47.8,
+   13.95,
+   8411.2
+  ],
+  "errors": []
+ },
+ {
+  "hour": 15,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1426,
+  "maxJumpXZ": 0.014,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.02,
+  "movingFrac": 0.23,
+  "headMin": 1.14,
+  "headMax": 1.55,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   47.9,
+   13.95,
+   8410
+  ],
+  "errors": []
+ },
+ {
+  "hour": 17.8,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: work · hammer",
+  "frames": 1346,
+  "maxJumpXZ": 0.055,
+  "maxStepY": 0.042,
+  "maxPlantedSlide": 1.26,
+  "movingFrac": 0.68,
+  "headMin": 1.11,
+  "headMax": 1.57,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   53.2,
+   12.82,
+   8406.9
+  ],
+  "errors": []
+ },
+ {
+  "hour": 18.6,
+  "hud": "Brannoc: eat · eat",
+  "hudEnd": "Brannoc: eat · eat",
+  "frames": 1406,
+  "maxJumpXZ": 0.019,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0.45,
+  "movingFrac": 0.11,
+  "headMin": 1.1,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   46.7,
+   13.95,
+   8408.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 20,
+  "hud": "Brannoc: inn (walking) · idle",
+  "hudEnd": "Brannoc: inn (walking) · idle",
+  "frames": 1397,
+  "maxJumpXZ": 0.055,
+  "maxStepY": 0.002,
+  "maxPlantedSlide": 0,
+  "movingFrac": 1,
+  "headMin": 1.41,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   104.2,
+   12.85,
+   8425.6
+  ],
+  "errors": []
+ },
+ {
+  "hour": 21.4,
+  "hud": "Brannoc: inn (walking) · idle",
+  "hudEnd": "Brannoc: inn · idle",
+  "frames": 781,
+  "maxJumpXZ": 0.04,
+  "maxStepY": 0.038,
+  "maxPlantedSlide": 0,
+  "movingFrac": 1,
+  "headMin": 1.02,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   197.2,
+   1.4,
+   8593
+  ],
+  "errors": []
+ },
+ {
+  "hour": 22.4,
+  "hud": "Brannoc: sleep (walking) · sleep",
+  "hudEnd": "Brannoc: sleep (walking) · sleep",
+  "frames": 1520,
+  "maxJumpXZ": 0.058,
+  "maxStepY": 0.039,
+  "maxPlantedSlide": 0,
+  "movingFrac": 1,
+  "headMin": 1.3,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   208.6,
+   1.17,
+   8577
+  ],
+  "errors": []
+ }
+]

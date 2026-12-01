@@ -1,0 +1,62 @@
+[
+ {
+  "hour": 9,
+  "hud": "Brannoc: work · stoke",
+  "hudEnd": "Brannoc: work · stoke",
+  "frames": 959,
+  "maxJumpXZ": 0.001,
+  "maxStepY": 0,
+  "maxPlantedSlide": 0,
+  "movingFrac": 0.03,
+  "headMin": 1.45,
+  "headMax": 1.46,
+  "tools": [],
+  "pos": [
+   47.8,
+   13.95,
+   8411.2
+  ],
+  "errors": []
+ },
+ {
+  "hour": 12,
+  "hud": "Brannoc: work · hammer",
+  "hudEnd": "Brannoc: eat (walking) · eat",
+  "frames": 1019,
+  "maxJumpXZ": 0.037,
+  "maxStepY": 0.025,
+  "maxPlantedSlide": 0.5,
+  "movingFrac": 0.52,
+  "headMin": 1.11,
+  "headMax": 1.55,
+  "tools": [
+   "arm tongs",
+   "arm hammer"
+  ],
+  "pos": [
+   51.4,
+   13.25,
+   8405.8
+  ],
+  "errors": []
+ },
+ {
+  "hour": 4.5,
+  "hud": "Brannoc: sleep · sleep",
+  "hudEnd": "Brannoc: sleep · sleep",
+  "frames": 1073,
+  "maxJumpXZ": 0.016,
+  "maxStepY": 0.017,
+  "maxPlantedSlide": 4.79,
+  "movingFrac": 0.25,
+  "headMin": 0.17,
+  "headMax": 1.57,
+  "tools": [],
+  "pos": [
+   42.7,
+   14.5,
+   8406.6
+  ],
+  "errors": []
+ }
+]
