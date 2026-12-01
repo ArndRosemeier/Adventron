@@ -82,8 +82,10 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
   held.multiplyMatrices(bone.matrixWorld, tool.matrix).decompose(pA, qA, sA);
   basis.makeBasis(new Vector3(...rest.x), new Vector3(...rest.y), new Vector3(...rest.z)).setPosition(rest.grip.x, rest.grip.y, rest.grip.z);
   lying.multiplyMatrices(group.matrixWorld, basis).decompose(pB, qB, sB);
-  // (Turned flat early, while the hand is still over the face: the reins and the bar never hang down past its side.)
-  held.compose(pA.lerp(pB, k), qA.slerp(qB, smoothstep(0, LAID_FLAT, k)), sA);
+  // (Turned flat early, while the hand is still over the face: the reins and the bar never hang down past its side.
+  // Moved there late: the hand brings it most of the way itself, the reach (`k`) taking it down to them, so it is
+  // never carried on ahead of the hand.)
+  held.compose(pA.lerp(pB, k * k), qA.slerp(qB, smoothstep(0, LAID_FLAT, k)), sA);
   held.premultiply(inv.copy(bone.matrixWorld).invert()).decompose(tool.position, tool.quaternion, sB);
   tool.updateMatrix();
 }

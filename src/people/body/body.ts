@@ -115,6 +115,8 @@ const STEP_LIFT = 0.08;
 const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
 /** How far into the hands' work at the anvil (`armK`) the hammer and tongs are in hand (taken up or laid down there). */
 const TOOLS_TAKEN = 0.3;
+/** The least time the hands take from the work down to the hammer and tongs on the anvil, or up from them (s). */
+const TOOLS_REACH = 0.2;
 /** How fast the hands' work goes from nothing to all (1/s) about the moment the tools are taken up or laid down in a
  * captured way in or out: the hands are at them from 0.5 s before to 0.6 s after (`toolReach`). */
 const TOOLS_PACE = 0.6;
@@ -497,9 +499,11 @@ export class PersonBody {
     // The hammer and tongs in hand only at the anvil: taken up from where they lie on it as the body gets to work
     // (the hands down to them, the body bending to them as far as the arms do not reach), laid down there as it leaves.
     if (spot && work === 'hammer') this.toolSpot = spot;
+    // (No quicker than a hand goes from the work to the tools: the blows given up at once, the tools in hand would be
+    // carried a good way towards where they lie in a frame or two.)
     const reach = (work === 'hammer' || this.strike || this.forged) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
-    if (reach > 0) this.reachTools(pose, reach, anvilTools(this.toolSpot!, this.workWorld!));
-    this.toolsDown = reach;
+    this.toolsDown += clamp(reach - this.toolsDown, -dt / TOOLS_REACH, dt / TOOLS_REACH);
+    if (this.toolsDown > 0) this.reachTools(pose, this.toolsDown, anvilTools(this.toolSpot!, this.workWorld!));
     const atAnvil = (work === 'hammer' || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
     this.holding = atAnvil ? st.hold ?? 'hammer' : null;
     this.holdingLeft = atAnvil && (onWork || !this.blows) ? 'tongs' : null;
