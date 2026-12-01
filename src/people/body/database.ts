@@ -27,6 +27,14 @@ export interface ClipIn {
 export interface BodyDatabase {
   readonly db: Database;
   readonly rig: BodyRig;
+  /** Marked frames of a smith's captured blows, by clip name (the forge clips, pack.ts). */
+  readonly marks?: Readonly<Record<string, ClipMarks>>;
+}
+
+/** A clip of a smith's blows: the frames the hammer lands in, and those where its takes meet (all in one stance). */
+export interface ClipMarks {
+  readonly blows: readonly number[];
+  readonly seams: readonly number[];
 }
 
 /** A clip of Actors played on the reference skeleton, its root motion kept, set on the ground. */

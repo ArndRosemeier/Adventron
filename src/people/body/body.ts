@@ -15,9 +15,12 @@ import {
   arriveGoal, boneIndex, createMover, createPose, forward, predictMover, qInvRotate, qNlerp, qMulInv, qToScaledAxis, stepMover, tagMask,
 } from '@futuremagic/motion';
 import type { Database } from '@futuremagic/motion';
+import type { ClipMarks } from './database';
 import { toWorld } from '@futuremagic/things';
 import { ArmStrokes } from './arm';
 import { Strike } from './strike';
+import { Forged } from './forged';
+import { type ActDef, actOf } from './acts';
 import { boneWorld } from './measure';
 import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
@@ -84,6 +87,8 @@ export interface SharedMotion {
   readonly db: Database;
   readonly search: PoseSearch;
   readonly rig: BodyRig;
+  /** Marked frames of a smith's captured blows, by clip (BodyDatabase `marks`). */
+  readonly marks?: Readonly<Record<string, ClipMarks>>;
 }
 
 /** Walking frames only (no activity clips), and no running unless wanted. */
@@ -110,6 +115,9 @@ const STEP_LIFT = 0.08;
 const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
 /** How far into the hands' work at the anvil (`armK`) the hammer and tongs are in hand (taken up or laid down there). */
 const TOOLS_TAKEN = 0.3;
+/** How fast the hands' work goes from nothing to all (1/s) about the moment the tools are taken up or laid down in a
+ * captured way in or out: the hands are at them from 0.5 s before to 0.6 s after (`toolReach`). */
+const TOOLS_PACE = 0.6;
 
 /** How far the hands are down at the tools lying on the anvil, by how far into the work (`k`): all the way as they take or lay them down. */
 function toolReach(k: number): number {
@@ -145,6 +153,10 @@ export class PersonBody {
   arm: ArmStrokes | null = null;
   /** The blows at the anvil, while at them. */
   strike: Strike | null = null;
+  /** A smith's captured blows fitted to the anvil, while at them. */
+  forged: Forged | null = null;
+  /** The blows at the anvil, fitted or captured (for checks). */
+  get blows(): Strike | Forged | null { return this.strike ?? this.forged; }
 
   readonly matcher: MotionMatcher;
   readonly player: ActivityPlayer;
@@ -181,7 +193,7 @@ export class PersonBody {
     this.seed = options.seed;
     this.size = rig.leg / shared.rig.leg;
     this.matcher = new MotionMatcher(db, shared.search, { followMaxDistance: 0.6, followRatio: 0.15, followMin: 0.03, followMaxAngle: Math.PI });
-    this.player = new ActivityPlayer(db, this.size, deriveSeed(options.seed, 'player'));
+    this.player = new ActivityPlayer(db, this.size, deriveSeed(options.seed, 'player'), shared.marks);
     // A planted foot is held until the motion lifts it, a long stride away if need be (let go while down, it glides).
     this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, ...(options.ground ? { ground: options.ground } : {}) });
     this.ground = options.ground;
@@ -304,8 +316,22 @@ export class PersonBody {
   arrivedOff = 0;
 
   private actSpot(a: NonNullable<BodyState['act']>): ActSpot {
-    return { id: a.id, posture: a.posture, x: a.x, y: a.y, z: a.z, yaw: bodyYaw(a.yaw), ...(a.surface !== undefined ? { surface: a.surface } : {}) };
+    // A smith's captured blows: stood back off the spot so that they land on the work (forged.ts).
+    const forged = a.work ? this.forgedFor(actOf(a.id, a.posture, (c) => this.shared.db.clips.some((x) => x.name === c)).def) : null;
+    const at = forged && a.work ? forged.stance(a, a.work, this.rig.soles) : a;
+    return { id: a.id, posture: a.posture, x: at.x, y: a.y, z: at.z, yaw: bodyYaw(a.yaw), ...(a.surface !== undefined ? { surface: a.surface } : {}) };
   }
+
+  /** The fit of an act's captured blows (its loop's clip has its blows marked), made once per body; else null. */
+  private forgedFor(def: ActDef | null | undefined): Forged | null {
+    const clip = def?.arm === 'hammer' && !def.drive ? def.loop[0]?.clip : undefined, marks = clip ? this.shared.marks?.[clip] : undefined;
+    if (!clip || !marks?.blows.length) return null;
+    if (this.forgedClip !== clip) { this.forgedFit = new Forged(this.rig.skeleton, this.shared.db, clip, marks, this.size); this.forgedClip = clip; }
+    return this.forgedFit;
+  }
+
+  private forgedFit: Forged | null = null;
+  private forgedClip = '';
 
   /** Walking (or standing) by motion matching; going into the act once on its spot. Whether the pose jumped. */
   private walk(dt: number, st: BodyState, act: BodyState['act']): boolean {
@@ -382,6 +408,7 @@ export class PersonBody {
     if (hammer && !this.strike) this.strike = new Strike(this.rig.skeleton, this.shared.db, deriveSeed(this.seed, 'strike'));
     const strike = this.strike;
     this.player.drive = hammer && strike ? (d, n) => strike.drive(d, n) : null;
+    this.forged = this.forgedFor(this.player.def) ?? this.forged;
   }
 
   /**
@@ -446,29 +473,36 @@ export class PersonBody {
     }
     // The hands' work, faded in and out with the activity: the bellows' lever, or blows at the anvil.
     const work = this.mode === 'act' ? this.player.def?.arm ?? null : null;
-    const goalK = work ? this.player.weight : 0;
+    // (A captured way in and out has its own moment the hands are at the tools: TOOLS_TAKEN then.)
+    const tools = this.mode === 'act' ? this.player.def?.tools : undefined, pr = this.player.progress;
+    const goalK = !work ? 0 : tools && pr?.part === 'enter' ? clamp(TOOLS_TAKEN + (pr.age - tools.take) * TOOLS_PACE, 0, 1)
+      : tools && pr?.part === 'exit' ? clamp(TOOLS_TAKEN + (tools.lay - pr.age) * TOOLS_PACE, 0, 1) : this.player.weight;
     // (Into the blows more slowly: the whole body settles into the stance, the feet stepping over to it; out of them
     // more slowly still, the legs letting go of the stance.)
-    const fadeIn = work === 'hammer' ? 0.9 : 0.4, fadeOut = this.strike ? 1.2 : 0.4;
+    const fadeIn = tools ? 0.3 : work === 'hammer' ? 0.9 : 0.4, fadeOut = tools ? 0.3 : this.strike ? 1.2 : 0.4;
     this.armK += clamp(goalK - this.armK, -dt / fadeOut, dt / fadeIn);
     if (work === 'bellows' && !this.arm) this.arm = new ArmStrokes(this.rig.skeleton);
     if (this.arm) { this.arm.apply(dt, pose, t, s, this.armK); if (work !== 'bellows' && this.armK <= 0) this.arm = null; }
     const spot = this.mode === 'act' ? this.player.spot : null, act = st.act;
     if (spot && act?.work) this.workWorld = act.work;
-    const onWork = this.strike && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
+    const onWork = (this.strike || this.forged) && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
     if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? smoothstep(0, 1, this.armK) : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
-    if (!this.strike && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
+    if (this.forged) {
+      this.forged.fit(pose, t, smoothstep(0, 1, this.armK), this.player.frame, this.mode === 'act' ? pr?.part ?? null : null, onWork, dt);
+      if (work !== 'hammer' && this.armK <= 0) this.forged = null;
+    }
+    if (!this.strike && !this.forged && work !== 'hammer' && this.armK <= 0) this.workWorld = null;
     if (this.mode === 'act' && act?.work) this.table = act.work;
     this.handsOnTable(dt, pose, this.table);
     // The hammer and tongs in hand only at the anvil: taken up from where they lie on it as the body gets to work
     // (the hands down to them, the body bending to them as far as the arms do not reach), laid down there as it leaves.
     if (spot && work === 'hammer') this.toolSpot = spot;
-    const reach = (work === 'hammer' || this.strike) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
+    const reach = (work === 'hammer' || this.strike || this.forged) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
     if (reach > 0) this.reachTools(pose, reach, anvilTools(this.toolSpot!, this.workWorld!));
     this.toolsDown = reach;
-    const atAnvil = (work === 'hammer' || !!this.strike) && this.armK > TOOLS_TAKEN;
+    const atAnvil = (work === 'hammer' || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
     this.holding = atAnvil ? st.hold ?? 'hammer' : null;
-    this.holdingLeft = atAnvil && (onWork || !this.strike) ? 'tongs' : null;
+    this.holdingLeft = atAnvil && (onWork || !this.blows) ? 'tongs' : null;
     this.grip = this.holding ? 1 : 0;
     // Gaze: on the work while at it.
     const b = st.bearing, look = atAnvil && this.workWorld ? this.workWorld : st.look ?? null;
@@ -492,6 +526,7 @@ export class PersonBody {
       this.feet.apply(pose, this.place, this.stepping(pose, planted), dt);
       this.stepBack(pose, dt);
       this.heelsUp(pose);
+      if (this.forged && this.mode === 'act' && this.armK > 0 && this.toolsDown <= 0) this.forged.keepOver(pose, t, onWork);
       for (let i = 0; i < this.legBones.length; i++) this.legsWere.set(boneQuat(pose.rotations, this.legBones[i]), i * 4);
       this.legsHeld = 1;
     } else {
@@ -587,12 +622,14 @@ export class PersonBody {
       const t = this.turner;
       t.fk(pose);
       const wp = t.wp;
-      // A foot shuffled over the floor while the body turns where it stands (the motion barely lifts it) is lifted
-      // as far as a step that quick would lift it.
+      // A foot shuffled over the floor while the body turns where it stands (the motion barely lifts it), or as it
+      // steps into its stance at a place of work or out of it (a smith up to his anvil), is lifted as far as a step that
+      // quick would lift it.
       const [fx, fz] = toWorld(this.place.x, this.place.z, this.place.yaw, wp[foot * 3], wp[foot * 3 + 2]), was = this.footWas[k];
       const speed = dt > 0 && was.length ? Math.hypot(fx - was[0], fz - was[1]) / dt : 0;
       this.footWas[k] = [fx, fz];
-      const shuffle = !this.heldNow[k] && this.mode === 'walk' && this.matcher.speed() * this.size < 0.5
+      const still = this.mode === 'walk' ? this.matcher.speed() * this.size < 0.5 : this.player.posture === 'stand' && this.player.onFeet;
+      const shuffle = !this.heldNow[k] && still
         ? Math.max(0, Math.min(STEP_LIFT, 0.12 * speed) * this.size - (wp[foot * 3 + 1] - this.ankleStand)) / this.size : 0;
       const goal = Math.max(shuffle, this.stepped[k] ? Math.min(STEP_LIFT, 0.5 * this.gap[k]) : 0);
       this.lift[k] += clamp(goal - this.lift[k], -dt * 0.6, dt * 0.6);
@@ -715,14 +752,21 @@ export class PersonBody {
     const t = this.turner, s = this.size, wp = t.wp;
     const targets = [this.toModel(rest.hammer.hand, this.toolAt[0]), this.toModel(rest.tongs.hand, this.toolAt[1])];
     t.fk(pose);
-    // Bent forward at the waist as far as the arms are short of the tools.
-    let short = 0;
-    for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
-      const sh = ua * 3, g = targets[side];
-      const full = Math.hypot(wp[la * 3] - wp[sh], wp[la * 3 + 1] - wp[sh + 1], wp[la * 3 + 2] - wp[sh + 2]) + Math.hypot(wp[hand * 3] - wp[la * 3], wp[hand * 3 + 1] - wp[la * 3 + 1], wp[hand * 3 + 2] - wp[la * 3 + 2]);
-      short = Math.max(short, Math.hypot(g[0] - wp[sh], g[1] - wp[sh + 1], g[2] - wp[sh + 2]) - 0.92 * full);
+    // Bent forward at the waist as far as the arms are short of the tools (again, by what the first bend left short:
+    // a smith standing back off his anvil reaches far).
+    let bent = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      let short = 0;
+      for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
+        const sh = ua * 3, g = targets[side];
+        const full = Math.hypot(wp[la * 3] - wp[sh], wp[la * 3 + 1] - wp[sh + 1], wp[la * 3 + 2] - wp[sh + 2]) + Math.hypot(wp[hand * 3] - wp[la * 3], wp[hand * 3 + 1] - wp[la * 3 + 1], wp[hand * 3 + 2] - wp[la * 3 + 2]);
+        short = Math.max(short, Math.hypot(g[0] - wp[sh], g[1] - wp[sh + 1], g[2] - wp[sh + 2]) - 0.92 * full);
+      }
+      const bend = Math.min(0.8 - bent, short / (0.45 * s));
+      if (bend <= 0) break;
+      t.turn(pose, this.spine, 1, 0, 0, bend * w);
+      bent += bend;
     }
-    if (short > 0) t.turn(pose, this.spine, 1, 0, 0, Math.min(0.8, short / (0.45 * s)) * w);
     for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
       const was = this.toolWas;
       [ua, la, hand].forEach((b, i) => was.set(boneQuat(pose.rotations, b), i * 4));
@@ -772,6 +816,9 @@ export class PersonBody {
 
   /** How far into its hands' work the body is (0..1: fading in as it gets to it, out as it leaves). */
   get working(): number { return this.armK; }
+
+  /** The middle of the anvil's face (model frame) while the hammer is at it, or null. */
+  get anvilAt(): readonly number[] | null { return (this.strike || this.forged) && this.workWorld ? this.workAt : null; }
 
   /** Whether foot k is held by the foot lock now. */
   footLocked(k: number): boolean { return this.feet.locked(k); }

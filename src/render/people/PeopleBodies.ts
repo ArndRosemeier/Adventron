@@ -112,7 +112,7 @@ export class PeopleBodies {
       const pool = createMotionPool();
       try {
         const r = await pool.run({ kind: 'motion', pack: new URL(PACK_DIR, location.href).href });
-        return { db: r.db, search: cpuSearch(r.db), rig: r.rig };
+        return { db: r.db, search: cpuSearch(r.db), rig: r.rig, ...(r.marks ? { marks: r.marks } : {}) };
       } finally { pool.dispose(); }
     })();
     return this.motion;

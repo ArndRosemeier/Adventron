@@ -85,8 +85,11 @@ function walkClip(plan: Plan, fps = 30): MotionClip {
   return clipFromPoses(plan.name, fps, poses, { loop: plan.loop, tags: plan.tags });
 }
 
-/** A held stance: hips at `hips` (m), bent forward `lean`, `seconds` long, the hips back by `back`; not a loop: from `from` (hips, back, lean) to it. */
-function stance(name: string, seconds: number, hips: number, lean: number, back = 0, loop = true, from = [0.87, 0, 0]): MotionClip {
+/**
+ * A held stance: hips at `hips` (m), bent forward `lean`, `seconds` long, the hips back by `back`; not a loop: from `from`
+ * (hips, back, lean) to it. `arm`: the right upper arm's, forearm's and hand's turn about the body's side axis at frame f (rad).
+ */
+function stance(name: string, seconds: number, hips: number, lean: number, back = 0, loop = true, from = [0.87, 0, 0], arm = (_f: number) => [-0.6, -0.9]): MotionClip {
   const poses = [], n = Math.round(seconds * 30);
   const pose = createPose(SK), wr = new Float64Array(SK.names.length * 4), wp = new Float64Array(SK.names.length * 3);
   for (let f = 0; f < n; f++) {
@@ -95,8 +98,10 @@ function stance(name: string, seconds: number, hips: number, lean: number, back 
     for (let i = 0; i < SK.names.length; i++) pose.rotations[i * 4 + 3] = 1;
     pose.root[0] = 0; pose.root[1] = from[0] + (hips - from[0]) * k + 0.004 * Math.sin(2 * Math.PI * t); pose.root[2] = -(from[1] + (back - from[1]) * k);
     qAxisAngle(1, 0, 0, from[2] + (lean - from[2]) * k, pose.rotations, bi('spine_02') * 4);
-    qAxisAngle(1, 0, 0, -0.6, pose.rotations, bi('upperarm_r') * 4);
-    qAxisAngle(1, 0, 0, -0.9, pose.rotations, bi('lowerarm_r') * 4);
+    const [ua, la, hand = 0] = arm(f);
+    qAxisAngle(1, 0, 0, ua, pose.rotations, bi('upperarm_r') * 4);
+    qAxisAngle(1, 0, 0, la, pose.rotations, bi('lowerarm_r') * 4);
+    qAxisAngle(1, 0, 0, hand, pose.rotations, bi('hand_r') * 4);
     forward(SK, pose.rotations, 0, pose.root, 0, wr, wp);
     for (const s of ['l', 'r']) {
       const [hip, knee, foot] = [`thigh_${s}`, `calf_${s}`, `foot_${s}`].map(bi), nh = new Float64Array(4), nk = new Float64Array(4);
@@ -110,11 +115,42 @@ function stance(name: string, seconds: number, hips: number, lean: number, back 
 }
 
 let shared: SharedMotion | undefined;
+let forged: SharedMotion | undefined;
+
+/** The synthetic smith's blows: the arm raised over 0.7 s and brought down in 0.3 s, landing at frames 15, 45 and 75. */
+const SWING = (f: number) => {
+  const p = ((f + 15) % 30) / 30, up = p < 0.7 ? sm(0, 0.7, p) : 1 - sm(0.7, 1, p);
+  return [-0.9 - 1.6 * up, -0.3 - 0.6 * up, 1.6];
+};
+
+/**
+ * The test person's motion with a smith's "motion capture" at the anvil, as tools/packs/forge.mjs writes it (the clips
+ * acts.ts `captured` names, the loop's blows marked): into the stance, a loop of three blows, out of it.
+ */
+export function synthForge(): SharedMotion {
+  if (forged) return forged;
+  const all = [
+    ...synthClips(),
+    stance('forge hammer in', 2, 0.86, 0.35, 0, false),
+    stance('forge hammer', 3, 0.86, 0.35, 0, true, undefined, SWING),
+    stance('forge hammer out', 2, 0.87, 0, 0, false, [0.86, 0, 0.35]),
+  ];
+  const db = buildDatabase(SK, all, { schema: bipedSchema(['foot_l', 'foot_r'], 'pelvis'), fps: BODY_FPS, feet: FEET, toes: TOES });
+  forged = { db, search: cpuSearch(db), rig: RIG, marks: { 'forge hammer': { blows: [15, 45, 75], seams: [0] } } };
+  return forged;
+}
 
 /** The shared motion of the test person: walks, starts, stops, turns and a few activity clips. */
 export function synthMotion(): SharedMotion {
   if (shared) return shared;
-  const clips = [
+  const db = buildDatabase(SK, synthClips(), { schema: bipedSchema(['foot_l', 'foot_r'], 'pelvis'), fps: BODY_FPS, feet: FEET, toes: TOES });
+  shared = { db, search: cpuSearch(db), rig: RIG };
+  return shared;
+}
+
+/** The test person's clips: walks, starts, stops, turns and a few activity clips. */
+function synthClips(): MotionClip[] {
+  return [
     walkClip({ name: 'idle walk', seconds: 3, speed: () => 0, turn: () => 0, loop: true }),
     walkClip({ name: 'walk', seconds: 2, speed: () => 1.3, turn: () => 0, loop: true }),
     walkClip({ name: 'start', seconds: 3.5, speed: (t) => 1.3 * sm(0.7, 1.7, t), turn: () => 0 }),
@@ -129,7 +165,4 @@ export function synthMotion(): SharedMotion {
     stance('stand up', 1.1, 0.87, 0, 0, false, [0.55, 0.25, 0.1]),
     stance('get up from lying', 2, 0.55, 0.1, 0.25, false, [0.15, 0.3, -1.4]),
   ];
-  const db = buildDatabase(SK, clips, { schema: bipedSchema(['foot_l', 'foot_r'], 'pelvis'), fps: BODY_FPS, feet: FEET, toes: TOES });
-  shared = { db, search: cpuSearch(db), rig: RIG };
-  return shared;
 }

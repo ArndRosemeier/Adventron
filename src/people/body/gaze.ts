@@ -5,7 +5,7 @@
  * then (more often for a glancing bearing), and someone looked at is held as long as the bearing's eye contact
  * allows, the eyes leaving now and then and coming back. Seeded, so the same day looks the same. Pure.
  */
-import { Rng, angleDiff, clamp } from '@futuremagic/core';
+import { Rng, angleDiff, clamp, smoothstep } from '@futuremagic/core';
 import { type Pose, bindPose, boneIndex, qInvRotate, qRotate, springTo } from '@futuremagic/motion';
 import type { Skeleton } from '@futuremagic/motion';
 import { PoseTurner } from './turn';
@@ -110,7 +110,9 @@ export class Gaze {
     // Towards the goal turn; with nothing wanted, back to the clip's own.
     [this.yaw, this.yawV] = springTo(this.yaw, this.yawV, goalW ? goalYaw : 0, HEAD, dt);
     [this.pitch, this.pitchV] = springTo(this.pitch, this.pitchV, goalW ? goalPitch : 0, HEAD, dt);
-    const w = clamp(this.weight, 0, 1), dy = this.yaw * w, dp = this.pitch * w;
+    // (Not while the clip's head points down at the ground (gathering, bending to something): its facing has no way
+    // round then, and a turn taken from it would swing the head about.)
+    const w = clamp(this.weight, 0, 1) * smoothstep(0.2, 0.45, Math.hypot(f[0], f[2])), dy = this.yaw * w, dp = this.pitch * w;
     if (Math.abs(dy) + Math.abs(dp) > 1e-5) {
       t.turn(pose, this.neck, 0, 1, 0, dy * NECK);
       t.turn(pose, this.head, 0, 1, 0, dy * (1 - NECK));

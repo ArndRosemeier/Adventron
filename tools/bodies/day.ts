@@ -51,8 +51,10 @@ async function main(): Promise<void> {
   const t0 = performance.now();
   const bytes = async (p: string) => { const b = readFileSync(join(PACK, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
   const built = await peopleMotion(bytes);
-  const shared = { db: built.db, search: cpuSearch(built.db), rig: built.rig };
-  console.log(`database: ${built.db.frames} frames of ${built.db.clips.length} clips, built in ${(performance.now() - t0).toFixed(0)} ms`);
+  const shared = { db: built.db, search: cpuSearch(built.db), rig: built.rig, marks: built.marks };
+  // The smith's own motion capture (public/packs/forge, `npm run packs` with PrivateAssets), or the fitted blows.
+  const captured = Object.keys(built.marks ?? {}).length > 0;
+  console.log(`database: ${built.db.frames} frames of ${built.db.clips.length} clips, built in ${(performance.now() - t0).toFixed(0)} ms; the smith's blows ${captured ? 'captured (forge clips)' : 'fitted (strike.ts)'}`);
   // The jogs from standing and to a stop (CMU 104) flip a foot over in a frame or two (up to 76 rad/s): a fault of
   // the capture, measured against as the fastest the motion turns it would let any snap through.
   const faults = ['jog start', 'locomotion 104_08', 'locomotion 104_10'];
@@ -191,7 +193,8 @@ async function main(): Promise<void> {
         if (!went && body.mode === 'act') { went = true; if (process.env.ARRIVALS) console.log(`    ${who} at ${step.act}: ${(body.arrivedOff * 100).toFixed(0)} cm off`); }
         tick({ x: body.place.x, y: 0, z: body.place.z, yaw: step.yaw, act, hold: step.act === 'hammer' ? 'hammer' : null, look: { x: step.x - Math.sin(step.yaw) * 2, y: 1.2, z: step.z - Math.cos(step.yaw) * 2 } });
       }
-      const off = Math.hypot(body.place.x - step.x, body.place.z - step.z);
+      // (Against where the body is to stand for it: a smith's captured blows stand back off the spot, forged.ts.)
+      const to = body.mode === 'act' ? body.player.spot ?? step : step, off = Math.hypot(body.place.x - to.x, body.place.z - to.z);
       if (body.mode !== 'act' || off > 0.1) console.log(`  ${who}: ${step.act} not reached (${body.mode}, ${off.toFixed(2)} m off)`);
     }
     for (let t = 0; t < 3; t += DT) tick({ x: body.place.x, y: 0, z: body.place.z, yaw: 0 });
@@ -217,7 +220,7 @@ async function main(): Promise<void> {
     console.log(`  the hammer's head came within ${(headRoom * 100).toFixed(0)} cm of the middle of the head`);
     worstRoom = Math.min(worstRoom, headRoom);
     console.log(`  fastest joint ${snap.worst.toFixed(1)} rad/s (${snap.where}, ${snapWhat})`);
-    strikeOk = reportBlows(blows, scale) && strikeOk;
+    strikeOk = reportBlows(blows, scale, captured) && strikeOk;
     console.log(`  the hammer and tongs taken up from the anvil or laid down on it ${toolMoves} times, a hand ${(toolsOff * 100).toFixed(1)} cm from them at most`);
     strikeOk = strikeOk && toolMoves >= 4 && toolsOff < TOOLS_OFF;
     const by = new Map<string, number[]>();
@@ -245,7 +248,7 @@ async function main(): Promise<void> {
  * the blow at least as far as the reference's 8 deg and turns, the knees are bent as a blow lands (at least 10 deg),
  * the hips go forward (at least 1.5 cm), about a blow a second (0.75 to 1.3 s), and the head is kept clear.
  */
-function reportBlows(m: StrikeMeter, scale: number): boolean {
+function reportBlows(m: StrikeMeter, scale: number, captured: boolean): boolean {
   const r = (x: Span) => `${x.lo.toFixed(0)}..${x.hi.toFixed(0)}`, mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
   const ref = (c: readonly number[]) => `${Math.min(...c).toFixed(0)}..${Math.max(...c).toFixed(0)}`;
   const land = m.landing, worstLand = Math.max(0, ...land.map(Math.abs)), knee = mean(m.knees), period = mean(m.periods);
@@ -254,8 +257,9 @@ function reportBlows(m: StrikeMeter, scale: number): boolean {
   console.log(`    trunk lean ${r(m.lean)} deg (reference ${ref(REF.lean)}), turn ${r(m.twist)}; knees as a blow lands ${knee.toFixed(0)} deg (reference front ${REF.kneeFront[0]}, back ${REF.kneeBack[0]}); hips forward and back over the feet ${(mean(m.shifts) * 100).toFixed(1)} cm a blow`);
   console.log(`    ${period.toFixed(2)} s a blow (reference ${REF.durations.reduce((a, b) => a + b, 0).toFixed(2)}); the head came within ${(m.room * 100).toFixed(0)} cm of the head`);
   // The face lands on the work, never under its top (into the tongs' bar), the arm nearly straight (10 to 20 deg in
-  // a real blow; an anvil at a smith's height: a shorter body reaches up to it, its elbow bent).
-  const sh = m.shoulder.hi - m.shoulder.lo, ok = land.length > 10 && worstLand < 0.03 && Math.min(...land) > -0.01 && (scale < 1 || mean(m.bends) <= 25) && sh >= 60 && Math.abs(m.shoulder.hi - Math.max(...REF.shoulder)) < 30
+  // a real blow; an anvil at a smith's height: a shorter body reaches up to it, its elbow bent). (A captured smith's
+  // shoulder goes as high as his own: the reference's top is a generated video's.)
+  const sh = m.shoulder.hi - m.shoulder.lo, ok = land.length > 10 && worstLand < 0.03 && Math.min(...land) > -0.01 && (scale < 1 || mean(m.bends) <= 25) && sh >= 60 && (captured || Math.abs(m.shoulder.hi - Math.max(...REF.shoulder)) < 30)
     && m.elbow.hi - m.elbow.lo >= 40 && m.wrist.hi - m.wrist.lo >= 20 && m.lean.hi - m.lean.lo >= 8 && m.twist.hi - m.twist.lo >= 3 && knee >= 10
     && mean(m.shifts) >= 0.015 * scale && period > 0.75 && period < 1.3 && m.room >= HEAD_ROOM - 0.02;
   if (!ok) console.log('    the blows MISSED');

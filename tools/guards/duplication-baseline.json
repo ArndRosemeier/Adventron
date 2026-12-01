@@ -176,8 +176,8 @@
     "reason": "Placing a three.js object at a point; each places its own."
   },
   {
-    "key": "idiom: [.root .rotations] in adventron/people/body/database.ts + adventron/people/body/measure.ts + adventron/people/body/player.ts + adventron/people/body/rig.ts + adventron/people/body/strike.ts",
-    "reason": "Reading and writing a pose's two arrays (rotations, root) where each file does its own thing with it: build clips, measure, play, move the hips of a blow, spread onto the full skeleton."
+    "key": "idiom: [.root .rotations] in adventron/people/body/database.ts + adventron/people/body/forged.ts + adventron/people/body/measure.ts + adventron/people/body/player.ts + adventron/people/body/rig.ts + adventron/people/body/strike.ts",
+    "reason": "Reading and writing a pose's two arrays (rotations, root) where each file does its own thing with it: build clips, measure, play, move the hips of a blow, fit a captured blow's landings, spread onto the full skeleton."
   },
   {
     "key": "idiom: [.sees .x .y .z] in adventron/app/camps.ts + adventron/game/fight.ts + adventron/sim/creatures.ts",
@@ -321,10 +321,6 @@
   },
   {
     "key": "same name: adventron/people/body/body.ts#update + adventron/render/terrain/TerrainView.ts#update",
-    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
-  },
-  {
-    "key": "same name: adventron/people/body/player.ts#step + adventron/sim/creatures.ts#step",
     "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
   },
   {

@@ -21,11 +21,16 @@ export function libraryIds(source = readFileSync(join(root, 'src/render/libraryA
   return [...ids].sort();
 }
 
+/** Folder `sub` of the first PrivateAssets checkout that has it, or null. */
+export function findPrivateAssets(sub, env = process.env) {
+  const tries = [env.PRIVATE_ASSETS, join(root, 'vendor/private-assets'), join(root, '../PrivateAssets')].filter(Boolean);
+  for (const t of tries) if (existsSync(join(resolve(t), sub))) return join(resolve(t), sub);
+  return null;
+}
+
 /** The first PrivateAssets checkout found (its wildmesh3d folder), or null. */
 export function findLibrary(env = process.env) {
-  const tries = [env.PRIVATE_ASSETS, join(root, 'vendor/private-assets'), join(root, '../PrivateAssets')].filter(Boolean);
-  for (const t of tries) if (existsSync(join(resolve(t), 'wildmesh3d'))) return join(resolve(t), 'wildmesh3d');
-  return null;
+  return findPrivateAssets('wildmesh3d', env);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

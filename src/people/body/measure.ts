@@ -239,8 +239,14 @@ const widen = (s: Span, v: number): void => { s.lo = Math.min(s.lo, v); s.hi = M
 export interface Striking {
   readonly pose: Pose;
   readonly size: number;
-  readonly strike: { readonly strikes: number; readonly resting: boolean } | null;
+  /** The blows at the anvil (fitted or captured), while at them. */
+  readonly blows: { readonly strikes: number; readonly resting: boolean } | null;
+  /** The middle of the anvil's face (model frame), while at it. */
+  readonly anvilAt?: readonly number[] | null;
 }
+
+/** Half the anvil's face across and along (m, homes.ts: 0.8 by 0.4). */
+const ANVIL_HALF = [0.4, 0.2];
 
 /**
  * A smith's blows measured the way the reference was (strike.ts REF), in the body's side plane (y up, z forward):
@@ -276,7 +282,7 @@ export class StrikeMeter {
 
   /** One frame of `body` hammering, the work's top `anvil` m over the ground (model frame: the ground at `soles`). */
   see(body: Striking, anvil: number, soles: number, dt: number): void {
-    const st = body.strike;
+    const st = body.blows;
     if (!st) return;
     const { wr, wp, b } = this, pt = (k: string) => [wp[b[k] * 3], wp[b[k] * 3 + 1], wp[b[k] * 3 + 2]];
     forward(this.sk, body.pose.rotations, 0, body.pose.root, 0, wr, wp);
@@ -297,7 +303,10 @@ export class StrikeMeter {
     widen(this.shift, hip[2] - (fl[2] + fr[2]) / 2);
     const face = this.faceAt(wr, wp, b.hand_r, [0, 0, 0], true), head = this.faceAt(wr, wp, b.hand_r, [0, 0, 0], false), hd = pt('head');
     this.room = Math.min(this.room, Math.hypot(head[0] - hd[0], head[1] - hd[1] - this.skull * body.size, head[2] - hd[2]));
-    this.low = Math.min(this.low, face[1] - soles - anvil);
+    // (Not while pausing between runs, nor where the face is not over the anvil: the hammer may be down at the smith's
+    // side, or swing past the anvil's near edge lower than the work's top.)
+    const a = body.anvilAt, over = !a || (Math.abs(face[0] - a[0]) < ANVIL_HALF[0] && Math.abs(face[2] - a[2]) < ANVIL_HALF[1]);
+    if (!st.resting && over) this.low = Math.min(this.low, face[1] - soles - anvil);
     this.since += dt;
     if (st.strikes !== this.blows) {
       if (this.blows >= 0) {

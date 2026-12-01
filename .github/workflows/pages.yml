@@ -38,14 +38,17 @@ jobs:
         with:
           path: node_modules/.cache/actors
           key: actors-packs-${{ hashFiles('package-lock.json') }}
-      # The library animals (licensed for Arnd's games: shipped inside the built game, never committed here).
+      # The library animals and the smith's motion capture (licensed for Arnd's games: shipped inside the built game,
+      # never committed here).
       - uses: actions/checkout@v5
         if: env.PRIVATE_ASSETS_TOKEN != ''
         with:
           repository: ArndRosemeier/PrivateAssets
           token: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
           path: vendor/private-assets
-          sparse-checkout: wildmesh3d
+          sparse-checkout: |
+            wildmesh3d
+            fab-rbstudio-survivors/BSA/100+Forge_Animations/Animations/Slag_Separation
       - run: npm run packs
       - run: npm run build
         env:

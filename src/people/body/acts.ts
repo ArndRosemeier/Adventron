@@ -44,6 +44,16 @@ export interface ActDef {
   readonly hands?: 'table' | 'sewing';
   /** Its clips may be played as their mirror image (nothing held in one hand that must stay there). */
   readonly mirror?: boolean;
+  /**
+   * The act as the smith's own motion capture plays it (tools/packs/forge.mjs: Arnd's private clips, in a build that has
+   * them): played instead of this one when the database has every clip it names.
+   */
+  readonly captured?: ActDef;
+  /**
+   * When the hands are at the hammer and tongs lying on the anvil (s into the way in, taking them up; s into the way
+   * out, laying them down): a captured way in and out has its own moment for it.
+   */
+  readonly tools?: { readonly take: number; readonly lay: number };
 }
 
 const SIT_IN: Segment[] = [{ clip: 'sit down' }];
@@ -62,7 +72,15 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
   // At the anvil: blows of the hammer, the whole body in them (a chop of an axe in motion capture, fitted to one hand
   // and a smith's timing and reach: strike.ts), the tongs in the left hand holding the work; a moment standing at the
   // anvil after, the hammer and tongs laid down, before walking off.
-  hammer: { stand: { loop: [{ clip: 'strike' }], exit: [{ clip: 'idle', to: 1.6 }], arm: 'hammer', drive: 'strike' } },
+  // With the smith's own capture (a smith at his anvil, tools/packs/forge.mjs): he steps up with his hammer and tongs and
+  // takes the work up onto the face (the tools taken up from it as his hands come down to it), strikes heavy and light
+  // blows with now and then a pause to look the work over, and steps back as he lays them down.
+  hammer: {
+    stand: {
+      loop: [{ clip: 'strike' }], exit: [{ clip: 'idle', to: 1.6 }], arm: 'hammer', drive: 'strike',
+      captured: { enter: [{ clip: 'forge hammer in' }], loop: [{ clip: 'forge hammer' }], exit: [{ clip: 'forge hammer out' }], arm: 'hammer', tools: { take: 1.35, lay: 0.5 } },
+    },
+  },
   // At the forge: the same stance, the right hand working the bellows' lever.
   stoke: { stand: { loop: [{ clip: 'smith' }], arm: 'bellows' } },
   // At the tub: down to the water and up again.
@@ -86,19 +104,27 @@ export const ACTS: Readonly<Record<string, Partial<Record<Posture, ActDef>>>> = 
   chop: { stand: { loop: [{ clip: 'chop wood' }] } },
 };
 
-/** The activity for an id and posture: its own entry for the posture, else standing, else idle. */
-export function actOf(id: string, posture: Posture): { def: ActDef; posture: Posture } {
+/**
+ * The activity for an id and posture: its own entry for the posture, else standing, else idle; its captured form when
+ * `has` (whether the database has a clip) says every clip of that is there.
+ */
+export function actOf(id: string, posture: Posture, has?: (clip: string) => boolean): { def: ActDef; posture: Posture } {
   const a = ACTS[id] ?? ACTS.idle;
-  if (a[posture]) return { def: a[posture]!, posture };
-  const p = (Object.keys(a) as Posture[])[0];
-  return { def: a[p]!, posture: p };
+  const p = a[posture] ? posture : (Object.keys(a) as Posture[])[0];
+  const def = a[p]!, c = def.captured;
+  return { def: c && has && segmentsOf(c).every((g) => has(g.clip)) ? c : def, posture: p };
+}
+
+/** Every segment an act plays. */
+function segmentsOf(d: ActDef): Segment[] {
+  return [...(d.enter ?? []), ...d.loop, ...(d.exit ?? [])];
 }
 
 /** Every clip the activities play. */
 export function actClips(): string[] {
   const s = new Set<string>();
   for (const by of Object.values(ACTS)) for (const d of Object.values(by)) {
-    for (const g of [...(d!.enter ?? []), ...d!.loop, ...(d!.exit ?? [])]) s.add(g.clip);
+    for (const g of segmentsOf(d!)) s.add(g.clip);
     if (d!.upper) s.add(d!.upper);
   }
   return [...s];

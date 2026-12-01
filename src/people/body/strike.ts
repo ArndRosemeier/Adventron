@@ -35,7 +35,7 @@
  * the hammer's head keeps clear of the smith's own head. Seeded per person. Pure.
  */
 import { Rng, clamp, lerp, smoothstep } from '@futuremagic/core';
-import { type Database, type Pose, type Skeleton, boneIndex, createPose, forward, qAxisAngle, qFromTo, qInvMul, qInvRotate, qMul, qNlerp, qRotate, samplePose } from '@futuremagic/motion';
+import { type Database, type Pose, type Skeleton, boneIndex, createPose, forward, qAxisAngle, qFromTo, qInvMul, qMul, qNlerp, qRotate, samplePose } from '@futuremagic/motion';
 import { clipRange } from './database';
 import { LEGS, boneQuat } from './rig';
 import type { PoseTurner } from './turn';
@@ -343,12 +343,8 @@ export class Strike {
       const d = TONGS_WAY, mid = TONGS_WORK;
       const strikeX = lerp(wp[sh], work[0], STRIKE_IN);
       const roll = (Math.PI / 2) * turnOver, up = [Math.sin(roll) * 0.86, Math.cos(roll), Math.sin(roll) * 0.5];
-      const GL = q.subarray(20, 24), HL = q.subarray(24, 28);
-      gripTurn(d, up, GL);
-      qMul(GL, 0, T, 0, HL, 0);
-      const at = v.subarray(12, 15);
-      qRotate(HL, 0, GRIP_AT_L, 0, at, 0);
-      const hold = [strikeX - d[0] * mid - at[0], work[1] + WORK_TOP / 2 + 0.05 * turnOver - d[1] * mid - at[1], work[2] - d[2] * mid - at[2]];
+      const HL = q.subarray(24, 28);
+      const hold = tongsHold([strikeX, work[1] + WORK_TOP / 2 + 0.05 * turnOver, work[2]], d, up, HL, mid);
       clampReach(hold, wp, shL, armL);
       this.reachFaded(pose, t, B.uaL, B.laL, B.handL, hold, ELBOW_L, HL, k);
     }
@@ -359,16 +355,7 @@ export class Strike {
    * `k` from the clip's own arm (each joint's turn blended, so the elbow never jumps to the solve's side at once).
    */
   private reachFaded(pose: Pose, t: PoseTurner, a: number, b: number, c: number, target: number[], pole: number[], hand: Float64Array, k: number): void {
-    const was = this.was, r = pose.rotations;
-    was.set(r.subarray(a * 4, a * 4 + 4), 0); was.set(r.subarray(b * 4, b * 4 + 4), 4); was.set(r.subarray(c * 4, c * 4 + 4), 8);
-    t.reach(pose, a, b, c, target, pole);
-    qInvMul(t.wr, b * 4, hand, 0, r, c * 4);
-    if (k < 1) {
-      qNlerp(was, 0, r, a * 4, k, r, a * 4);
-      qNlerp(was, 4, r, b * 4, k, r, b * 4);
-      qNlerp(was, 8, r, c * 4, k, r, c * 4);
-    }
-    t.fk(pose);
+    reachFaded(pose, t, a, b, c, target, pole, hand, k, this.was);
   }
 
   private readonly was = new Float64Array(12);
@@ -383,12 +370,9 @@ export class Strike {
    * where they were (the knees bend: the foot lock holds a foot at the height the pose has it over the ground).
    */
   private moveHips(pose: Pose, t: PoseTurner, x: number, y: number, z: number): void {
-    const sk = t.skeleton, p = sk.parents[sk.root], v = this.v.subarray(15, 18), feet = this.feet;
+    const feet = this.feet;
     this.legs.forEach((l, i) => feet.set(t.wp.subarray(l[2] * 3, l[2] * 3 + 3), i * 3));
-    v[0] = x; v[1] = y; v[2] = z;
-    if (p >= 0) qInvRotate(t.wr, p * 4, v, 0, v, 0);
-    pose.root[0] += v[0]; pose.root[1] += v[1]; pose.root[2] += v[2];
-    t.fk(pose);
+    t.moveRoot(pose, x, y, z);
     this.legs.forEach((l, i) => t.reach(pose, l[0], l[1], l[2], feet.subarray(i * 3, i * 3 + 3), KNEE));
   }
 
@@ -441,6 +425,38 @@ export class Strike {
       target[2] += HEAD_ROOM + 0.03 - d;
     }
   }
+}
+
+/**
+ * The arm a → b → c reached to `target` (elbow towards `pole`) and the hand turned `hand` (model frame), faded in by
+ * `k` from the pose's own arm (each joint's turn blended, so the elbow never jumps to the solve's side at once). `was`:
+ * 12 numbers of scratch.
+ */
+export function reachFaded(pose: Pose, t: PoseTurner, a: number, b: number, c: number, target: ArrayLike<number>, pole: ArrayLike<number>, hand: ArrayLike<number>, k: number, was: Float64Array): void {
+  const r = pose.rotations;
+  was.set(r.subarray(a * 4, a * 4 + 4), 0); was.set(r.subarray(b * 4, b * 4 + 4), 4); was.set(r.subarray(c * 4, c * 4 + 4), 8);
+  t.reach(pose, a, b, c, target, pole);
+  qInvMul(t.wr, b * 4, hand as Float64Array, 0, r, c * 4);
+  if (k < 1) {
+    qNlerp(was, 0, r, a * 4, k, r, a * 4);
+    qNlerp(was, 4, r, b * 4, k, r, b * 4);
+    qNlerp(was, 8, r, c * 4, k, r, c * 4);
+  }
+  t.fk(pose);
+}
+
+/**
+ * The left hand holding the tongs with the work in their jaws at `work` (model frame): the tongs pointing along `d`
+ * from the hand (unit), their jaws' face towards `up`, the work `mid` (m) along them. Sets `hand` (the hand's turn,
+ * model frame) and gives where the hand is.
+ */
+export function tongsHold(work: readonly number[], d: readonly number[], up: readonly number[], hand: Float64Array, mid = TONGS_WORK): number[] {
+  const g = new Float64Array(4), t = new Float64Array(4), at = [0, 0, 0];
+  gripTurn(d as number[], up as number[], g);
+  qAxisAngle(1, 0, 0, -GRIP_TURN, t, 0);
+  qMul(g, 0, t, 0, hand, 0);
+  qRotate(hand, 0, GRIP_AT_L, 0, at, 0);
+  return [work[0] - d[0] * mid - at[0], work[1] - d[1] * mid - at[1], work[2] - d[2] * mid - at[2]];
 }
 
 /**

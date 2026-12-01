@@ -8,7 +8,7 @@
 import { Rng, angleDiff, deriveSeed, smoothstep } from '@futuremagic/core';
 import { type Database, type Pose, bindPose, boneIndex, createPose, forward, qNlerp, samplePose } from '@futuremagic/motion';
 import { type ActDef, type Posture, type Segment, actOf } from './acts';
-import { clipRange } from './database';
+import { type ClipMarks, clipRange } from './database';
 import type { Place } from './gaze';
 import { boneQuat } from './rig';
 import { toWorld } from '@futuremagic/things';
@@ -126,7 +126,8 @@ export class ActivityPlayer {
   private readonly spine: number;
   private readonly seed: number;
 
-  constructor(readonly db: Database, readonly size: number, seed: number) {
+  /** `marks`: a smith's captured blows' marked frames by clip (a loop with seams is left only at one of them). */
+  constructor(readonly db: Database, readonly size: number, seed: number, private readonly marks: Readonly<Record<string, ClipMarks>> = {}) {
     this.pose = createPose(db.skeleton);
     this.upper = createPose(db.skeleton);
     this.rng = new Rng(deriveSeed(seed, 'acts'));
@@ -134,6 +135,15 @@ export class ActivityPlayer {
     const names = db.skeleton.names;
     this.upperBones = names.map((n, i) => (/clavicle|upperarm|lowerarm|hand|neck|head/.test(n) ? i : -1)).filter((i) => i >= 0);
     this.spine = boneIndex(db.skeleton, 'spine_02');
+  }
+
+  /** Whether the database has a clip (an act's captured form plays when it has all of its clips). */
+  private readonly has = (clip: string): boolean => this.db.clips.some((c) => c.name === clip);
+
+  /** The part of the activity playing and how far into it (s), or null when none plays. */
+  get progress(): { part: 'enter' | 'loop' | 'exit'; age: number } | null {
+    const st = this.stages[this.stage];
+    return st && !this.done ? { part: st.part, age: this.age } : null;
   }
 
   private stretchOf(seg: Segment): Stretch {
@@ -150,7 +160,7 @@ export class ActivityPlayer {
    * `blocked`). Also fixes the act's clips for this person.
    */
   approach(spot: ActSpot, from?: { x: number; z: number }, blocked?: (x: number, z: number, r: number) => boolean): Place {
-    const { def, posture } = actOf(spot.id, spot.posture);
+    const { def, posture } = actOf(spot.id, spot.posture, this.has);
     // Mirrored or not: per person and activity, seeded; never with something held in one hand.
     this.mirrored = !!def.mirror && new Rng(deriveSeed(this.seed, 'mirror', spot.id)).chance(0.5);
     let end: Place = spot;
@@ -180,8 +190,8 @@ export class ActivityPlayer {
 
   /** Starts `spot`'s activity from the body's place `from` (world); `floor`: the ground there. */
   start(spot: ActSpot, from: Place): void {
-    const { def, posture } = actOf(spot.id, spot.posture);
-    this.def = def; this.spot = spot; this.posture = posture; this.done = false;
+    const { def, posture } = actOf(spot.id, spot.posture, this.has);
+    this.def = def; this.spot = spot; this.posture = posture; this.done = false; this.leaveAtSeam = false;
     this.approach(spot);
     const rng = new Rng(deriveSeed(this.seed, 'loop', spot.id));
     const loopSeg = def.loop[rng.int(0, def.loop.length - 1)];
@@ -252,9 +262,27 @@ export class ActivityPlayer {
   private readonly hipsFrom = [0, 0];
   private readonly hipsTo = [0, 0];
 
-  /** Begins the way out (no-op if already on it). */
+  /**
+   * Begins the way out (no-op if already on it). A loop of takes that meet in one stance (a smith's blows: `marks`
+   * seams) plays on to where the next take would begin, and the way out (which starts in that stance) from there.
+   */
   leave(): void {
     if (this.stages[this.stage]?.part === 'exit' || this.done) return;
+    if (this.stages[this.stage]?.part === 'loop' && this.seamsNow()) { this.leaveAtSeam = true; return; }
+    this.leaveNow();
+  }
+
+  /** Leaving at the loop's next seam. */
+  private leaveAtSeam = false;
+
+  /** The seams of the loop playing, if it has them. */
+  private seamsNow(): readonly number[] | null {
+    const st = this.stages[this.stage];
+    return st ? this.marks[this.db.clips[this.db.clipOf[st.stretch.start]]?.name ?? '']?.seams ?? null : null;
+  }
+
+  private leaveNow(): void {
+    this.leaveAtSeam = false;
     this.stages = this.exitStages;
     if (!this.stages.length) { this.done = true; return; }
     this.begin(0, 0);
@@ -344,7 +372,7 @@ export class ActivityPlayer {
       } else if (this.stage + 1 < this.stages.length) { this.begin(this.stage + 1, 0); }
       else { this.done = true; this.weight = 0; return; }
     }
-    const cur = this.stages[this.stage], cs = cur.stretch;
+    const cur = this.stages[this.stage], cs = cur.stretch, from = this.frame - cs.start;
     const driven = cur.part === 'loop' && cs.loop && this.drive ? this.drive(dt, cs.frames) : null;
     const pos = driven ? driven.at : cs.hold ? 0 : (this.t * fps) % (cs.loop ? cs.frames : Infinity);
     this.frame = cs.start + Math.min(cs.frames - 1, Math.floor(pos));
@@ -358,6 +386,11 @@ export class ActivityPlayer {
       for (let i = 0; i < 3; i++) this.pose.root[i] = p.root[i] + (this.pose.root[i] - p.root[i]) * driven.k;
     }
     if (cs.hold) this.heave(dt);
+    // Leaving a loop of takes: from the seam it has just come to (the pose of it there is the way out's first).
+    if (this.leaveAtSeam && cur.part === 'loop') {
+      const now = this.frame - cs.start, seams = this.seamsNow() ?? [];
+      if (seams.some((s) => (from <= now ? s > from && s <= now : s > from || s <= now))) { this.leaveNow(); return; }
+    }
     this.weight = cur.part === 'loop' ? 1 : cur.part === 'enter' ? Math.min(1, this.weight + dt / 0.6) : Math.max(0, this.weight - dt / 0.4);
     this.upperBody(dt);
   }

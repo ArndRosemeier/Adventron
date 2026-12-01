@@ -2,7 +2,7 @@
  * Turning one bone of a pose by a rotation given in the model's frame (its children follow), with the forward
  * kinematics it needs kept at hand. What gaze, the arms' strokes and a body's posture put on top of the clips. Pure.
  */
-import { type Pose, type Skeleton, forward, qAxisAngle, qInvMul, qMul, twoBoneIk } from '@futuremagic/motion';
+import { type Pose, type Skeleton, forward, qAxisAngle, qInvMul, qInvRotate, qMul, twoBoneIk } from '@futuremagic/motion';
 
 export class PoseTurner {
   /** Model-space rotations (4) and head positions (3) per bone, as of the last `fk`. */
@@ -45,6 +45,20 @@ export class PoseTurner {
     pose.rotations[o] = t[4] / l; pose.rotations[o + 1] = t[5] / l; pose.rotations[o + 2] = t[6] / l; pose.rotations[o + 3] = t[7] / l;
     this.fk(pose);
   }
+
+  /**
+   * Moves the skeleton's root (the hips, placed in its parent's frame) by (x, y, z) in the model frame. Call `fk` first;
+   * wr, wp are brought up to date afterwards.
+   */
+  moveRoot(pose: Pose, x: number, y: number, z: number): void {
+    const sk = this.skeleton, p = sk.parents[sk.root], v = this.v;
+    v[0] = x; v[1] = y; v[2] = z;
+    if (p >= 0) qInvRotate(this.wr, p * 4, v, 0, v, 0);
+    pose.root[0] += v[0]; pose.root[1] += v[1]; pose.root[2] += v[2];
+    this.fk(pose);
+  }
+
+  private readonly v = new Float64Array(3);
 
   /**
    * Reaches the chain a → b → c (each the child of the one before: a thigh, shin and ankle; an upper arm, forearm and
