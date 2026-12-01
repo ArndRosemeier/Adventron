@@ -1,11 +1,10 @@
 /**
- * A blow's jolt: whoever is struck (the hero, the cellar's people, the beasts, rats and spiders) is knocked
- * back from it for a moment, on top of whatever clip plays, so a hit always shows, even in the middle of a
- * blow of its own. People bend back at the spine, the head snapping last, and give a step; beasts and the
- * small things are pushed back and tip away from it. Where the body is free, its hit clip (a flinch) plays
- * as well (render/dungeon/CreatureView.ts, render/hero/HeroView.ts).
+ * A blow's jolt for the beasts, rats and spiders: knocked back from it for a moment, on top of whatever clip plays,
+ * so a hit always shows, even in the middle of a blow of its own; they are pushed back and tip away from it. Where
+ * the body is free, its hit clip (a flinch) plays as well (render/dungeon/CreatureView.ts). People's bodies take
+ * blows in physics instead (render/people/struckBody.ts).
  */
-import { Quaternion, Vector3, type Bone, type Object3D } from 'three/webgpu';
+import { Quaternion, Vector3, type Object3D } from 'three/webgpu';
 
 /** When it is strongest (s after the blow) and when it is over. */
 const PEAK = 0.07;
@@ -47,12 +46,8 @@ export class Jolt {
   get amount(): number { return joltAt(this.t) * this.k; }
 }
 
-const UP = new Vector3(0, 1, 0);
 const AXIS = new Vector3();
 const TIP = new Quaternion();
-const TWIST = new Quaternion();
-const PARENT = new Quaternion();
-const LOCAL = new Quaternion();
 
 /** The axis a body tips about to lean along (dx, dz): level, across the push. */
 function across(j: Jolt): Vector3 {
@@ -69,27 +64,4 @@ export function joltRoot(o: Object3D, j: Jolt, push: number, tilt = 0): void {
   o.position.x += j.dx * push * a;
   o.position.z += j.dz * push * a;
   if (tilt) o.quaternion.premultiply(TIP.setFromAxisAngle(across(j), tilt * a));
-}
-
-/** Shares of a person's lean, up the spine (Actors' bones), and of the twist with it. */
-const SPINE: readonly (readonly [string, number, number])[] = [
-  ['spine_01', 0.2, 0.3], ['spine_02', 0.25, 0.4], ['spine_03', 0.25, 0.3], ['neck_01', 0.1, 0], ['head', 0.2, 0],
-];
-
-/**
- * An Actors person's upper body bent back from the blow, after the clip's pose this frame: `lean` radians in all
- * up the spine (the head snapping last), and turned `twist` radians with it. The clip sets these bones again
- * next frame.
- */
-export function joltSpine(bones: readonly Bone[], names: readonly string[], j: Jolt, lean: number, twist = 0.35): void {
-  const a = j.amount;
-  if (a <= 0) return;
-  for (const [name, share, turn] of SPINE) {
-    const b = bones[names.indexOf(name)];
-    if (!b?.parent) continue;
-    // A turn about world axes, put into the bone's own (its parent's frame is fresh: bones above were turned first).
-    TIP.setFromAxisAngle(across(j), lean * share * a).multiply(TWIST.setFromAxisAngle(UP, twist * turn * j.side * a));
-    b.parent.getWorldQuaternion(PARENT);
-    b.quaternion.premultiply(LOCAL.copy(PARENT).invert().multiply(TIP).multiply(PARENT));
-  }
 }

@@ -503,7 +503,8 @@ export async function start(b: Boot): Promise<void> {
         player.teleport(n.x, n.y, n.z, yawTowards(Math.sin(n.yaw), Math.cos(n.yaw)));
         return `You come to under a roof, aching and bound up. ${n.who} is by you.`;
       },
-      still: (on) => paused(on),
+      // Fallen: the hero goes down where they stand, arms up by the head; woken elsewhere, they are up at once.
+      still: (on) => { paused(on); player.hero?.lieDown(on); },
       armed: armHero,
       slain: () => {},
       say: (text, at) => speech.say(text, at),

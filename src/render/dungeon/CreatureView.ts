@@ -23,7 +23,8 @@ import { FADE, HUMAN_PACK, castShadows, packLead, playClip, preparePeople } from
 import { foeClip, foeLook, type FoeDoing } from './foes';
 import type { Stage } from '@futuremagic/stage';
 import { animalBody, poseAnimal, runAbove, type AnimalBody, type AnimalDoing } from './animals';
-import { Jolt, joltRoot, joltSpine } from '../jolt';
+import { Jolt, joltRoot } from '../jolt';
+import { StruckBody } from '../people/struckBody';
 import { limp, limpOf } from '../limp';
 import { PACE } from '../hero/clips';
 import { ORIGIN } from '../origin';
@@ -49,7 +50,7 @@ type Body =
   | { readonly kind: 'critter'; readonly fig: CritterFigure; readonly scale: number }
   | { readonly kind: 'modelled'; readonly fig: ModelledFigure; readonly scale: number }
   | AnimalBody
-  | { readonly kind: 'person'; readonly ch: Character; readonly place: Group; readonly held: Object3D | null; clip: string; drawn: boolean | null };
+  | { readonly kind: 'person'; readonly ch: Character; readonly place: Group; readonly held: Object3D | null; clip: string; drawn: boolean | null; readonly struck: StruckBody; fell: boolean };
 
 interface Shown {
   readonly c: Creature;
@@ -136,7 +137,7 @@ export class CreatureView {
         place.scale.setScalar(b.height / (ch.height || 1.75));
         castShadows(ch.object);
         v.group.add(mover(place));
-        body = { kind: 'person', ch, place, held: b.held ? buildArm(b.held) : null, clip: '', drawn: null };
+        body = { kind: 'person', ch, place, held: b.held ? buildArm(b.held) : null, clip: '', drawn: null, struck: new StruckBody(() => ch.actor, place), fell: false };
       } else if (b.kind === 'rat') {
         if (!rat) {
           const model = await ModelledCreature.load(`${import.meta.env.BASE_URL}creatures/quarry_rat.glb`, ratMaterial);
@@ -207,6 +208,8 @@ export class CreatureView {
         // Knocked back from whoever struck (where it last knew the hero to be), harder the more it took.
         const from = c.seen, took = (s.health - c.health) / Math.max(1, c.def.health);
         s.jolt.hit(from ? c.x - from.x : -Math.cos(c.dir), from ? c.z - from.z : -Math.sin(c.dir), Math.min(1.6, 0.8 + took * 2.5));
+        // A person's body takes it (the den keeps them on their feet: they reel and catch themselves).
+        if (s.body.kind === 'person') s.body.struck.blow(s.jolt.dx, s.jolt.dz, s.jolt.k);
       }
       s.blows = c.blows;
       s.health = c.health;
@@ -258,6 +261,7 @@ export class CreatureView {
         s.body.fig.animate(i, dt, hurtT < 1 ? 1 - hurtT : 0);
       } else {
         const p = s.body;
+        p.struck.beforeClips();
         const fighting = c.state === 'fight' || c.state === 'brawl' || c.state === 'alert' || c.armed;
         const doing: FoeDoing = {
           dead, speed: Math.hypot(vx, vz), fighting,
@@ -283,12 +287,10 @@ export class CreatureView {
         p.place.position.set(X, Y, Z);
         // The den's yaw turns −z; Actors' people face +z.
         p.place.rotation.set(0, yaw + Math.PI, 0);
-        if (!dead) {
-          joltRoot(p.place, s.jolt, 0.08);
-          limp(p.place, lame, s.walked, 1.4, c.def.body.kind === 'humanoid' ? c.def.body.height : 1.7, moving);
-          const f = p.ch.actor.fittedSkeleton;
-          if (f) joltSpine(p.ch.actor.bones, f.names, s.jolt, 0.45);
-        }
+        if (!dead) limp(p.place, lame, s.walked, 1.4, c.def.body.kind === 'humanoid' ? c.def.body.height : 1.7, moving);
+        // Dead, they fall limp where they stood and lie there.
+        if (dead && !p.fell) { p.fell = true; p.struck.fall(true); }
+        p.struck.afterClips(dt);
       }
     }
   }

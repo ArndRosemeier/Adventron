@@ -8,6 +8,7 @@
  * render path: the motion database is built in a worker (src/workers/motion.worker.ts), characters load in Actors'
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
+import { StruckBody } from './struckBody';
 import { Euler, Group, Matrix4, Quaternion, Vector3, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed, smoothstep } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
@@ -61,6 +62,8 @@ interface Shown {
   tick: number;
   /** Where in the posing round it falls (so bodies posed every few frames are spread over them, not all on one). */
   readonly phase: number;
+  /** The body under blows (made at the first). */
+  readonly struck: StruckBody;
 }
 
 /** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
@@ -273,7 +276,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12 });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12, struck: new StruckBody(() => ch.actor, place) });
   }
 
   /**
@@ -326,7 +329,8 @@ export class PeopleBodies {
     if (k) k.wholeAt = this.clock;
     // Far off: posed every few frames (by the time since), and casting no shadow; beyond POSED_ALWAYS, as the budget allows.
     const v = this.viewer, d = v ? Math.hypot(state.x - v.x, state.z - v.z) : 0;
-    const every = Math.max(POSED_EVERY.find(([near]) => d < near)![1], d < POSED_ALWAYS ? 1 : this.stride);
+    // (A body reeling or falling is posed every frame.)
+    const every = s.struck.active ? 1 : Math.max(POSED_EVERY.find(([near]) => d < near)![1], d < POSED_ALWAYS ? 1 : this.stride);
     s.owed += dt;
     if (s.place.visible && (++s.tick + s.phase) % every) return;
     const t0 = performance.now();
@@ -337,6 +341,7 @@ export class PeopleBodies {
     if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
+    s.struck.beforeClips();
     b.update(dt, st);
     // (An empty hand hangs relaxed; one that takes something up opens to close on it, and relaxes again as it lets go.)
     const ease = Math.min(1, dt / RELAX_TIME);
@@ -353,6 +358,7 @@ export class PeopleBodies {
     this.handTools(s, state);
     s.ch.update(dt);
     this.toolsInHand(s);
+    s.struck.afterClips(dt);
     this.upright(s, dt);
     this.spent += performance.now() - t0;
     this.posed++;
@@ -411,6 +417,18 @@ export class PeopleBodies {
       o.updateMatrix();
     }
   }
+
+  /**
+   * Person `id` struck: pushed along (dx, dz) (away from the blow), `k` how hard (1 a plain blow); they reel and catch
+   * themselves (`keepFeet`: the rules keep them up) or go down from it.
+   */
+  blowTo(id: string, dx: number, dz: number, k = 1, keepFeet = true): void { this.shown.get(id)?.struck.blow(dx, dz, k, keepFeet); }
+
+  /** Person `id` falls where they stand: knocked down (guarding the head) or dead (limp, and they lie there). */
+  fell(id: string, dead: boolean): void { this.shown.get(id)?.struck.fall(dead); }
+
+  /** Person `id` gets up from where they lay, over `secs`. */
+  rose(id: string, secs = 1): void { this.shown.get(id)?.struck.rise(secs); }
 
   /** Person `id` is no longer drawn (gone indoors out of sight, or far away). */
   remove(id: string): void {

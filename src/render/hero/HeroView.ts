@@ -22,7 +22,7 @@ import { buildArm, torchFlame, TORCH_TIP } from './arms';
 import { ACTION_CLIPS, HERO_CLIPS, PACE, SIT_DOWN, STAND_UP } from './clips';
 import { gripHeld } from './grips';
 import { FADE, castShadows, handOf, playClip, preparePeople, seatOf } from './play';
-import { Jolt, joltRoot, joltSpine } from '../jolt';
+import { StruckBody } from '../people/struckBody';
 import { inBuild } from './build';
 import { allowOf } from './allow';
 import type { HeroBuildDef } from '../../setting/contract';
@@ -174,8 +174,8 @@ export class HeroView {
   /** Resting: sitting (or sitting down), seconds since it began or ended, standing up, how far down (0 standing, 1 sat). */
   private readonly rest = { on: false, t: 0, rising: false, k: 0 };
   private readonly listeners = new Set<(c: CharacterConfig) => void>();
-  /** The last blow taken: the body knocked back from it, whatever it is doing. */
-  private readonly jolt = new Jolt();
+  /** The body under blows: struck, it reels and steps to catch itself, whatever it is doing; fallen, it lies. */
+  private readonly struckBody = new StruckBody(() => this.front.actor, this.object);
 
   /** Hands-on control of the drawn body's bones (made for it when a scene first plays it). */
   private readonly rigs = new BodyRig(this.object);
@@ -315,7 +315,13 @@ export class HeroView {
   set visible(v: boolean) { this.object.visible = v; }
 
   /** Struck: knocked back along (dx, dz) (away from the blow), `k` how hard (1 a plain blow). */
-  struck(dx: number, dz: number, k = 1): void { this.jolt.hit(dx, dz, k); }
+  struck(dx: number, dz: number, k = 1): void { this.struckBody.blow(dx, dz, k); }
+
+  /** Fallen in a fight (down, guarding the head), or up again: taken elsewhere meanwhile, so the clips have them at once. */
+  lieDown(on: boolean): void {
+    if (on) this.struckBody.fall(false);
+    else this.struckBody.letGo();
+  }
 
   /** The next pose at once, not blended (getting on or off a horse). */
   snap(): void { this.cut = true; }
@@ -329,7 +335,9 @@ export class HeroView {
     const acting = p.action && this.time - p.action.t0 < p.action.dur ? p.action : null;
     const resting = this.stepRest(p, dt);
     const clip = p.puppet?.clip ?? (p.gait === 'ride' ? 'ride' : acting ? ACTION_CLIPS[acting.id] ?? 'sword slash A' : resting ?? this.gaitClip(p, speed));
-    // Bones a scene turned last frame go back as bound first (a finger no clip moves would keep its curl).
+    // The body's pose of last frame off the bones first, then bones a scene turned last frame go back as bound
+    // (a finger no clip moves would keep its curl).
+    this.struckBody.beforeClips();
     if (this.rigged) { this.rigs.current?.relax(); this.rigged = false; }
     if (clip !== this.clip || (acting && acting !== this.actionShown)) {
       this.actionShown = acting;
@@ -353,18 +361,15 @@ export class HeroView {
       o.position.set(p.pos.x, p.pos.y - (clip === 'swim' || clip === 'tread water' ? this.height * SWIM_DROP : 0), p.pos.z);
       if (this.rest.k > 0) this.sitOnGround(p.pos.y, this.rest.k);
     }
-    this.jolt.step(dt);
-    if (p.gait !== 'dead' && p.gait !== 'ride') {
-      joltRoot(o, this.jolt, 0.08);
-      const f = this.front.actor.fittedSkeleton;
-      if (f) joltSpine(this.front.actor.bones, f.names, this.jolt, 0.4);
-    }
     if (p.puppet) this.puppetOn(p.puppet);
     else if (acting?.id === 'level_up') this.armsUp(this.time - acting.t0, acting.dur);
     // A spell is cast with empty hands: the weapon goes away while it gathers and is thrown.
     const drawn = !!p.combat && !acting?.id.startsWith('spell_');
     if (this.held.drawn !== drawn) { this.held.drawn = drawn; this.moveHeld(); }
     this.holdTorch(p, acting, dt);
+    // A scene's puppet or the saddle has the body: no physics there.
+    if (p.puppet || p.gait === 'ride') this.struckBody.letGo();
+    this.struckBody.afterClips(dt);
   }
 
   /**
