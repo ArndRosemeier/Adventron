@@ -73,6 +73,8 @@ export const INN_PROPS: readonly InnProp[] = [
       offers: [
         // A drink in company at a table, on the bench drawn up at one's place, and the mug left there after.
         { activity: 'drink', open: true, minutes: 50, satisfies: { company: 0.5, rest: 0.1 }, leaves: { kind: 'mug', chance: 0.85 }, spots: TABLE_PLACES },
+        // The household eats at its own tables, between the drinkers.
+        { activity: 'eat', by: 'inn-staff', minutes: 25, satisfies: { hunger: 0.8, company: 0.15 }, spots: TABLE_PLACES },
         { activity: 'clear the table', by: 'inn-staff', whenOn: 'vessel', clears: 'vessel', minutes: 4, satisfies: { work: 0.05 }, spots: [{ x: 0, z: 0.75 }] },
       ] },
   },
@@ -120,7 +122,11 @@ export const INN_PROPS: readonly InnProp[] = [
     model: 'inn_hearth',
     kind: { id: 'hearth', extends: 'furniture', tags: ['hearth', 'shelf'], size: { w: 2.09, d: 1.2, h: 2.3 }, surfaces: [{ height: 1.37 }], state: { lit: 1 },
       place: at(1, 'wall', { front: 1.5 }), words: { noun: 'hearth', also: ['fire', 'fireplace'], states: { lit: { 1: 'burning', 0: 'cold' } } },
-      offers: [{ activity: 'tend the fire', by: 'inn-staff', minutes: 10, satisfies: { work: 0.05 }, spots: [{ x: 0.5, z: 0.9, posture: 'kneel' }] }] },
+      offers: [
+        { activity: 'tend the fire', by: 'inn-staff', minutes: 10, satisfies: { work: 0.05 }, spots: [{ x: 0.5, z: 0.9, posture: 'kneel' }] },
+        // The pot hangs over the fire: whoever cooks for the inn stirs it there.
+        { activity: 'cook at the fire', by: 'cook', minutes: 40, satisfies: { work: 0.3 }, spots: [{ x: -0.4, z: 0.95 }] },
+      ] },
   },
   {
     model: 'inn_firewood',

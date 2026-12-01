@@ -13,6 +13,7 @@ import { TRADES, WARDROBE } from './wardrobe';
 export type { PersonLook, Worn } from '@futuremagic/body';
 
 import { castLooks } from './households/looks';
+import { innLooks } from './households/inn';
 
 /** Worn leather, sooty and dark. */
 const LEATHER = '#3a281a';
@@ -44,6 +45,8 @@ export const looks: Readonly<Record<string, PersonLook>> = {
   },
   // The rest of the start town's people (src/setting/classic/households/looks.ts).
   ...castLooks,
+  // The inn's household (src/setting/classic/households/inn.ts).
+  ...innLooks,
 };
 
 /**

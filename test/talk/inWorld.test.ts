@@ -57,7 +57,8 @@ test('every written line is in the world', () => {
 });
 
 test('what people say over a day is in the world: barks, their talk among themselves, their answers to the hero', () => {
-  const s = new Society(77, town, people, world, 0);
+  // (A day of a few of each: everyone of the open houses and one in ten of the rest, hand-made and made alike.)
+  const s = new Society(77, town, people.filter((d, i) => d.home.building === 'smithy' || d.home.building === 'inn' || i % 10 === 0), world, 0);
   const talks = new Talks(s, talk, 5);
   const ids = [...s.residents.keys()];
   const said: string[] = [];

@@ -10,12 +10,12 @@
 import { People, Person, type Beliefs, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
 import { Community, type CommunitySnapshot, type Happening } from '@futuremagic/mind';
 import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
-import { deriveSeed, hashToFloat } from '@futuremagic/core';
+import { deriveSeed, hashString, hashToFloat } from '@futuremagic/core';
 import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
 import type { InhabitantDef } from '../setting/contract';
 import type { Town } from '../world/town';
 import type { Furnished } from '../world/furnish';
-import { toLocalOf, toWorldOf } from '../world/furnish';
+import { householdOf, toLocalOf, toWorldOf } from '../world/furnish';
 import { homeBuilding } from '../world/places';
 import { TownWays, alongWay, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
@@ -100,11 +100,29 @@ export interface SocietySnapshot {
   readonly things: ThingsSnapshot;
 }
 
+/**
+ * A house that stays shut (plan 3c: everyone's home but the open smithy and inn): its household goes in at its door and
+ * is out of sight there (asleep, at table, at work in a shut workshop); its room and yard are names only.
+ */
+interface ShutHome {
+  readonly building: TownBuilding;
+  readonly room: string;
+  readonly yard: string;
+  readonly household: string;
+  readonly shut: true;
+}
+
 interface Resident {
   readonly def: InhabitantDef;
-  readonly home: Furnished;
+  readonly home: Furnished | ShutHome;
   readonly user: Omit<User, 'x' | 'z' | 'needs'>;
 }
+
+/** How many chances of each kind in each room one weighs (`few`). */
+const CHANCES_EACH = 4;
+
+/** How many of those nearest one talks with over a meal, a rest or a mug (`meetAt`). */
+const TALK_WITH = 3;
 
 const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
 const placeOfChance = (c: { thing: string; offer: number; spot: number }) => `spot:${c.thing}|${c.offer}|${c.spot}`;
@@ -134,8 +152,9 @@ export class Society implements World {
     const residents = new Map<string, Resident>();
     for (const d of inhabitants) {
       const b = d.home.town === town.decision.id ? homeBuilding(town.plan, d.home) : undefined;
-      const home = b && f.open.get(b.id);
-      if (!home) continue;
+      if (!b) continue;
+      const room = `${b.kind}:${town.decision.id}#${b.id}`;
+      const home: Furnished | ShutHome = f.open.get(b.id) ?? { building: b, room, yard: `${room}:yard`, household: householdOf(town.decision.id, b), shut: true };
       residents.set(d.id, { def: d, home, user: { id: d.id, tags: d.tags, groups: [home.household] } });
     }
     this.residents = residents;
@@ -160,6 +179,7 @@ export class Society implements World {
       }
       // Each knows their own house and what stands in it, from living there.
       for (const h of new Set([...residents.values()].map((r) => r.home))) {
+        if ('shut' in h) continue;
         const atoms = this.things.find({ area: h.room }).concat(this.things.find({ area: h.yard })).flatMap((t) => sightOf(this.things, t.id));
         const id = `home:${h.room}`;
         this.community.record({ id, time: start, atoms, kind: 'home', place: h.room, salience: 0.05 });
@@ -205,9 +225,14 @@ export class Society implements World {
     const L = wayLength(way), n = Math.ceil(L / PACE_STEP), out = new Float64Array(n + 1), stair = WALK_PER_MINUTE / SECONDS_PER_GAME_MINUTE / STAIR_RISE;
     // (Only the town's steps and floors slow a walk: the land's height is looked up only where one steps onto them or
     // off them, the dearest part of this otherwise.)
-    let was = 0, wasX = 0, wasZ = 0, wasOn: number | null = null;
+    // (Stepped along its legs as it goes, not each sample sought from the way's start.)
+    let was = 0, wasX = 0, wasZ = 0, wasOn: number | null = null, leg = 2, legStart = 0;
     for (let i = 0; i <= n; i++) {
-      const at = Math.min(L, i * PACE_STEP), p = alongWay(way, at), on = this.town.stand(p.x, p.z);
+      const at = Math.min(L, i * PACE_STEP);
+      while (leg < way.length - 2 && at > legStart + Math.hypot(way[leg] - way[leg - 2], way[leg + 1] - way[leg - 1])) {
+        legStart += Math.hypot(way[leg] - way[leg - 2], way[leg + 1] - way[leg - 1]); leg += 2;
+      }
+      const p = alongWay(way.slice(leg - 2, leg + 2), at - legStart), on = this.town.stand(p.x, p.z);
       if (i > 0) {
         const dy = on === null && wasOn === null ? 0 : (on ?? this.world.height(p.x, p.z)) - (wasOn ?? this.world.height(wasX, wasZ));
         out[i] = out[i - 1] + Math.max(at - was, Math.abs(dy) * stair);
@@ -245,7 +270,7 @@ export class Society implements World {
     const out: Opportunity[] = [];
     // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
     const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing));
-    for (const c of chances(this.things, { ...r.user, x: 0, z: 0 }, { t, among, trespass: false })) {
+    for (const c of few(id, chances(this.things, { ...r.user, x: 0, z: 0 }, { t, among, trespass: false }), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
       const o = OFFERED[c.activity];
       if (!o) continue;
       const area = this.things.get(c.thing).area;
@@ -255,6 +280,16 @@ export class Society implements World {
       });
     }
     const home = this.homePlace(r);
+    // A shut house: what one does at home is done indoors, out of sight (sleep, meals, the household's work, a rest).
+    if ('shut' in r.home) {
+      out.push(
+        { activity: 'sleep', place: home, minutes: 60, relieves: { rest: 0.15 }, data: { act: 'sleep' } },
+        { activity: 'eat', place: home, minutes: 30, relieves: { hunger: 0.6, company: 0.08 }, data: { act: 'eat' } },
+        { activity: 'work', place: home, minutes: 45, relieves: { work: 0.11 }, costs: { rest: 0.02, hunger: 0.03 }, data: { act: 'idle' } },
+        { activity: 'chores', place: home, minutes: 40, relieves: { work: 0.1 }, data: { act: 'idle' } },
+        { activity: 'rest', place: home, minutes: 30, relieves: { rest: 0.05 }, data: { act: 'sit' } },
+      );
+    }
     // Out in the town: the inn (where its taproom is laid out, its tables and bar are among what they know of), the
     // well, the market.
     if (!this.innOpen) out.push({ activity: 'inn', place: 'inn', minutes: 60, relieves: { company: 0.3, rest: 0.03 }, data: { act: 'idle' } });
@@ -381,11 +416,7 @@ export class Society implements World {
 
   /** Where a place is. */
   placeOf(place: string): Spot {
-    const had = this.places.get(place);
-    if (had) return had;
-    const s = this.locate(place);
-    this.places.set(place, s);
-    return s;
+    return once(this.places, place, () => this.locate(place));
   }
 
   private locate(place: string): Spot {
@@ -401,6 +432,8 @@ export class Society implements World {
         const seat = this.seatAt(thing, kind, offer, Number(m[3]));
         if (seat) return { ...seat, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
       }
+      // Up the stairs to the rooms above (not laid out): gone from sight at their foot.
+      if (this.things.is(thing, 'upstairs')) return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture: 'stand', hidden: true, ...(house ? { inside: house.building.id } : {}) };
       const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
       const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
       const work = posture === 'stand' && kind.size ? { work: { x: thing.x, y: thing.y + kind.size.h, z: thing.z } } : {};
@@ -408,7 +441,12 @@ export class Society implements World {
     }
     const plan = this.town.plan;
     if (place.startsWith('home:')) {
-      const h = this.town.openHouse(Number(place.slice(5)))!;
+      const h = this.town.openHouse(Number(place.slice(5)));
+      // A shut house: in at its door, out of sight.
+      if (!h) {
+        const b = plan.buildings[Number(place.slice(5))];
+        return { x: b.door[0], y: this.world.height(b.door[0], b.door[1]), z: b.door[1], yaw: 0, posture: 'stand', hidden: true };
+      }
       // Just inside the doorway, looking out.
       const S = h.plan.storeys[0], [x, z] = toWorldOf(h.building, 0, S.b0 + 0.9);
       return { x, y: h.building.floorY + S.y, z, yaw: Math.atan2(h.building.vx, h.building.vz), posture: 'stand', inside: h.building.id };
@@ -541,6 +579,14 @@ export class Society implements World {
 
   /** From a spot in a room out through its doorway to the step before it (`out`), or the other way. */
   private toDoor(id: number, s: Spot, out: boolean): number[] {
+    // (The same spot's way to its door serves every walk from it or to it: worked out once.)
+    return once(this.doors, `${id}|${s.x},${s.z}|${out}`, () => this.doorWay(id, s, out));
+  }
+
+  /** Each spot's way to its house's door (`toDoor`), by house, spot and direction. */
+  private readonly doors = new Map<string, number[]>();
+
+  private doorWay(id: number, s: Spot, out: boolean): number[] {
     const h = this.town.openHouse(id)!, b = h.building, plan: InteriorPlan = h.plan;
     const doorstep: [number, number] = [0, -b.hv - 1.2];
     const p = roomPath(plan, out ? toLocalOf(b, s.x, s.z) : doorstep, out ? doorstep : toLocalOf(b, s.x, s.z));
@@ -627,18 +673,45 @@ export class Society implements World {
 
   /** `id` finished `d` among others there doing the same: they talked while at it. */
   private meetAt(id: string, d: Doing, t: number): void {
+    // (Only with those nearest: at a full inn one talks with the few beside one, not across the room.)
+    const a = this.placeOf(d.place), near: [number, string][] = [];
     for (const other of this.residents.keys()) {
       if (other >= id) continue;
       const o = this.people.get(other).now(t);
       if (o.walking || o.activity !== d.activity) continue;
-      const a = this.placeOf(d.place), b = this.placeOf(o.place);
-      if (Math.hypot(a.x - b.x, a.z - b.z) > 6) continue;
-      this.community.meet({ a: id, b: other, time: t, minutes: Math.min(20, d.minutes), place: d.place });
+      const b = this.placeOf(o.place), r = Math.hypot(a.x - b.x, a.z - b.z);
+      if (r <= 6) near.push([r, other]);
     }
+    near.sort((p, q) => p[0] - q[0] || (p[1] < q[1] ? -1 : 1));
+    for (const [, other] of near.slice(0, TALK_WITH)) this.community.meet({ a: id, b: other, time: t, minutes: Math.min(20, d.minutes), place: d.place });
   }
 }
 
-/** A path in a building's frame (flat a, b pairs) to the world. */
+/**
+ * At most CHANCES_EACH of `all` by each `group` (a full taproom's forty seats are weighed as a few: which few, for
+ * `who`, turns from person to person, so they do not all make for the same bench).
+ */
+function few<T>(who: string, all: readonly T[], group: (c: T) => string): T[] {
+  const by = new Map<string, T[]>();
+  for (const c of all) { const k = group(c); let g = by.get(k); if (!g) by.set(k, g = []); g.push(c); }
+  const out: T[] = [];
+  for (const g of by.values()) {
+    if (g.length <= CHANCES_EACH) { out.push(...g); continue; }
+    const from = Math.floor(hashToFloat(hashString(`${who}|${g.length}|${group(g[0])}`)) * g.length) % g.length;
+    for (let i = 0; i < CHANCES_EACH; i++) out.push(g[(from + i) % g.length]);
+  }
+  return out;
+}
+
+/** `map`'s value for `key`, made by `make` the first time it is asked for. */
+function once<T>(map: Map<string, T>, key: string, make: () => T): T {
+  const had = map.get(key);
+  if (had !== undefined) return had;
+  const v = make();
+  map.set(key, v);
+  return v;
+}
+
 /** Does the segment cross the box |x| < hx, |z| < hz (Liang–Barsky)? */
 function crosses(ax: number, az: number, bx: number, bz: number, hx: number, hz: number): boolean {
   let t0 = 0, t1 = 1;

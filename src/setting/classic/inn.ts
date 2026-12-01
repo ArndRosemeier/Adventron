@@ -28,8 +28,18 @@ for (const face of ['front', 'left'] as const) {
   for (let b = 18; b >= -18; b--) for (let a = -18; a <= 18; a++) TABLES.push([a / 20, b / 20, face]);
 }
 
+/**
+ * The foot of the stairs up to the rooms over the taproom, where the household sleeps: one goes up there out of sight
+ * (the rooms above are not laid out). Laid by the inn's own plan at its stairs; not drawn.
+ */
+const UPSTAIRS = {
+  id: 'upstairs', tags: ['upstairs', 'stairs'], size: { w: 0.9, d: 0.5, h: 0.05 }, solid: false, place: { layer: 0, stand: 'floor' as const },
+  offers: [{ activity: 'sleep', minutes: 480, satisfies: { sleep: 1, rest: 1 }, spots: [{ x: -0.2, z: 0 }, { x: 0, z: 0 }, { x: 0.2, z: 0 }] }],
+  words: { noun: 'stairs', plural: 'stairs', also: ['rooms upstairs'] },
+};
+
 export const inn: InnDef = {
-  kinds: INN_KINDS,
+  kinds: [...INN_KINDS, UPSTAIRS],
   models,
   pack: 'inn',
   lay: [

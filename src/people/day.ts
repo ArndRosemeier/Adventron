@@ -107,6 +107,7 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'clear the bar': { activity: 'work', act: 'tend', minutes: 4, relieves: { work: 0.02 } },
   'mop up': { activity: 'work', act: 'tend', minutes: 3, relieves: { work: 0.02 } },
   'tend the fire': { activity: 'work', act: 'stoke', minutes: 10, relieves: { work: 0.02 } },
+  'cook at the fire': { activity: 'work', act: 'stoke', minutes: 40, relieves: { work: 0.1 } },
 };
 
 /** Habits for a day of work (a smith's: up before six, at the anvil till evening, the inn after supper). */
@@ -201,6 +202,12 @@ const KINDS: Readonly<Record<string, Habits>> = {
   /** Out on the land (the flock, the woods, the snares) from before light till the evening. */
   herder: day({ sleep: abed(20.5, 4), work: span(4.5, 17.25), eat: meals(4.25, 12, 18), inn: span(18.5, 20, 0.4) }),
   /** An alehouse's keeper: brewing in the morning, the rest at noon, pouring from four till late. */
+  /** The inn's keeper: the taproom set to rights in the morning, the bar from late morning till near midnight, a rest after dinner. */
+  innkeeper: day({ sleep: abed(0.25, 6.75), chores: span(7.25, 10, 0.8), work: spans(span(10.5, 14), span(16.25, 0)), eat: meals(7, 14.25, 18.5), rest: span(14.5, 16, 0.9, 0.4) }, false),
+  /** The inn's cook: the pot on before light, dinner and supper served, abed before the last drinkers go. */
+  cook: day({ sleep: abed(22, 5), work: spans(span(5.5, 13), span(16.5, 21)), eat: meals(5.25, 13.25, 21.25), rest: span(13.5, 16, 0.8, 0.4) }, false),
+  /** The potboy: up after the cook, errands and the mopping in the morning, the mugs till the last drinker goes. */
+  potboy: day({ sleep: abed(0.5, 7.5), chores: span(8, 11.5), work: spans(span(12, 14), span(17, 0.25)), market: span(14.5, 15.5, 0.6, 0, 0.25), eat: meals(7.75, 14.25, 16.5), rest: span(15.75, 16.75, 0.6, 0.3) }, false),
   alewife: day({ sleep: abed(23.5, 7), work: spans(span(8, 11), span(16, 23)), chores: span(11.25, 13, 0.7), eat: meals(7.25, 13.25, 15.5), rest: span(13.75, 15.5, 0.9, 0.4) }, false),
 };
 

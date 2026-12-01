@@ -113,6 +113,10 @@ export function furnishInn(
     }
   });
 
+  // At the foot of the stairs up, the way to the rooms above (where the household sleeps, out of sight).
+  const up = plan.stairs.find((x) => x.storey === 0);
+  if (up && things.catalogue.has('upstairs')) layAt('upstairs', up.a - up.da * 0.45, up.b - up.db * 0.45, up.da, up.db, 'up');
+
   // The rest by the kinds' rules.
   dress(things, room, inn.dress, { seed: deriveSeed(seed, 'inn', town, b.id) });
 

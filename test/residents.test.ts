@@ -8,13 +8,15 @@ import { SMALL } from './small';
 
 const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
 const town = terrain.town('town:start')!;
+/** Those who live in the smithy and the inn (the houses that are open): everyone else's day is the same, unseen. */
+const FOLK = classic.inhabitants!.filter((d) => d.home.building === 'smithy' || d.home.building === 'inn');
 const world = { rain: () => 0, light: (t: number) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)), height: (x: number, z: number) => terrain.height(x, z) };
 
 test('the bodies follow the day: at the anvil with his hammer, a walk with its pace and looking at a stranger who comes close', () => {
   const frames = new Map<string, ResidentBody>(), gone: string[] = [];
   const anvils: { x: number; z: number; work: { y: number } }[] = [];
   const bodies = { add: () => {}, frame: (_dt: number, id: string, s: ResidentBody) => void frames.set(id, s), remove: (id: string) => void gone.push(id), anvil: (spot: { x: number; z: number }, work: { x: number; y: number; z: number }) => void anvils.push({ ...spot, work }) };
-  const r = new Residents(1234, town, classic.inhabitants!, world, bodies);
+  const r = new Residents(1234, town, FOLK, world, bodies);
   const far = { x: 0, y: 0, z: 0 }, rate = 24 / 60; // a game day in an hour: 0.4 game minutes a second
   // Ten in the morning: the smith at work, his hammer in hand, nobody to look at.
   r.update(0.016, 600, rate, far);
@@ -41,7 +43,7 @@ test('the bodies follow the day: at the anvil with his hammer, a walk with its p
 test('up the smithy\'s steps a body is given a stair\'s pace, on the level a walk\'s', () => {
   const frames = new Map<string, ResidentBody>();
   const bodies = { add: () => {}, frame: (_dt: number, id: string, s: ResidentBody) => void frames.set(id, s), remove: () => {} };
-  const r = new Residents(1234, town, classic.inhabitants!, world, bodies);
+  const r = new Residents(1234, town, FOLK, world, bodies);
   // A game minute a game minute: the pace handed over is the body's in metres a second (a flat walk 1.3 m/s).
   const rate = 1 / 2.5, far = { x: 0, y: 0, z: 0 };
   let onSteps = 0, onLevel = 0, fastest = 0;

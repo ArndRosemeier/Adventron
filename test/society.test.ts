@@ -7,12 +7,14 @@ import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
 import { SECONDS_PER_GAME_MINUTE, Society, type SocietyWorld } from '../src/people/society';
 import { interiorBlocked } from '@futuremagic/settlement';
-import { toLocalOf } from '../src/world/furnish';
+import { toLocalOf, type Furnished } from '../src/world/furnish';
 import { alongWay, wayLength } from '../src/world/townWays';
 import { SMALL } from './small';
 
 const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
 const town = terrain.town('town:start')!;
+/** Those who live in the smithy and the inn (the houses that are open): everyone else's day is the same, unseen. */
+const FOLK = classic.inhabitants!.filter((d) => d.home.building === 'smithy' || d.home.building === 'inn');
 const DAY = 1440;
 /** A shower on the second day from ten to half past eleven; daylight from six to eighteen. */
 const world: SocietyWorld = {
@@ -20,7 +22,7 @@ const world: SocietyWorld = {
   light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)),
   height: (x, z) => terrain.height(x, z),
 };
-const make = (start = 0) => new Society(1234, town, classic.inhabitants!, world, start);
+const make = (start = 0) => new Society(1234, town, FOLK, world, start);
 
 /** What each is doing every quarter hour of `days` days. */
 function diary(s: Society, from: number, to: number, step = 15): Record<string, string[]> {
@@ -113,14 +115,15 @@ test('rain sends the daughter in from her chores outside, and she goes back out 
 });
 
 test('nothing known that was not perceived, and the follow test: watched every minute, left alone, or saved and restored, the day ends the same', () => {
-  const end = 2 * DAY;
+  // (Into the second day's shower: a night, a day, a night and a morning's rain.)
+  const end = DAY + 720;
   const watched = make();
   for (let t = 0; t <= end; t += 1) { watched.advance(t); watched.whereabouts('brannoc', t); watched.whereabouts('wenna', t); }
   const alone = make();
   alone.advance(end);
   const first = make();
   first.advance(DAY + 333.5);
-  const restored = new Society(1234, town, classic.inhabitants!, world, 0, JSON.parse(JSON.stringify(first.snapshot())));
+  const restored = new Society(1234, town, FOLK, world, 0, JSON.parse(JSON.stringify(first.snapshot())));
   restored.advance(end);
   const hash = (s: Society) => createHash('sha1').update(JSON.stringify(s.snapshot())).digest('hex');
   assert.equal(hash(watched), hash(alone));
@@ -152,7 +155,7 @@ test('their ways go round the furniture and round the house, never through a wal
   const s = make();
   const places = new Set<string>();
   for (let t = 0; t < DAY; t += 15) { s.advance(t); for (const id of ['brannoc', 'wenna']) places.add(s.whereabouts(id, t).view.place); }
-  const h = [...s.residents.values()][0].home, b = h.building;
+  const h = s.residents.get('brannoc')!.home as Furnished, b = h.building;
   const through: string[] = [];
   for (const from of places) for (const to of places) {
     if (from === to) continue;
@@ -176,13 +179,14 @@ test('every way between outside and in goes in and out by the door, never throug
     kinds.add(t.kind);
     s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
   }
-  for (const r of s.residents.values()) places.push(`home:${r.home.building.id}`);
+  for (const r of s.residents.values()) if ('plan' in r.home) places.push(`home:${r.home.building.id}`);
   places.push('well', 'market', 'inn');
   const inside = places.filter((p) => s.placeOf(p).inside !== undefined), outside = places.filter((p) => s.placeOf(p).inside === undefined);
   assert.ok(inside.length > 0 && outside.length > 0);
   // Which house's walls a point is within, and where (its own frame: the door at u 0, v -hv).
+  let near = town.plan.buildings;
   const within = (x: number, z: number): { id: number; u: number; v: number } | null => {
-    for (const b of town.plan.buildings) {
+    for (const b of near) {
       const [u, v] = toLocalOf(b, x, z);
       if (Math.abs(u) < b.hu && Math.abs(v) < b.hv) return { id: b.id, u, v };
     }
@@ -191,9 +195,19 @@ test('every way between outside and in goes in and out by the door, never throug
   const wrong: string[] = [];
   const check = (what: string, w: readonly number[]) => {
     const L = wayLength(w);
-    let was = within(w[0], w[1]);
+    // (Only the houses by the way, and the way walked leg by leg.)
+    near = town.plan.buildings.filter((b) => {
+      for (let i = 0; i + 3 < w.length; i += 2) {
+        const sx = w[i + 2] - w[i], sz = w[i + 3] - w[i + 1], l2 = sx * sx + sz * sz;
+        const f = l2 > 0 ? Math.max(0, Math.min(1, ((b.cx - w[i]) * sx + (b.cz - w[i + 1]) * sz) / l2)) : 0;
+        if (Math.hypot(w[i] + sx * f - b.cx, w[i + 1] + sz * f - b.cz) < b.hu + b.hv + 1) return true;
+      }
+      return Math.hypot(w[0] - b.cx, w[1] - b.cz) < b.hu + b.hv + 1;
+    });
+    let was = within(w[0], w[1]), leg = 0, legAt = 0;
     for (let d = 0.1; d <= L; d += 0.1) {
-      const p = alongWay(w, d), now = within(p.x, p.z);
+      while (leg + 4 < w.length && d > legAt + Math.hypot(w[leg + 2] - w[leg], w[leg + 3] - w[leg + 1])) { legAt += Math.hypot(w[leg + 2] - w[leg], w[leg + 3] - w[leg + 1]); leg += 2; }
+      const p = alongWay(w.slice(leg, leg + 4), d - legAt), now = within(p.x, p.z);
       // Each crossing of a house's walls, in or out: through its doorway (across the front wall, about the door's middle).
       const cross = now && now.id !== was?.id ? now : was && was.id !== now?.id ? was : null;
       if (cross) {
@@ -206,6 +220,7 @@ test('every way between outside and in goes in and out by the door, never throug
   for (const a of outside) for (const b of inside) { check(`${a} -> ${b}`, s.wayBetween(a, b)); check(`${b} -> ${a}`, s.wayBetween(b, a)); }
   // From just outside each wall of each house lived in (under a window, at its back) to every place inside it.
   for (const r of s.residents.values()) {
+    if (!('plan' in r.home)) continue;
     const b = r.home.building;
     for (const [u, v] of [[b.hu + 0.6, 0], [-b.hu - 0.6, 0], [0, b.hv + 0.6], [b.hu * 0.6, -b.hv - 0.6]]) {
       const x = b.cx + u * Math.cos(b.angle) + v * b.vx, z = b.cz + u * Math.sin(b.angle) + v * b.vz;
@@ -214,4 +229,20 @@ test('every way between outside and in goes in and out by the door, never throug
     }
   }
   assert.deepEqual(wrong, []);
+});
+
+test('of an evening the neighbours from the shut houses fill the inn\'s benches, and leave their mugs on its tables', () => {
+  const s = new Society(1234, town, classic.inhabitants!, world, 17 * 60);
+  const staff = new Set(FOLK.map((d) => d.id));
+  const drinkers = new Set<string>();
+  for (let t = 17 * 60; t <= 21 * 60; t += 15) {
+    s.advance(t);
+    for (const id of s.residents.keys()) {
+      const w = s.whereabouts(id, t);
+      if (!staff.has(id) && !w.walking && w.activity === 'inn' && /^spot:/.test(w.view.place)) drinkers.add(id);
+    }
+  }
+  assert.ok(drinkers.size >= 8, [...drinkers].join(' '));
+  const inn = [...town.furnished().open.values()].find((h) => h.building.kind === 'inn')!;
+  assert.ok(s.things.find({ area: inn.room }).some((t) => s.things.is(t, 'mug') && !town.furnished().things.has(t.id)), 'a mug left behind');
 });

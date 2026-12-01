@@ -9,6 +9,7 @@
  */
 import type { InhabitantDef } from '../contract';
 import { edge } from './households/edge';
+import { innFolk } from './households/inn';
 import { market } from './households/market';
 import { quay } from './households/quay';
 
@@ -83,5 +84,5 @@ export const inhabitants: readonly InhabitantDef[] = [
     },
   },
   // The rest of the start town's people, by where they live (src/setting/classic/households).
-  ...market, ...quay, ...edge,
+  ...market, ...quay, ...edge, ...innFolk,
 ];
