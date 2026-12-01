@@ -1500,6 +1500,45 @@ export interface InhabitantDef {
   readonly traits: { readonly openness?: number; readonly conscientiousness?: number; readonly extraversion?: number; readonly agreeableness?: number; readonly neuroticism?: number };
   /** Who they already know and how (kin, a neighbour): liking, trust, respect -1..1, familiarity 0..1 as a floor. */
   readonly knows: readonly { readonly other: string; readonly ties: readonly string[]; readonly liking: number; readonly trust: number; readonly respect: number; readonly familiarity: number }[];
+  /** How they talk, and their own lines (plan 3c, 3d). Without one they speak in the shared lines of their temperament. */
+  readonly voice?: VoiceDef;
+}
+
+/**
+ * The moments a person speaks (plan 3d). In talk: `greet` someone they know, `greetStranger` first words to someone
+ * they do not, `wellGood` and `wellLow` asked how they are (by mood), `askBack` the question returned, `farewell`,
+ * `thanked` (answering thanks), `dontKnow` asked what they have no word of, `notFollowing` (they did not understand),
+ * `sawIt` and `toldBy` (how they know: {who} told them), `heard` (taking in news), `musing` (a thought of their own
+ * between other things), `agree` (answering one). Barks, picked by rules from what they believe, feel and do: `rain`,
+ * `morning`, `evening`, `lateOut` (abroad after dark), `working`, `resting`, `tired`, `afraid` (foes or a fight
+ * near, as they believe), `relief` (it is over), `worried` (someone dear in trouble, as they believe), `cheerful`,
+ * `sour` (angry or out of sorts), `downcast` (sad), `seeFriend` and `seeRival` (passing someone they like or not),
+ * `strangerNear` (muttered as a stranger passes).
+ */
+export const SAY_WHEN = [
+  'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree',
+  'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear',
+] as const;
+export type SayWhen = (typeof SAY_WHEN)[number];
+
+/**
+ * How a person talks (plan 3c, A7, A13). Lines are in character and in the world: never a word about levels, quests,
+ * players, games or any other mechanic (test/talk/inWorld.test.ts reads every one). Slots: {them} whoever they speak to,
+ * as they would name them ("Wenna", "stranger"); {who} whom the line is about; {place}; {foe} (a kind of foe, plural:
+ * "goblins"); {thing}. One sentence or two, at most 90 characters a sentence.
+ */
+export interface VoiceDef {
+  /** How high their voice sits, and how quickly they talk (bubbles stay longer for slow talkers). */
+  readonly pitch: 'low' | 'middle' | 'high';
+  readonly pace: 'slow' | 'even' | 'quick';
+  /** A few words of direction for whoever writes their lines: 'clipped, never wastes a word', 'rambles, circles back'. */
+  readonly manner: string;
+  /** Two to four turns of phrase of their own ("Mind the tide.", "Well, now."): said between other things, never anyone else's. */
+  readonly sayings: readonly string[];
+  /** What they talk about given the chance (their trade first), as they would name it ("the forge"), and why it holds them. */
+  readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
+  /** Their own lines by moment, used before their temperament's shared ones. Moments left out use the shared lines. */
+  readonly says: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
 }
 
 /** How a kind is drawn: a fitting of the building's interior (`InteriorFixtureKind`) or out of doors (`FixtureKind`). */
