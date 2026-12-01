@@ -271,8 +271,7 @@ export class PeopleBodies {
     if (!fitted) throw new Error('no fitted skeleton');
     const rig = bodyRig(fitted as unknown as FittedLike);
     // (Out of walls and furniture, and out of one another and the hero: a body never walks into another.)
-    const walls = this.blocked;
-    const body = new PersonBody(shared, rig, { seed, ground: this.ground, blocked: (x, z, r) => !!walls?.(x, z, r) || this.crowdAt(id, x, z, r) });
+    const body = new PersonBody(shared, rig, { seed, ground: this.ground, blocked: this.keepsOut(id) });
     const place = new Group();
     place.name = id;
     place.add(ch.object);
@@ -333,8 +332,14 @@ export class PeopleBodies {
   private hero: { x: number; y: number; z: number } | null = null;
 
   /** Where the hero stands now (world), each frame. */
-  heroAt(x: number, y: number, z: number): void {
+  heroStands(x: number, y: number, z: number): void {
     if (this.hero) { this.hero.x = x; this.hero.y = y; this.hero.z = z; } else this.hero = { x, y, z };
+  }
+
+  /** What person `id`'s body keeps out of: walls, furniture, the others and the hero. */
+  private keepsOut(id: string): (x: number, z: number, r: number) => boolean {
+    const walls = this.blocked;
+    return (x, z, r) => !!walls?.(x, z, r) || this.crowdAt(id, x, z, r);
   }
 
   /** Whether a body `r` round at (x, z) would stand in another drawn whole (not `id`'s own) or in the hero. */
@@ -353,7 +358,7 @@ export class PeopleBodies {
    * Does a body `r` round at (x, z), its feet at `y`, press into one of the people (the hero walking into them)? One
    * already touching where it stands now, (ax, az), lets it go, so it is never stuck in someone.
    */
-  pressedBy(x: number, z: number, r: number, y: number, ax: number, az: number): boolean {
+  pressesInto(x: number, z: number, r: number, y: number, ax: number, az: number): boolean {
     for (const s of this.shown.values()) {
       if (!s.place.visible) continue;
       const p = s.body.place, reach = r + PERSON_ROOM;
