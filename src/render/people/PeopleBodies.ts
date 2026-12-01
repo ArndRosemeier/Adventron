@@ -408,7 +408,7 @@ export class PeopleBodies {
   }
 
   /** Where person `id`'s body stands, while it is drawn (null: not drawn, or loaded but not yet shown). */
-  where(id: string): { x: number; z: number } | null { const s = this.shown.get(id); return s?.place.visible ? { x: s.body.place.x, z: s.body.place.z } : null; }
+  where(id: string): { x: number; y: number; z: number } | null { const s = this.shown.get(id), p = s?.body.place; return p && s.place.visible ? { x: p.x, y: p.y, z: p.z } : null; }
 
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {
