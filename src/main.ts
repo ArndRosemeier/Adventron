@@ -250,7 +250,8 @@ export async function start(b: Boot): Promise<void> {
     settlements.useMasks();
     // The town's people (plan 2e): their day kept to the sky's clock, the same whether anyone watches or not.
     const peopleTown = setting.inhabitants?.length ? terrain.town(setting.inhabitants[0].home.town) : undefined;
-    const people = new PeopleBodies(view.stage, view.renderer, seed);
+    // (Their feet on the town's floors and steps where there are any, else on the ground.)
+    const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => peopleTown?.stand(x, z) ?? terrain.height(x, z));
     const residents = peopleTown ? new Residents(seed, peopleTown, setting.inhabitants!, {
       rain: (x, z, t) => weather.state(x, z, t / 60).rain,
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),

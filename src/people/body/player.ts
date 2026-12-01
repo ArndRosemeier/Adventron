@@ -208,7 +208,9 @@ export class ActivityPlayer {
     this.upperNext = this.rng.range(2, 6);
     this.upperT = -1;
     this.upperStretch = def.upper ? this.stretchOf({ clip: def.upper }) : null;
-    this.begin(0, loop.loop ? rng.int(0, loop.frames - 1) / this.db.fps : 0);
+    // (A loop gone straight into starts at a seeded phase; a way into it (sitting down) is played from its start, the
+    // whole of its travel: the place it starts from was chosen for that, `approach`.)
+    this.begin(0, this.stages[0].part === 'loop' && loop.loop ? rng.int(0, loop.frames - 1) / this.db.fps : 0);
   }
 
   /**

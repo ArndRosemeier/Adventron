@@ -116,6 +116,9 @@ function toolReach(k: number): number {
   return k < TOOLS_TAKEN ? smoothstep(0.02, TOOLS_TAKEN, k) : 1 - smoothstep(TOOLS_TAKEN, 0.65, k);
 }
 
+/** Walking up or down (a step, a sill): how quickly the body follows the ground's height (half-life, s), and at most (m/s). */
+const RISE_HALFLIFE = 0.06, RISE = 2;
+
 /** How long a draw of the thread takes, sewing (s). */
 const SEW_DRAW = 0.9;
 /** Which way a straight knee bends: forward. */
@@ -349,7 +352,10 @@ export class PersonBody {
     this.raw.rotations.set(mm.pose.rotations);
     this.raw.root.set(mm.pose.root);
     this.place.x = mm.x * s; this.place.z = mm.z * s; this.place.yaw = mm.yaw;
-    this.place.y = this.ground ? this.ground(this.place.x, this.place.z) : st.y;
+    // Up and down with the ground or floor under the body (its own, not the game's place a step ahead): over a sill,
+    // up a doorstep or the steps to a door as one climbs them, eased and never faster than a quick step goes up.
+    const gy = this.ground ? this.ground(this.place.x, this.place.z) : st.y, dy = gy - this.place.y;
+    this.place.y += clamp(dy * (1 - 2 ** (-dt / RISE_HALFLIFE)), -RISE * dt, RISE * dt);
     // On the spot (or near enough after trying a while): into the activity.
     if (act && a && near) {
       const d = Math.hypot(this.place.x - a.x, this.place.z - a.z), turn = Math.abs(angleDiff(this.place.yaw, a.yaw));
@@ -459,6 +465,7 @@ export class PersonBody {
     if (spot && work === 'hammer') this.toolSpot = spot;
     const reach = (work === 'hammer' || this.strike) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
     if (reach > 0) this.reachTools(pose, reach, anvilTools(this.toolSpot!, this.workWorld!));
+    this.toolsDown = reach;
     const atAnvil = (work === 'hammer' || !!this.strike) && this.armK > TOOLS_TAKEN;
     this.holding = atAnvil ? st.hold ?? 'hammer' : null;
     this.holdingLeft = atAnvil && (onWork || !this.strike) ? 'tongs' : null;
@@ -688,6 +695,16 @@ export class PersonBody {
       t.fk(pose);
     }
   }
+  /**
+   * How far the hands are down at the hammer and tongs lying on the anvil (0..1): 1 as they are taken up or laid down,
+   * when the tools in hand are where they lie (the render side lays them so over the reach).
+   */
+  toolsDown = 0;
+  /** Where the hammer and tongs lie on the anvil the body works at (while it is at it). */
+  get toolsRest(): { hammer: ToolRest; tongs: ToolRest } | null {
+    return this.toolSpot && this.workWorld ? anvilTools(this.toolSpot, this.workWorld) : null;
+  }
+
   /** The spot before the anvil the body last worked at (where its hammer and tongs lie). */
   private toolSpot: { x: number; z: number } | null = null;
   private readonly toolAt = [[0, 0, 0], [0, 0, 0]];

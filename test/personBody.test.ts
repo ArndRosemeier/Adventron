@@ -161,6 +161,21 @@ test('getting up from bed is one way out (sitting up, standing, walking off), no
   assert.ok(held.worst < HELD, `a held foot slid ${held.worst.toFixed(3)} m`);
 });
 
+test('up the steps to a door the body climbs with its own feet, never jumping to the height of the game\'s place', () => {
+  // Two steps of 25 cm from x = 2 and x = 2.3 (the game's place leads the body, already up them before it).
+  const ground = (x: number) => (x > 2.3 ? 0.5 : x > 2 ? 0.25 : 0);
+  const body = new PersonBody(synthMotion(), bodyRig(fitted(1)), { seed: 7, ground: (x) => ground(x) });
+  let x = 0, worst = 0, was = 0;
+  for (let t = 0; t < 5; t += DT) {
+    x = Math.min(4, x + 1.2 * DT);
+    body.update(DT, { x, y: ground(x), z: 0, yaw: EAST, want: x < 4 ? { vx: 1.2, vz: 0, yaw: EAST } : null });
+    if (t > 0) worst = Math.max(worst, Math.abs(body.place.y - was));
+    was = body.place.y;
+  }
+  assert.ok(worst < 0.04, `rose ${worst.toFixed(3)} m in a frame`);
+  assert.ok(Math.abs(body.place.y - 0.5) < 0.01, `up on the top: ${body.place.y.toFixed(3)}`);
+});
+
 test('a body gets into bed from the side it comes from, and out on that side again', () => {
   const bed = { id: 'sleep', posture: 'lie' as const, x: 2, y: 0, z: 0, yaw: EAST, surface: 0.55 };
   for (const side of [1, -1]) {

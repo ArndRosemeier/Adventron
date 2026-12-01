@@ -8,7 +8,7 @@
  * render path: the motion database is built in a worker (src/workers/motion.worker.ts), characters load in Actors'
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
-import { Group, Matrix4, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Group, Matrix4, Quaternion, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
@@ -19,7 +19,7 @@ import { createMotionPool } from '../../workers/pool';
 import { type BodyState, type FittedLike, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, anvilTools, bodyRig, toFullPose } from '../../people/body';
 import { looks, type PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
-import { grip } from '../hero/grips';
+import { GRIPS, grip } from '../hero/grips';
 import { HUMAN_PACK, castShadows, packLead, preparePeople } from '../hero/play';
 import { mover } from '../moverShadow';
 import { ORIGIN } from '../origin';
@@ -61,6 +61,28 @@ function lay(o: Object3D, rest: ToolRest): void {
   o.position.set(rest.grip.x, rest.grip.y, rest.grip.z);
   // (Building meshes do not update their own matrix.)
   o.updateMatrix();
+}
+
+const held = new Matrix4(), lying = new Matrix4(), inv = new Matrix4();
+const pA = new Vector3(), pB = new Vector3(), qA = new Quaternion(), qB = new Quaternion(), sA = new Vector3(), sB = new Vector3();
+/**
+ * A tool in hand (`tool` on `bone` in its grip, `hand`) laid by `k` towards where it lies on the anvil (`rest`, the
+ * group's frame): all of the way as the hand takes it up or lays it down, so it goes into the hand from there and back
+ * onto the anvil from the hand, never through it.
+ */
+function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', rest: ToolRest, group: Object3D, k: number): void {
+  tool.position.copy(GRIPS[hand].at);
+  tool.quaternion.copy(GRIPS[hand].turn);
+  tool.updateMatrix();
+  if (k <= 0) return;
+  bone.updateWorldMatrix(true, false);
+  group.updateWorldMatrix(true, false);
+  held.multiplyMatrices(bone.matrixWorld, tool.matrix).decompose(pA, qA, sA);
+  basis.makeBasis(new Vector3(...rest.x), new Vector3(...rest.y), new Vector3(...rest.z)).setPosition(rest.grip.x, rest.grip.y, rest.grip.z);
+  lying.multiplyMatrices(group.matrixWorld, basis).decompose(pB, qB, sB);
+  held.compose(pA.lerp(pB, k), qA.slerp(qB, k), sA);
+  held.premultiply(inv.copy(bone.matrixWorld).invert()).decompose(tool.position, tool.quaternion, sB);
+  tool.updateMatrix();
 }
 
 export class PeopleBodies {
@@ -189,6 +211,16 @@ export class PeopleBodies {
       s.ch.actor.setGrip('l', holdL ? 1 : 0);
     }
     s.ch.update(dt);
+    this.toolsInHand(s);
+  }
+
+  /** The hammer and tongs in `s`'s hands going into them from where they lie on the anvil, and back onto it. */
+  private toolsInHand(s: Shown): void {
+    const b = s.body, rest = b.toolsRest, bones = s.ch.actor.bones;
+    if (!rest || !(s.holding || s.holdingLeft)) return;
+    const br = bones.find((x) => x.name === 'hand_r'), bl = bones.find((x) => x.name === 'hand_l');
+    if (s.holding && br) layFromHand(s.hammer, br, 'hand_r', rest.hammer, this.group, b.toolsDown);
+    if (s.holdingLeft && bl) layFromHand(s.tongs, bl, 'hand_l', rest.tongs, this.group, b.toolsDown);
   }
 
   /** Person `id` is no longer drawn (gone indoors out of sight, or far away). */
