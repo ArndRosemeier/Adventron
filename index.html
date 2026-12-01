@@ -33,6 +33,23 @@
     <div id="loading"><div class="name">Adventron</div><div class="step">Loading</div></div>
     <noscript><p style="position:fixed;inset:0;z-index:30;margin:0;padding:40vh 16px 0;text-align:center">Adventron needs JavaScript.</p></noscript>
     <div id="hud"></div>
+    <script>
+      // A page kept from before the last release asks for game files the new one no longer has (the host keeps a page
+      // a few minutes): the start would hang on its loading screen. Then the page is fetched again, once a minute at most.
+      (function () {
+        var again = function () {
+          try {
+            var last = Number(sessionStorage.getItem('adventron.reloaded') || 0);
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem('adventron.reloaded', String(Date.now()));
+          } catch (e) { return; }
+          location.reload();
+        };
+        window.__reloadStale = again;
+        addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') again(); }, true);
+        addEventListener('unhandledrejection', function (e) { if (/dynamically imported module|Importing a module script failed/i.test(String(e.reason && e.reason.message))) again(); });
+      })();
+    </script>
     <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>
