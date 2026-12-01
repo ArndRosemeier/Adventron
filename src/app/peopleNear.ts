@@ -115,7 +115,8 @@ export class PeopleNear {
   update(dt: number, t: number, rate: number, hero: Hero, eye: { readonly x: number; readonly z: number } = hero): void {
     for (const s of this.all) {
       if (!s.awake && s.town.near(eye.x, eye.z, WAKE)) s.awake = true;
-      else if (s.awake && !s.town.near(eye.x, eye.z, SLEEP)) { s.awake = s.ready = false; s.residents?.hide(); }
+      // (Not while some of its people are out with the hero, however far: they go where the hero goes.)
+      else if (s.awake && !s.town.near(eye.x, eye.z, SLEEP) && !s.residents?.societyNow?.followers.length) { s.awake = s.ready = false; s.residents?.hide(); }
     }
     // The nearest first: of two brought on in one frame, the one the eye goes into.
     const near = this.all.filter((s) => s.awake).sort((a, b) => fromMiddle(a, eye) - fromMiddle(b, eye));

@@ -99,6 +99,11 @@ export const REACTIONS: readonly ReactionSpec[] = [
   // On a journey (src/people/travel.ts): down the road and away until back; one from elsewhere, staying at the inn.
   { kind: 'away', priority: 8, responses: [{ id: 'go', activity: 'away', considerations: [] }] },
   { kind: 'visit', priority: 8, responses: [{ id: 'stay', activity: 'visit', considerations: [] }] },
+  // Gone along with the hero (plan 4c): with them until they part; leaving of their own accord, they say why and go.
+  { kind: 'follow', priority: 6, responses: [{ id: 'follow', activity: 'follow', here: true, considerations: [] }] },
+  { kind: 'leave_hurt', priority: 7, responses: [{ id: 'go', activity: 'leave_hurt', here: true, minutes: 10, considerations: [] }] },
+  { kind: 'leave_home', priority: 7, responses: [{ id: 'go', activity: 'leave_home', here: true, minutes: 10, considerations: [] }] },
+  { kind: 'leave_night', priority: 7, responses: [{ id: 'go', activity: 'leave_night', here: true, minutes: 10, considerations: [] }] },
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */

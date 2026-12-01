@@ -109,3 +109,26 @@ test('two who like each other go out together, and one leaves when someone of th
   const again = new Society(SEED, town, folk, world, 0, s.snapshot());
   assert.deepEqual(again.partyOf(b.id), s.partyOf(b.id), 'saved and restored');
 });
+
+test('asked along by the hero, an adventurer may come, goes with them, and goes home at nightfall saying so', () => {
+  const town = terrain.town('town:start')!;
+  const folk = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => !d.tags.includes('child') && d.day !== 'carter').slice(0, 6);
+  const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps: () => [] };
+  const s = new Society(SEED, town, folk, world, 0);
+  const who = folk[1].id;
+  assert.equal(s.mayAskAlong(who, 600), false, 'one who does not adventure is not asked');
+  s.takeUpAdventuring(who, 'fame', 600);
+  let t = 600, yes = false;
+  for (; t < 1000 && !yes; t += 7) yes = s.askAlong(who, t);
+  assert.ok(yes, 'some time they say yes');
+  s.advance(t + 30);
+  assert.deepEqual(s.followers, [who]);
+  assert.equal(s.people.get(who).now(t + 30).activity, 'follow');
+  const night = 21 * 60 + 35;
+  s.advance(night);
+  assert.deepEqual(s.followers, [], 'home at nightfall');
+  assert.equal(s.people.get(who).now(night).activity, 'leave_night', 'saying so as they go');
+  assert.ok(s.community.belief(who, { predicate: 'left', args: { who, with: 'hero' } }, night));
+  s.advance(night + 30);
+  assert.notEqual(s.people.get(who).now(night + 30).activity, 'follow');
+});

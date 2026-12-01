@@ -6,6 +6,7 @@
  * The hero is a stranger here: coming close is a happening the residents may see and answer (a greeting), and a
  * person near looks at whoever stands before them.
  */
+import { yawTowards } from '../game/walker';
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
 import { alongWay, nearestAlong } from '../world/townWays';
@@ -19,6 +20,8 @@ const DAY = 1440;
 const GREET_NEAR = 4.5, GREET_AGAIN = 120;
 /** How near the hero draws a waking person's eyes (m). */
 const LOOK_NEAR = 7;
+/** One out with the hero keeps about this far from them (m). */
+const BESIDE = 2.2;
 /** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
 const ONTO_SPOT = 0.8;
 /** Within this of the hero a body counts as seen (m). */
@@ -182,6 +185,18 @@ export class Residents {
     return c;
   }
 
+  /**
+   * One out with the hero (plan 4c): their body keeps a couple of paces from them, on the side it is already on (each
+   * follower a little round from the last), walking after them as they go and facing them when they stop.
+   */
+  private alongWithHero(s: Society, w: Whereabouts, t: number, hero: Hero, id: string): ResidentBody {
+    const at = this.bodies?.where?.(id) ?? w, i = s.followers.indexOf(id);
+    const away = yawTowards(hero.x - at.x, hero.z - at.z) + (i > 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7 : 0);
+    const x = hero.x + Math.sin(away) * BESIDE, z = hero.z + Math.cos(away) * BESIDE;
+    return { x, z, y: this.world.height(x, z), yaw: yawTowards(x - hero.x, z - hero.z), want: null, way: null, act: null, look: { x: hero.x, y: hero.y + 1.6, z: hero.z }, seen: true, hold: null,
+      bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
+  }
+
   /** Where `id` stands now, and no more (one not drawn whole: a far figure, or nobody): their way kept up all the same. */
   private standsNow(s: Society, w: Whereabouts, hero: Hero, id: string): ResidentBody {
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
@@ -190,6 +205,7 @@ export class Residents {
 
   /** What `id`'s body should do now. */
   bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
+    if (w.activity === 'follow' && !w.walking) return this.alongWithHero(s, w, t, hero, id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
     const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;

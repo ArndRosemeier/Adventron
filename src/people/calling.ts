@@ -54,6 +54,8 @@ export interface CallingSnapshot {
   readonly outings?: Readonly<Record<string, Outing>>;
   /** Who goes out together (plan 4c, people/party.ts), by party id. */
   readonly parties?: Readonly<Record<string, Party>>;
+  /** Who is out with the hero (plan 4c). */
+  readonly withHero?: readonly string[];
 }
 
 /** How far from home an adventurer will go out for the day (m): there and back on foot by daylight. */

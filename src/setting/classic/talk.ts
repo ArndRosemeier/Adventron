@@ -12,6 +12,12 @@ type Lines = Partial<Record<SayWhen, readonly string[]>>;
 
 /** Warm: kind, glad of company, asks after people. */
 const warm: Lines = {
+  joinYes: ['Gladly, {them}. Lead on, I\'m with you.', 'Of course I\'ll come. Better two than one.'],
+  joinNo: ['I\'d like to, {them}, truly, but not today.', 'Forgive me, I can\'t go with you just now.'],
+  parted: ['Take care of yourself, {them}. Come back safe.', 'It was good to walk with you. Go well.'],
+  leaveHurt: ['I\'m sorry, {them}, this wound needs seeing to. I must go home.', 'I\'ll only slow you, hurt like this. Forgive me.'],
+  leaveHome: ['I must go, {them}. There\'s trouble at home and they need me.', 'Forgive me, word from home. I have to go to them.'],
+  leaveNight: ['It\'s late, {them}. I\'ll go home to my bed. Another day?', 'The day\'s done for me. Sleep well, wherever you lay your head.'],
   helpThanks: ['Bless you. Bring {who} home safe, and yourself too.', 'Would you? Oh, thank you. I\'ll not forget it.'],
   talkedOut: ['You\'re right. I\'ll wait, and pray I\'m not wrong to.', 'Perhaps you\'re right. I\'ll let it be, for now.'],
   notTalkedOut: ['I can\'t, {them}. I just can\'t leave it.', 'Kindly meant, but my mind\'s made up.'],
@@ -53,6 +59,12 @@ const warm: Lines = {
 
 /** Shy: few words, polite, keeps to themselves. */
 const shy: Lines = {
+  joinYes: ['M-me? Yes. Yes, I\'ll come.', 'If you\'ll have me. I\'ll try not to be a burden.'],
+  joinNo: ['I... no, I don\'t think I can. Sorry.', 'Not today. I\'m sorry.'],
+  parted: ['Oh. All right. Thank you for... for having me.', 'Goodbye, then. Be careful.'],
+  leaveHurt: ['It hurts... I need to go home. I\'m sorry.', 'I can\'t keep up like this. Sorry.'],
+  leaveHome: ['I have to go home. Something\'s wrong there.', 'Sorry, I... my family needs me.'],
+  leaveNight: ['It\'s getting late. I should go home.', 'I\'d better be home before dark. Sorry.'],
   helpThanks: ['You would? Th-thank you. Truly.', 'Oh. Thank you. Please be careful.'],
   talkedOut: ['All right. If you think so.', 'I... yes. I\'ll leave it.'],
   notTalkedOut: ['I have to. Sorry.', 'No. I... I can\'t.'],
@@ -94,6 +106,12 @@ const shy: Lines = {
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
 const calm: Lines = {
+  joinYes: ['Very well. I\'ll walk with you.', 'Aye, I\'ll come. Keep a steady pace.'],
+  joinNo: ['Not today, I think. Ask me again.', 'No. I have reasons enough to stay.'],
+  parted: ['As you like. Go carefully.', 'Fair enough. Our ways part here, then.'],
+  leaveHurt: ['This wound wants rest. I\'ll go home and mend.', 'I\'m no use to you hurt. I\'ll be off home.'],
+  leaveHome: ['There\'s trouble at home. That comes first.', 'I\'m needed at home. I\'ll leave you here.'],
+  leaveNight: ['Enough for one day. I\'ll be home for the night.', 'Night\'s coming. I\'ll take my leave.'],
   helpThanks: ['Thank you. Go carefully, and take someone with you.', 'That\'s good of you. I won\'t forget it.'],
   talkedOut: ['A fair point. I\'ll sleep on it.', 'You may be right. I\'ll hold off.'],
   notTalkedOut: ['I\'ve thought it through. I\'m going.', 'I hear you. My answer\'s the same.'],
@@ -135,6 +153,12 @@ const calm: Lines = {
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
 const brash: Lines = {
+  joinYes: ['Ha! About time someone asked. Let\'s go!', 'With you? Try and stop me.'],
+  joinNo: ['Not today, friend. Got my own business.', 'Hah, no. Ask me when I\'m bored.'],
+  parted: ['Suit yourself! You know where I drink.', 'Off you go, then. Don\'t get killed.'],
+  leaveHurt: ['Bah, this cut\'s worse than it looks. I\'m off home.', 'Can\'t swing a thing like this. I\'m done.'],
+  leaveHome: ['Trouble at home. Someone\'s going to answer for it. I\'m off.', 'Home first, {them}. Sorry.'],
+  leaveNight: ['Right, I\'ve earned a drink and a bed. Night!', 'That\'s me done. See you at the inn.'],
   helpThanks: ['Ha! Good. Two are better than one.', 'You? Well, I\'ll not say no. Don\'t be slow.'],
   talkedOut: ['Hmph. Fine. This once.', 'All right, all right. I\'ll leave it. For now.'],
   notTalkedOut: ['Nobody\'s stopping me, {them}.', 'Save your breath. I\'m going.'],
@@ -176,6 +200,12 @@ const brash: Lines = {
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
 const fretful: Lines = {
+  joinYes: ['Oh! Oh, all right. Stay close, won\'t you?', 'I\'ll come. I\'m frightened, but I\'ll come.'],
+  joinNo: ['Oh, no, no, I couldn\'t. Not out there.', 'I\'m sorry, I can\'t. I just can\'t.'],
+  parted: ['Oh! Are you sure? Well... be careful!', 'All right. Oh, do be careful.'],
+  leaveHurt: ['I\'m bleeding! I have to go home, I\'m sorry!', 'It hurts so. I must go home.'],
+  leaveHome: ['Something\'s happened at home! I have to go!', 'Oh no, home, I must go home now!'],
+  leaveNight: ['It\'s dark soon! I must be home!', 'I won\'t be out after dark. Goodnight!'],
   helpThanks: ['Oh, would you? Oh, thank you, thank you!', 'You will? Please, please be careful!'],
   talkedOut: ['You think so? Oh... all right. I\'ll wait.', 'Maybe you\'re right. Oh, I don\'t know. I\'ll wait.'],
   notTalkedOut: ['I can\'t just sit here! I can\'t!', 'Don\'t ask me that. I have to do something!'],
@@ -217,6 +247,12 @@ const fretful: Lines = {
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
 const gruff: Lines = {
+  joinYes: ['Fine. Don\'t make me regret it.', 'Hm. I\'ll come.'],
+  joinNo: ['No.', 'Not today. Ask someone else.'],
+  parted: ['Hm. Go on, then.', 'Fine. Mind yourself.'],
+  leaveHurt: ['Hurt. I\'m going home.', 'This needs binding. I\'m off.'],
+  leaveHome: ['Trouble at home. I\'m going.', 'Home needs me. Don\'t follow.'],
+  leaveNight: ['Done for the day.', 'It\'s late. Home.'],
   helpThanks: ['Hm. Good. Don\'t make me regret it.', 'Fine. Bring {who} back.'],
   talkedOut: ['Hm. Maybe.', 'Fine. I\'ll leave it.'],
   notTalkedOut: ['No.', 'My business. I\'m going.'],
@@ -258,6 +294,12 @@ const gruff: Lines = {
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
 const merry: Lines = {
+  joinYes: ['Ooh, an outing! Lead on, {them}!', 'Why not? It\'ll make a story for the inn!'],
+  joinNo: ['Ah, not today, {them}! Another time, maybe.', 'Tempting, but no. Ask me tomorrow!'],
+  parted: ['Off you go, then! Tell me how it goes!', 'Ha! It\'s been a lark. Take care!'],
+  leaveHurt: ['Ow. All right, that\'s me done. Home I go.', 'No more fun for me today, this smarts.'],
+  leaveHome: ['Sorry, {them}, there\'s trouble at home. No laughing matter.', 'I must run home. Something\'s wrong.'],
+  leaveNight: ['That\'s a day! Home to bed for me. Goodnight!', 'Late already? Goodnight, {them}!'],
   helpThanks: ['Now there\'s a friend! Off you go, then.', 'Ha, you\'re a good sort! Bring {who} back grinning.'],
   talkedOut: ['Ah, you talked me round. Again!', 'Fair enough. Let\'s not, then.'],
   notTalkedOut: ['Not this time, friend. Not this time.', 'Ha! No. Nice try, though.'],
@@ -324,6 +366,10 @@ export const talk: TalkDef = {
     { id: 'late', say: 'lateOut', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'night' }, { key: 'outdoors', is: true }, { key: 'walking', is: true }], again: 120, chance: 0.4 },
     { id: 'morning', say: 'morning', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'morning' }, { key: 'outdoors', is: true }], again: 24 * 60, chance: 0.4 },
     { id: 'evening', say: 'evening', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'evening' }], again: 24 * 60, chance: 0.3 },
+    // Leaving the hero of their own accord (plan 4c): said as they go.
+    { id: 'leave-hurt', say: 'leaveHurt', when: [{ key: 'cue', is: 'tick' }, { key: 'activity', is: 'leave_hurt' }], weight: 8, again: 60, chance: 1 },
+    { id: 'leave-home', say: 'leaveHome', when: [{ key: 'cue', is: 'tick' }, { key: 'activity', is: 'leave_home' }], weight: 8, again: 60, chance: 1 },
+    { id: 'leave-night', say: 'leaveNight', when: [{ key: 'cue', is: 'tick' }, { key: 'activity', is: 'leave_night' }], weight: 8, again: 60, chance: 1 },
     // What they do and how they feel.
     { id: 'working', say: 'working', when: [{ key: 'cue', is: 'tick' }, { key: 'working', is: true }], again: 30, chance: 0.3 },
     { id: 'tired', say: 'tired', when: [{ key: 'cue', is: 'tick' }, { key: 'tired', min: 0.65 }], again: 120, chance: 0.4 },
@@ -377,6 +423,8 @@ export const talk: TalkDef = {
     { words: "^evening\\b|evening's coming|time for supper|for my supper|dark soon|the lamps soon|inn's calling|who's for the inn|i've earned it|another day|a fair day done|nearly done for the day", hours: [16, 23] },
     { words: 'by supper|by night', hours: [6, 19] },
     { words: 'tonight', hours: [8, 3] },
+    // Going home from a day out (leaving the hero at nightfall).
+    { words: "earned a drink and a bed|getting late|home for the night|night's coming", hours: [19, 4] },
     { words: 'last night', hours: [5, 15] },
     { words: 'long night, and longer', hours: [20, 6] },
     { words: 'by noon', hours: [5, 12] },

@@ -46,7 +46,7 @@ export interface Topic {
    * A deed in words, not a question: the hero offers to go after `about` (one taken or missing) or tries to talk them
    * out of going after `about` (their takers, one who wronged them). The answer is what they make of it.
    */
-  readonly deed?: { readonly kind: 'help' | 'dissuade'; readonly about: string };
+  readonly deed?: { readonly kind: 'help' | 'dissuade' | 'join' | 'part'; readonly about: string };
 }
 
 export class Talks {
@@ -347,6 +347,10 @@ export class HeroTalk {
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // Their trouble, if it shows in what they are set on: offer to help, or try to talk them out of it.
     out.push(...this.troubleTopics(t));
+    // Going out together (plan 4c): ask them along, or let them go their own way.
+    const s = this.talks.society;
+    if (s.followers.includes(this.person)) out.push({ label: 'You can go your own way now. Thank you.', act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'part', about: this.person } });
+    else if (s.mayAskAlong(this.person, t)) out.push({ label: 'Will you come along with me?', act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'join', about: this.person } });
     // The people they know, by name.
     for (const r of c.relations(this.person, t).filter((v) => v.other !== 'hero' && v.familiarity > 0.05).slice(0, 3)) {
       const name = this.talks.speaking.name(r.other);
@@ -404,6 +408,8 @@ export class HeroTalk {
     const s = this.talks.society;
     let moment: SayWhen;
     if (d.kind === 'help') { s.offerHelp(this.person, d.about, 'hero', t); moment = 'helpThanks'; }
+    else if (d.kind === 'join') moment = s.askAlong(this.person, t) ? 'joinYes' : 'joinNo';
+    else if (d.kind === 'part') { s.partFromHero(this.person, t); moment = 'parted'; }
     else moment = s.dissuade(this.person, d.about, 'hero', t) ? 'talkedOut' : 'notTalkedOut';
     this.lastWasClaim = false;
     return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who: this.talks.speaking.name(d.about) }), moment };
