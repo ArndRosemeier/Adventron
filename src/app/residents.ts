@@ -215,11 +215,12 @@ export class Residents {
     return b ? { x: b.x, y: w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
   }
 
-  /** One line per person for the hud: what they do, where (as the last frame's update left their day: it is not moved on here). */
-  doings(): string {
+  /** For the hud, the `near` people nearest `at`: what they do, where (as the last frame's update left their day: it is not moved on here). */
+  doings(at: { x: number; z: number }, near = 6): string {
     const s = this.society;
     if (!s) return '';
-    return this.inhabitants.filter((d) => s.residents.has(d.id)).map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
+    const far = (id: string) => { const w = s.whereabouts(id); return Math.hypot(w.x - at.x, w.z - at.z); };
+    return this.inhabitants.filter((d) => s.residents.has(d.id)).sort((a, b) => far(a.id) - far(b.id)).slice(0, near).map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
   }
 }
 

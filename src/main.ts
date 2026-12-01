@@ -408,7 +408,7 @@ export async function start(b: Boot): Promise<void> {
     // The local chat (A8) and the town heard in it (plan 3d): barks, people's talk, the hero's talks.
     let voices: Voices | null = null;
     const chat = new LocalChat({ paused: (on) => paused(on), typed: (text) => voices?.typed(text) });
-    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos) : null;
+    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos, (on, at, others) => player.frameTalk(on, at?.x, at?.z, others)) : null;
     // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
     let staging = params.talk;
     // What the fights ask of the game.
@@ -773,7 +773,7 @@ export async function start(b: Boot): Promise<void> {
       part('hud+ready');
       if (hud && showHud) {
         const p = view.camera.position, t = ground.stats;
-        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${residents ? `\n${residents.doings()}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
+        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${residents ? `\n${residents.doings(player.walker.pos)}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
       }
       last = now;
       if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }

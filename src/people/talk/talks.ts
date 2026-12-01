@@ -234,7 +234,7 @@ export class Among {
  */
 export class HeroTalk {
   private lastWasClaim = false;
-  /** Small talk already had (not asked twice). */
+  /** What the hero has asked already (by its words; not offered twice). */
   private readonly asked = new Set<string>();
   ended = false;
 
@@ -253,10 +253,10 @@ export class HeroTalk {
   /** What the hero can say now. */
   topics(t: number): Topic[] {
     const c = this.talks.society.community, talk = this.talks.talk;
-    const out: Topic[] = ([
+    const out: Topic[] = [
       { label: 'How are you keeping?', act: { function: 'social', topic: 'wellbeing' } },
       { label: 'What keeps you busy?', act: { function: 'social', topic: 'activity' } },
-    ] as Topic[]).filter((s) => !this.asked.has(String((s.act as { topic?: string }).topic)));
+    ];
     if (talk.claims.foes_at) out.push({ label: 'Any trouble about? Foes, beasts?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } });
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // The people they know, by name.
@@ -264,13 +264,15 @@ export class HeroTalk {
       const name = this.talks.speaking.name(r.other);
       if (talk.claims.located_at && name !== r.other) out.push({ label: `Where might I find ${name}?`, act: { function: 'ask', query: { predicate: 'located_at', args: { subject: r.other, place: { $var: 'place' } } } } });
     }
-    if (this.lastWasClaim) out.push({ label: 'How do you know?', act: { function: 'ask_evidence' } });
-    out.push({ label: 'Farewell.', act: { function: 'farewell' }, ends: true });
-    return out;
+    const fresh = out.filter((o) => !this.asked.has(o.label));
+    if (this.lastWasClaim) fresh.push({ label: 'How do you know?', act: { function: 'ask_evidence' } });
+    fresh.push({ label: 'Farewell.', act: { function: 'farewell' }, ends: true });
+    return fresh;
   }
 
   /** The hero picks `topic` at `t`: the person's answer. */
   choose(topic: Topic, t: number): Said {
+    this.asked.add(topic.label);
     return this.respond(topic.act, t, topic.ends);
   }
 
@@ -290,7 +292,6 @@ export class HeroTalk {
 
   private respond(act: Act, t: number, ends = false): Said {
     this.talks.at(t);
-    if (act.function === 'social') this.asked.add(String((act as { topic?: string }).topic));
     // Spoken to, they stay to answer (and go back to what they were doing once the hero is done).
     if (!ends) this.talks.society.addressed(this.person, t);
     if (act.function === 'greet') {

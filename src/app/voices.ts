@@ -21,6 +21,10 @@ const TICK = 9;
 const PASS = 3.2;
 /** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */
 const TALK_NEAR = 4, TALK_FAR = 7;
+/** The hero walking this far from where a talk began ends it (m). */
+const WALK_OFF = 1.5;
+/** The same words are not heard again within this many game minutes, from anyone. */
+const NOT_AGAIN = 20;
 /** People this near each other at the same thing talk among themselves (m), and not again with each other for a while (game minutes). */
 const TOGETHER = 6, APART = 40;
 /** Reading time (s): a moment, and a little for every character. */
@@ -49,7 +53,14 @@ export class Voices {
     private readonly speech: Speech,
     private readonly chat: LocalChat,
     private readonly heroWhere: () => { x: number; y: number; z: number },
+    /** The camera holds a talk's view of the one at `at` past `others` (on), or trails the hero again (off). */
+    private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[]) => void = () => {},
   ) {}
+
+  /** Where the hero stood when the talk began: walking off ends it. */
+  private talkFrom = { x: 0, z: 0 };
+  /** Lines lately said, by text (game minute): the same words are not heard twice in a row. */
+  private readonly lately = new Map<string, number>();
 
   /** The talks of the residents' society now (made again when the day is laid out again). */
   private current(): Talks | null {
@@ -73,6 +84,8 @@ export class Voices {
     this.heroAt = hero;
     const s = talks.society;
     const near: string[] = [];
+    // In a talk, the one talked with is listened to: the rest of the town's chatter goes unheard.
+    const listening = this.hero !== null;
     for (const id of s.residents.keys()) {
       const at = this.residents.standing(id);
       if (!at) { this.wasNear.delete(id); continue; }
@@ -80,7 +93,7 @@ export class Voices {
       if (d > EDGE) { this.wasNear.delete(id); this.nextTick.delete(id); continue; }
       near.push(id);
       const w = s.whereabouts(id, t);
-      if (w.activity === 'sleep') continue;
+      if (w.activity === 'sleep' || listening) continue;
       if (this.hero?.person === id || this.gathering?.a === id || this.gathering?.b === id) { this.lastActivity.set(id, w.activity); continue; }
       // A greeting stopped them: they say so.
       const was = this.lastActivity.get(id);
@@ -98,10 +111,11 @@ export class Voices {
         this.show(talks.bark(id, t, 'tick'));
       }
     }
-    this.among(dt, t, near);
+    if (!listening) this.among(dt, t, near);
+    else if (this.gathering) this.part(this.gathering, t);
     if (this.hero) {
       const at = this.residents.standing(this.hero.person);
-      if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR) this.endTalk(false);
+      if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR || Math.hypot(this.talkFrom.x - hero.x, this.talkFrom.z - hero.z) > WALK_OFF) this.endTalk(false);
     }
   }
 
@@ -156,6 +170,16 @@ export class Voices {
     if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
     this.hero = talks.withHero(id, this.now);
     this.met.add(id);
+    this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
+    const at = this.residents.standing(id);
+    if (at) {
+      const others: { x: number; z: number }[] = [];
+      for (const o of talks.society.residents.keys()) {
+        const p = o === id ? null : this.residents.standing(o);
+        if (p && Math.hypot(p.x - at.x, p.z - at.z) < EARSHOT) others.push(p);
+      }
+      this.frame(true, at, others);
+    }
     this.heroSays('Good day.');
     this.show(this.hero.open(this.now));
     this.offerTopics();
@@ -192,6 +216,7 @@ export class Voices {
     const h = this.hero;
     this.hero = null;
     this.chat.showChoices(null);
+    if (h) this.frame(false);
     if (h && sayFarewell && !h.ended) {
       this.heroSays('Farewell.');
       this.show(h.choose({ label: 'Farewell.', act: { function: 'farewell' }, ends: true }, this.now));
@@ -206,6 +231,12 @@ export class Voices {
   /** A line said: over the speaker's head, and in the chat if within earshot. How long it is shown (s). */
   private show(said: Said | null): number {
     if (!said) return 0;
+    // Barks the same as words lately heard (from them or another) are let go.
+    if (said.to !== 'hero' || this.hero?.person !== said.speaker) {
+      const last = this.lately.get(said.text);
+      if (last !== undefined && this.now - last < NOT_AGAIN) return 0;
+    }
+    this.lately.set(said.text, this.now);
     const def = this.talks?.society.residents.get(said.speaker)?.def;
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
     const at = this.residents.standing(said.speaker);
