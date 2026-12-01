@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { decodePack } from '@futuremagic/props';
 import { Catalogue } from '@futuremagic/things';
 import { INN_KINDS, INN_PROPS, innModels } from '../src/setting/classic/innProps';
+import { homes } from '../src/setting/classic/homes';
 
 const pack = decodePack(new Uint8Array(readFileSync('public/props/inn.fmpk')));
 
@@ -14,7 +15,7 @@ test('inn props: every prop has its model, and every model in the pack is a prop
 });
 
 test('inn props: each size is its model\'s size, to 2 cm (w across, d deep, h up)', () => {
-  const catalogue = new Catalogue(INN_KINDS); // also checks every tag a rule names exists
+  const catalogue = new Catalogue([...homes.kinds.map((k) => k.kind), ...INN_KINDS]); // also checks every tag a rule names exists
   for (const p of INN_PROPS) {
     const size = catalogue.kind(p.kind.id).size!;
     for (const m of typeof p.model === 'string' ? [p.model] : Object.values(p.model.by)) {
@@ -31,7 +32,7 @@ test('inn props: people and furniture keep their real size (only rooms are scale
   within('bar', 1.0, 1.1, 'counter top');
   within('long-table', 0.72, 0.78, 'table top');
   within('bench', 0.42, 0.48, 'seat');
-  within('stool', 0.42, 0.48, 'seat');
+  within('tap-stool', 0.42, 0.48, 'seat');
   within('bar-stool', 0.7, 0.8, 'seat');
   within('mug', 0.1, 0.14, 'mug');
   // What stands on a surface fits on it.

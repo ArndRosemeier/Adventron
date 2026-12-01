@@ -1482,6 +1482,47 @@ export interface SettingModule {
   readonly inhabitants?: readonly InhabitantDef[];
   /** How everyone else of every settlement is made from its buildings and the seed (plan 3c; src/people/cast.ts). */
   readonly cast?: CastDef;
+  /** The inn's taproom (plan 3a; classic/inn.ts): laid out by hand and dressed. None: the inn stays shut. */
+  readonly inn?: InnDef;
+}
+
+/**
+ * The inn (plan 3a), the first real interior: its taproom laid out by hand round what its plan fixes (the door, the
+ * hearth with its chimney, the stairs up), then dressed in layers of tagged things by their kinds' rules (stools round
+ * the bar, benches at the tables, mugs left on them). Its kinds extend the homes' (one catalogue).
+ */
+export interface InnDef {
+  readonly kinds: readonly KindSpec[];
+  /** The model drawn for a kind (`public/props/<pack>.fmpk`), by state where the state changes the look. */
+  readonly models: Readonly<Record<string, string | { readonly state: string; readonly by: Readonly<Record<string, string>> }>>;
+  /** The props pack the models are in (`inn`: public/props/inn.fmpk). */
+  readonly pack: string;
+  /** The pieces laid by hand, in order; one that does not fit the room is left out. */
+  readonly lay: readonly InnPiece[];
+  /** Then the rest, by the kinds' rules. */
+  readonly dress: readonly DressItem[];
+}
+
+/**
+ * A piece of the taproom laid by hand. The room's frame: `a` across it, `b` from the door's wall (−1) to the back (+1),
+ * each a share of the half extent plus metres; turned so the stairs are on the +a side (the hearth on the −a side when
+ * it is on a side wall). `hearth: 'side' | 'back'`: only where the plan put the hearth there.
+ */
+export interface InnPiece {
+  readonly kind: string;
+  readonly a: readonly [number, number];
+  readonly b: readonly [number, number];
+  /** Which way its front faces in the room's frame: towards the door (`front`), the back, −a (`left`) or +a (`right`). */
+  readonly face: 'front' | 'back' | 'left' | 'right';
+  readonly hearth?: 'side' | 'back';
+  /** Free floor it needs along both its sides (m): a table's benches and the way past them (instead of its kind's `front`). */
+  readonly clear?: number;
+  /** Seats drawn up to it, facing it: along both its sides (a table's benches) or its front only (a bar's stools), one in the middle or one every `each` metres. */
+  readonly seats?: { readonly kind: string; readonly sides: 'both' | 'front'; readonly each?: number };
+  /** Laid facing the hearth this far before it (m) instead of at `a`, `b` (the settle). */
+  readonly byHearth?: number;
+  /** Placed regardless of the walkway (a bar must stand); otherwise skipped when it does not fit. */
+  readonly must?: boolean;
 }
 
 /** A building one lives in, in a settlement's plan: the `nth` (default 0) of its kind, and of its trade if named. */

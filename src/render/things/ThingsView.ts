@@ -1,0 +1,121 @@
+/**
+ * The things of open buildings that are drawn by their own models (plan 3a: the inn's taproom, every piece a prop made
+ * in Blender, @futuremagic/props) with the building shader (render/things/propMesh.ts), lit as their room is
+ * (@futuremagic/settlement lightInside). What never moves (the bar, the tables, the hearth) is one mesh per building,
+ * made once; what use moves, leaves or takes away (a mug, a puddle, a notice) is a mesh of its own, made when it
+ * appears and freed when it goes, so the room shows the ground truth: a mug stands where a drinker left it until
+ * someone clears it.
+ */
+import { Group, type Mesh } from 'three/webgpu';
+import type { Stage } from '@futuremagic/stage';
+import { decodePack, type PropModel } from '@futuremagic/props';
+import { lightInside, type BuildingMesh } from '@futuremagic/settlement';
+import type { Thing, Things } from '@futuremagic/things';
+import type { InnDef } from '../../setting/contract';
+import type { Furnished } from '../../world/furnish';
+import { mergeMeshes } from '../../world/townMesh';
+import { freeMesh } from '../materials';
+import { buildingMeshAt } from '../materials/building';
+import { propMesh } from './propMesh';
+
+/** A building's things are drawn while the camera is this near it (m). */
+const NEAR = 70;
+
+type Models = InnDef['models'];
+
+/** The model drawn for thing `t` (by its state where its look changes with it), if any. */
+export function modelOf(models: Models, things: Things, t: Thing): string | null {
+  for (const id of [t.kind, ...things.kindOf(t).lineage]) {
+    const m = models[id];
+    if (m === undefined) continue;
+    return typeof m === 'string' ? m : m.by[String(t.state[m.state] ?? Object.keys(m.by)[0])] ?? null;
+  }
+  return null;
+}
+
+/** Does thing `t` stay put all game (furniture and fittings: drawn in its building's one mesh)? */
+export function staysPut(models: Models, things: Things, t: Thing): boolean {
+  const k = things.kindOf(t);
+  if (k.movable || t.on !== undefined || (k.place?.layer ?? 1) > 2) return false;
+  if (k.offers.some((o) => o.removes)) return false;
+  const m = models[t.kind];
+  return typeof m === 'string';
+}
+
+interface Drawn {
+  readonly house: Furnished;
+  readonly group: Group;
+  stat: Mesh | null;
+  /** Each loose thing's mesh, by thing id, with the key it was made for (model and pose). */
+  readonly loose: Map<string, { key: string; mesh: Mesh }>;
+}
+
+export class ThingsView {
+  private models: Map<string, PropModel> | null = null;
+  private readonly drawn = new Map<number, Drawn>();
+
+  constructor(private readonly stage: Stage, private readonly def: InnDef) {}
+
+  /** Fetch the props' pack. */
+  async load(): Promise<void> {
+    const res = await fetch(`${import.meta.env.BASE_URL}props/${this.def.pack}.fmpk`);
+    if (!res.ok) throw new Error(`props: ${this.def.pack}.fmpk ${res.status}`);
+    this.models = decodePack(new Uint8Array(await res.arrayBuffer()));
+  }
+
+  /** One frame: the houses near the camera drawn as `things` has them now. */
+  dressRooms(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): void {
+    if (!this.models) return;
+    for (const h of houses) {
+      if (!h.drawn) continue;
+      const b = h.building, near = Math.hypot(b.cx - cx, b.cz - cz) < NEAR;
+      let d = this.drawn.get(b.id);
+      if (!near) { if (d) d.group.visible = false; continue; }
+      if (!d) {
+        d = { house: h, group: new Group(), stat: null, loose: new Map() };
+        d.group.name = `things ${b.kind} ${b.id}`;
+        this.drawn.set(b.id, d);
+        void this.stage.add(d.group);
+      }
+      d.group.visible = true;
+      this.sync(d, things);
+    }
+  }
+
+  private sync(d: Drawn, things: Things): void {
+    const h = d.house, b = h.building, all = things.find({ area: h.room });
+    if (!d.stat) {
+      const parts = all.filter((t) => staysPut(this.def.models, things, t)).map((t) => this.propOf(t, things, b)).filter((m): m is BuildingMesh => !!m);
+      if (parts.length) {
+        const m = mergeMeshes(parts);
+        lightInside(m, b, h.plan, 0, [b.cx, 0, b.cz]);
+        d.stat = buildingMeshAt(m, b.cx, 0, b.cz, `${d.group.name} furniture`);
+        d.group.add(d.stat);
+      }
+    }
+    const seen = new Set<string>();
+    for (const t of all) {
+      if (staysPut(this.def.models, things, t)) continue;
+      const model = modelOf(this.def.models, things, t);
+      if (!model) continue;
+      seen.add(t.id);
+      const key = `${model}|${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)},${t.yaw.toFixed(3)}`;
+      const had = d.loose.get(t.id);
+      if (had?.key === key) continue;
+      if (had) { d.group.remove(had.mesh); freeMesh(had.mesh); }
+      const m = this.propOf(t, things, b);
+      if (!m) continue;
+      lightInside(m, b, h.plan, 0, [b.cx, 0, b.cz]);
+      const mesh = buildingMeshAt(m, b.cx, 0, b.cz, t.id);
+      d.group.add(mesh);
+      d.loose.set(t.id, { key, mesh });
+    }
+    for (const [id, l] of d.loose) if (!seen.has(id)) { d.group.remove(l.mesh); freeMesh(l.mesh); d.loose.delete(id); }
+  }
+
+  /** Thing `t` in the building format, relative to its building's middle (ground level 0). */
+  private propOf(t: Thing, things: Things, b: Furnished['building']): BuildingMesh | null {
+    const name = modelOf(this.def.models, things, t), model = name ? this.models!.get(name) : undefined;
+    return model ? propMesh(model, t.x - b.cx, t.y, t.z - b.cz, t.yaw) : null;
+  }
+}

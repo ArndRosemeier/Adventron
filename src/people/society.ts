@@ -38,6 +38,8 @@ const STAIR_RISE = 0.5, PACE_STEP = 0.25;
 const PACE_STRIDE = 0.5;
 /** Ways' paces worked out (`Society.paceOf`), by world and way. */
 const PACES = new WeakMap<SocietyWorld, Map<string, Float64Array>>();
+/** How much of a bench one sitter takes (m). */
+const SITTER = 0.6;
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
 /** How far ahead a shower's end is looked for (minutes). */
@@ -149,6 +151,13 @@ export class Society implements World {
         const beds = this.things.find({ area: h.room }).filter((t) => this.things.is(t, 'bed')).sort((a, b) => this.things.kindOf(b).size!.w - this.things.kindOf(a).size!.w || (a.id < b.id ? -1 : 1));
         [...residents.values()].filter((r) => r.home === h).forEach((r, i) => { if (beds[i]) beds[i].owner = r.def.id; });
       }
+      // Everyone in town knows the taproom of its inn and what stands in it, from going there.
+      for (const h of this.town.furnished().open.values()) {
+        if (h.building.kind !== 'inn') continue;
+        const id = `inn:${h.room}`, atoms = this.things.find({ area: h.room }).flatMap((t) => sightOf(this.things, t.id));
+        this.community.record({ id, time: start, atoms, kind: 'home', place: h.room, salience: 0.05 });
+        for (const r of residents.values()) this.community.witness(r.def.id, id, { sense: 'sight', time: start });
+      }
       // Each knows their own house and what stands in it, from living there.
       for (const h of new Set([...residents.values()].map((r) => r.home))) {
         const atoms = this.things.find({ area: h.room }).concat(this.things.find({ area: h.yard })).flatMap((t) => sightOf(this.things, t.id));
@@ -161,6 +170,11 @@ export class Society implements World {
       id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: kept(DAYS[r.def.day] ?? {}, r.def.keeps ?? 0), reactions: REACTIONS,
     }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
     if (saved) for (let t = Math.floor((saved.t - RAIN_AHEAD) / RAIN_STEP) * RAIN_STEP; t <= saved.t; t += RAIN_STEP) this.told.add(t);
+  }
+
+  /** Is the town's inn open, its taproom laid out (else its door is a place one goes in at and is not seen)? */
+  private get innOpen(): boolean {
+    return [...this.town.furnished().open.values()].some((h) => h.building.kind === 'inn');
   }
 
   /** The game minute the society has been advanced to. */
@@ -241,8 +255,9 @@ export class Society implements World {
       });
     }
     const home = this.homePlace(r);
-    // Out in the town: the inn (its doors shut: phase 3 opens it), the well, the market.
-    out.push({ activity: 'inn', place: 'inn', minutes: 60, relieves: { company: 0.3, rest: 0.03 }, data: { act: 'idle' } });
+    // Out in the town: the inn (where its taproom is laid out, its tables and bar are among what they know of), the
+    // well, the market.
+    if (!this.innOpen) out.push({ activity: 'inn', place: 'inn', minutes: 60, relieves: { company: 0.3, rest: 0.03 }, data: { act: 'idle' } });
     out.push({ activity: 'market', place: 'market', minutes: 45, outdoors: true, relieves: { company: 0.3 }, data: { act: 'talk' } });
     out.push({ activity: 'chores', place: 'well', minutes: 25, outdoors: true, relieves: { work: 0.12 }, data: { act: 'fetch' } });
     // A chore just done needs less doing again: one wants water once a morning, not all morning.
@@ -371,7 +386,7 @@ export class Society implements World {
       const houses = [...this.town.furnished().open.values()];
       const house = houses.find((h) => h.room === thing.area), yard = houses.find((h) => h.yard === thing.area);
       // A meal at a table is eaten sitting: on the stool drawn up at that place (each place its own stool).
-      if ((offer.activity === 'eat' || offer.activity === 'mend') && spot?.posture !== 'sit') {
+      if ((offer.activity === 'eat' || offer.activity === 'mend' || offer.activity === 'drink') && spot?.posture !== 'sit') {
         const seat = this.seatAt(thing, kind, offer, Number(m[3]));
         if (seat) return { ...seat, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.building.id } : {}) };
       }
@@ -410,20 +425,37 @@ export class Society implements World {
    */
   private seatAt(table: Thing, kind: ReturnType<Things['kindOf']>, offer: ReturnType<Things['kindOf']>['offers'][number], spot: number): Spot | null {
     const seats = this.things.find({ area: table.area }).filter((t) => this.things.is(t, 'seat') && Math.hypot(t.x - table.x, t.z - table.z) < 1.6);
+    // A seat takes one sitter every SITTER metres along it (a stool one, a long bench three); a place takes the nearest
+    // free one, in order, each its own.
     const taken = new Set<string>();
-    let mine: Thing | null = null;
+    let mine: { seat: Thing; u: number } | null = null;
     for (let i = 0; i <= spot && i < offerSpots(kind, offer).length; i++) {
       const p = this.poseOf(table, kind, offer, i);
-      const best = seats.filter((t) => !taken.has(t.id)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z) || (a.id < b.id ? -1 : 1))[0];
+      let best: { seat: Thing; u: number; d: number; key: string } | null = null;
+      for (const t of seats) {
+        const w = this.things.kindOf(t).size?.w ?? 0.4, c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+        // Along the seat (its width: the thing's local x) where the place is, to whole sitters' widths.
+        const room = Math.max(0, Math.floor((w + 0.05) / SITTER) - 1) * SITTER / 2;
+        const along = (p.x - t.x) * c - (p.z - t.z) * sn;
+        const u = Math.max(-room, Math.min(room, Math.round((along + room) / SITTER) * SITTER - room));
+        const sx = t.x + u * c, sz = t.z - u * sn, key = `${t.id}@${u.toFixed(2)}`;
+        if (taken.has(key)) continue;
+        const d = Math.hypot(sx - p.x, sz - p.z);
+        if (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) < 1e-9 && key < best.key)) best = { seat: t, u, d, key };
+      }
       if (!best) return null;
-      taken.add(best.id);
+      taken.add(best.key);
       if (i === spot) mine = best;
     }
     if (!mine) return null;
-    const sk = this.things.kindOf(mine), top = kind.size ? table.y + kind.size.h : table.y + 0.75;
+    const t = mine.seat, sk = this.things.kindOf(t), top = kind.size ? table.y + kind.size.h : table.y + 0.75;
+    const x = t.x + mine.u * Math.cos(t.yaw), z = t.z - mine.u * Math.sin(t.yaw);
+    // Facing the table square from the seat (a bench's sitters side by side, not all turned to its middle).
+    const across = (sk.size?.w ?? 0) > 2 * SITTER ? Math.atan2(-Math.sin(t.yaw), -Math.cos(t.yaw)) : Math.atan2(table.x - x, table.z - z) + Math.PI;
+    const wx = x + Math.sin(t.yaw) * 0.45, wz = z + Math.cos(t.yaw) * 0.45;
     return {
-      x: mine.x, y: mine.y, z: mine.z, yaw: Math.atan2(table.x - mine.x, table.z - mine.z) + Math.PI, posture: 'sit',
-      surface: mine.y + (sk.size?.h ?? 0.45), work: { x: table.x, y: top, z: table.z },
+      x, y: t.y, z, yaw: across, posture: 'sit',
+      surface: t.y + (sk.size?.h ?? 0.45), work: (sk.size?.w ?? 0) > 2 * SITTER ? { x: wx, y: top, z: wz } : { x: table.x, y: top, z: table.z },
     };
   }
 
@@ -451,12 +483,14 @@ export class Society implements World {
    * house it stands in by the doorway (or across its room round what stands in it), along the streets, in at the other's.
    */
   wayFrom(x: number, z: number, to: string): number[] {
-    let inside: number | undefined;
+    let inside: number | undefined, yard: number | undefined;
     for (const [id, h] of this.town.furnished().open) {
       const [u, v] = toLocalOf(h.building, x, z);
       if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) inside = id;
+      // Close by its walls outside (under a window, at its back): the way goes round it to the street.
+      else if (Math.abs(u) < h.building.hu + 2 && Math.abs(v) < h.building.hv + 2) yard = id;
     }
-    const a: Spot = { x, y: 0, z, yaw: 0, posture: 'stand', ...(inside !== undefined ? { inside } : {}) };
+    const a: Spot = { x, y: 0, z, yaw: 0, posture: 'stand', ...(inside !== undefined ? { inside } : yard !== undefined ? { yard } : {}) };
     return this.wayOf(a, this.placeOf(to), false, to === 'inn');
   }
 
