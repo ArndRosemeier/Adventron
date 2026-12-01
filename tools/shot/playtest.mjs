@@ -114,7 +114,13 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
         }
         return out;
       }).catch(() => []);
-      shots.push({ file, who });
+      // Each speech bubble on screen: whose (`speech-p:<id>`, `speech-hero`), its words and its box.
+      const bubbles = await page.evaluate(() => [...document.querySelectorAll('[id^="speech-"]')].map((e) => {
+        const r = e.getBoundingClientRect(), st = getComputedStyle(e);
+        if (r.width < 1 || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return null;
+        return { who: e.id.replace(/^speech-(p:)?/, ''), text: (e.textContent ?? '').trim().slice(0, 80), box: [r.x, r.y, r.width, r.height].map(Math.round) };
+      }).filter(Boolean)).catch(() => []);
+      shots.push({ file, who, bubbles });
     }
     await page.waitForTimeout(500);
   }
