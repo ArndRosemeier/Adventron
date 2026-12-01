@@ -54,7 +54,7 @@ export function townMeshes(town: Town, signs: ReadonlyMap<number, [number, numbe
         // A building that stands open (the smithy, plan 2b) is drawn near with its front open and its room furnished.
         const open = detail ? town.openHouse(b.id) : undefined;
         if (!open) return buildingMesh(b, [x, 0, z], detail, { sign: signs.get(b.id) });
-        return mergeMeshes([buildingMesh(b, [x, 0, z], true, { open: true, sign: signs.get(b.id) }), interiorMesh(open.plan, b, [x, 0, z], { lid: false, doors: false })]);
+        return mergeMeshes([buildingMesh(b, [x, 0, z], true, { open: true, sign: signs.get(b.id) }), interiorMesh(open.drawn ?? open.plan, b, [x, 0, z], { lid: false, doors: false })]);
       });
       const walls = wall ? [wallMesh(wall, [x, 0, z], detail, inCell(i, j))] : [];
       if (height) walls.push(fixtureMesh(town.plan.fixtures, (fx, fz) => town.fixtureGround(fx, fz, height), [x, 0, z], detail, inCell(i, j)));

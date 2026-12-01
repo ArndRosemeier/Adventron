@@ -26,6 +26,7 @@ import { caves } from './formedCaves';
 import { structures } from './structures';
 import { camps } from './camps';
 import { homes } from './homes';
+import { inn } from './inn';
 import { inhabitants } from './inhabitants';
 import { cast } from './cast';
 import { talk } from './talk';
@@ -100,6 +101,7 @@ export const classic: SettingModule = {
   structures,
   camps,
   homes,
+  inn,
   inhabitants,
   cast,
   talk,

@@ -20,16 +20,20 @@ export interface InnProp {
   readonly model: string | { readonly state: string; readonly by: Readonly<Record<string, string>> };
 }
 
-/** Abstract kinds the props extend: tags the inn's rules and talk can name. */
+/**
+ * Abstract kinds the props extend: tags the inn's rules and talk can name. `furniture` and `seat` (a rest for anyone)
+ * are the homes' (classic/homes.ts): the inn's things and the homes' share one catalogue.
+ */
 export const INN_PROP_GROUPS: readonly KindSpec[] = [
-  { id: 'furniture', tags: ['furniture'] },
-  { id: 'seat', extends: 'furniture' },
-  { id: 'table', extends: 'furniture', tags: ['top'] },
+  { id: 'board', extends: 'furniture', tags: ['top', 'table'] },
   { id: 'vessel', tags: ['vessel'], movable: true },
   { id: 'wall-fitting', tags: ['fitting'] },
   { id: 'paper', tags: ['paper'], movable: true },
   { id: 'hearth-gear', tags: ['by-hearth'] },
 ];
+
+/** A long table's places: three a side, before its benches (whoever drinks there sits on the bench at their place). */
+const TABLE_PLACES = [-0.65, 0, 0.65].flatMap((x) => [{ x, z: 0.62 }, { x, z: -0.62 }]);
 
 const at = (layer: number, stand: Placement['stand'], more: Partial<Placement> = {}): Placement => ({ layer, stand, ...more });
 /** On a table, the bar, a shelf or the mantel. */
@@ -40,7 +44,15 @@ export const INN_PROPS: readonly InnProp[] = [
   {
     model: 'inn_bar_counter',
     kind: { id: 'bar', extends: 'furniture', tags: ['top', 'bar'], size: { w: 3.06, d: 0.79, h: 1.054 }, surfaces: [{ height: 1.054 }],
-      place: at(1, 'floor', { front: 1.2 }), words: { noun: 'bar', also: ['counter'], adjectives: ['oak'] } },
+      place: at(1, 'floor', { front: 1.2 }), words: { noun: 'bar', also: ['counter'], adjectives: ['oak'] },
+      offers: [
+        // A drink stood at the bar (the bar's front is the room's side), and the mug left there.
+        { activity: 'drink at the bar', open: true, minutes: 25, satisfies: { company: 0.3 }, leaves: { kind: 'mug', chance: 0.9 },
+          spots: [{ x: -0.9, z: 0.75, posture: 'lean' }, { x: 0, z: 0.75, posture: 'lean' }, { x: 0.9, z: 0.75, posture: 'lean' }] },
+        // Behind it: whoever keeps the inn serves from there, and clears what was left on it.
+        { activity: 'keep the bar', by: 'inn-staff', minutes: 45, satisfies: { work: 0.3 }, spots: [{ x: 0, z: -0.85, posture: 'stand', yaw: 0 }] },
+        { activity: 'clear the bar', by: 'inn-staff', whenOn: 'vessel', clears: 'vessel', minutes: 4, satisfies: { work: 0.05 }, spots: [{ x: 0.6, z: -0.85, posture: 'stand', yaw: 0 }] },
+      ] },
   },
   {
     model: 'inn_back_shelf',
@@ -56,8 +68,13 @@ export const INN_PROPS: readonly InnProp[] = [
   },
   {
     model: 'inn_trestle_table',
-    kind: { id: 'long-table', extends: 'table', size: { w: 2.2, d: 0.82, h: 0.764 }, surfaces: [{ height: 0.764 }],
-      place: at(1, 'floor', { front: 0.7 }), words: { noun: 'table', adjectives: ['long'] } },
+    kind: { id: 'long-table', extends: 'board', size: { w: 2.2, d: 0.82, h: 0.764 }, surfaces: [{ height: 0.764 }],
+      place: at(1, 'floor', { front: 0.7 }), words: { noun: 'table', adjectives: ['long'] },
+      offers: [
+        // A drink in company at a table, on the bench drawn up at one's place, and the mug left there after.
+        { activity: 'drink', open: true, minutes: 50, satisfies: { company: 0.5, rest: 0.1 }, leaves: { kind: 'mug', chance: 0.85 }, spots: TABLE_PLACES },
+        { activity: 'clear the table', by: 'inn-staff', whenOn: 'vessel', clears: 'vessel', minutes: 4, satisfies: { work: 0.05 }, spots: [{ x: 0, z: 0.75 }] },
+      ] },
   },
   {
     model: 'inn_bench',
@@ -65,7 +82,7 @@ export const INN_PROPS: readonly InnProp[] = [
   },
   {
     model: 'inn_stool',
-    kind: { id: 'stool', extends: 'seat', size: { w: 0.4, d: 0.38, h: 0.465 }, place: at(1, { around: 'table', gap: 0.15 }), words: { noun: 'stool' } },
+    kind: { id: 'tap-stool', extends: 'seat', size: { w: 0.4, d: 0.38, h: 0.465 }, place: at(1, { around: 'table', gap: 0.15 }), words: { noun: 'stool' } },
   },
   {
     model: 'inn_bar_stool',
@@ -91,7 +108,7 @@ export const INN_PROPS: readonly InnProp[] = [
   {
     model: 'inn_peg_rail',
     kind: { id: 'peg-rail', extends: 'wall-fitting', tags: ['pegs'], size: { w: 1.21, d: 0.13, h: 0.095 },
-      place: at(2, 'hang', { hang: 1.65, near: [{ tags: 'door', within: 2.5 }] }), words: { noun: 'pegs', plural: 'pegs', also: ['coat pegs'] } },
+      place: at(2, 'hang', { hang: 1.65, near: [{ tags: 'door', within: 2.5, need: true }] }), words: { noun: 'pegs', plural: 'pegs', also: ['coat pegs'] } },
   },
   {
     model: 'inn_tally_slate',
@@ -102,11 +119,12 @@ export const INN_PROPS: readonly InnProp[] = [
   {
     model: 'inn_hearth',
     kind: { id: 'hearth', extends: 'furniture', tags: ['hearth', 'shelf'], size: { w: 2.09, d: 1.2, h: 2.3 }, surfaces: [{ height: 1.37 }], state: { lit: 1 },
-      place: at(1, 'wall', { front: 1.5 }), words: { noun: 'hearth', also: ['fire', 'fireplace'], states: { lit: { 1: 'burning', 0: 'cold' } } } },
+      place: at(1, 'wall', { front: 1.5 }), words: { noun: 'hearth', also: ['fire', 'fireplace'], states: { lit: { 1: 'burning', 0: 'cold' } } },
+      offers: [{ activity: 'tend the fire', by: 'inn-staff', minutes: 10, satisfies: { work: 0.05 }, spots: [{ x: 0.5, z: 0.9, posture: 'kneel' }] }] },
   },
   {
     model: 'inn_firewood',
-    kind: { id: 'woodpile', extends: 'hearth-gear', size: { w: 0.63, d: 0.49, h: 0.3 }, state: { logs: 9 },
+    kind: { id: 'firewood', extends: 'hearth-gear', size: { w: 0.63, d: 0.49, h: 0.3 }, state: { logs: 9 },
       place: at(2, 'floor', { near: [{ tags: 'hearth', within: 1.2, need: true }] }), words: { noun: 'firewood', plural: 'firewood', also: ['logs', 'woodpile'] } },
   },
   {
@@ -172,7 +190,8 @@ export const INN_PROPS: readonly InnProp[] = [
   {
     model: 'inn_spill',
     kind: { id: 'spill', size: { w: 0.58, d: 0.28, h: 0.0012 }, place: at(3, 'floor', { near: [{ tags: { any: ['bar', 'table'] }, within: 1 }] }),
-      words: { noun: 'puddle', also: ['spill', 'ale'] }, state: { wet: 1 } },
+      words: { noun: 'puddle', also: ['spill', 'ale'] }, state: { wet: 1 },
+      offers: [{ activity: 'mop up', by: 'inn-staff', removes: true, minutes: 3, satisfies: { work: 0.03 }, spots: [{ x: 0, z: 0.55, posture: 'kneel' }] }] },
   },
   {
     model: 'inn_ledger',
@@ -226,7 +245,7 @@ export const INN_PROPS: readonly InnProp[] = [
   },
 ];
 
-/** Every kind the props need, groups first: `new Catalogue([...INN_KINDS, ...the inn's own])`. */
+/** Every kind the props need, groups first, after the homes' kinds they extend: `new Catalogue([...homes, ...INN_KINDS])`. */
 export const INN_KINDS: readonly KindSpec[] = [...INN_PROP_GROUPS, ...INN_PROPS.map((p) => p.kind)];
 
 /** Every model the props draw. */

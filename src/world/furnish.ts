@@ -12,7 +12,7 @@
  * Frames: the building's own (a across the front, b from the front to the back; `Town.local`), the world's (x, z),
  * and a thing's yaw as @futuremagic/things has it (yaw 0 faces +z).
  */
-import { Catalogue, dress, type Thing, type Things } from '@futuremagic/things';
+import { Catalogue, dress, type KindSpec, type Thing, type Things } from '@futuremagic/things';
 import type { Fixture, InteriorFixture, InteriorFixtureKind, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
 import { deriveSeed } from '@futuremagic/core';
 import type { HomesDef } from '../setting/contract';
@@ -27,14 +27,16 @@ export interface Furnished {
   readonly yard: string;
   /** The household its things belong to (a group people are in). */
   readonly household: string;
+  /** What is drawn of the plan, where things drawn by their own models stand in it as blocks only (the inn); else `plan`. */
+  readonly drawn?: InteriorPlan;
 }
 
 /** The household of building `b` of town `town` (a group: who lives there owns its things). */
 export const householdOf = (town: string, b: TownBuilding): string => `household:${town}#${b.id}`;
 
-/** A catalogue of the setting's home kinds. */
-export function homeCatalogue(homes: HomesDef): Catalogue {
-  return new Catalogue(homes.kinds.map((k) => k.kind));
+/** A catalogue of the setting's home kinds (and `more` extending them: the inn's). */
+export function homeCatalogue(homes: HomesDef, more: readonly KindSpec[] = []): Catalogue {
+  return new Catalogue([...homes.kinds.map((k) => k.kind), ...more]);
 }
 
 /** Building-local (a, b) to world (x, z). */
@@ -49,7 +51,7 @@ export function toLocalOf(b: TownBuilding, x: number, z: number): [number, numbe
 }
 
 /** The things' yaw of a building-local direction (da, db). */
-function yawOfLocal(b: TownBuilding, da: number, db: number): number {
+export function yawOfLocal(b: TownBuilding, da: number, db: number): number {
   const dx = da * Math.cos(b.angle) + db * b.vx, dz = da * Math.sin(b.angle) + db * b.vz;
   return Math.atan2(dx, dz);
 }
@@ -90,24 +92,8 @@ export function furnish(
   things: Things, town: string, b: TownBuilding, plan: InteriorPlan, outside: readonly Fixture[], homes: HomesDef,
   height: (x: number, z: number) => number, seed: number,
 ): Furnished {
-  const household = householdOf(town, b);
-  const S = plan.storeys[0], floor = b.floorY + S.y;
-  const room = `${b.kind}:${town}#${b.id}`, yard = `${room}:yard`;
-  const outline = (a0: number, a1: number, b0: number, b1: number) => [toWorldOf(b, a0, b0), toWorldOf(b, a1, b0), toWorldOf(b, a1, b1), toWorldOf(b, a0, b1)];
-  // The doorway: between the door's leaves on the front wall (a double door for a workshop), into the room.
-  const leaves = plan.fixtures.filter((f) => f.kind === 'door' && f.storey === 0);
-  const da = leaves.length ? leaves.reduce((s, f) => s + f.a, 0) / leaves.length : 0;
-  const width = leaves.length > 1 ? Math.abs(leaves[1].a - leaves[0].a) : plan.doorW;
-  const [dx, dz] = toWorldOf(b, da, S.b0), inward = yawOfLocal(b, 0, 1);
-  things.addArea({
-    id: room, outline: outline(S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
-    tags: [b.kind, 'indoors', 'home'], doors: [{ id: `${room}:door`, x: dx, z: dz, width, yaw: inward, to: yard }],
-  });
-  // The yard: the plot round the house, a few steps before its front and its garden behind.
-  things.addArea({
-    id: yard, outline: outline(-b.hu - 2, b.hu + 2, -b.hv - 4, b.hv + 7), floor: height(dx, dz), height: Infinity, owner: household,
-    noun: 'yard', tags: [b.kind, 'outdoors', 'yard'], doors: [{ id: `${yard}:door`, x: dx, z: dz, width, yaw: inward + Math.PI, to: room }],
-  });
+  const { household, room, yard, floor } = houseAreas(things, town, b, plan, height, [b.kind, 'indoors', 'home']);
+  const S = plan.storeys[0];
 
   // The plan's fittings, where it put them, each facing where its user stands.
   const layFitting = (kind: string, x: number, y: number, z: number, yaw: number, area: string) =>
@@ -142,6 +128,33 @@ export function furnish(
   return { building: b, plan: { ...plan, fixtures: [...plan.fixtures, ...added] }, room, yard, household };
 }
 
+/**
+ * Building `b`'s ground-floor room and the yard before its door, as areas of `things` (`tags`: the room's). The room's
+ * doorway is between the door's leaves on the front wall (a double door for a workshop).
+ */
+export function houseAreas(
+  things: Things, town: string, b: TownBuilding, plan: InteriorPlan, height: (x: number, z: number) => number, tags: readonly string[],
+): { household: string; room: string; yard: string; floor: number } {
+  const household = householdOf(town, b);
+  const S = plan.storeys[0], floor = b.floorY + S.y;
+  const room = `${b.kind}:${town}#${b.id}`, yard = `${room}:yard`;
+  const outline = (a0: number, a1: number, b0: number, b1: number) => [toWorldOf(b, a0, b0), toWorldOf(b, a1, b0), toWorldOf(b, a1, b1), toWorldOf(b, a0, b1)];
+  const leaves = plan.fixtures.filter((f) => f.kind === 'door' && f.storey === 0);
+  const da = leaves.length ? leaves.reduce((s, f) => s + f.a, 0) / leaves.length : 0;
+  const width = leaves.length > 1 ? Math.abs(leaves[1].a - leaves[0].a) : plan.doorW;
+  const [dx, dz] = toWorldOf(b, da, S.b0), inward = yawOfLocal(b, 0, 1);
+  things.addArea({
+    id: room, outline: outline(S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
+    tags: [...tags], doors: [{ id: `${room}:door`, x: dx, z: dz, width, yaw: inward, to: yard }],
+  });
+  // The yard: the plot round the house, a few steps before its front and its garden behind.
+  things.addArea({
+    id: yard, outline: outline(-b.hu - 2, b.hu + 2, -b.hv - 4, b.hv + 7), floor: height(dx, dz), height: Infinity, owner: household,
+    noun: 'yard', tags: [b.kind, 'outdoors', 'yard'], doors: [{ id: `${yard}:door`, x: dx, z: dz, width, yaw: inward + Math.PI, to: room }],
+  });
+  return { household, room, yard, floor };
+}
+
 /** The interior fitting a kind (or the nearest kind it extends) is drawn as. */
 function drawnInside(homes: HomesDef, lineage: readonly string[]): InteriorFixtureKind | null {
   for (const id of lineage) {
@@ -152,7 +165,7 @@ function drawnInside(homes: HomesDef, lineage: readonly string[]): InteriorFixtu
 }
 
 /** A placed thing as an interior fitting: its box in the building's frame (a thing turned square to the walls). */
-function asFitting(b: TownBuilding, t: Thing, kind: InteriorFixtureKind, size: { w: number; d: number; h: number }): InteriorFixture {
+export function asFitting(b: TownBuilding, t: Thing, kind: InteriorFixtureKind, size: { w: number; d: number; h: number }): InteriorFixture {
   const [a, bb] = toLocalOf(b, t.x, t.z), [fa, fb] = localFront(b, t.yaw);
   const alongA = Math.abs(fa) > Math.abs(fb);
   return { kind, storey: 0, a, b: bb, w: alongA ? size.d : size.w, d: alongA ? size.w : size.d, h: size.h };

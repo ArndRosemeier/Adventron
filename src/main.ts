@@ -49,6 +49,7 @@ import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
 import { castOf } from './people/cast';
 import { PeopleBodies } from './render/people/PeopleBodies';
+import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
 
@@ -272,6 +273,18 @@ export async function start(b: Boot): Promise<void> {
     }, params.bodies ? null : people) : null;
     // Their day so far laid out while loading, not on the first frame.
     residents?.at(hours() * 60);
+    // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
+    const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
+    void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
+    const drawThings = (x: number, z: number, t: number) => {
+      if (!things) return;
+      for (const town of terrain.towns) {
+        const [tx, tz] = town.plan.centre;
+        if (Math.hypot(tx - x, tz - z) > 500) continue;
+        const f = town.furnished();
+        things.dressRooms(town === peopleTown && residents ? residents.at(t).things : f.things, f.open.values(), x, z);
+      }
+    };
     // The roads' mask round the camera (world/roads.ts roadMask, baked in the world worker): the terrain shader draws them from it.
     const roadMask = new FollowedMask(ROAD.mask, (x0, z0, side, res) => jobs.roadMask(x0, z0, side, res), ROAD.mask.side / 2 - 300, 16);
     const ground = new TerrainView(view.stage, terrainJobs, (x, z) => terrain.height(x, z));
@@ -678,6 +691,7 @@ export async function start(b: Boot): Promise<void> {
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
+      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60);
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();

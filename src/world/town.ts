@@ -8,10 +8,11 @@ import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { Things } from '@futuremagic/things';
 import { furnish, homeCatalogue, toLocalOf, type Furnished } from './furnish';
-import type { HomesDef } from '../setting/contract';
+import type { HomesDef, InnDef } from '../setting/contract';
+import { furnishInn } from './inn';
 
 /** The kinds of building that stand open (plan 2b): a smithy's front is open to the street, its forge in sight. */
-const OPEN_KINDS: ReadonlySet<TownBuilding['kind']> = new Set(['smithy']);
+const OPEN_KINDS: ReadonlySet<TownBuilding['kind']> = new Set(['smithy', 'inn']);
 
 /** Ground of a town, per square metre of its raster. */
 export const TownGround = {
@@ -61,11 +62,14 @@ export class Town {
    */
   /** The setting's homes (what stands in them), and the land's height (where yards stand). */
   private readonly homes: HomesDef | undefined;
+  /** The setting's inn (its taproom laid out and dressed); none: the inn stays shut. */
+  private readonly inn: InnDef | undefined;
   private readonly landHeight: (x: number, z: number) => number;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
     this.plan = plan ?? townPlanOf(decision, t);
     this.homes = t.setting.homes;
+    this.inn = t.setting.inn;
     this.landHeight = t.height.bind(t);
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
     for (const s of this.plan.streets) {
@@ -270,11 +274,13 @@ export class Town {
   furnished(): { readonly things: Things; readonly open: ReadonlyMap<number, Furnished> } {
     if (this.houses) return this.houses;
     const homes = this.homes, open = new Map<number, Furnished>();
-    const things = new Things(homes ? homeCatalogue(homes) : homeCatalogue({ kinds: [], fittings: { inside: {}, outside: {} }, furnish: {} }));
+    const things = new Things(homes ? homeCatalogue(homes, this.inn?.kinds) : homeCatalogue({ kinds: [], fittings: { inside: {}, outside: {} }, furnish: {} }));
     if (homes) {
-      for (const b of this.plan.buildings) {
-        if (!OPEN_KINDS.has(b.kind)) continue;
+      // (Homes and workshops first, the inn after: what is laid in one does not move what is laid in the other.)
+      for (const b of [...this.plan.buildings.filter((x) => x.kind !== 'inn'), ...this.plan.buildings.filter((x) => x.kind === 'inn')]) {
+        if (!this.opens(b.kind)) continue;
         const plan = planInterior(b, { hatch: false, hall: false });
+        if (b.kind === 'inn') { open.set(b.id, furnishInn(things, this.decision.id, b, plan, this.inn!, this.landHeight, this.decision.seed ?? 0)); continue; }
         const outside = this.plan.fixtures.filter((f) => f.building === b.id);
         open.set(b.id, furnish(things, this.decision.id, b, plan, outside, homes, this.landHeight, this.decision.seed ?? 0));
       }
@@ -284,7 +290,12 @@ export class Town {
 
   /** Building `id` stands open and furnished (undefined: shut). */
   openHouse(id: number): Furnished | undefined {
-    return OPEN_KINDS.has(this.plan.buildings[id]?.kind) ? this.furnished().open.get(id) : undefined;
+    return this.opens(this.plan.buildings[id]?.kind) ? this.furnished().open.get(id) : undefined;
+  }
+
+  /** Does a building of this kind stand open (the inn only when the setting lays out its taproom)? */
+  private opens(kind: TownBuilding['kind'] | undefined): boolean {
+    return kind !== undefined && OPEN_KINDS.has(kind) && !!this.homes && (kind !== 'inn' || !!this.inn);
   }
 
   /**

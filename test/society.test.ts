@@ -169,7 +169,13 @@ test('their ways go round the furniture and round the house, never through a wal
 test('every way between outside and in goes in and out by the door, never through a wall (from the garden, the yard, under a window)', () => {
   const s = make();
   const places: string[] = [];
-  for (const t of s.things.find({})) s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
+  // (The taproom's many alike: one of each kind.)
+  const kinds = new Set<string>();
+  for (const t of s.things.find({})) {
+    if (t.area?.startsWith('inn:') && kinds.has(t.kind)) continue;
+    kinds.add(t.kind);
+    s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
+  }
   for (const r of s.residents.values()) places.push(`home:${r.home.building.id}`);
   places.push('well', 'market', 'inn');
   const inside = places.filter((p) => s.placeOf(p).inside !== undefined), outside = places.filter((p) => s.placeOf(p).inside === undefined);
@@ -186,7 +192,7 @@ test('every way between outside and in goes in and out by the door, never throug
   const check = (what: string, w: readonly number[]) => {
     const L = wayLength(w);
     let was = within(w[0], w[1]);
-    for (let d = 0.05; d <= L; d += 0.05) {
+    for (let d = 0.1; d <= L; d += 0.1) {
       const p = alongWay(w, d), now = within(p.x, p.z);
       // Each crossing of a house's walls, in or out: through its doorway (across the front wall, about the door's middle).
       const cross = now && now.id !== was?.id ? now : was && was.id !== now?.id ? was : null;

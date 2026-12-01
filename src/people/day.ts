@@ -99,6 +99,14 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   mend: { activity: 'chores', act: 'mend', minutes: 40, relieves: { work: 0.1 } },
   sleep: { activity: 'sleep', act: 'sleep', minutes: 60, relieves: { rest: 0.15 } },
   sit: { activity: 'rest', act: 'sit', minutes: 30, relieves: { rest: 0.05 } },
+  // ---- the inn (classic/innProps.ts)
+  drink: { activity: 'inn', act: 'sit', minutes: 50, relieves: { company: 0.35, rest: 0.03 } },
+  'drink at the bar': { activity: 'inn', act: 'idle', minutes: 25, relieves: { company: 0.25 } },
+  'keep the bar': { activity: 'work', act: 'idle', minutes: 45, relieves: { work: 0.08 } },
+  'clear the table': { activity: 'work', act: 'tend', minutes: 4, relieves: { work: 0.02 } },
+  'clear the bar': { activity: 'work', act: 'tend', minutes: 4, relieves: { work: 0.02 } },
+  'mop up': { activity: 'work', act: 'tend', minutes: 3, relieves: { work: 0.02 } },
+  'tend the fire': { activity: 'work', act: 'stoke', minutes: 10, relieves: { work: 0.02 } },
 };
 
 /** Habits for a day of work (a smith's: up before six, at the anvil till evening, the inn after supper). */
