@@ -25,7 +25,8 @@ import type { Posture } from './acts';
 import { Gaze, type Place, type Point } from './gaze';
 import { ActivityPlayer, type ActSpot } from './player';
 import { type BodyRig, LEGS, boneQuat } from './rig';
-import { type ToolRest, toolsAt } from './tools';
+import type { Holds } from './acts';
+import { type Rests, restsOf } from './tools';
 import { PoseTurner } from './turn';
 import { alongWay, nearestAlong, walkOn } from '../../world/townWays';
 
@@ -66,8 +67,8 @@ export interface BodyState {
   /** What it looks at (world), or null. */
   look?: Point | null;
   bearing?: BodyBearing;
-  /** What the right hand holds at its work (a hammer is in hand only while at the anvil). */
-  hold?: 'hammer' | null;
+  /** What the right hand holds at its work, if not what the act holds there (a thing of tools.ts; a hammer is in hand only while at the anvil). */
+  hold?: string | null;
   /**
    * Whether the body can be seen now (in the camera's view): one left far behind the game's place (FAR) is put there
    * only while unseen, else it walks after it. Absent: unseen.
@@ -157,9 +158,9 @@ export class PersonBody {
   readonly place: Place = { x: 0, y: 0, z: 0, yaw: 0 };
   /** Where the eyes look (world), or null for ahead. */
   eyes: Point | null = null;
-  /** What the right hand holds, and how tight it closes (0..1); what the left holds (the smith's tongs). */
-  holding: 'hammer' | null = null;
-  holdingLeft: 'tongs' | null = null;
+  /** What the right hand holds (a thing of tools.ts), and how tight it closes (0..1); what the left holds. */
+  holding: string | null = null;
+  holdingLeft: string | null = null;
   grip = 0;
   /** Walking, or at an activity. */
   mode: 'walk' | 'act' = 'walk';
@@ -344,7 +345,7 @@ export class PersonBody {
 
   /** The fit of an act's captured blows (its loop's clip has its blows marked), made once per body; else null. */
   private forgedFor(def: ActDef | null | undefined): Forged | null {
-    const clip = def?.arm === 'hammer' && !def.drive ? def.loop[0]?.clip : undefined, marks = clip ? this.shared.marks?.[clip] : undefined;
+    const clip = def?.hold?.right && def.hold.rests && !def.drive ? def.loop[0]?.clip : undefined, marks = clip ? this.shared.marks?.[clip] : undefined;
     if (!clip || !marks?.blows.length) return null;
     if (this.forgedClip !== clip) { this.forgedFit = new Forged(this.rig.skeleton, this.shared.db, clip, marks, this.size); this.forgedClip = clip; }
     return this.forgedFit;
@@ -585,22 +586,23 @@ export class PersonBody {
       t.turn(pose, this.neck, 1, 0, 0, (0.5 - upright) * 0.22);
     }
     // The hands' work, faded in and out with the activity: the forge's tongs, or blows at the anvil.
-    const work = this.mode === 'act' ? this.player.def?.arm ?? null : null;
+    // (What the act holds: things lying at the work are taken up from there; others are in hand while at it.)
+    const held = this.mode === 'act' ? this.player.def?.hold ?? null : null, work = held?.rests ? held : null;
     // (A captured way in and out has its own moment the hands are at the tools: TOOLS_TAKEN then.)
     const tools = this.mode === 'act' ? this.player.def?.tools : undefined, pr = this.player.progress;
     const goalK = !work ? 0 : tools && pr?.part === 'enter' ? clamp(TOOLS_TAKEN + (pr.age - tools.take) * TOOLS_PACE, 0, 1)
       : tools && pr?.part === 'exit' ? clamp(TOOLS_TAKEN + (tools.lay - pr.age) * TOOLS_PACE, 0, 1) : this.player.weight;
     // (Into the blows more slowly: the whole body settles into the stance, the feet stepping over to it; out of them
     // more slowly still, the legs letting go of the stance.)
-    const fadeIn = tools ? 0.3 : work === 'hammer' ? 0.9 : 0.4, fadeOut = tools ? 0.3 : this.strike ? 1.2 : 0.4;
+    const fadeIn = tools ? 0.3 : work && this.player.def?.drive ? 0.9 : 0.4, fadeOut = tools ? 0.3 : this.strike ? 1.2 : 0.4;
     this.armK += clamp(goalK - this.armK, -dt / fadeOut, dt / fadeIn);
     const spot = this.mode === 'act' ? this.player.spot : null, act = st.act;
     if (spot && act?.work) this.workWorld = act.work;
     const onWork = (this.strike || this.forged) && this.workWorld ? this.toModel(this.workWorld, this.workAt) : null;
-    if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? smoothstep(0, 1, this.armK) : 0); if (work !== 'hammer' && this.armK <= 0) this.strike = null; }
+    if (this.strike) { this.strike.apply(pose, t, s, this.armK, onWork, this.mode === 'act' ? smoothstep(0, 1, this.armK) : 0); if (!work?.right && this.armK <= 0) this.strike = null; }
     if (this.forged) {
       this.forged.fit(pose, t, smoothstep(0, 1, this.armK), this.player.frame, this.mode === 'act' ? pr?.part ?? null : null, onWork, dt);
-      if (work !== 'hammer' && this.armK <= 0) this.forged = null;
+      if (!work?.right && this.armK <= 0) this.forged = null;
     }
     if (!this.strike && !this.forged && !work && this.armK <= 0) this.workWorld = null;
     if (this.mode === 'act' && act?.work) this.table = act.work;
@@ -613,10 +615,12 @@ export class PersonBody {
     // carried a good way towards where they lie in a frame or two.)
     const reach = (work || this.strike || this.forged) && this.toolSpot && this.workWorld ? toolReach(this.armK) : 0;
     this.toolsDown += clamp(reach - this.toolsDown, -dt / TOOLS_REACH, dt / TOOLS_REACH);
-    if (this.toolsDown > 0) this.reachTools(pose, this.toolsDown, toolsAt(this.toolKind, this.toolSpot!, this.workWorld!));
+    if (this.toolsDown > 0) this.reachTools(pose, this.toolsDown, restsOf(this.toolKind.rests!, this.toolSpot!, this.workWorld!));
     const atAnvil = (!!work || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
-    this.holding = atAnvil && this.toolKind === 'hammer' ? st.hold ?? 'hammer' : null;
-    this.holdingLeft = atAnvil && (onWork || !this.blows) ? 'tongs' : null;
+    // (Things not lying at the work are in hand while at it, once the body is into it.)
+    const carried = held && !work && this.player.weight > 0.5 ? held : null;
+    this.holding = atAnvil && this.toolKind.right ? st.hold ?? this.toolKind.right : carried?.right ?? null;
+    this.holdingLeft = atAnvil && (onWork || !this.blows) ? this.toolKind.left ?? null : carried?.left ?? null;
     this.grip = this.holding ? 1 : 0;
     // Gaze: on the work while at it.
     const b = st.bearing, look = atAnvil && this.workWorld ? this.workWorld : st.look ?? null;
@@ -854,12 +858,12 @@ export class PersonBody {
    */
   toolsDown = 0;
   /** Where the hammer and tongs lie on the anvil the body works at (while it is at it). */
-  get toolsRest(): { hammer: ToolRest | null; tongs: ToolRest } | null {
-    return this.toolSpot && this.workWorld ? toolsAt(this.toolKind, this.toolSpot, this.workWorld) : null;
+  get toolsRest(): Rests | null {
+    return this.toolSpot && this.workWorld && this.toolKind.rests ? restsOf(this.toolKind.rests, this.toolSpot, this.workWorld) : null;
   }
 
-  /** What the tools last worked with are: the anvil's hammer and tongs, or a forge's tongs. */
-  private toolKind: 'hammer' | 'tongs' = 'hammer';
+  /** What the tools last worked with are, and where they lie (an anvil's hammer and tongs, a forge's tongs). */
+  private toolKind: Holds = { right: 'hammer', left: 'tongs', rests: 'anvil' };
 
   /** The spot before the anvil the body last worked at (where its hammer and tongs lie). */
   private toolSpot: { x: number; z: number } | null = null;
@@ -867,10 +871,10 @@ export class PersonBody {
   private readonly toolWas = new Float32Array(12);
 
   /** The hands down to the hammer and tongs lying on the anvil (`rest`), by `w`: the right to the hammer, the left to the tongs. */
-  private reachTools(pose: Pose, w: number, rest: { hammer: ToolRest | null; tongs: ToolRest }): void {
+  private reachTools(pose: Pose, w: number, rest: Rests): void {
     const t = this.turner, s = this.size, wp = t.wp;
     // (No hammer, at a forge: the right hand stays as it is.)
-    const targets = [rest.hammer ? this.toModel(rest.hammer.hand, this.toolAt[0]) : null, this.toModel(rest.tongs.hand, this.toolAt[1])];
+    const targets = [rest.right ? this.toModel(rest.right.hand, this.toolAt[0]) : null, rest.left ? this.toModel(rest.left.hand, this.toolAt[1]) : null];
     t.fk(pose);
     // Bent forward at the waist as far as the arms are short of the tools (again, by what the first bend left short:
     // a smith standing back off his anvil reaches far).

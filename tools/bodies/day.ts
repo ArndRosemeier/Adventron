@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '@futuremagic/core';
-import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, WORK_TOP, type Span, StrikeMeter, hammerHead, SlideMeter, SnapMeter, bodyRig, toolsAt, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
+import { type BodyState, type FittedLike, GroundMeter, HEAD_ROOM, PersonBody, REF, SKULL, WORK_TOP, type Span, StrikeMeter, hammerHead, RESTS, SlideMeter, SnapMeter, bodyRig, restsOf, dataGround, dataSlide, dataTurnRate, peopleMotion } from '../../src/people/body';
 import { boneIndex, cpuSearch, forward } from '@futuremagic/motion';
 
 const PACK = join(process.cwd(), 'public/packs/human');
@@ -26,6 +26,8 @@ const SWING = 4;
 const FLOOR_SLIDE = 0.15;
 /** How far a hand may be from the hammer or tongs lying on the anvil as it takes them up or lays them down (m). */
 const TOOLS_OFF = 0.06;
+/** The things that lie at a work place when not in hand (the hammer and tongs; not an axe or a mug, carried to the work). */
+const RESTED = new Set(Object.values(RESTS).flatMap((l) => [l.right?.thing, l.left?.thing]).filter((t): t is string => !!t));
 /** The anvil's face: 0.55 m before the spot, 0.8 m up (the smithy's anvil on its stump). */
 const ANVIL_AHEAD = 0.55, ANVIL_TOP = 0.8;
 /** The forge's hearth: its middle before the spot, and its top (homes.ts: 1.1 m, 0.9 m high). */
@@ -177,13 +179,13 @@ async function main(): Promise<void> {
       if (body.holding === 'hammer' && body.working > 0.99) blows.see(body, ANVIL_TOP + WORK_TOP, rig.soles, DT);
       // The hammer and tongs taken up from the anvil and laid down on it: the hands at them as they go into them or out.
       // (And the forge's tongs from its hearth's edge.)
-      const holds = !!body.holding || !!body.holdingLeft, tooled = st.act?.work && (st.act.id === 'hammer' || st.act.id === 'stoke'), anvil = tooled ? st.act : lastAnvil;
+      const holds = RESTED.has(body.holding ?? '') || RESTED.has(body.holdingLeft ?? ''), tooled = st.act?.work && (st.act.id === 'hammer' || st.act.id === 'stoke'), anvil = tooled ? st.act : lastAnvil;
       if (tooled) lastAnvil = st.act;
       if (holds !== held0 && anvil?.work) {
-        const rest = toolsAt(anvil.id === 'hammer' ? 'hammer' : 'tongs', anvil, anvil.work);
+        const rest = restsOf(anvil.id === 'hammer' ? 'anvil' : 'forge', anvil, anvil.work);
         forward(sk, body.pose.rotations, 0, body.pose.root, 0, hr, hp);
         const c = Math.cos(body.place.yaw), sn = Math.sin(body.place.yaw);
-        for (const [b, at] of [[boneIndex(sk, 'hand_r'), rest.hammer?.hand], [boneIndex(sk, 'hand_l'), rest.tongs.hand]] as const) {
+        for (const [b, at] of [[boneIndex(sk, 'hand_r'), rest.right?.hand], [boneIndex(sk, 'hand_l'), rest.left?.hand]] as const) {
           if (!at) continue;
           const x = hp[b * 3], z = hp[b * 3 + 2];
           const d = Math.hypot(body.place.x + c * x + sn * z - at.x, body.place.y + hp[b * 3 + 1] - rig.soles - at.y, body.place.z - sn * x + c * z - at.z);

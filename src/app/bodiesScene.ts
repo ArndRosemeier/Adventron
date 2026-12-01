@@ -14,6 +14,8 @@ import { alongWay, walkOn, wayLength } from '../world/townWays';
 /** A walk's pace (m/s), and how near the spot the body is left to step onto it on its own (m). */
 const PACE = 1.3, ONTO = 0.8;
 import { inhabitants } from '../setting/classic/inhabitants';
+import { lookOf } from '../setting/classic/looks';
+import { deriveSeed } from '@futuremagic/core';
 
 /** The round: the kind of thing, what is done there, for how long (s). */
 const ROUND = [
@@ -43,7 +45,8 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
   const hx = a.x - (b.vx / v) * 7, hz = a.z - (b.vz / v) * 7;
   teleport(hx, hz, Math.atan2(-b.vx, -b.vz));
   const id = 'bodies:smith';
-  people.add(id, look);
+  // (Someone without a look of their own gets one drawn from their tags, as in the game.)
+  people.add(id, lookOf({ id: look, tags: inhabitants.find((i) => i.id === look)?.tags ?? [] }, deriveSeed(seed, 'person', look)));
   // Walking in from the street to the first stop, then from stop to stop along the day's ways.
   const street = [a.x + (hx - a.x) * 0.6, a.z + (hz - a.z) * 0.6];
   let stop = 0, left = stops[0].secs, last = performance.now();

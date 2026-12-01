@@ -414,5 +414,13 @@
   {
     "key": "same name: adventron/world/structures/ruin.ts#top + adventron/world/structures/tower.ts#top",
     "reason": "A local closure with a short common name, a different thing in each file (a column's height, a point in a part's own frame, a level at a point, a piece's tint by height); the names only match."
+  },
+  {
+    "key": "same name: adventron/app/player.ts#update + adventron/app/residents.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (the hero's walk vs the townsfolk's day and bodies); only the name matches."
+  },
+  {
+    "key": "same name: adventron/render/people/PeopleBodies.ts#add + stage/stage.ts#add",
+    "reason": "A method name common to many classes (start drawing something); a person loading in their look vs a group added to the stage."
   }
 ]

@@ -10,6 +10,8 @@ import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
 import { alongWay, nearestAlong, walkOn } from '../world/townWays';
 import { Society, WALK_PER_MINUTE, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
+import { deriveSeed } from '@futuremagic/core';
+import { lookOf, type PersonLook } from '../setting/classic/looks';
 
 const DAY = 1440;
 /** How near the hero must come to be noticed as someone to greet (m), and how often one person greets them (game minutes). */
@@ -50,7 +52,7 @@ export interface ResidentBody {
 
 /** Whatever draws the people (render/people's PeopleBodies). */
 export interface ResidentBodies {
-  add(id: string, look: string): void;
+  add(id: string, look: PersonLook): void;
   frame(dt: number, id: string, state: ResidentBody): void;
   remove(id: string): void;
   /** Where person `id`'s body stands now (world x, z), if drawn. */
@@ -113,7 +115,7 @@ export class Residents {
         if (this.shown.delete(def.id)) this.bodies.remove(def.id);
         continue;
       }
-      if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, def.id); }
+      if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
       this.bodies.frame(dt, def.id, this.bodyNow(s, w, t, rate, hero, def.id));
     }
   }

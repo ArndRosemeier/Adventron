@@ -3,36 +3,14 @@
  * what they wear, in Actors' human pack ids (src/render/people/looks.ts puts a look on a character). A look is
  * configurable here and seeded where it says `vary`: the seed picks the fine detail (the face's shape, a shade of a
  * colour, a year or two), so the same person looks the same in every game of one world, and a little different in
- * another. Pure data.
+ * another. Anyone without one here gets one drawn from their seed and tags out of the land's wardrobe (`lookOf`,
+ * wardrobe.ts), so nobody goes undrawn. Pure data.
  */
 
-/** What a person wears: a garment of the pack and its colour. */
-export interface Worn {
-  readonly garment: string;
-  readonly color?: string;
-}
+import { type PersonLook, generateLook, whoFromTags } from '@futuremagic/body';
+import { TRADES, WARDROBE } from './wardrobe';
 
-export interface PersonLook {
-  readonly sex: 'man' | 'woman';
-  /** Years (the pack's people are 18 or older). */
-  readonly age: number;
-  /** Standing height (m). */
-  readonly height: number;
-  /** Build, 0..1 each (0.5 ordinary). */
-  readonly muscle: number;
-  readonly weight: number;
-  readonly skin: string;
-  /** A hairstyle of the pack, or none. */
-  readonly hair: string | null;
-  readonly hairColor: string;
-  readonly beard: 'none' | 'full' | 'long' | 'short' | 'braided' | 'forked';
-  /** Painted stubble, 0..1. */
-  readonly stubble: number;
-  readonly eyes: string;
-  readonly wear: readonly Worn[];
-  /** How much the seed may vary it: years either way, and how far a colour's shade may move (0..1). */
-  readonly vary: { readonly years: number; readonly colors: number };
-}
+export type { PersonLook, Worn } from '@futuremagic/body';
 
 import { castLooks } from './households/looks';
 
@@ -67,3 +45,11 @@ export const looks: Readonly<Record<string, PersonLook>> = {
   // The rest of the start town's people (src/setting/classic/households/looks.ts).
   ...castLooks,
 };
+
+/**
+ * How person `who` looks: their own look written here, else one drawn from `seed` (theirs: the world's and their id's)
+ * and their tags (sex, age, trade and build words: @futuremagic/body `whoFromTags`) out of the land's wardrobe.
+ */
+export function lookOf(who: { readonly id: string; readonly tags: readonly string[] }, seed: number): PersonLook {
+  return looks[who.id] ?? generateLook(seed, whoFromTags(who.tags, seed, TRADES), WARDROBE);
+}
