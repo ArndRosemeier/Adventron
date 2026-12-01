@@ -149,6 +149,9 @@ const EXCHANGES_KEPT = 64;
 /** How many of those nearest one talks with over a meal, a rest or a mug (`meetAt`). */
 const TALK_WITH = 3;
 
+/** Half sizes of what stands in the market's way (m, along and across its frame; @futuremagic/settlement's solid boxes). */
+const ROUNDED: Readonly<Record<string, readonly [number, number]>> = { well: [0.85, 0.85], stall: [0.5, 1.25], fishstall: [0.5, 1.25] };
+
 const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
 const AT = /^at:(-?[\d.]+),(-?[\d.]+)$/;
 const placeOfChance = (c: { thing: string; offer: number; spot: number }) => `spot:${c.thing}|${c.offer}|${c.spot}`;
@@ -1051,7 +1054,31 @@ export class Society implements World {
     let way = [...out.slice(0, -2), ...street, ...into.slice(2)];
     // Round the houses one's way passes (a yard behind a house is reached round its corner, not through it).
     for (const h of new Set([a.yard ?? a.inside, b.yard ?? b.inside])) if (h !== undefined) way = this.roundHouse(h, way);
+    for (const f of this.town.plan.fixtures) if (ROUNDED[f.kind]) way = this.roundFixture(f, ROUNDED[f.kind], way);
     return way;
+  }
+
+  /**
+   * `way` taken round fixture `w` (a well, a stall; half sizes `half`) where it cuts across it: the lanes' own bends
+   * that fall in it dropped (the market's lanes cross where the well stands), and each leg through it round its
+   * corners, a body's breadth clear.
+   */
+  private roundFixture(w: { readonly x: number; readonly z: number; readonly yaw: number }, half: readonly [number, number], way: number[]): number[] {
+    const c = Math.cos(w.yaw), n = Math.sin(w.yaw), H = half[0] + 0.15, V = half[1] + 0.15;
+    const local = (x: number, z: number): [number, number] => [(x - w.x) * c + (z - w.z) * n, -(x - w.x) * n + (z - w.z) * c];
+    if (!way.some((_, i) => i % 2 === 0 && Math.hypot(way[i] - w.x, way[i + 1] - w.z) < 30)) return way;
+    const pts: number[] = [];
+    for (let i = 0; i < way.length; i += 2) {
+      const [u, v] = local(way[i], way[i + 1]);
+      if (i === 0 || i === way.length - 2 || Math.abs(u) > H + 0.2 || Math.abs(v) > V + 0.2) pts.push(way[i], way[i + 1]);
+    }
+    const out = [pts[0], pts[1]];
+    for (let i = 2; i < pts.length; i += 2) {
+      const [ax, az] = local(pts[i - 2], pts[i - 1]), [bx, bz] = local(pts[i], pts[i + 1]);
+      for (const [u, v] of roundBox(ax, az, bx, bz, H, V)) out.push(w.x + u * c - v * n, w.z + u * n + v * c);
+      out.push(pts[i], pts[i + 1]);
+    }
+    return out;
   }
 
   /** `way` with every leg that cuts through house `id`'s walls taken round its corners instead. */

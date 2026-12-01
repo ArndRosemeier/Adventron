@@ -27,8 +27,8 @@ const facingTo = (x: number, z: number, dx: number, dz: number) => ({ x, z, yaw:
  * 14 and 18, waiting; all facing it. The first free is taken first.
  */
 const WELL_SPOTS = [
-  ...[0, 1, -1, 2, -2, 3].map((k) => [1.15, k * (Math.PI / 3)] as const),
-  ...[[2.2, 10], [3, 14], [3.8, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r, ((k + 0.5) * Math.PI * 2) / n] as const)),
+  ...[0, 1, -1, 2, -2, 3].map((k) => [1.5, k * (Math.PI / 3)] as const),
+  ...[[2.5, 10], [3.3, 14], [4.1, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r, ((k + 0.5) * Math.PI * 2) / n] as const)),
 ].map(([r, a]) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, posture: 'stand' as const }));
 
 /**

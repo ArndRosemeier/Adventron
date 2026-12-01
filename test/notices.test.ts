@@ -19,7 +19,8 @@ test('a lost thing goes on the inn\'s board: pinned by its owner with the day, r
   const posted = new Map<string, { author: string; about: string; posted: number }>();
   for (let t = 0; t <= 1.75 * 1440; t += 60) {
     s.advance(t);
-    for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined)) {
+    for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined && x.state.wants === undefined)) {
+      // (A lost thing's notice: not one for hands wanted, which is about a house.)
       posted.set(n.id, { author: String(n.state.author), about: String(n.state.about), posted: Number(n.state.posted) });
       // On the board, by whoever lost the thing, from a day when they had already missed it.
       const lost = s.things.get(String(n.state.about));
@@ -35,7 +36,7 @@ test('a lost thing goes on the inn\'s board: pinned by its owner with the day, r
   // One whose thing came back was taken down; none is up for a thing its owner knows is back.
   const down = [...posted].filter(([id]) => !s.things.has(id));
   assert.ok(down.length >= 1 && down.every(([, p]) => s.things.get(p.about).state.holder === p.author || Number(s.things.get(p.about).state.given) > 0), JSON.stringify(down));
-  for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined)) assert.ok(s.things.get(String(n.state.about)).state.told === undefined || n.state.settled !== undefined);
+  for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined && x.state.wants === undefined)) assert.ok(s.things.get(String(n.state.about)).state.told === undefined || n.state.settled !== undefined);
 });
 
 test('when the night\'s mugs still wait in the morning the innkeeper asks for hands on the board, and someone who reads it takes the work on', () => {

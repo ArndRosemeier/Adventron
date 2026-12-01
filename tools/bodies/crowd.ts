@@ -3,8 +3,9 @@
  * them (the hand-made and the cast, Residents at the sky's rate), the game loaded at hours of the day with the hero at
  * the market's well, each drawn body watched for a while. It measures, for every body drawn: how high the lowest of it is
  * over the floor under it (feet, knees, or what it lies on: nobody stands, sits or kneels on air), and how near another
- * body at an activity it stands (no two in one place). Exits 1 when a body is over FLOAT above the floor for a second,
- * or two bodies at their activities stand nearer than APART.
+ * body at an activity it stands (no two in one place), and whether it stands in the well or a stall (bodies go round
+ * them, as in the game). Exits 1 when a body is over FLOAT above the floor for a second, two bodies at their
+ * activities stand nearer than APART, or a body stands in a fixture for a second.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,11 +40,11 @@ async function main(): Promise<void> {
   hero.y = ground(hero.x, hero.z);
   const rig = bodyRig(built.fitted), sk = rig.skeleton, feet = [boneIndex(sk, 'foot_l'), boneIndex(sk, 'foot_r')];
   const rot = new Float64Array(sk.names.length * 4), pos = new Float64Array(sk.names.length * 3);
-  let worstFloat = { v: 0, what: '' }, worstNear = { v: Infinity, what: '' }, floatBad = 0, nearBad = 0;
+  let worstFloat = { v: 0, what: '' }, worstNear = { v: Infinity, what: '' }, floatBad = 0, nearBad = 0, inBad = 0, worstIn = '';
   for (const h of HOURS) {
-    const bodies = new Map<string, PersonBody>(), told = new Map<string, ResidentBody>(), floating = new Map<string, number>();
+    const bodies = new Map<string, PersonBody>(), told = new Map<string, ResidentBody>(), floating = new Map<string, number>(), within = new Map<string, number>();
     const sink = {
-      add: (id: string) => { bodies.set(id, new PersonBody(shared, rig, { seed: deriveSeed(seed, 'person', id), ground, blocked: (x, z, r) => town.solid(x, z, r) })); },
+      add: (id: string) => { bodies.set(id, new PersonBody(shared, rig, { seed: deriveSeed(seed, 'person', id), ground, blocked: (x, z, r) => town.solid(x, z, r) || town.fixtureAt(x, z, r) })); },
       remove: (id: string) => { bodies.delete(id); },
       where: (id: string) => { const b = bodies.get(id); return b ? { x: b.place.x, z: b.place.z } : null; },
       frame: (dt: number, id: string, st: ResidentBody) => { told.set(id, st); bodies.get(id)?.update(dt, st as unknown as BodyState); },
@@ -71,6 +72,10 @@ async function main(): Promise<void> {
           const l = b.place.y + pos[f * 3 + 1] - rig.soles - under;
           if (l < lift) { lift = l; low = f; }
         }
+        // (Nobody stands in the well or a stall for a second.)
+        const inside = town.fixtureAt(b.place.x, b.place.z, 0.05) ? (within.get(id) ?? 0) + dt : 0;
+        within.set(id, inside);
+        if (inside > 1 && inside - dt <= 1) { inBad++; worstIn ||= `${id} ${b.mode} at ${b.place.x.toFixed(2)}, ${b.place.z.toFixed(2)} ${h}h`; }
         const was = lift > FLOAT ? (floating.get(id) ?? 0) + dt : 0;
         floating.set(id, was);
         const what = `${id} ${b.mode}:${b.player.posture}:${act?.id ?? '-'} ${h}h (${b.player.def?.loop[0].clip})`;
@@ -92,7 +97,8 @@ async function main(): Promise<void> {
   }
   console.log(`the most any body stood on air: ${(worstFloat.v * 100).toFixed(0)} cm (${worstFloat.what}); over ${FLOAT * 100} cm for a second ${floatBad} times`);
   console.log(`two bodies at their activities: nearest ${worstNear.v.toFixed(2)} m (${worstNear.what}); nearer than ${APART} m in ${nearBad} frames`);
-  const ok = floatBad === 0 && nearBad === 0;
+  console.log(`in the well or a stall for a second: ${inBad} times${worstIn ? ` (${worstIn})` : ''}`);
+  const ok = floatBad === 0 && nearBad === 0 && inBad === 0;
   console.log(ok ? 'ok' : 'MISSED');
   process.exit(ok ? 0 : 1);
 }
