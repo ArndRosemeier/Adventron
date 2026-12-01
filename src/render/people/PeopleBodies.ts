@@ -164,7 +164,7 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
  * A body this near the camera (m) is not drawn, nor one within CUT_SIDE of the line from the camera to the hero over
  * the nearer CUT_SHARE of it, while the camera is within CUT_REACH of the hero (the third-person view).
  */
-const CUT_NEAR = 0.8, CUT_SIDE = 0.45, CUT_SHARE = 0.8, CUT_REACH = 12;
+const CUT_NEAR = 1.25, CUT_SIDE = 0.45, CUT_SHARE = 0.8, CUT_REACH = 12;
 
 export class PeopleBodies {
   readonly group = new Group();
