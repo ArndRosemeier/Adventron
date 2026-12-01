@@ -380,8 +380,8 @@ export class PeopleBodies {
     return this.frustum.intersectsSphere(this.sphere);
   }
 
-  /** Where person `id`'s body stands now. */
-  where(id: string): { x: number; z: number } | null { const b = this.shown.get(id)?.body; return b ? { x: b.place.x, z: b.place.z } : null; }
+  /** Where person `id`'s body stands, while it is drawn (null: not drawn, or loaded but not yet shown). */
+  where(id: string): { x: number; z: number } | null { const s = this.shown.get(id); return s?.place.visible ? { x: s.body.place.x, z: s.body.place.z } : null; }
 
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {

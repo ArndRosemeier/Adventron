@@ -15,8 +15,11 @@ export const OVER_HEAD = 2.2;
 const FAR = 40;
 /** A bubble keeps this far inside the screen's edges (px), and this far below its top, clear of the hud and the minimap. */
 const EDGE_PX = 8, TOP_PX = 56;
-/** Bubbles keep this far apart (px); the hero's head is this tall on screen, about (px). */
-const GAP_PX = 10, HEAD_PX = 120;
+/**
+ * Bubbles keep this far apart (px). Others' words keep out of the column over the hero's head: this far either side of
+ * it, and this high over it (px), so that none reads as the hero's, even from someone standing right behind them.
+ */
+const GAP_PX = 10, HEAD_HALF_PX = 50, HEAD_PX = 320;
 /** How often each bubble's speaker is looked for behind walls (s), and the step of that look (m). */
 const SIGHT_EVERY = 0.25, SIGHT_STEP = 0.5;
 /** What on the screen bubbles keep clear of: the chat and the minimap. */
@@ -107,8 +110,11 @@ export class Speech {
       // Kept whole on the screen: a speaker at its edge has their words just inside it.
       const clampX = () => { x = Math.min(innerWidth - s.w / 2 - EDGE_PX, Math.max(s.w / 2 + EDGE_PX, x)); };
       clampX();
-      if (s.key !== 'hero' && Math.abs(x - hx) < s.w / 2 + EDGE_PX && hy > y - s.h - EDGE_PX && hy - y < HEAD_PX) {
-        x = s.x < hx ? hx - s.w / 2 - EDGE_PX : hx + s.w / 2 + EDGE_PX;
+      if (s.key !== 'hero' && Math.abs(x - hx) < s.w / 2 + HEAD_HALF_PX && hy > y - s.h - EDGE_PX && hy - y < HEAD_PX) {
+        // (To the side the speaker stands on; kept on the screen, else to the other.)
+        const left = hx - HEAD_HALF_PX - GAP_PX - s.w / 2, right = hx + HEAD_HALF_PX + GAP_PX + s.w / 2;
+        const fitsLeft = left - s.w / 2 >= EDGE_PX, fitsRight = right + s.w / 2 <= innerWidth - EDGE_PX;
+        x = (s.x < hx ? fitsLeft || !fitsRight : !fitsRight && fitsLeft) ? left : right;
         clampX();
       }
       y = Math.min(innerHeight - EDGE_PX, Math.max(s.h + EDGE_PX + TOP_PX, y));
