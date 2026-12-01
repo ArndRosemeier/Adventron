@@ -912,11 +912,12 @@ export class Society implements World {
       const p = this.placeOf(placeOfChance({ thing, offer, spot }));
       if (p.inside !== undefined || !this.things.is(thing, 'outdoors')) return true;
       if (this.town.solid(p.x, p.z, 0.35) || this.town.fixtureAt(p.x, p.z, 0.35)) return false;
-      // (The tighter keeps the wider off: the well's ring stays clear of the market's circles, not the other way.)
+      // (The tighter keeps the wider off, by a good stride, so that a circle talking is not taken for the queue at the
+      // well: the well's ring stays clear of the market's circles, not the other way.)
       const reach = (id: string) => { const k = this.things.kindOf(id); return Math.max(0, ...k.offers.flatMap((o) => offerSpots(k, o).map((q) => Math.hypot(q.x, q.z)))); };
       for (const other of this.square) {
         const t = this.things.get(other);
-        if (other !== thing && reach(other) < reach(thing) && Math.hypot(p.x - t.x, p.z - t.z) < reach(other) + 0.7) return false;
+        if (other !== thing && reach(other) < reach(thing) && Math.hypot(p.x - t.x, p.z - t.z) < reach(other) + 1.5) return false;
       }
       return true;
     });
