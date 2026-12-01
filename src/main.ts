@@ -699,6 +699,8 @@ export async function start(b: Boot): Promise<void> {
       campSites?.around(w.pos.x, w.pos.z);
       settlements.drawNear(view.camera.position);
       part('people');
+      // (The crowd thinned to the nearest, seen from where the hero stands.)
+      if (residents && !params.bodies) people.seenFrom(dt, w.pos.x, w.pos.z);
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;

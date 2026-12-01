@@ -8,7 +8,7 @@
  * render path: the motion database is built in a worker (src/workers/motion.worker.ts), characters load in Actors'
  * worker behind one shared pack, and each is compiled before it is shown. Until then `frame` draws nothing for them.
  */
-import { Euler, Group, Matrix4, Quaternion, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Euler, Group, Matrix4, Quaternion, Vector3, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { deriveSeed, smoothstep } from '@futuremagic/core';
 import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
@@ -20,7 +20,7 @@ import { type BodyState, type FittedLike, type Point, type Posture, type SharedM
 import type { PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
 import { GRIPS, grip } from '../hero/grips';
-import { HUMAN_PACK, castShadows, packLead, preparePeople } from '../hero/play';
+import { HUMAN_PACK, castShadows, eachMesh, packLead, preparePeople } from '../hero/play';
 import { mover } from '../moverShadow';
 import { ORIGIN } from '../origin';
 import { lookPatch } from './looks';
@@ -46,7 +46,30 @@ interface Shown {
   readonly eye: Vector3;
   /** The work place whose things are in hand (its key in `anvils`), while they are. */
   anvil: string | null;
+  /** The meshes that cast a shadow when near, and whether they do now. */
+  readonly casts: readonly Mesh[];
+  shadow: boolean;
+  /** Time not yet shown (a body far off is posed only every few frames, by all of it), s; frames since it last was. */
+  owed: number;
+  tick: number;
 }
+
+/** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
+interface Known { readonly look: PersonLook; x: number; z: number }
+
+/**
+ * A crowd thinned (once a viewer is known, `seenFrom`): at most this many people drawn, the nearest first, none further
+ * off than this, m. The rest still live their day; they are only not drawn.
+ */
+const MOST_DRAWN = 24, DRAWN_FAR = 70;
+/** Someone drawn is let go only this much further off, or this much further down the nearest, so nobody flickers at the edge. */
+const LET_GO = 10, LET_GO_RANK = 4;
+/** How often who is drawn is weighed again, s. */
+const REWEIGH = 0.5;
+/** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
+const SHADOW_FAR = 25, SHADOW_KEEP = 3;
+/** A body is posed every frame nearer than the first, every second frame nearer than the second, else every fourth. */
+const POSED_EVERY: readonly (readonly [number, number])[] = [[15, 1], [40, 2], [Infinity, 4]];
 
 /** The things lying at a work place (an anvil's hammer and tongs, a forge's tongs), drawn while nobody has them in hand. */
 interface AnvilTools { readonly right: Object3D | null; readonly left: Object3D | null }
@@ -114,6 +137,10 @@ export class PeopleBodies {
   private motion: Promise<SharedMotion> | null = null;
   private readonly shown = new Map<string, Shown>();
   private readonly loading = new Set<string>();
+  private readonly known = new Map<string, Known>();
+  /** Where the crowd is seen from (world), once told; till then everyone told of is drawn. */
+  private viewer: { x: number; z: number } | null = null;
+  private sinceWeighed = Infinity;
   /** Every anvil's hammer and tongs, by `anvilKey`. */
   private readonly anvils = new Map<string, AnvilTools>();
   private added = false;
@@ -141,7 +168,32 @@ export class PeopleBodies {
 
   /** Starts loading person `id` in `look` (theirs, written by hand or generated: src/setting/classic/lookOf.ts); drawn from their first frame once ready. */
   add(id: string, look: PersonLook): void {
-    if (this.shown.has(id) || this.loading.has(id)) return;
+    if (this.known.has(id)) return;
+    this.known.set(id, { look, x: NaN, z: NaN });
+    if (!this.viewer) this.start(id, look);
+  }
+
+  /**
+   * One frame of the crowd seen from (`x`, `z`, world): who is drawn weighed again now and then, the nearest
+   * `MOST_DRAWN` within `DRAWN_FAR` loaded, those well past that let go (they come back when near again).
+   */
+  seenFrom(dt: number, x: number, z: number): void {
+    this.viewer = { x, z };
+    this.sinceWeighed += dt;
+    if (this.sinceWeighed < REWEIGH) return;
+    this.sinceWeighed = 0;
+    const by: { id: string; d: number }[] = [];
+    for (const [id, k] of this.known) if (Number.isFinite(k.x)) by.push({ id, d: Math.hypot(k.x - x, k.z - z) });
+    by.sort((a, b) => a.d - b.d);
+    by.forEach(({ id, d }, i) => {
+      const drawn = this.shown.has(id) || this.loading.has(id);
+      const keep = drawn ? i < MOST_DRAWN + LET_GO_RANK && d < DRAWN_FAR + LET_GO : i < MOST_DRAWN && d < DRAWN_FAR;
+      if (keep && !drawn) this.start(id, this.known.get(id)!.look);
+      else if (!keep && drawn) this.unload(id);
+    });
+  }
+
+  private start(id: string, look: PersonLook): void {
     const l = look;
     this.loading.add(id);
     void this.load(id, l).catch((e: unknown) => { this.loading.delete(id); console.warn(`people: ${id} not drawn`, e); });
@@ -162,6 +214,8 @@ export class PeopleBodies {
     place.name = id;
     place.add(ch.object);
     castShadows(ch.object);
+    const casts: Mesh[] = [];
+    eachMesh(ch.object, (m) => { if (m.castShadow) casts.push(m); });
     // Compiled with the person (every held thing is of one kind, the town's building shader: one compiled, all are).
     const hammer = buildThing('hammer');
     place.add(hammer);
@@ -171,7 +225,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, eye: new Vector3(), anvil: null });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0 });
   }
 
   /**
@@ -214,8 +268,19 @@ export class PeopleBodies {
 
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {
+    const k = this.known.get(id);
+    if (k) { k.x = state.x; k.z = state.z; }
     const s = this.shown.get(id);
     if (!s) return;
+    // Far off: posed every few frames (by the time since), and casting no shadow.
+    const v = this.viewer, d = v ? Math.hypot(state.x - v.x, state.z - v.z) : 0;
+    const every = POSED_EVERY.find(([near]) => d < near)![1];
+    s.owed += dt;
+    if (s.place.visible && ++s.tick % every) return;
+    dt = s.owed;
+    s.owed = 0;
+    const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
+    if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
     b.update(dt, st);
@@ -270,6 +335,12 @@ export class PeopleBodies {
 
   /** Person `id` is no longer drawn (gone indoors out of sight, or far away). */
   remove(id: string): void {
+    this.known.delete(id);
+    this.unload(id);
+  }
+
+  /** Person `id`'s body let go (they may be drawn again later). */
+  private unload(id: string): void {
     this.loading.delete(id);
     const s = this.shown.get(id);
     if (!s) return;

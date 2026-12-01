@@ -184,10 +184,6 @@
     "reason": "Building a three.js geometry (setAttribute, setIndex) for each one's own shape."
   },
   {
-    "key": "same name: adventron/app/camps.ts#add + adventron/render/people/PeopleBodies.ts#add",
-    "reason": "A method name common to many classes (a per-frame step); the bodies do different things."
-  },
-  {
     "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/sky.ts#update",
     "reason": "Per-frame update methods of unrelated systems (the sky's light on top of the shared rig vs this one); only the name matches."
   },
@@ -418,5 +414,13 @@
   {
     "key": "same name: adventron/render/people/PeopleBodies.ts#add + stage/stage.ts#add",
     "reason": "A method name common to many classes (start drawing something); a person loading in their look vs a group added to the stage."
+  },
+  {
+    "key": "same name: adventron/app/title/Toys.ts#frame + adventron/render/people/PeopleBodies.ts#frame",
+    "reason": "A method name common to many classes (a per-frame step); the title's toys drawn vs a person posed."
+  },
+  {
+    "key": "same name: adventron/render/people/PeopleBodies.ts#remove + stage/stage.ts#remove",
+    "reason": "A method name common to many classes (stop drawing something); a person forgotten and their body let go vs an object taken off the stage."
   }
 ]
