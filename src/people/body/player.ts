@@ -24,6 +24,8 @@ const SEAT = 0.43;
  */
 const TURNED = 0.5;
 /** How long between plays of an act's `upper` clip unless it says (s, least and most). */
+/** How long one of an act's loops plays before another of them may (s). */
+const LOOP_STAY: [number, number] = [8, 20];
 const UPPER_REST: readonly [number, number] = [4, 11];
 
 export interface ActSpot extends Place {
@@ -125,6 +127,10 @@ export class ActivityPlayer {
   private readonly upper: Pose;
   private readonly upperBones: number[];
   private breath = 0;
+  /** Which of the act's loops plays, how long it has, and how long it has played (s): `LOOP_STAY`. */
+  private loopIdx = 0;
+  private loopFor = 0;
+  private loopAge = 0;
   private readonly spine: number;
   private readonly seed: number;
 
@@ -199,7 +205,10 @@ export class ActivityPlayer {
     this.def = def; this.spot = spot; this.posture = posture; this.done = false; this.leaveAtSeam = false;
     this.approach(spot);
     const rng = new Rng(deriveSeed(this.seed, 'loop', spot.id));
-    const loopSeg = def.loop[rng.int(0, def.loop.length - 1)];
+    this.loopIdx = rng.int(0, def.loop.length - 1);
+    this.loopFor = new Rng(deriveSeed(this.seed, 'stay', spot.id)).range(...LOOP_STAY);
+    this.loopAge = 0;
+    const loopSeg = def.loop[this.loopIdx];
     const loop = this.stretchOf(loopSeg);
     this.stages = [];
     this.exitStages = [];
@@ -378,6 +387,7 @@ export class ActivityPlayer {
         this.fix = to ? [to.x - this.place.x, to.z - this.place.z, angleDiff(this.place.yaw, to.yaw), 0] : [0, 0, 0, 0];
         this.age = 0;
         this.rounds++;
+        this.otherLoop();
       } else if (this.stage + 1 < this.stages.length) { this.begin(this.stage + 1, 0); }
       else { this.done = true; this.weight = 0; return; }
     }
@@ -394,7 +404,9 @@ export class ActivityPlayer {
       for (let b = 0; b < n; b++) qNlerp(p.rotations, b * 4, this.pose.rotations, b * 4, driven.k, this.pose.rotations, b * 4);
       for (let i = 0; i < 3; i++) this.pose.root[i] = p.root[i] + (this.pose.root[i] - p.root[i]) * driven.k;
     }
-    if (cs.hold) this.heave(dt);
+    // (Held, or at it on a loop of its own: a pose that barely moves of itself still breathes. Not under the blows.)
+    if (cs.hold || (cur.part === 'loop' && !driven)) this.heave(dt);
+    if (cur.part === 'loop') this.loopAge += dt;
     // Leaving a loop of takes: from the seam it has just come to (the pose of it there is the way out's first).
     if (this.leaveAtSeam && cur.part === 'loop') {
       const now = this.frame - cs.start, seams = this.seamsNow() ?? [];
@@ -402,6 +414,22 @@ export class ActivityPlayer {
     }
     this.weight = cur.part === 'loop' ? 1 : cur.part === 'enter' ? Math.min(1, this.weight + dt / 0.6) : Math.max(0, this.weight - dt / 0.4);
     this.upperBody(dt);
+  }
+
+  /**
+   * After a while at it (`LOOP_STAY`), at the end of a round, another of the act's loops (standing about: the arms
+   * folded, then hanging again): nobody keeps one pose for the whole of an hour. Not in a loop given its time from
+   * outside (a smith's blows), nor in one left only at its seams.
+   */
+  private otherLoop(): void {
+    const def = this.def, n = def?.loop.length ?? 0;
+    if (!def || n < 2 || this.loopAge < this.loopFor || this.drive || this.seamsNow()) return;
+    const st = this.stages[this.stage];
+    this.loopIdx = (this.loopIdx + 1 + new Rng(deriveSeed(this.seed, 'next', this.loopIdx, this.rounds)).int(0, n - 2)) % n;
+    this.stages[this.stage] = { ...st, stretch: this.stretchOf(def.loop[this.loopIdx]) };
+    this.loopFor = new Rng(deriveSeed(this.seed, 'stay', this.loopIdx, this.rounds)).range(...LOOP_STAY);
+    this.loopAge = 0;
+    this.halflife = 0.4;
   }
 
   /** A held pose breathes: the chest rising and falling a little every few seconds. */
