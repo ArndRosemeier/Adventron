@@ -193,7 +193,7 @@ export const GOAL_DOMAIN: Domain = {
     order: { kind: 'primitive', activity: 'order', place: (b, a) => String(b[KEY.dealer(a.what)]), minutes: 10 },
     gather: { kind: 'primitive', activity: 'gather', place: (b, a) => String(b[KEY.source(a.what)]), minutes: 90, outdoors: true },
     stack: { kind: 'primitive', activity: 'stack', place: (_b, a) => String(a.at), minutes: 10 },
-    deliver: { kind: 'compound', methods: [{ name: 'bring it', subtasks: (_b, a) => [{ task: 'gather', args: a }, { task: 'stack', args: a }] }] },
+    deliver: { kind: 'compound', methods: [{ name: 'bring it', pre: (b, a) => !!str(b[KEY.source(a.what)]), subtasks: (_b, a) => [{ task: 'gather', args: a }, { task: 'stack', args: a }] }] },
     look_for: { kind: 'compound', methods: [{ name: 'ask after them', subtasks: (_b, a) => [{ task: 'ask_round', args: a }] }] },
     bring_word: { kind: 'compound', methods: [{ name: 'to their house', subtasks: (_b, a) => [{ task: 'tell', args: a }] }] },
     tell: { kind: 'primitive', activity: 'tell', place: (_b, a) => String(a.home), minutes: 15 },

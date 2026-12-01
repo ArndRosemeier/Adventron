@@ -306,7 +306,7 @@ export async function start(b: Boot): Promise<void> {
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
       whereFrom: fetchFrom(terrain),
-    }, params.bodies ? null : people, () => performance.now(), keptPeople) : null;
+    }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
     residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.

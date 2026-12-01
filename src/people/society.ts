@@ -8,7 +8,7 @@
  * so advancing every frame, once an hour or across a save ends the same (plan 2g, the follow test). Pure.
  */
 import { People, Person, type Beliefs, type Concern, type DoStep, type Doing, type Opportunity, type View, type World } from '@futuremagic/aims';
-import { Community, type CommunitySnapshot, type Happening, type Telling } from '@futuremagic/mind';
+import { Community, type CarriedWord, type CommunitySnapshot, type Happening, type Telling } from '@futuremagic/mind';
 import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, tagsMatch, tagsNamed, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashString, hashToFloat } from '@futuremagic/core';
 import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
@@ -19,10 +19,11 @@ import { householdOf, squareOf, toLocalOf, toWorldOf } from '../world/furnish';
 import { homeBuilding } from '../world/places';
 import { TownWays, alongWay, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
-import { FOE_THREAT, PEOPLE_SCHEMA } from './schema';
+import { FOE_THREAT, MISTAKEN_FOR, PEOPLE_SCHEMA, TRAVELS } from './schema';
 import { GOALS, GOAL_DOMAIN, KEY, careFor, concernsOf, type Troubled } from './goals';
 import { perceivers, type SenseWorld, type Source } from './senses';
 import { Troubles, type TroubleWorld, type TroublesSnapshot } from './troubles';
+import { wordKey, type TravelWorld, type Trip } from './travel';
 
 /** Real seconds in a game minute: the game's day is an hour long (settings' day length), so 2.5 s. */
 export const SECONDS_PER_GAME_MINUTE = 2.5;
@@ -107,6 +108,8 @@ export interface SocietyWorld {
    * null if nowhere. Missing: nowhere.
    */
   whereFrom?(from: string, x: number, z: number): { x: number; z: number } | null;
+  /** The roads to the other settlements and who travels them (plan 3e, people/travel.ts). Missing: nobody comes or goes. */
+  travel?: TravelWorld;
 }
 
 export interface SocietySnapshot {
@@ -119,6 +122,8 @@ export interface SocietySnapshot {
   readonly troubles?: TroublesSnapshot;
   /** Who is held where by whom (ground truth), and whether anyone was ever taken (src/people/goals.ts). */
   readonly goals?: { readonly held: Readonly<Record<string, Captive>>; readonly troubled: boolean; readonly minded?: readonly string[] };
+  /** What travellers took with them from here, by trip and leg (`wordKey`), for the settlement they go to (plan 3e). */
+  readonly word?: Readonly<Record<string, CarriedWord>>;
 }
 
 /** Someone taken and held: by what kind of foe, where (a place: `at:x,z`), since when. */
@@ -140,9 +145,22 @@ interface ShutHome {
   readonly shut: true;
 }
 
+/**
+ * Where someone from another settlement is when not here (plan 3e): down the road towards home, out of sight. They
+ * come in along it to stay at the inn a while, and go back out along it.
+ */
+interface Away {
+  /** Their road (`road:<their settlement>`), as a place. */
+  readonly road: string;
+  readonly room: string;
+  readonly yard: string;
+  readonly household: string;
+  readonly shut: true;
+}
+
 interface Resident {
   readonly def: InhabitantDef;
-  readonly home: Furnished | ShutHome;
+  readonly home: Furnished | ShutHome | Away;
   readonly user: Omit<User, 'x' | 'z' | 'needs'>;
 }
 
@@ -156,6 +174,11 @@ const TALK_WITH = 3;
 
 /** Half sizes of what stands in the market's way (m, along and across its frame; @futuremagic/settlement's solid boxes). */
 const ROUNDED: Readonly<Record<string, readonly [number, number]>> = { well: [0.85, 0.85], stall: [0.5, 1.25], fishstall: [0.5, 1.25] };
+
+/** How often those staying at the inn from elsewhere fall to talking with whoever sits near (game minutes). */
+const VISIT_TALK = 30;
+/** How long what a traveller carried is kept for the settlement they go to (game minutes): longer than any trip. */
+const WORD_KEPT = 20 * 1440;
 
 const SPOT = /^spot:(.+)\|(\d+)\|(\d+)$/;
 const AT = /^at:(-?[\d.]+),(-?[\d.]+)$/;
@@ -211,10 +234,18 @@ export class Society implements World {
       const home: Furnished | ShutHome = f.open.get(b.id) ?? { building: b, room, yard: `${room}:yard`, household: householdOf(town.decision.id, b), shut: true };
       residents.set(d.id, { def: d, home, user: { id: d.id, tags: d.tags, groups: [home.household] } });
     }
+    // Those from other settlements who come here now and then (the carter, folk to market): down their road when not.
+    for (const d of world.travel?.visitors(town.decision.id) ?? []) {
+      const road = `road:${d.home.town}`;
+      residents.set(d.id, { def: d, home: { road, room: road, yard: `${road}:yard`, household: `visitor:${d.id}`, shut: true }, user: { id: d.id, tags: d.tags, groups: [`visitor:${d.id}`] } });
+      this.visitors.add(d.id);
+    }
     this.residents = residents;
-    this.community = new Community({ seed: deriveSeed(seed, 'minds'), schema: PEOPLE_SCHEMA }, saved?.community);
+    this.community = new Community({ seed: deriveSeed(seed, 'minds'), schema: PEOPLE_SCHEMA, confusables: MISTAKEN_FOR as Record<string, string[]> }, saved?.community);
     this.time = saved?.t ?? start;
     const known = new Set(residents.keys());
+    // (A visitor new since the game was saved: their mind here begins now.)
+    if (saved) for (const id of this.visitors) if (!this.community.has(id)) this.community.addPerson({ id, traits: residents.get(id)!.def.traits }, saved.t);
     if (!saved) {
       for (const r of residents.values()) {
         this.community.addPerson({ id: r.def.id, traits: r.def.traits, haunts: [r.home.room, r.home.yard], acquaintances: r.def.knows.filter((k) => known.has(k.other)).map((k) => ({ ...k, ties: [...k.ties] })) }, start);
@@ -250,6 +281,9 @@ export class Society implements World {
       for (const id of saved.goals.minded ?? []) this.minded.add(id);
     }
     if (saved?.hires) for (const id in saved.hires) this.hires.set(id, [...saved.hires[id]]);
+    if (saved?.word) for (const k in saved.word) this.outbox.set(k, saved.word[k]);
+    // A day laid out anew finds those already on the road on their way (what they carried is not known).
+    if (!saved) for (const trip of world.travel?.tripsAt(town.decision.id, start - 1, start) ?? []) if (trip.home === town.decision.id ? trip.leave < start : trip.arrive < start) this.onTheRoad(trip, start);
     const notices = town.inn?.notices;
     this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance, saved?.troubles) : null;
   }
@@ -334,7 +368,11 @@ export class Society implements World {
 
   opportunities(id: string, t: number): readonly Opportunity[] {
     const r = this.residents.get(id)!;
+    if ('road' in r.home) return this.visitorsChances(id, r, t);
     const out: Opportunity[] = [];
+    // On a journey (plan 3e): down the road towards where they go, and gone.
+    const trip = this.world.travel?.onTrip(id, t);
+    if (trip && trip.home === this.town.decision.id) out.push({ activity: 'away', place: `road:${trip.to}`, minutes: 60, outdoors: true, data: { act: 'idle' } });
     // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
     // (The town's own places are weighed below, each at its first free spot.)
     const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing)).filter((x) => !this.square.includes(x));
@@ -672,14 +710,29 @@ export class Society implements World {
     for (let t = Math.ceil(this.time / RAIN_STEP) * RAIN_STEP; t <= to; t += RAIN_STEP) if (!this.told.has(t)) times.add(t);
     const trouble = new Set(this.troubles?.times(this.time, to) ?? []);
     for (const t of trouble) times.add(t);
-    for (const t of [...times].sort((a, b) => a - b)) {
-      this.people.advance(t);
-      if (t % RAIN_STEP === 0 && !this.told.has(t)) this.rainAt(t);
-      if (trouble.has(t)) this.troubles!.at(t);
+    // Travellers setting out, coming, talking at the inn, leaving, home again (plan 3e).
+    const trips = this.world.travel?.tripsAt(this.town.decision.id, this.time, to) ?? [];
+    for (const trip of trips) for (const t of this.tripTimes(trip)) if (t > this.time && t <= to) times.add(t);
+    this.advancing = true;
+    try {
+      for (const t of [...times].sort((a, b) => a - b)) {
+        this.people.advance(t);
+        if (t % RAIN_STEP === 0 && !this.told.has(t)) this.rainAt(t);
+        if (trouble.has(t)) this.troubles!.at(t);
+        for (const trip of trips) this.tripAt(trip, t);
+        // (Done up to here: another settlement asking for what a traveller took from here finds it.)
+        this.time = t;
+      }
+      this.people.advance(to);
+      this.time = to;
+    } finally {
+      this.advancing = false;
     }
-    this.people.advance(to);
-    this.time = to;
   }
+
+  /** Being advanced now (another settlement asking it for word must not advance it again from inside). */
+  private advancing = false;
+  get advancingNow(): boolean { return this.advancing; }
 
   // ---- troubles that grow into deeds (src/people/goals.ts)
 
@@ -893,7 +946,11 @@ export class Society implements World {
   /** The household of the open house a thing stands in (its room or yard), else null. */
   /** Where one stands to fill store `thing`: where one takes from it. */
   private storeAt(thing: string): string {
-    return placeOfChance({ thing, offer: 0, spot: 0 });
+    // (A store one only fills, offering nothing to do at it (a keg): one stands by it.)
+    const k = this.things.kindOf(thing);
+    if (k.offers.length && offerSpots(k, k.offers[0]).length) return placeOfChance({ thing, offer: 0, spot: 0 });
+    const th = this.things.get(thing);
+    return `at:${th.x.toFixed(2)},${th.z.toFixed(2)}`;
   }
 
   private storeHouse(thing: string): string | null {
@@ -967,7 +1024,7 @@ export class Society implements World {
   }
 
   private sensors(t: number) {
-    return [...this.residents.keys()].map((id) => {
+    return [...this.residents.keys()].filter((id) => !this.absent(id, t)).map((id) => {
       const w = this.whereabouts(id, t);
       return { id, x: w.x, y: w.y, z: w.z, asleep: w.activity === 'sleep' };
     });
@@ -1054,6 +1111,7 @@ export class Society implements World {
     return {
       t: this.time, community: this.community.snapshot(this.time, opts), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
       hires: Object.fromEntries([...this.hires].sort((a, b) => (a[0] < b[0] ? -1 : 1))), ...(this.troubles ? { troubles: this.troubles.snapshot() } : {}),
+      ...(this.outbox.size ? { word: Object.fromEntries([...this.outbox].sort((a, b) => (a[0] < b[0] ? -1 : 1))) } : {}),
       ...(this.troubled || this.minded.size ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: this.troubled, minded: [...this.minded].sort() } } : {}),
     };
   }
@@ -1062,7 +1120,7 @@ export class Society implements World {
   private troubleWorld(): TroubleWorld {
     return {
       seed: this.seed, things: this.things, community: this.community,
-      people: () => this.residents.values(),
+      people: () => [...this.residents.values()].filter((r) => !this.visitors.has(r.def.id)),
       outdoors: (id, t) => {
         const w = this.whereabouts(id, t);
         if (w.hidden || this.underRoof(w.x, w.z)) return null;
@@ -1128,6 +1186,7 @@ export class Society implements World {
   // ---- places and ways
 
   private homePlace(r: Resident): string {
+    if ('road' in r.home) return r.home.road;
     return `home:${r.home.building.id}`;
   }
 
@@ -1211,6 +1270,12 @@ export class Society implements World {
       // Just inside the doorway, looking out.
       const S = h.plan.storeys[0], [x, z] = toWorldOf(h.building, 0, S.b0 + 0.9);
       return { x, y: h.building.floorY + S.y, z, yaw: Math.atan2(h.building.vx, h.building.vz), posture: 'stand', inside: h.building.id };
+    }
+    if (place.startsWith('road:')) {
+      // Where the road there leaves the settlement's ground: gone down it, out of sight.
+      const to = place.slice(5), at = this.world.travel?.exit(this.town.decision.id, to);
+      const [cx, cz] = plan.centre, x = at?.x ?? cx, z = at?.z ?? cz;
+      return { x, y: this.world.height(x, z), z, yaw: Math.atan2(cx - x, cz - z) + Math.PI, posture: 'stand', hidden: true };
     }
     if (place === 'inn') {
       const b = plan.buildings.find((x) => x.kind === 'inn') ?? plan.buildings[0];
@@ -1463,6 +1528,127 @@ export class Society implements World {
     this.community.witness(id, hid, { sense: 'sight', time: t, clarity: s.view.walking ? 1 : 0.8 });
   }
 
+  // ---- travellers (plan 3e, people/travel.ts)
+
+  /** Those from other settlements who come here now and then. */
+  private readonly visitors = new Set<string>();
+  /** What travellers took with them from here, by `wordKey`, for where they went. */
+  private readonly outbox = new Map<string, CarriedWord>();
+
+  /** What a traveller took with them from here (`wordKey`), or null. */
+  word(key: string): CarriedWord | null {
+    return this.outbox.get(key) ?? null;
+  }
+
+  /** Is `id` one of those who come here from elsewhere? */
+  isVisitor(id: string): boolean { return this.visitors.has(id); }
+
+  /** Is `id` not here at `t`: gone down the road (a journey), or one from elsewhere not come yet? */
+  absent(id: string, t: number): boolean {
+    const v = this.people.get(id).now(t);
+    return !v.walking && v.place.startsWith('road:');
+  }
+
+  /** What one from elsewhere may do here: while staying (plan 3e), sit at the inn; else whatever they do, down their road. */
+  private visitorsChances(id: string, r: Resident, t: number): Opportunity[] {
+    const home = this.homePlace(r), out: Opportunity[] = [];
+    const trip = this.world.travel?.onTrip(id, t);
+    if (trip && trip.to === this.town.decision.id && trip.arrive <= t && t < trip.depart) out.push({ activity: 'visit', place: this.visitPlace(id, t), minutes: 60, data: { act: 'sit' } });
+    out.push(
+      { activity: 'sleep', place: home, minutes: 60, relieves: { rest: 0.15 }, data: { act: 'sleep' } },
+      { activity: 'eat', place: home, minutes: 30, relieves: { hunger: 0.6, company: 0.08 }, data: { act: 'eat' } },
+      { activity: 'work', place: home, minutes: 45, relieves: { work: 0.11 }, costs: { rest: 0.02, hunger: 0.03 }, data: { act: 'idle' } },
+      { activity: 'rest', place: home, minutes: 30, relieves: { rest: 0.05 }, data: { act: 'sit' } },
+      { activity: 'shelter', place: home, minutes: 30, data: { act: 'idle' } },
+      { activity: 'flee', place: home, minutes: 40, data: { act: 'idle' } },
+    );
+    return out;
+  }
+
+  /** Where one staying here from elsewhere sits: a free place to drink in the taproom, else in at the inn's door. */
+  private visitPlace(id: string, t: number): string {
+    if (!this.innOpen) return 'inn';
+    const inn = [...this.town.furnished().open.values()].find((h) => h.building.kind === 'inn')!;
+    const among = this.things.find({ area: inn.room }).map((x) => x.id);
+    const free = chances(this.things, { ...this.userOf(id), x: 0, z: 0 }, { t, among, trespass: false })
+      .filter((c) => OFFERED[c.activity]?.activity === 'inn' && OFFERED[c.activity]?.act === 'sit')
+      .sort((a, b) => (a.thing < b.thing ? -1 : a.thing > b.thing ? 1 : a.offer - b.offer || a.spot - b.spot));
+    // (Which free seat turns from person to person, so two travellers do not make for the same bench.)
+    const c = free[Math.floor(hashToFloat(deriveSeed(this.seed, 'visit-seat', id, Math.round(t))) * free.length)];
+    return c ? placeOfChance(c) : 'inn';
+  }
+
+  /** The times `trip` brings something about here: setting out and home (its people), coming, talks and leaving (others). */
+  private tripTimes(trip: Trip): number[] {
+    const here = this.town.decision.id;
+    if (trip.home === here) return [trip.leave, trip.back];
+    if (trip.to !== here) return [];
+    const out = [trip.arrive, trip.depart];
+    for (let t = trip.arrive + VISIT_TALK; t < trip.depart; t += VISIT_TALK) out.push(t);
+    return out;
+  }
+
+  /** At `t`, what `trip` brings about here. */
+  private tripAt(trip: Trip, t: number): void {
+    const here = this.town.decision.id, travel = this.world.travel!, who = trip.who;
+    if (!this.residents.has(who)) return;
+    if (trip.home === here) {
+      if (t === trip.leave) {
+        // What they know goes with them; they go down the road, and are gone until they are back.
+        this.outbox.set(wordKey(trip, 'out'), this.community.carried(who, t, { from: here, keep: (a) => TRAVELS.has(a.predicate) }));
+        this.forgetOldWord(t);
+        this.onTheRoad(trip, t);
+      }
+      if (t === trip.back) {
+        const w = travel.word(trip.to, wordKey(trip, 'back'), trip.depart);
+        if (w) this.community.arrive(w, t);
+      }
+      return;
+    }
+    if (trip.to !== here) return;
+    if (t === trip.arrive) {
+      const w = travel.word(trip.home, wordKey(trip, 'out'), trip.leave);
+      if (w) this.community.arrive(w, t);
+      this.onTheRoad(trip, t);
+    } else if (t === trip.depart) {
+      this.outbox.set(wordKey(trip, 'back'), this.community.carried(who, t, { from: here, keep: (a) => TRAVELS.has(a.predicate) }));
+      this.forgetOldWord(t);
+    } else if (t > trip.arrive && t < trip.depart && (t - trip.arrive) % VISIT_TALK === 0) this.visitTalk(who, t);
+  }
+
+  /** `trip`'s traveller, at `t`: off down the road (their own people), or in to stay at the inn (others). */
+  private onTheRoad(trip: Trip, t: number): void {
+    const p = this.people.get(trip.who), here = this.town.decision.id;
+    if (trip.home === here) p.notice({ id: `away:${trip.id}`, kind: 'away', t, until: trip.back, place: `road:${trip.to}` });
+    else if (t < trip.depart) p.notice({ id: `visit:${trip.id}`, kind: 'visit', t, until: trip.depart, place: here });
+    p.advance(t);
+  }
+
+  /** What travellers carried that nobody will come for any more is let go. */
+  private forgetOldWord(t: number): void {
+    for (const [k, w] of this.outbox) if (w.time < t - WORD_KEPT) this.outbox.delete(k);
+  }
+
+  /** One from elsewhere, staying at the inn, talks with the few sitting nearest: they tell what they have heard, and hear. */
+  private visitTalk(id: string, t: number): void {
+    const v = this.people.get(id).now(t);
+    if (v.walking || v.activity !== 'visit') return;
+    const a = this.placeOf(v.place), near: [number, string][] = [];
+    for (const other of this.residents.keys()) {
+      if (other === id || this.absent(other, t)) continue;
+      const o = this.people.get(other).now(t);
+      if (o.walking || o.activity === 'sleep') continue;
+      const b = this.placeOf(o.place), r = Math.hypot(a.x - b.x, a.z - b.z);
+      if (r <= 6 && b.inside === a.inside) near.push([r, other]);
+    }
+    near.sort((p, q) => p[0] - q[0] || (p[1] < q[1] ? -1 : 1));
+    for (const [, other] of near.slice(0, TALK_WITH)) {
+      const told = this.community.meet({ a: id, b: other, time: t, minutes: 20, place: v.place });
+      this.exchanges.push({ a: id, b: other, t, place: v.place, told });
+      if (this.exchanges.length > EXCHANGES_KEPT) this.exchanges.shift();
+    }
+  }
+
   /** `id` finished `d` among others there doing the same: they talked while at it. */
   private meetAt(id: string, d: Doing, t: number): void {
     // (Only with those nearest: at a full inn one talks with the few beside one, not across the room.)
@@ -1472,7 +1658,7 @@ export class Society implements World {
     for (const other of this.residents.keys()) {
       if (other >= id) continue;
       const o = this.people.get(other).now(t);
-      if (o.walking || o.activity !== d.activity) continue;
+      if (o.walking || o.activity !== d.activity || this.absent(other, t)) continue;
       const b = this.placeOf(o.place), r = Math.hypot(a.x - b.x, a.z - b.z);
       if (r <= reach) near.push([r, other]);
     }

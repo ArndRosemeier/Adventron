@@ -13,6 +13,12 @@ import { THING_PREDICATES } from '@futuremagic/things';
 /** How threatening a kind of foe is to learn of, near at hand (0..1). */
 export const FOE_THREAT: Readonly<Record<string, number>> = { wolf: 0.35, goblin: 0.55, bandit: 0.6, undead: 0.75, troll: 0.9 };
 
+/**
+ * What a kind of foe is taken for in the retelling (@futuremagic/mind's confusables): word that goes from mouth to
+ * mouth, and from one settlement to the next, comes to name the raiders wrong now and then.
+ */
+export const MISTAKEN_FOR: Readonly<Record<string, readonly string[]>> = { goblin: ['bandit'], bandit: ['goblin'], undead: ['troll'], troll: ['undead'] };
+
 export const PEOPLE_SCHEMA: Schema = {
   ...THING_PREDICATES,
   /** Where someone is, last seen. People move about: it is out of date in two hours. */
@@ -86,3 +92,11 @@ export const PEOPLE_SCHEMA: Schema = {
   /** Someone took up something to fight with. */
   armed: { roles: { who: 'entity' }, keyRoles: ['who'], salience: 0.3, staleness: 3 * 24 * 60 },
 };
+
+/**
+ * What is worth taking to another settlement (plan 3e): news of people and of the land, which a traveller tells where
+ * they come. Not where a town's things stand, its stores, its notices or who works where: those are its own.
+ */
+export const TRAVELS: ReadonlySet<string> = new Set([
+  'fight_at', 'foes_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
+]);

@@ -236,7 +236,7 @@ export class Talks {
     // A house: the inn, the smithy, or whose house it is (the first of those living there).
     const house = (id: string): string | undefined => {
       if (!id.startsWith('home:')) return undefined;
-      const r = [...this.society.residents.values()].find((x) => `home:${x.home.building.id}` === id);
+      const r = [...this.society.residents.values()].find((x) => 'building' in x.home && `home:${x.home.building.id}` === id);
       return !r ? 'a house in town' : this.talk.names[r.def.home.building] ?? `${r.def.name}'s house`;
     };
     // A spot out in the land (`at:x,z`: where someone is held): which way from town and how far, as one would say it.

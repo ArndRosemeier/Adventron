@@ -8,8 +8,15 @@
  * from where it stopped, a few game minutes a frame, to the same day it would have had if worked out all along (A2: the
  * world is laid out once from the seed and only shown). Its people are drawn once that is done, well before the hero is
  * in their streets.
+ *
+ * People travel between them (plan 3e, people/travel.ts): a settlement someone comes to asks the one they left what
+ * they took with them, so that one's day is brought on as far as that, even far off, a little each frame (`AFAR`)
+ * so that it is seldom asked for much at once. Bodies are drawn only near the hero.
  */
 import type { Town } from '../world/town';
+import type { Layout } from '../world/layout';
+import { travelNet } from '../world/travelNet';
+import { Journeys, travelWorld } from '../people/travel';
 import type { CastDef, InhabitantDef } from '../setting/contract';
 import { castOf } from '../people/cast';
 import type { Society, SocietySnapshot, SocietyWorld } from '../people/society';
@@ -24,6 +31,11 @@ import { Residents, type Hero, type ResidentBodies } from './residents';
 const WAKE = 600, SLEEP = 900;
 /** Real ms a frame spent bringing a settlement's day on; more while the hero is already in its streets. */
 const BUDGET = 4, BUDGET_INSIDE = 24;
+/**
+ * Real ms a frame spent bringing on, far off, the day of one settlement the travellers tie to those near, and how far
+ * behind the clock it may fall first (game minutes): word they carry is asked for hours after they set out.
+ */
+const AFAR = 2, AFAR_BEHIND = 120;
 
 interface Settlement {
   readonly town: Town;
@@ -39,24 +51,46 @@ export class PeopleNear {
   private readonly all: Settlement[];
   /** The settlement nearest the hero whose day is there (its people are those the hero meets and hears). */
   private focus: Settlement | null = null;
+  /** Each settlement's people (castOf), by its id. */
+  private readonly casts = new Map<string, readonly InhabitantDef[]>();
+  /** The world their days are worked out in: the land's, and the roads with who travels them. */
+  private readonly world: SocietyWorld;
+  /** Whose day far off was brought on last (they take turns). */
+  private afar = 0;
 
   constructor(
     private readonly seed: number,
     towns: readonly Town[],
-    private readonly setting: { readonly inhabitants?: readonly InhabitantDef[]; readonly cast?: CastDef },
-    private readonly world: SocietyWorld,
+    setting: { readonly inhabitants?: readonly InhabitantDef[]; readonly cast?: CastDef },
+    world: SocietyWorld,
     private readonly bodies: ResidentBodies | null,
     /** Real time in ms (performance.now in the game), for the frame's budget. */
     private readonly msNow: () => number,
     /** Each settlement's people as saved (app/peopleSave.ts), by its id: they go on from there. */
     private readonly saved: Readonly<Record<string, SocietySnapshot>> | null = null,
+    /** The land's layout, for its roads (none: nobody travels). */
+    layout: Layout | null = null,
   ) {
     this.all = towns.map((town) => ({ town, residents: null, awake: false, ready: false }));
+    for (const t of towns) this.casts.set(t.decision.id, castOf(seed, { id: t.decision.id, plan: t.plan }, setting));
+    if (!layout) { this.world = world; return; }
+    const net = travelNet(layout, towns.map((t) => ({ id: t.decision.id, near: (x: number, z: number, r: number) => t.near(x, z, r) })));
+    const journeys = new Journeys(seed, net, this.casts);
+    this.world = {
+      ...world,
+      travel: travelWorld(journeys, (id, at) => {
+        const s = this.all.find((x) => x.town.decision.id === id);
+        if (!s) return null;
+        const r = this.residentsOf(s), now = r.now;
+        // (Never laid out again from the day's start for the past: what it has is read as it stands.)
+        return now !== null && now >= at && r.societyNow ? r.societyNow : r.at(Math.max(at, now ?? at));
+      }),
+    };
   }
 
   /** Settlement `town`'s people (made when first asked). */
   private residentsOf(s: Settlement): Residents {
-    s.residents ??= new Residents(this.seed, s.town, castOf(this.seed, { id: s.town.decision.id, plan: s.town.plan }, this.setting), this.world, this.bodies, this.saved?.[s.town.decision.id] ?? null);
+    s.residents ??= new Residents(this.seed, s.town, this.casts.get(s.town.decision.id)!, this.world, this.bodies, this.saved?.[s.town.decision.id] ?? null);
     return s.residents;
   }
 
@@ -96,6 +130,14 @@ export class PeopleNear {
       }
       // (Once there, kept to the clock every frame, whatever it does.)
       r.update(dt, t, rate, hero);
+    }
+    // Far off, those the travellers tie to the rest kept near the clock, one a frame, a little at a time.
+    if (this.world.travel) {
+      const far = this.all.filter((s) => !s.awake && s.residents);
+      if (far.length) {
+        const s = far[this.afar++ % far.length], now = s.residents!.now;
+        if (now !== null && now < t - AFAR_BEHIND) s.residents!.catchUp(t - AFAR_BEHIND / 2, AFAR, this.msNow);
+      }
     }
     this.focus = this.nearestReady(eye.x, eye.z);
   }

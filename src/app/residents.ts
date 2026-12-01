@@ -152,9 +152,8 @@ export class Residents {
    */
   update(dt: number, t: number, rate: number, hero: Hero): void {
     const s = this.at(t);
-    for (const def of this.inhabitants) {
-      // Only those with a home here live here (a town planned without a smithy has no smith).
-      if (!s.residents.has(def.id)) continue;
+    // (Those with a home here, and those come from elsewhere: a town planned without a smithy has no smith.)
+    for (const { def } of s.residents.values()) {
       const w = s.whereabouts(def.id, t);
       this.meet(s, def, w, t, hero);
       if (!this.bodies) continue;
@@ -252,7 +251,7 @@ export class Residents {
 
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
   private meet(s: Society, def: InhabitantDef, w: Whereabouts, t: number, hero: Hero): void {
-    const id = def.id, place = def.home.town;
+    const id = def.id, place = this.town.decision.id;
     if (w.hidden || w.activity === 'sleep' || Math.hypot(hero.x - w.x, hero.z - w.z) > GREET_NEAR) return;
     const last = this.greeted.get(id);
     if (last !== undefined && t - last < GREET_AGAIN) return;
@@ -289,7 +288,7 @@ export class Residents {
     const s = this.society;
     if (!s) return '';
     const far = (id: string) => { const w = s.whereabouts(id); return Math.hypot(w.x - at.x, w.z - at.z); };
-    return this.inhabitants.filter((d) => s.residents.has(d.id)).sort((a, b) => far(a.id) - far(b.id)).slice(0, near).map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
+    return [...s.residents.values()].map((r) => r.def).sort((a, b) => far(a.id) - far(b.id)).slice(0, near).map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
   }
 }
 

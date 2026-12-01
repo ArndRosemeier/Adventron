@@ -90,6 +90,9 @@ export const REACTIONS: readonly ReactionSpec[] = [
   { kind: 'news', priority: 4, responses: [{ id: 'think', reconsider: true, considerations: [] }] },
   // Taken: held where their takers keep them until someone frees them (src/people/goals.ts).
   { kind: 'held', priority: 9, responses: [{ id: 'held', activity: 'held', considerations: [] }] },
+  // On a journey (src/people/travel.ts): down the road and away until back; one from elsewhere, staying at the inn.
+  { kind: 'away', priority: 8, responses: [{ id: 'go', activity: 'away', considerations: [] }] },
+  { kind: 'visit', priority: 8, responses: [{ id: 'stay', activity: 'visit', considerations: [] }] },
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */
