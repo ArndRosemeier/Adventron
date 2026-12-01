@@ -28,6 +28,7 @@ import { ActivityPlayer, type ActSpot } from './player';
 import { type BodyRig, LEGS, boneQuat } from './rig';
 import { type ToolRest, anvilTools } from './tools';
 import { PoseTurner } from './turn';
+import { alongWay, nearestAlong, walkOn } from '../../world/townWays';
 
 /** The yaw of the game's walker (0 faces −z) as the body's (0 faces +z), and back. */
 export const bodyYaw = (walkerYaw: number): number => walkerYaw + Math.PI;
@@ -55,6 +56,8 @@ export interface BodyState {
   x: number; y: number; z: number; yaw: number;
   /** How it wants to move (world m/s) and face, from its controls; null or absent: stand. */
   want?: { vx: number; vz: number; yaw: number } | null;
+  /** The way the game's place walks (world x, z pairs): a body left behind on it follows it there, not straight across. */
+  way?: readonly number[] | null;
   /**
    * At a spot, doing an activity there (acts.ts ids): the body walks onto the spot and goes into it when it is near
    * (APPROACH; further off it keeps to the game's place). `y` the floor there; `surface` the top of a seat or bed sat
@@ -107,6 +110,10 @@ const BODY_R = 0.18;
  * (m/s). Never put there at once while it can be seen; unseen, beyond FAR (m).
  */
 const PULL = 1.5, PULL_MAX = 0.6, LEASH = 0.8, CATCH = 1.8, FAR = 8;
+/** Up or down steps (or a slope): how fast the body climbs at most (m/s), the ground's rise taken over this far either side of it (m, about a stride). */
+const STAIR_CLIMB = 0.4, STAIR_LOOK = 0.5;
+/** A body left behind on the game's way makes for the point this far ahead of it on the way (m). */
+const FOLLOW = 1;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
@@ -357,8 +364,19 @@ export class PersonBody {
       // own way from where it stood up, not back onto the spot, till that place moves off it.
       if (this.leftAt && Math.hypot(st.x - this.leftAt[0], st.z - this.leftAt[1]) > 1) this.leftAt = null;
       const held = !!this.leftAt;
-      const w = st.want, gx = held ? 0 : st.x / s - m.x, gz = held ? 0 : st.z / s - m.z, gd = Math.hypot(gx, gz), gap = gd * s;
+      let w = st.want, gx = held ? 0 : st.x / s - m.x, gz = held ? 0 : st.z / s - m.z;
+      const gd = Math.hypot(gx, gz), gap = gd * s;
       if (gap > FAR && !st.seen) { this.placeAt(st.x, st.y, st.z, st.yaw); this.first = false; return true; }
+      // Left behind on the game's way (still getting up as the place walked on): after it along the way, a stride
+      // ahead at a time, at the way's own heading, not straight at the place across what the way goes round (the
+      // side of a flight of steps, a corner).
+      if (st.way && w && !held && gap > LEASH) {
+        const mine = nearestAlong(st.way, this.place.x, this.place.z), ahead = alongWay(st.way, Math.min(nearestAlong(st.way, st.x, st.z), mine + FOLLOW));
+        const tx = ahead.x / s - m.x, tz = ahead.z / s - m.z, td = Math.hypot(tx, tz);
+        if (td > 1e-6) { gx = (tx / td) * gd; gz = (tz / td) * gd; }
+        const here = alongWay(st.way, mine), v = Math.hypot(w.vx, w.vz);
+        w = walkOn(here, v, w.yaw);
+      }
       // Within the leash a gentle pull; behind it, walking after the place, the further the brisker.
       const most = gap > LEASH ? Math.min(CATCH, PULL_MAX + (gap - LEASH) * PULL) : PULL_MAX;
       const pull = Math.min(PULL * gd, most / s) / Math.max(gd, 1e-6);
@@ -366,6 +384,10 @@ export class PersonBody {
       // Caught up walking: never faster than the place goes or a brisk walk, whichever is more.
       const sp = Math.hypot(goal.vx, goal.vz) * s, top = Math.max(CATCH, w ? Math.hypot(w.vx, w.vz) : 0);
       if (sp > top) { goal.vx *= top / sp; goal.vz *= top / sp; }
+      // Up or down steps no quicker than a stair is walked, after the place or not (the place may be on the level
+      // floor beyond already, walked at a flat walk's pace).
+      const stair = this.stairPace(goal.vx, goal.vz), now = Math.hypot(goal.vx, goal.vz) * s;
+      if (now > stair) { goal.vx *= stair / now; goal.vz *= stair / now; }
       // Far behind, facing the way it goes (not the place's facing: walking backwards after it).
       if (gap > LEASH && !w) goal.yaw = Math.atan2(goal.vx, goal.vz);
       if (Math.hypot(goal.vx, goal.vz) * s < 0.12 && !w) { goal.vx = 0; goal.vz = 0; }
@@ -402,6 +424,20 @@ export class PersonBody {
       }
     }
     return false;
+  }
+
+  /**
+   * The quickest the body goes on along (vx, vz) over the ground under it (m/s): a flat walk's or more on the level,
+   * slower where the ground rises or falls by steps, so that it climbs no quicker than STAIR_CLIMB.
+   */
+  private stairPace(vx: number, vz: number): number {
+    const g = this.ground, v = Math.hypot(vx, vz);
+    if (!g || v < 1e-6) return Infinity;
+    const dx = vx / v, dz = vz / v, p = this.place, d = STAIR_LOOK;
+    // (Under it, and the stride after: slowed before the first step, not on it.)
+    const y = (k: number) => g(p.x + dx * k, p.z + dz * k);
+    const slope = Math.max(Math.abs(y(d) - y(-d)), Math.abs(y(2 * d) - y(0)), Math.abs(y(3 * d) - y(d))) / (2 * d);
+    return slope > 1e-3 ? STAIR_CLIMB / slope : Infinity;
   }
 
   /** At the anvil the blows set the chop's pace (from the act's first frame: else it starts at the loop's own phase). */

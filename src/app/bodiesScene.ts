@@ -9,7 +9,7 @@ import type { Town } from '../world/town';
 import type { PeopleBodies, PeopleState } from '../render/people/PeopleBodies';
 import { offerSpots } from '@futuremagic/things';
 import { Society } from '../people/society';
-import { alongWay, wayLength } from '../world/townWays';
+import { alongWay, walkOn, wayLength } from '../world/townWays';
 
 /** A walk's pace (m/s), and how near the spot the body is left to step onto it on its own (m). */
 const PACE = 1.3, ONTO = 0.8;
@@ -69,7 +69,7 @@ export function bodiesScene(town: Town, people: PeopleBodies, look: string, seed
     const state: PeopleState = {
       seen: true,
       x: walking ? p.x : t.at.x, y: t.at.y, z: walking ? p.z : t.at.z, yaw: walking ? Math.atan2(-p.dx, -p.dz) : t.at.yaw,
-      want: walking && rest > 0.05 ? { vx: p.dx * PACE, vz: p.dz * PACE, yaw: Math.atan2(-p.dx, -p.dz) } : null,
+      want: walking && rest > 0.05 ? walkOn(p, PACE) : null,
       act: !walking || rest < ONTO ? { id: t.act, posture: t.at.posture, x: t.at.x, y: t.at.y, z: t.at.z, yaw: t.at.yaw, ...(t.at.surface !== undefined ? { surface: t.at.surface } : {}), ...(t.at.work ? { work: t.at.work } : {}) } : null,
       hold: t.act === 'hammer' && !walking ? 'hammer' : null,
       look: { x: hx, y: height(hx, hz) + 1.6, z: hz },

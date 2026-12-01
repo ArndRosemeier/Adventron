@@ -25,6 +25,7 @@
     "check:land": "tsx tools/land/same.ts",
     "check:units": "node tools/units/check.mjs",
     "check:bodies": "tsx tools/bodies/day.ts",
+    "check:steps": "tsx tools/bodies/steps.ts",
     "load": "node tools/shot/load.mjs",
     "shot:origin": "node tools/shot/origin.mjs",
     "shot:spells": "node tools/shot/spells.mjs",

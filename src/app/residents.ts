@@ -8,7 +8,7 @@
  */
 import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
-import { alongWay } from '../world/townWays';
+import { alongWay, walkOn } from '../world/townWays';
 import { Society, WALK_PER_MINUTE, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
 
 const DAY = 1440;
@@ -31,6 +31,8 @@ export interface ResidentBody {
   readonly yaw: number;
   /** While walking: the velocity (m/s) and facing. */
   readonly want: { readonly vx: number; readonly vz: number; readonly yaw: number } | null;
+  /** While walking: the way walked (x, z pairs), for a body left behind to follow. */
+  readonly way: readonly number[] | null;
   /** The activity at a spot: what the body does there, how it is held, where it stands and faces, and the top of
    * what it sits or lies on (world y). */
   readonly act: { readonly id: string; readonly posture: string; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly surface?: number; readonly work?: { readonly x: number; readonly y: number; readonly z: number } } | null;
@@ -112,7 +114,7 @@ export class Residents {
     if (w.walking && w.way && w.along !== undefined) {
       // (At the pace the day walks it there: slower up and down steps.)
       const p = alongWay(w.way, w.along), speed = WALK_PER_MINUTE * rate * s.paceAt(w.way, w.along);
-      want = { vx: p.dx * speed, vz: p.dz * speed, yaw: w.yaw };
+      want = walkOn(p, speed, w.yaw);
       const left = Math.hypot(w.way[w.way.length - 2] - w.x, w.way[w.way.length - 1] - w.z);
       if (spot && left < ONTO_SPOT) act = actAt(w.act, spot);
     } else if (spot) {
@@ -120,7 +122,7 @@ export class Residents {
     }
     // Seen: near enough the hero to be in view (a body this far off is never moved in one step while seen).
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
-    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
+    return { x: w.x, y: w.y, z: w.z, yaw: w.yaw, want, way: w.walking ? w.way ?? null : null, act, look, bearing, seen, hold: w.act === 'hammer' && !w.walking ? 'hammer' : null };
   }
 
   /** Hammer and tongs lie on every anvil from the start (the body takes them up and lays them down with its hands). */
@@ -150,10 +152,11 @@ export class Residents {
     );
   }
 
-  /** One line per person for the hud: what they do, where. */
-  doings(t: number): string {
-    const s = this.at(t);
-    return this.inhabitants.map((d) => { const w = s.whereabouts(d.id, t); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
+  /** One line per person for the hud: what they do, where (as the last frame's update left their day: it is not moved on here). */
+  doings(): string {
+    const s = this.society;
+    if (!s) return '';
+    return this.inhabitants.map((d) => { const w = s.whereabouts(d.id); return `${d.name}: ${w.activity}${w.walking ? ' (walking)' : ''} · ${w.act}`; }).join(' · ');
   }
 }
 
