@@ -80,6 +80,8 @@ const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
 const REWEIGH = 0.5;
 /** How far round a body (m) another keeps clear of it, and of the hero. */
 const PERSON_ROOM = 0.2, HERO_ROOM = 0.3;
+/** A body this far behind its place in the day (m) squeezes past the others instead of waiting on them. */
+const SQUEEZE_BY = 2.5;
 /** A body's bounds for whether it is in view (m, round its middle). */
 const BODY_SPHERE = 1.2;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
@@ -344,10 +346,14 @@ export class PeopleBodies {
 
   /** Whether a body `r` round at (x, z) would stand in another drawn whole (not `id`'s own) or in the hero. */
   private crowdAt(id: string, x: number, z: number, r: number): boolean {
-    const h = this.hero, own = this.shown.get(id)?.body.place;
+    const h = this.hero, own = this.shown.get(id)?.body.place, k = this.known.get(id);
+    // (Held up well behind where their day has them, by someone in a narrow way: they squeeze by rather than jam.)
+    if (own && k && Math.hypot(k.x - own.x, k.z - own.z) > SQUEEZE_BY) return false;
     if (h && Math.hypot(h.x - x, h.z - z) < r + HERO_ROOM && (!own || Math.abs(own.y - h.y) < 1.5)) return true;
     for (const [other, s] of this.shown) {
-      if (other === id || !s.place.visible) continue;
+      // (Only those on their feet and going: one sat at a table or at their work is walked past close, as in a full
+      // taproom, else the aisles jam.)
+      if (other === id || !s.place.visible || s.body.mode !== 'walk') continue;
       const p = s.body.place;
       if (Math.abs(p.x - x) < r + PERSON_ROOM && Math.abs(p.z - z) < r + PERSON_ROOM && Math.hypot(p.x - x, p.z - z) < r + PERSON_ROOM && (!own || Math.abs(own.y - p.y) < 1.5)) return true;
     }
