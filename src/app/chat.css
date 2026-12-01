@@ -32,3 +32,18 @@
 }
 .chat input:focus, .chat.talking input { opacity: 1; }
 .chat input:focus { border-color: var(--ward); }
+
+/* The combat log (A8, 4d) on its own tab: the talk or the fight, one at a time. */
+.chat .tabs { display: flex; gap: 4px; pointer-events: auto; transition: opacity 1.2s; }
+.chat.idle .tabs { opacity: .35; }
+.chat .tabs button {
+  padding: 2px 10px; border-radius: 6px 6px 0 0; cursor: pointer; font: 13px 'EB Garamond', Georgia, serif; color: var(--brass);
+  background: #1d140ecc; border: 1px solid var(--brass-lo); border-bottom: none;
+}
+.chat .tabs button.on { color: var(--brass-hi); background: #2e2016e6; }
+.chat .log.fights { display: none; font-size: 14px; }
+.chat.fighting .log.fights { display: block; }
+.chat.fighting .log.fights:empty { display: none; }
+.chat.fighting .log:not(.fights) { display: none; }
+.chat .log.fights p.theirs { color: #e0a090; }
+.chat .log.fights p.end { color: var(--brass-hi); font-style: italic; }

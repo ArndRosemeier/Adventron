@@ -74,8 +74,9 @@ import { tracedTiles } from './world/hydro';
 import { DrawnGround, drawnSource } from './world/drawnGround';
 import { Notes } from './app/notes';
 import { FightHud } from './app/fightHud';
-import { stepEncounters, type FightHost } from './app/encounter';
+import { stepEncounters, type FightCue, type FightHost } from './app/encounter';
 import { Fallen } from './app/fallen';
+import { combatLine } from './app/combatLog';
 import { Camps } from './app/camps';
 import { CampSites } from './app/campSites';
 import type { Land } from './sim/wild';
@@ -478,6 +479,13 @@ export async function start(b: Boot): Promise<void> {
     // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
     let staging = params.talk;
     // What the fights ask of the game.
+    // Every cue of a fight: heard (the sounds), and written down in the combat log beside the chat.
+    const fightCue = (c: FightCue): void => {
+      sounds?.cue(c);
+      if (c.kind === 'battle') chat.battle(c.on);
+      const line = combatLine(c, (id) => setting.abilities.find((a) => a.id === id)?.name);
+      if (line) chat.fought(line);
+    };
     const fightHost: FightHost = {
       get bindings() { return settings.current.bindings; },
       get blocked() { return open > 0; },
@@ -500,7 +508,7 @@ export async function start(b: Boot): Promise<void> {
       slain: () => {},
       say: (text, at) => speech.say(text, at),
     };
-    const fallen = new Fallen(fightHost, fightHud, notes, (c) => sounds?.cue(c));
+    const fallen = new Fallen(fightHost, fightHud, notes, fightCue);
     // The land the camps' foes stand on.
     const campGround: Land = {
       height: (x, z) => drawn.footing(x, z),
@@ -511,7 +519,7 @@ export async function start(b: Boot): Promise<void> {
     };
     const campLand = new Camps({
       stage: view.stage, renderer: view.renderer, camera: view.camera, canvas, player, notes, setting, character, seed, hud: fightHud, fight: fightHost,
-      cue: (c) => sounds?.cue(c),
+      cue: fightCue,
       out: () => !player.offFoot,
       // Seen far off by day, near by night.
       light: () => (view.sky.hour > 6 && view.sky.hour < 19.5 ? 40 : 14),

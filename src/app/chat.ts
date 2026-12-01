@@ -23,7 +23,14 @@ export class LocalChat {
   private readonly log = el('div', { className: 'log', role: 'log' });
   private readonly choices = el('div', { className: 'choices' });
   private readonly input = el('input', { type: 'text', maxLength: 140, placeholder: 'Say something (Enter)', spellcheck: false, autocomplete: 'off' });
-  private readonly root = el('div', { className: 'chat talk idle' }, this.log, this.choices, this.input);
+  /** The combat log (A8, 4d): the hero's fights, a line a blow, on its own tab. */
+  private readonly fights = el('div', { className: 'log fights', role: 'log' });
+  private readonly talkTab = el('button', { type: 'button', className: 'on', textContent: 'Talk' });
+  private readonly fightTab = el('button', { type: 'button', textContent: 'Fight' });
+  private readonly tabs = el('div', { className: 'tabs' }, this.talkTab, this.fightTab);
+  private readonly root = el('div', { className: 'chat talk idle' }, this.tabs, this.log, this.fights, this.choices, this.input);
+  /** The tab the player picked (null: the log shows the fight while one goes on, the talk otherwise). */
+  private picked: 'talk' | 'fight' | null = null;
   private picks: (() => void)[] = [];
   private quiet = 0;
   private typing = false;
@@ -51,6 +58,8 @@ export class LocalChat {
         if (pick) { e.preventDefault(); e.stopImmediatePropagation(); pick(); }
       }
     }, true);
+    this.talkTab.addEventListener('click', () => { this.picked = this.picked === 'talk' ? null : 'talk'; this.show(this.picked ?? 'talk'); this.talkTab.blur(); });
+    this.fightTab.addEventListener('click', () => { this.picked = this.picked === 'fight' ? null : 'fight'; this.show(this.picked ?? 'talk'); this.fightTab.blur(); });
     this.input.addEventListener('focus', () => { if (!this.typing) { this.typing = true; this.root.classList.add('open'); this.host.paused(true); } });
     this.input.addEventListener('blur', () => { if (this.typing) { this.typing = false; this.root.classList.remove('open'); this.host.paused(false); } });
   }
@@ -65,6 +74,31 @@ export class LocalChat {
     this.quiet = 0;
     this.root.classList.remove('idle');
   }
+
+  /** A line of the combat log (app/combatLog.ts); while a fight goes on the log shows it, unless the player picked a tab. */
+  fought(line: { readonly text: string; readonly kind: string }): void {
+    const atEnd = this.fights.scrollTop + this.fights.clientHeight >= this.fights.scrollHeight - 4;
+    this.fights.append(el('p', { className: line.kind, textContent: line.text }));
+    while (this.fights.childElementCount > KEPT) this.fights.firstElementChild!.remove();
+    if (atEnd) this.fights.scrollTop = this.fights.scrollHeight;
+    this.quiet = 0;
+    this.root.classList.remove('idle');
+    if (!this.picked) this.show('fight');
+  }
+
+  /** A fight began or ended: the log follows it, unless the player picked a tab. */
+  battle(on: boolean): void {
+    if (!this.picked) this.show(on ? 'fight' : 'talk');
+  }
+
+  private show(tab: 'talk' | 'fight'): void {
+    this.root.classList.toggle('fighting', tab === 'fight');
+    this.talkTab.classList.toggle('on', tab === 'talk');
+    this.fightTab.classList.toggle('on', tab === 'fight');
+  }
+
+  /** The combat log, oldest first (the checks read it). */
+  get fightLines(): string[] { return [...this.fights.children].map((p) => p.textContent ?? ''); }
 
   /** What the hero can say in a talk (null: not in one). Each is a click or its number key. */
   showChoices(options: readonly { readonly label: string; readonly pick: () => void }[] | null): void {
