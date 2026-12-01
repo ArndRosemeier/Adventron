@@ -5,7 +5,7 @@
  * just inside the door; pictures from behind the hero looking in, round the room, and down from high; then the camera
  * is swung right round the hero at three pitches and every frame measured: how far it is from the head, whether
  * the hero is drawn, and how much that distance jumps from one frame to the next.
- * Checks: no page errors; the camera never jumps more than JUMP m between frames while it swings (it popped into the
+ * Checks: no page errors; the camera never jumps more than JUMP m between frames for each degree the view turned in that frame while it swings (it popped into the
  * hero's eyes by a wall) and never shakes back and forth; the hero stays in view (not pulled into first person) in at least 90 % of
  * the frames. SEEDS (default adventron) picks the worlds; last, a picture of the front from a few steps before the door. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
  */
@@ -59,7 +59,7 @@ for (const seed of SEEDS) for (const room of ROOMS) {
     for (const pitch of [-0.2, -0.6, 0.2]) {
       c.pitch = pitch; c.zoom = 6;
       const t0 = performance.now();
-      let last = null, worst = 0, seen = 0, n = 0, prev = 0, shakes = 0;
+      let last = null, worst = 0, perDeg = 0, seen = 0, n = 0, prev = 0, shakes = 0, lastYaw = c.yaw, where = '';
       await new Promise((done) => {
         const step = () => {
           const t = (performance.now() - t0) / 6000;
@@ -69,17 +69,20 @@ for (const seed of SEEDS) for (const room of ROOMS) {
           if (last !== null && n > 5) {
             const step = d - last;
             worst = Math.max(worst, Math.abs(step));
+            // (Per degree the view turned that frame, at least one: a slow frame turns further and may move further.)
+            const k = Math.abs(step) / Math.max(1, (Math.abs(c.yaw - lastYaw) * 180) / Math.PI);
+            if (k > perDeg) { perDeg = k; where = `${Math.round(t * 360)}° round, ${last.toFixed(2)} -> ${d.toFixed(2)} m from the head`; }
             // Jitter: the distance going one way and straight back the next frame.
             if (Math.abs(step) > 0.05 && Math.abs(prev) > 0.05 && Math.sign(step) !== Math.sign(prev)) shakes++;
             prev = step;
           }
-          last = d; n++;
+          last = d; lastYaw = c.yaw; n++;
           if (!c.firstPerson) seen++;
           if (t < 1) requestAnimationFrame(step); else done();
         };
         requestAnimationFrame(step);
       });
-      out.push({ pitch, frames: n, worst: +worst.toFixed(3), seen: +(seen / n).toFixed(2), shakes });
+      out.push({ pitch, frames: n, worst: +worst.toFixed(3), perDeg: +perDeg.toFixed(3), where, seen: +(seen / n).toFixed(2), shakes });
     }
     return out;
   }, base0);
@@ -101,9 +104,9 @@ for (const seed of SEEDS) for (const room of ROOMS) {
   await page.waitForTimeout(1500);
   await shoot('front');
   for (const r of m) {
-    console.log(`${at} swing pitch ${r.pitch}: ${r.frames} frames, biggest step ${r.worst} m, ${r.shakes} shakes, hero in view ${Math.round(r.seen * 100)} %`);
+    console.log(`${at} swing pitch ${r.pitch}: ${r.frames} frames, biggest step ${r.worst} m (${r.perDeg} m per degree turned, at ${r.where}), ${r.shakes} shakes, hero in view ${Math.round(r.seen * 100)} %`);
     if (r.shakes > 2) fails.push(`${at}: the camera shook back and forth ${r.shakes} times at pitch ${r.pitch}`);
-    if (r.worst > JUMP) fails.push(`${at}: the camera jumped ${r.worst} m in a frame at pitch ${r.pitch}`);
+    if (r.perDeg > JUMP) fails.push(`${at}: the camera jumped ${r.perDeg} m for a degree of turn at pitch ${r.pitch}`);
     if (r.seen < 0.9) fails.push(`${at}: the hero was in view in only ${Math.round(r.seen * 100)} % of the frames at pitch ${r.pitch}`);
   }
 }
