@@ -159,6 +159,100 @@ export const homes: HomesDef = {
       },
     },
 
+    // ---- a shut house's work out of doors (P5): what its plan stands before the door, behind it and on the quay ----
+    // Owned by the house's household: theirs to use, each by whoever of it does that work (a trade's own by the trade's
+    // tag). Seen from the street: a craft's work goes on at the bench before the door while the weather holds.
+    {
+      drawn: { outside: 'workbench' },
+      kind: {
+        id: 'workbench', tags: ['workbench', 'outdoors', 'work-place'], size: { w: 1.8, d: 0.6, h: 0.88 }, surfaces: [{ height: 0.88 }], place: LAID,
+        offers: [{ activity: 'work at the bench', minutes: 50, satisfies: { work: 0.4 }, spots: [before(0.75, -0.45), before(0.75, 0.45)] }],
+        words: { noun: 'workbench', also: ['bench'] },
+      },
+    },
+    {
+      drawn: { outside: 'oven' },
+      kind: {
+        id: 'bread-oven', tags: ['oven', 'hot', 'outdoors', 'work-place'], size: { w: 1.2, d: 1.2, h: 0.9 }, place: LAID,
+        offers: [{ activity: 'bake at the oven', by: 'baker', minutes: 40, satisfies: { work: 0.4 }, spots: [before(1.05)] }],
+        words: { noun: 'oven', adjectives: ['bread'] },
+      },
+    },
+    {
+      drawn: { outside: 'nets' },
+      kind: {
+        id: 'net-rack', tags: ['nets', 'outdoors', 'work-place'], size: { w: 3.2, d: 0.24, h: 2.3 }, place: LAID,
+        offers: [{ activity: 'mend the nets', by: 'fisher', minutes: 50, satisfies: { work: 0.4 }, spots: [before(0.65, -0.8), before(0.65, 0.8)] }],
+        words: { noun: 'nets', plural: 'nets', also: ['net rack'] },
+      },
+    },
+    {
+      drawn: { outside: 'cargo' },
+      kind: {
+        id: 'cargo-stack', tags: ['cargo', 'outdoors', 'work-place'], size: { w: 2.9, d: 2.2, h: 1.6 }, place: LAID,
+        offers: [{ activity: 'shift the cargo', by: 'porter', minutes: 45, satisfies: { work: 0.4 }, spots: [before(1.6, -0.6), before(1.6, 0.6)] }],
+        words: { noun: 'cargo', also: ['crates'] },
+      },
+    },
+    {
+      drawn: { outside: 'field' },
+      kind: {
+        // A place in a field to hoe, weed and reap: the farm's people along its rows.
+        id: 'field-work', tags: ['field', 'ground', 'outdoors'], size: { w: 4, d: 2, h: 0.05 }, solid: false, place: LAID,
+        offers: [{ activity: 'work the field', by: 'farmer', minutes: 60, satisfies: { work: 0.45 }, spots: [{ x: 0, z: 0.4, posture: 'kneel' }, { x: -1.6, z: 0.4, posture: 'kneel' }, { x: 1.6, z: 0.4, posture: 'kneel' }] }],
+        words: { noun: 'field', also: ['strip', 'furrows'] },
+      },
+    },
+    {
+      drawn: { outside: 'washline' },
+      kind: {
+        id: 'washing-line', tags: ['washline', 'outdoors'], size: { w: 3, d: 0.1, h: 1.85 }, solid: false, place: LAID,
+        offers: [{ activity: 'hang out the washing', minutes: 25, satisfies: { chores: 0.3 }, spots: [before(0.5, -0.6), before(0.5, 0.6)] }],
+        words: { noun: 'washing line', also: ['line', 'washing'] },
+      },
+    },
+    {
+      drawn: { outside: 'chopblock' },
+      kind: {
+        id: 'chopping-block', tags: ['chopblock', 'outdoors'], size: { w: 0.56, d: 0.56, h: 0.45 }, place: LAID,
+        offers: [{ activity: 'split wood', minutes: 25, satisfies: { chores: 0.3 }, spots: [before(0.85)] }],
+        words: { noun: 'chopping block', also: ['block'] },
+      },
+    },
+    {
+      drawn: { outside: 'chickens' },
+      kind: {
+        id: 'hen-coop', tags: ['hens', 'outdoors'], size: { w: 1, d: 0.8, h: 1.25 }, place: LAID,
+        offers: [{ activity: 'feed the hens', minutes: 15, satisfies: { chores: 0.2 }, spots: [before(1)] }],
+        words: { noun: 'hen coop', also: ['coop', 'hens'] },
+      },
+    },
+    {
+      drawn: { outside: 'trough' },
+      kind: {
+        id: 'water-trough', tags: ['trough', 'water', 'outdoors'], size: { w: 1.8, d: 0.5, h: 0.5 }, place: LAID,
+        offers: [{ activity: 'water the beasts', minutes: 20, satisfies: { chores: 0.25 }, spots: [before(0.7)] }],
+        words: { noun: 'trough' },
+      },
+    },
+    {
+      drawn: { outside: 'hayrack' },
+      kind: {
+        id: 'hay-rack', tags: ['hay', 'outdoors'], size: { w: 1.7, d: 0.7, h: 1.45 }, place: LAID,
+        offers: [{ activity: 'fork hay', minutes: 20, satisfies: { chores: 0.25 }, spots: [before(0.85)] }],
+        words: { noun: 'hayrack', also: ['hay'] },
+      },
+    },
+    {
+      drawn: { outside: 'garden' },
+      // A shut house's garden: the open house's, laid where the plan put it.
+      kind: { id: 'yard-garden', extends: 'garden', size: { w: 4, d: 3, h: 0.3 }, place: LAID },
+    },
+    {
+      drawn: { outside: 'bench' },
+      kind: { id: 'yard-bench', extends: 'door-bench', size: { w: 1.4, d: 0.4, h: 0.45 }, place: LAID },
+    },
+
     // ---- the household ----
     {
       drawn: { inside: 'bed' },
@@ -213,6 +307,11 @@ export const homes: HomesDef = {
   fittings: {
     inside: { forge: 'forge', anvil: 'anvil', tub: 'quench-tub', bed: 'bed', chest: 'chest' },
     outside: { anvil: 'yard-anvil', quench: 'yard-quench', woodpile: 'woodpile', garden: 'garden', bench: 'door-bench' },
+    // (No woodpile: a store that runs short is the open houses' and the inn's, whose stocks are kept.)
+    yard: {
+      workbench: 'workbench', oven: 'bread-oven', nets: 'net-rack', cargo: 'cargo-stack', field: 'field-work', washline: 'washing-line',
+      chopblock: 'chopping-block', chickens: 'hen-coop', trough: 'water-trough', hayrack: 'hay-rack', garden: 'yard-garden', bench: 'yard-bench',
+    },
   },
   furnish: {
     // The smith's daughter's bed, the table they eat at and its stools, shelves for what a household keeps.

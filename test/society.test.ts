@@ -68,7 +68,8 @@ test('out of the smithy and down its steps to the yard anvil one goes at a stair
   assert.ok(fastest < 0.6, `${fastest.toFixed(2)} m a second up or down`);
   // Out of the house to anywhere the day goes, and in again: down the flight and up it a step at a time, never off
   // the floor's edge or a step's side beside it. (Not the inn: the way there climbs onto the quay over its edge.)
-  const outside = [to, ...things.find({ tags: 'outdoors' }).filter((t) => things.is(t, 'ground')).map((t) => `spot:${t.id}|0|0`), ...things.find({ area: house.yard }).map((t) => `spot:${t.id}|0|0`).filter((k) => { try { return s.placeOf(k).inside === undefined; } catch { return false; } })];
+  // (The town's own ground: the market, the well; not the strips out in the fields, a long walk over the land.)
+  const outside = [to, ...things.find({ tags: 'outdoors' }).filter((t) => things.is(t, 'ground') && !things.is(t, 'field')).map((t) => `spot:${t.id}|0|0`), ...things.find({ area: house.yard }).map((t) => `spot:${t.id}|0|0`).filter((k) => { try { return s.placeOf(k).inside === undefined; } catch { return false; } })];
   const jumps: string[] = [];
   for (const there of outside) for (const [a, b] of [[from, there], [there, from]]) {
     const w = s.wayBetween(a, b);
@@ -172,7 +173,10 @@ test('every way between outside and in goes in and out by the door, never throug
   const places: string[] = [];
   // (The taproom's many alike: one of each kind.)
   const kinds = new Set<string>();
+  // (Not the shut houses' yard work: no way leads into a shut house, and their ways to the streets are the streets' own.)
+  const open = new Set([...town.furnished().open.values()].flatMap((h) => [h.room, h.yard]));
   for (const t of s.things.find({})) {
+    if (t.area?.endsWith(':yard') && !open.has(t.area)) continue;
     if (t.area?.startsWith('inn:') && kinds.has(t.kind)) continue;
     kinds.add(t.kind);
     s.things.kindOf(t).offers.forEach((_, i) => places.push(`spot:${t.id}|${i}|0`));
@@ -233,7 +237,8 @@ test('of an evening the neighbours from the shut houses fill the inn\'s benches,
   const s = new Society(1234, town, classic.inhabitants!, world, 17 * 60);
   const staff = new Set(FOLK.map((d) => d.id));
   const drinkers = new Set<string>();
-  for (let t = 17 * 60; t <= 21 * 60; t += 15) {
+  // (Till half past nine: those at work out of doors till dusk come home from it first.)
+  for (let t = 17 * 60; t <= 21.5 * 60; t += 15) {
     s.advance(t);
     for (const id of s.residents.keys()) {
       const w = s.whereabouts(id, t);

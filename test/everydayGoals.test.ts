@@ -81,7 +81,8 @@ test("a house's store run short is ordered from whoever deals in it, who fetches
   const pile = s.things.find({}).find((x) => x.kind === 'woodpile' && s.things.get(x.id).area?.includes('smithy'))
     ?? s.things.find({}).find((x) => x.kind === 'woodpile')!;
   s.things.setState(pile.id, { logs: 4 });
-  for (let t = H(6); t <= H(54); t += 30) s.advance(t);
+  // (Three days: wood is fetched now and then among the day's other chores.)
+  for (let t = H(6); t <= H(78); t += 30) s.advance(t);
   const ordered = ['brannoc', 'wenna'].flatMap((id) => aims(s, id, H(6)));
   assert.ok(ordered.some((e) => e.includes('restock:wood')), ordered.join(' | '));
   assert.ok(aims(s, 'hugh', H(6)).some((e) => e.includes('deliver:wood')), aims(s, 'hugh', H(6)).join(' | '));

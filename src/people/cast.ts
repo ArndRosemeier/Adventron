@@ -12,8 +12,9 @@
 import { Rng, deriveSeed } from '@futuremagic/core';
 import { rollTraits, type Traits } from '@futuremagic/mind';
 import type { TownBuilding, TownPlan } from '@futuremagic/settlement';
-import type { CastDef, InhabitantDef, SayWhen, Temper, TradeDef, VoiceDef } from '../setting/contract';
+import { SAY_WHEN, type CastDef, type InhabitantDef, type SayWhen, type Temper, type TradeDef, type VoiceDef } from '../setting/contract';
 import { homeBuilding } from '../world/places';
+import { cap } from '../game/words';
 
 export interface Settled {
   /** The settlement's layout id ('town:start', 'village:0'). */
@@ -68,7 +69,13 @@ interface Member {
   readonly def: InhabitantDef;
   readonly role: Role;
   readonly sex: 'man' | 'woman';
+  readonly age: number;
+  /** Follows the house's trade. */
+  readonly works: boolean;
 }
+type Words = NonNullable<CastDef['ties']>;
+/** Whom one talks of first, given the chance: what is dearest or nearest the bone. */
+const TALKED_OF: readonly (keyof Words)[] = ['sweetheart', 'kinAway', 'supplier', 'customer', 'friend', 'rival', 'kin', 'neighbour'];
 
 /** The settlement's people: its hand-made inhabitants, then everyone else, made from its houses. */
 export function castOf(seed: number, town: Settled, setting: { readonly inhabitants?: readonly InhabitantDef[]; readonly cast?: CastDef }): InhabitantDef[] {
@@ -99,7 +106,9 @@ export function castOf(seed: number, town: Settled, setting: { readonly inhabita
   const kinds = placeKinds(plan);
   const homes = kinds.flatMap((k) => kit.homes[k] ?? []);
   const nth = new Map<string, number>();
-  const households: { b: TownBuilding; members: Member[] }[] = [];
+  const households: { b: TownBuilding; trade: TradeDef; members: Member[] }[] = [];
+  /** Lines about one's work taken in this settlement. */
+  const said = new Set<string>();
 
   for (const b of plan.buildings) {
     const key = `${b.kind}:${b.trade}`;
@@ -144,16 +153,34 @@ export function castOf(seed: number, town: Settled, setting: { readonly inhabita
       const def: InhabitantDef = {
         id, name: untaken(pr, kit.names[m.sex], names), known, home, tags, day, ...(keeps ? { keeps } : {}),
         traits: round(traits), knows: [],
-        voice: voiceOf(pr, kit, works ? trade : kit.trades[day === 'elder' ? 'elder' : 'household'] ?? trade, traits, m, manners, sayings, untaken),
+        voice: voiceOf(pr, kit, works ? trade : kit.trades[day === 'elder' ? 'elder' : 'household'] ?? trade, traits, m, manners, sayings, said, untaken),
       };
-      return { def, role: m.role, sex: m.sex };
+      return { def, role: m.role, sex: m.sex, age: m.age, works };
     });
-    households.push({ b, members });
+    households.push({ b, trade, members });
   }
 
   // Who knows whom: the household, the two nearest houses, the settlement's keepers (inn, temple, smithy, hall), a friend, maybe a rival.
   const knows = new Map<string, Known[]>();
-  const know = (a: string, k: Known) => { const l = knows.get(a) ?? []; if (!l.some((x) => x.other === k.other)) l.push(k); knows.set(a, l); };
+  /** Know someone, or know them more: a second tie joins the first, and the stronger one sets how they feel. */
+  const know = (a: string, k: Known) => {
+    const l = knows.get(a) ?? [];
+    const i = l.findIndex((x) => x.other === k.other);
+    if (i < 0) l.push(k);
+    else if (k.ties.some((t) => !l[i].ties.includes(t))) {
+      const ties = [...l[i].ties, ...k.ties.filter((t) => !l[i].ties.includes(t))];
+      l[i] = k.ties.some((t) => !WEAK.has(t)) ? { ...k, ties } : { ...l[i], ties };
+    }
+    knows.set(a, l);
+  };
+  const madeIds = new Set(households.flatMap((h) => h.members.map((m) => m.def.id)));
+  /** A tie both ways: the other knows it too, if they are made here. */
+  const both = (a: string, b: string, k: Omit<Known, 'other'>, back: Omit<Known, 'other'> = k) => {
+    know(a, { other: b, ...k });
+    if (madeIds.has(b)) know(b, { other: a, ...back });
+  };
+  /** What passes between buyer and seller ('buyer>seller': goods). */
+  const deals = new Map<string, string>();
   const rr = rng.fork('ties');
   const v = (lo: number, hi: number) => Math.round(rr.range(lo, hi) * 100) / 100;
   for (const { members } of households) {
@@ -168,27 +195,147 @@ export function castOf(seed: number, town: Settled, setting: { readonly inhabita
   const KEEPERS: ReadonlySet<string> = new Set(['inn', 'temple', 'smithy', 'hall', 'mill']);
   const keepers = houses.filter((h) => h.b && KEEPERS.has(h.b.kind)).map((h) => h.ids[0]);
   const everyone = houses.flatMap((h) => h.ids);
+  // Friends are mostly of an age.
+  const agedOf = new Map([...hand, ...households.flatMap((h) => h.members.map((m) => m.def))].map((d) => [d.id, BANDS.find((x) => d.tags.includes(x))]));
   for (const { b, members } of households) {
     const near = houses.filter((h) => h.b && h.b !== b).sort((p, q) => dist(door(p.b), door(b)) - dist(door(q.b), door(b)) || p.b.id - q.b.id).slice(0, 2);
     for (const m of members) {
       for (const h of near) for (const id of h.ids) know(m.def.id, { other: id, ties: ['neighbour'], liking: v(-0.2, 0.6), trust: v(0.1, 0.6), respect: v(0.1, 0.6), familiarity: 0.75 });
       for (const id of keepers) if (id !== m.def.id) know(m.def.id, { other: id, ties: ['known'], liking: v(0, 0.5), trust: v(0.2, 0.6), respect: v(0.3, 0.7), familiarity: 0.5 });
       const mine = new Set(members.map((x) => x.def.id));
+      // Friendship and rivalry go both ways (with those made here; the hand-made know whom they know).
       if (rr.chance(0.6)) {
-        const f = rr.pick(everyone);
-        if (!mine.has(f)) { know(m.def.id, { other: f, ties: ['friend'], liking: v(0.5, 0.9), trust: v(0.4, 0.85), respect: v(0.3, 0.7), familiarity: 0.85 }); }
+        const band = BANDS.find((x) => m.def.tags.includes(x));
+        const peers = everyone.filter((id) => !mine.has(id) && agedOf.get(id) === band);
+        const f = rr.pick(peers.length ? peers : everyone);
+        if (!mine.has(f)) { both(m.def.id, f, { ties: ['friend'], liking: v(0.5, 0.9), trust: v(0.4, 0.85), respect: v(0.3, 0.7), familiarity: 0.85 }); }
       }
       if (rr.chance(0.15)) {
         const f = rr.pick(everyone);
-        if (!mine.has(f)) { know(m.def.id, { other: f, ties: ['rival'], liking: v(-0.7, -0.3), trust: v(-0.6, -0.1), respect: v(-0.3, 0.4), familiarity: 0.8 }); }
+        if (!mine.has(f)) { both(m.def.id, f, { ties: ['rival'], liking: v(-0.7, -0.3), trust: v(-0.6, -0.1), respect: v(-0.3, 0.4), familiarity: 0.8 }); }
       }
     }
   }
+  bonds(rng.fork('bonds'), households, hand, know, both, v, deals);
   const made = households.flatMap((h) => h.members.map((m) => ({ ...m.def, knows: knows.get(m.def.id) ?? [] })));
-  return [...hand, ...made];
+  if (!kit.ties) return [...hand, ...made];
+  const byId = new Map([...hand, ...made].map((d) => [d.id, d]));
+  const wed = new Set(households.flatMap((h) => h.members.filter((m) => m.role === 'spouse').map((m) => m.def.id)));
+  const titleOf = new Map(households.flatMap((h) => h.members.map((m) => [m.def.id, h.trade.title] as const)));
+  const sexOf = (d: InhabitantDef): 'man' | 'woman' => (d.tags.includes('woman') ? 'woman' : 'man');
+  const told = rng.fork('told');
+  return [...hand, ...made.map((d) => {
+    const r = told.fork(d.id);
+    const mine = d.knows.map((k) => ({ k, words: wordsFor(k, byId, wed) })).filter((x) => x.words !== null);
+    const topics: { name: string; why: string[] }[] = [];
+    const says: Partial<Record<SayWhen, string[]>> = {};
+    for (const kind of TALKED_OF) {
+      if (topics.length >= 2) break;
+      const of = mine.filter((x) => x.words === kind);
+      if (!of.length || (kind === 'neighbour' && topics.length)) continue;
+      const { k } = r.pick(of);
+      const other = byId.get(k.other)!;
+      const slots: Record<string, string> = {
+        name: other.name, title: kind === 'kinAway' ? titleOf.get(other.id) ?? other.known : other.known, kin: k.ties[0], goods: deals.get(`${d.id}>${other.id}`) ?? deals.get(`${other.id}>${d.id}`) ?? '',
+        ...PRONOUNS[sexOf(other)],
+      };
+      const w = kit.ties![kind];
+      const why = fitted(w.why, slots);
+      if (!why.length) continue;
+      topics.push({ name: other.name, why: r.sample(why, Math.min(2, why.length)) });
+      for (const when of momentsOf(w.says)) {
+        const fit = fitted(w.says![when]!, slots);
+        if (fit.length) says[when] = [...(says[when] ?? []), r.pick(fit)];
+      }
+    }
+    const voice = d.voice!;
+    const own = voice.topics.slice(0, 1), common = voice.topics.slice(1);
+    const merged = { ...voice.says } as Partial<Record<SayWhen, readonly string[]>>;
+    for (const when of momentsOf(says)) merged[when] = [...(merged[when] ?? []), ...says[when]!];
+    return { ...d, voice: { ...voice, topics: [...own, ...topics, ...common], says: merged } };
+  })];
 }
 
 const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** Ties that do not change how one feels about someone known already. */
+const WEAK: ReadonlySet<string> = new Set(['neighbour', 'known', 'supplier', 'customer']);
+/** The moments a set of lines has words for. */
+const momentsOf = (says: Partial<Readonly<Record<SayWhen, readonly string[]>>> | undefined): SayWhen[] => SAY_WHEN.filter((w) => says?.[w] !== undefined);
+const BANDS = ['young', 'adult', 'old', 'elder'] as const;
+const PRONOUNS = { man: { he: 'he', him: 'him', his: 'his', himself: 'himself' }, woman: { he: 'she', him: 'her', his: 'her', himself: 'herself' } } as const;
+/** Lines with their `[slot]`s filled (capitalised where the slot is written so); lines with a slot it has no word for are left out. */
+function fitted(lines: readonly string[], slots: Readonly<Record<string, string>>): string[] {
+  return lines.flatMap((l) => {
+    let ok = true;
+    const out = l.replace(/\[(\w+)\]/g, (_, k: string) => {
+      const w = slots[k.toLowerCase()];
+      if (!w) ok = false;
+      return w && k[0] !== k[0].toLowerCase() ? cap(w) : w ?? '';
+    });
+    return ok ? [out] : [];
+  });
+}
+
+/** Which of the setting's tie words fit what `k.other` is to one: kin at home or married out (`wed`: spouses here), a deal, a friend... */
+function wordsFor(k: Known, byId: ReadonlyMap<string, InhabitantDef>, wed: ReadonlySet<string>): keyof Words | null {
+  const other = byId.get(k.other);
+  if (!other) return null;
+  const t = k.ties;
+  if (t.includes('sweetheart')) return 'sweetheart';
+  if (t.includes('kin')) return !t.includes('household') && wed.has(other.id) ? 'kinAway' : 'kin';
+  for (const w of ['supplier', 'customer', 'friend', 'rival', 'neighbour'] as const) if (t.includes(w)) return w;
+  return null;
+}
+
+/**
+ * Ties beyond the house and the street (P8): a son or daughter married into another house here, whom one's trade buys
+ * from (the nearest who sells it), young sweethearts. All from the seed, like the rest.
+ */
+function bonds(
+  r: Rng, households: readonly { b: TownBuilding; trade: TradeDef; members: readonly Member[] }[], hand: readonly InhabitantDef[],
+  know: (a: string, k: Known) => void, both: (a: string, b: string, k: Omit<Known, 'other'>, back?: Omit<Known, 'other'>) => void,
+  v: (lo: number, hi: number) => number, deals: Map<string, string>,
+): void {
+  const kin = (ties: string[]) => ({ ties: [...ties, 'kin'], liking: v(0.4, 0.9), trust: v(0.5, 0.9), respect: v(0.3, 0.8), familiarity: 0.9 });
+  // Married into another house: the spouse is a child of a head here old enough to be their parent.
+  for (const h of households) for (const s of h.members) {
+    if (s.role !== 'spouse' || !r.chance(0.5)) continue;
+    const from = households.filter((o) => o !== h && o.members[0].role === 'head' && o.members[0].age - s.age >= 18 && o.members[0].age - s.age <= 40);
+    if (!from.length) continue;
+    const o = r.pick(from);
+    const p = o.members[0];
+    both(s.def.id, p.def.id, kin([KIN.parent[p.sex]]), kin([KIN.child[s.sex]]));
+    for (const c of o.members) if (c.role === 'child') both(s.def.id, c.def.id, kin([KIN.sibling[c.sex]]), kin([KIN.sibling[s.sex]]));
+  }
+  // Whom the trade buys from: the nearest who follows the selling trade, made here or by hand.
+  const sellers = [
+    ...households.flatMap((h) => h.members.filter((m) => m.works).map((m) => ({ id: m.def.id, tags: m.def.tags, door: h.b.door, head: m.role === 'head' }))),
+    ...hand.map((d) => ({ id: d.id, tags: d.tags, door: null as readonly number[] | null, head: true })),
+  ];
+  for (const h of households) {
+    const head = h.members[0];
+    for (const buy of h.trade.buys ?? []) {
+      if (!head.works) continue;
+      const of = sellers.filter((s) => s.head && s.tags.includes(buy.from) && !h.members.some((m) => m.def.id === s.id))
+        .sort((a, b) => (a.door ? dist(a.door, h.b.door) : 1e6) - (b.door ? dist(b.door, h.b.door) : 1e6) || (a.id < b.id ? -1 : 1));
+      if (!of.length) continue;
+      deals.set(`${head.def.id}>${of[0].id}`, buy.goods);
+      both(head.def.id, of[0].id, { ties: ['supplier'], liking: v(0, 0.6), trust: v(0.3, 0.8), respect: v(0.4, 0.8), familiarity: 0.7 }, { ties: ['customer'], liking: v(0, 0.6), trust: v(0.3, 0.7), respect: v(0.2, 0.6), familiarity: 0.7 });
+    }
+  }
+  // Young sweethearts: unwed, of different houses, a few in each settlement.
+  const young = r.shuffle(households.flatMap((h) => h.members.filter((m) => m.age < 27 && (m.role === 'child' || m.role === 'sibling' || m.role === 'helper')).map((m) => ({ m, h }))));
+  const taken = new Set<string>();
+  for (const a of young) {
+    if (taken.has(a.m.def.id) || !r.chance(0.35)) continue;
+    const b = young.find((x) => x.h !== a.h && x.m.sex !== a.m.sex && !taken.has(x.m.def.id));
+    if (!b) continue;
+    taken.add(a.m.def.id).add(b.m.def.id);
+    const k = () => ({ ties: ['sweetheart'], liking: v(0.75, 0.98), trust: v(0.5, 0.9), respect: v(0.4, 0.8), familiarity: 0.9 });
+    know(a.m.def.id, { other: b.m.def.id, ...k() });
+    know(b.m.def.id, { other: a.m.def.id, ...k() });
+  }
+}
 const round = (t: Traits) => ({
   openness: Math.round(t.openness * 100) / 100, conscientiousness: Math.round(t.conscientiousness * 100) / 100, extraversion: Math.round(t.extraversion * 100) / 100,
   agreeableness: Math.round(t.agreeableness * 100) / 100, neuroticism: Math.round(t.neuroticism * 100) / 100,
@@ -196,7 +343,7 @@ const round = (t: Traits) => ({
 
 /** A made person's voice: pitch and pace from who they are, a manner of their own, an oath and their trade's words. */
 function voiceOf(
-  r: Rng, kit: CastDef, trade: TradeDef, t: Traits, m: { sex: 'man' | 'woman'; age: number }, manners: Set<string>, sayings: Set<string>,
+  r: Rng, kit: CastDef, trade: TradeDef, t: Traits, m: { sex: 'man' | 'woman'; age: number }, manners: Set<string>, sayings: Set<string>, said: Set<string>,
   untaken: <T>(r: Rng, list: readonly T[], taken: Set<T>) => T,
 ): VoiceDef {
   const temper = temperOf(t);
@@ -208,9 +355,15 @@ function voiceOf(
   const oaths = kit.oaths.forms.flatMap((f) => kit.oaths.by.map((b) => f.replace('{by}', b)));
   const own = [untaken(r, oaths, sayings), untaken(r, trade.sayings, sayings), untaken(r, kit.sayings, sayings)].filter((s, i, a) => a.indexOf(s) === i);
   const says: Partial<Record<SayWhen, readonly string[]>> = {};
-  for (const when of Object.keys(trade.says) as SayWhen[]) {
+  for (const when of momentsOf(trade.says)) {
     const lines = trade.says[when] ?? [];
     says[when] = r.sample(lines, Math.min(lines.length, r.int(1, 2)));
+  }
+  // A line or two of their own about their work for some moments, none said by another here while others are left.
+  for (const when of momentsOf(kit.work)) {
+    const fit = fitted(kit.work![when]!, { work: trade.at ?? '' });
+    if (!fit.length) continue;
+    says[when] = [...(says[when] ?? []), untaken(r, fit, said)];
   }
   const topics = [r.pick(trade.topics), r.pick(kit.topics)].filter((x, i, a) => a.indexOf(x) === i);
   return { pitch, pace, manner, sayings: own, topics, says };

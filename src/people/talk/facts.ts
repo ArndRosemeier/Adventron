@@ -18,7 +18,7 @@ const DANGER_FRESH = 6 * 60, FIGHT_FRESH = 60;
 /** Acts that are work with the hands. */
 const WORK = new Set(['hammer', 'stoke', 'quench', 'mend', 'tend', 'chop', 'fetch']);
 /** Ties that make someone dear. */
-const DEAR = new Set(['kin', 'household', 'spouse', 'daughter', 'son', 'father', 'mother', 'friend']);
+const DEAR = new Set(['kin', 'household', 'spouse', 'daughter', 'son', 'father', 'mother', 'friend', 'sweetheart']);
 
 /** The part of the day at game minute `t`. */
 export function partOfDay(t: number): 'night' | 'morning' | 'day' | 'evening' {

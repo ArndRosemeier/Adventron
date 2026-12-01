@@ -145,3 +145,38 @@ test('every word anyone says stays in the world and is a short sentence or two',
     for (const s of l.split(/(?<=[.!?])\s+/)) assert.ok(s.length <= 90, `too long: "${s}"`);
   }
 });
+
+test('made people speak nearly as fully as the hand-made: their work, their kin, friends, dealings and sweethearts, by name', () => {
+  for (const people of [start, village]) {
+    const byId = new Map(people.map((d) => [d.id, d]));
+    const made = people.filter((d) => d.id.includes('/'));
+    for (const d of made) {
+      const says = d.voice!.says;
+      for (const when of ['greet', 'greetStranger', 'wellGood', 'wellLow', 'farewell', 'busy', 'musing'] as const) assert.ok(says[when]?.length, `${d.id}: nothing to say for ${when}`);
+      for (const l of lines(d)) assert.doesNotMatch(l, /\[\w+\]/, `${d.id}: a slot left unfilled: "${l}"`);
+      // A topic named after someone is someone they are tied to.
+      const named = d.voice!.topics.filter((t) => people.some((p) => p.name === t.name));
+      assert.ok(named.length >= 1, `${d.id} talks of no one`);
+      for (const t of named) assert.ok(d.knows.some((k) => byId.get(k.other)?.name === t.name), `${d.id} talks of ${t.name}, whom they do not know`);
+      for (const k of d.knows) {
+        const o = byId.get(k.other);
+        // Friendship, rivalry, sweethearts and dealings go both ways among the made.
+        for (const [tie, back] of [['friend', 'friend'], ['rival', 'rival'], ['sweetheart', 'sweetheart'], ['supplier', 'customer']] as const) {
+          if (k.ties.includes(tie) && o && o.id.includes('/')) assert.ok(o.knows.some((x) => x.other === d.id && x.ties.includes(back)), `${d.id} ${tie} of ${o.id}, not back`);
+        }
+        if (k.ties.includes('sweetheart')) {
+          const house = (x: InhabitantDef) => x.id.split('/').slice(0, 2).join('/');
+          assert.ok(!d.tags.some((t) => t === 'old' || t === 'elder') && !o!.tags.some((t) => t === 'old' || t === 'elder') && house(d) !== house(o!), `${d.id} and ${o!.id}: young, of two houses`);
+          assert.notEqual(d.tags.includes('man'), o!.tags.includes('man'));
+        }
+      }
+    }
+    const ties = made.flatMap((d) => d.knows.flatMap((k) => k.ties));
+    for (const t of ['friend', 'sweetheart']) assert.ok(ties.includes(t), `no ${t} in ${people[people.length - 1].home.town}`);
+    // Kin married into another house of the place: someone speaks of them.
+    assert.ok(made.some((d) => d.voice!.topics.some((t) => t.why.some((w) => /married into|when (he|she) wed|family now/.test(w)))), 'no one married into another house');
+  }
+  // In the town, trades buy from one another: the baker from the miller, the weaver from the shepherd...
+  const deals = start.filter((d) => d.id.includes('/')).flatMap((d) => d.knows.filter((k) => k.ties.includes('supplier')).map((k) => k.other));
+  assert.ok(deals.length >= 3, `${deals.length} dealings in the town`);
+});

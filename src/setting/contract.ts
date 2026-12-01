@@ -1654,6 +1654,22 @@ export interface TradeDef {
   readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
   readonly sayings: readonly string[];
   readonly says: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
+  /** Where its work is done, as it is spoken of ("the loom", "the nets"): `[work]` in the cast's lines. */
+  readonly at?: string;
+  /** Whom it buys what from, by their trade's first tag ('miller'): a tie to the nearest of them, and words about it. */
+  readonly buys?: readonly { readonly from: string; readonly goods: string }[];
+}
+
+/**
+ * What one says of someone they are tied to (plan 3c, P8): why they talk of them, and lines by moment. Filled when the
+ * person is made, from the tie itself: [Name] the other's name, [title] how they are known ("the cooper"), [kin] what
+ * they are to the speaker ("daughter"), [goods] what passes between them, [work] the speaker's work, [he] [him] [his]
+ * [himself] by the other's sex. A slot that opens a sentence is written capitalised ([Work], [He]). Only what the
+ * world holds (who is whose, who deals with whom) and opinions: never a happening nobody saw.
+ */
+export interface TieWords {
+  readonly why: readonly string[];
+  readonly says?: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
 }
 
 /** How a setting's ordinary people are made (plan 3c): to the hand-made people's standard, from what a settlement has. */
@@ -1671,6 +1687,13 @@ export interface CastDef {
   readonly manner: { readonly tone: Readonly<Record<Temper, readonly string[]>>; readonly habit: readonly string[]; readonly quirk: readonly string[] };
   /** A second thing to talk about, besides their trade, for anyone. */
   readonly topics: readonly { readonly name: string; readonly why: readonly string[] }[];
+  /**
+   * Lines about one's own work, by moment, `[work]` the trade's `at` (each person a few, none said by two in a
+   * settlement while there are others left).
+   */
+  readonly work?: Partial<Readonly<Record<SayWhen, readonly string[]>>>;
+  /** What one says of those one is tied to, by the tie: kin, kin married into another house, friend, rival, neighbour, supplier, customer, sweetheart. */
+  readonly ties?: Readonly<Record<'kin' | 'kinAway' | 'friend' | 'rival' | 'neighbour' | 'supplier' | 'customer' | 'sweetheart', TieWords>>;
 }
 
 /** How a claim one can know is put into words: said (a clause, no full stop) and asked. Slots are its roles. */
@@ -1735,7 +1758,15 @@ export interface HomeKind {
 export interface HomesDef {
   readonly kinds: readonly HomeKind[];
   /** The plan's fittings, by their plan kind (inside: the interior's; outside: the fixtures out of doors): the kind each is. */
-  readonly fittings: { readonly inside: Readonly<Record<string, string>>; readonly outside: Readonly<Record<string, string>> };
+  readonly fittings: {
+    readonly inside: Readonly<Record<string, string>>;
+    readonly outside: Readonly<Record<string, string>>;
+    /**
+     * A shut house's fixtures out of doors (P5: the weaver's bench before the door, the nets on the quay, the washing
+     * line, the hens): the kind each is, so its household is seen at work there. Missing: none are things.
+     */
+    readonly yard?: Readonly<Record<string, string>>;
+  };
   readonly furnish: Partial<Record<BuildingKind, readonly DressItem[]>>;
 }
 

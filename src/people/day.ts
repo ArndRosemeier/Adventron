@@ -29,10 +29,15 @@ const fresh = consider('not done lately', (s) => Number(s.opportunity?.data?.don
 /** Work goes round the shop (the fire, the anvil, the tub): the same task over and over for hours weighs a little less each time. */
 const round = consider('not the same task all along', (s) => Number(s.opportunity?.data?.done ?? 0), { kind: 'linear', slope: -0.12, offset: 1 });
 const dry = consider('rain on them', inputs.exposed('rain'), { kind: 'linear', slope: -1.2, offset: 1 });
+/**
+ * Work that can be done out of doors (the bench before the door) is done there while the weather holds: the same work
+ * shut in the house weighs less (P5: a trade is seen at work, not only going in and out of its door).
+ */
+const seen = consider('out in the light', (s) => Number(s.opportunity?.data?.inside ?? 0), { kind: 'linear', slope: -0.35, offset: 1 });
 
 export const ACTIVITIES: readonly ActivitySpec[] = [
-  { id: 'work', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.3 }), near, dry, round, ...fit] },
-  { id: 'chores', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.2 }), near, dry, fresh, ...fit] },
+  { id: 'work', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.3 }), near, dry, seen, round, ...fit] },
+  { id: 'chores', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.2 }), near, dry, seen, fresh, ...fit] },
   { id: 'eat', considerations: [consider('hunger', inputs.need('hunger'), { kind: 'logistic', mid: 0.3, steepness: 10 }), near, fresh] },
   { id: 'inn', leans: { sociability: 1 }, considerations: [consider('company', inputs.need('company'), { kind: 'linear', slope: 0.8, offset: 0.2 }), near] },
   { id: 'market', leans: { sociability: 1, curiosity: 0.5 }, considerations: [consider('company', inputs.need('company'), { kind: 'linear', slope: 0.8, offset: 0.2 }), near, dry, fresh] },
@@ -53,7 +58,8 @@ export const ACTIVITIES: readonly ActivitySpec[] = [
       near, round, ...fit,
     ],
   },
-  { id: 'rest', weight: 0.5, considerations: [consider('tired', inputs.need('rest'), curves.rising), near] },
+  // A rest is taken near where one is: nobody walks across town in the middle of the afternoon to sit down.
+  { id: 'rest', weight: 0.5, considerations: [consider('tired', inputs.need('rest'), curves.rising), consider('walk', inputs.walk(80), { kind: 'power', exponent: 2, scale: -1, offset: 1 })] },
 ];
 
 export const REACTIONS: readonly ReactionSpec[] = [
@@ -96,7 +102,7 @@ export const REACTIONS: readonly ReactionSpec[] = [
 ];
 
 /** What the body does at an activity (the body's activity ids), and how it is held. */
-export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'mend' | 'sleep' | 'tend' | 'fetch' | 'chop' | 'draw';
+export type Act = 'idle' | 'talk' | 'hammer' | 'stoke' | 'quench' | 'sit' | 'eat' | 'mend' | 'sleep' | 'tend' | 'fetch' | 'chop' | 'draw' | 'bench' | 'gather';
 
 /** A thing's offer as an activity of the day: which, what the body does, one go's minutes, what it answers and costs. */
 export interface Offered {
@@ -130,6 +136,17 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'tend the fire': { activity: 'work', act: 'stoke', minutes: 10, relieves: { work: 0.02 } },
   'cook at the fire': { activity: 'work', act: 'stoke', minutes: 40, relieves: { work: 0.1 } },
   'read the notices': { activity: 'inn', act: 'idle', minutes: 6, relieves: { company: 0.05 } },
+  // ---- a shut house's work out of doors (classic/homes.ts, P5)
+  'work at the bench': { activity: 'work', act: 'bench', minutes: 50, relieves: { work: 0.12 }, costs: toil },
+  'bake at the oven': { activity: 'work', act: 'stoke', minutes: 40, relieves: { work: 0.1 }, costs: toil },
+  'mend the nets': { activity: 'work', act: 'bench', minutes: 50, relieves: { work: 0.12 }, costs: toil },
+  'shift the cargo': { activity: 'work', act: 'fetch', minutes: 45, relieves: { work: 0.12 }, costs: toil },
+  'work the field': { activity: 'work', act: 'tend', minutes: 60, relieves: { work: 0.14 }, costs: toil },
+  'hang out the washing': { activity: 'chores', act: 'gather', minutes: 25, relieves: { work: 0.07 } },
+  'split wood': { activity: 'chores', act: 'chop', minutes: 25, relieves: { work: 0.08 } },
+  'feed the hens': { activity: 'chores', act: 'gather', minutes: 15, relieves: { work: 0.05 } },
+  'water the beasts': { activity: 'chores', act: 'draw', minutes: 20, relieves: { work: 0.06 } },
+  'fork hay': { activity: 'chores', act: 'fetch', minutes: 20, relieves: { work: 0.06 } },
   // ---- the town's own places and an open house's doorway (classic/homes.ts)
   'draw water': { activity: 'chores', act: 'draw', minutes: 25, relieves: { work: 0.12 } },
   'wait at the well': { activity: 'chores', act: 'idle', minutes: 4, relieves: { work: 0.01 } },

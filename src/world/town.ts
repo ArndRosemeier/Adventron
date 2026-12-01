@@ -7,7 +7,7 @@ import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { Things } from '@futuremagic/things';
-import { furnish, homeCatalogue, layDoorway, laySquare, toLocalOf, type Furnished } from './furnish';
+import { furnish, homeCatalogue, layDoorway, laySquare, layYard, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef } from '../setting/contract';
 import { furnishInn } from './inn';
 
@@ -284,11 +284,26 @@ export class Town {
         const outside = this.plan.fixtures.filter((f) => f.building === b.id);
         open.set(b.id, furnish(things, this.decision.id, b, plan, outside, homes, this.landHeight, this.decision.seed ?? 0));
       }
+      // Every shut house's work out of doors, where its plan put it (P5).
+      for (const b of this.plan.buildings) {
+        if (this.opens(b.kind) || b.household <= 0) continue;
+        layYard(things, this.decision.id, b, this.plan.fixtures.filter((f) => f.building === b.id), homes, this.landHeight, (x, z) => this.clearOfWalls(x, z));
+      }
       // (After all else, so that nothing laid by the rules moves for them.) Each open house's doorway, and the square.
       for (const h of open.values()) layDoorway(things, h);
       laySquare(things, this.decision.id, this.plan.centre, this.plan.fixtures, this.landHeight, this.decision.seed ?? 0);
     }
     return (this.houses = { things, open });
+  }
+
+  /** Is (x, z) out of every building's walls and every fixture, by a body's breadth (where a shut house's yard work is stood at)? */
+  private clearOfWalls(x: number, z: number): boolean {
+    if (this.fixtureAt(x, z, 0.3)) return false;
+    for (const b of this.plan.buildings) {
+      if (Math.abs(x - b.cx) > b.hu + b.hv + 1 || Math.abs(z - b.cz) > b.hu + b.hv + 1) continue;
+      if (pointInPoly(b.poly, x, z) || distToPoly(b.poly, x, z) < 0.35) return false;
+    }
+    return true;
   }
 
   /** Building `id` stands open and furnished (undefined: shut). */

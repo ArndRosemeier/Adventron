@@ -12,7 +12,7 @@
  * Frames: the building's own (a across the front, b from the front to the back; `Town.local`), the world's (x, z),
  * and a thing's yaw as @futuremagic/things has it (yaw 0 faces +z).
  */
-import { Catalogue, dress, type KindSpec, type Thing, type Things } from '@futuremagic/things';
+import { Catalogue, dress, offerSpots, spotPose, type KindSpec, type Thing, type Things } from '@futuremagic/things';
 import type { Fixture, InteriorFixture, InteriorFixtureKind, InteriorPlan, TownBuilding } from '@futuremagic/settlement';
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
 import type { HomesDef } from '../setting/contract';
@@ -138,21 +138,56 @@ export function houseAreas(
   const household = householdOf(town, b);
   const S = plan.storeys[0], floor = b.floorY + S.y;
   const room = `${b.kind}:${town}#${b.id}`, yard = `${room}:yard`;
-  const outline = (a0: number, a1: number, b0: number, b1: number) => [toWorldOf(b, a0, b0), toWorldOf(b, a1, b0), toWorldOf(b, a1, b1), toWorldOf(b, a0, b1)];
   const leaves = plan.fixtures.filter((f) => f.kind === 'door' && f.storey === 0);
   const da = leaves.length ? leaves.reduce((s, f) => s + f.a, 0) / leaves.length : 0;
   const width = leaves.length > 1 ? Math.abs(leaves[1].a - leaves[0].a) : plan.doorW;
   const [dx, dz] = toWorldOf(b, da, S.b0), inward = yawOfLocal(b, 0, 1);
   things.addArea({
-    id: room, outline: outline(S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
+    id: room, outline: boxOf(b, S.a0, S.a1, S.b0, S.b1), floor, height: S.height, owner: household, noun: b.kind,
     tags: [...tags], doors: [{ id: `${room}:door`, x: dx, z: dz, width, yaw: inward, to: yard }],
   });
   // The yard: the plot round the house, a few steps before its front and its garden behind.
   things.addArea({
-    id: yard, outline: outline(-b.hu - 2, b.hu + 2, -b.hv - 4, b.hv + 7), floor: height(dx, dz), height: Infinity, owner: household,
+    id: yard, outline: yardOutline(b), floor: height(dx, dz), height: Infinity, owner: household,
     noun: 'yard', tags: [b.kind, 'outdoors', 'yard'], doors: [{ id: `${yard}:door`, x: dx, z: dz, width, yaw: inward + Math.PI, to: room }],
   });
   return { household, room, yard, floor };
+}
+
+/** A box of building `b`'s frame (a0..a1 across, b0..b1 front to back) as a world outline. */
+const boxOf = (b: TownBuilding, a0: number, a1: number, b0: number, b1: number) => [toWorldOf(b, a0, b0), toWorldOf(b, a1, b0), toWorldOf(b, a1, b1), toWorldOf(b, a0, b1)];
+/** The plot round building `b`: a few steps before its front and its garden behind. */
+const yardOutline = (b: TownBuilding) => boxOf(b, -b.hu - 2, b.hu + 2, -b.hv - 4, b.hv + 7);
+
+/**
+ * A shut house's yard (P5): the plot round building `b` as an area of `things` (the open house's yard, `houseAreas`),
+ * and its fixtures out of doors (`outside`: the weaver's bench before the door, the hens behind it, the nets on the
+ * quay, a farm's strips in the fields) as things of its household where the plan put them, each the kind the setting's
+ * `fittings.yard` makes it. Nothing is laid where the setting names none of them. The yard's id, or null.
+ */
+export function layYard(
+  things: Things, town: string, b: TownBuilding, outside: readonly Fixture[], homes: HomesDef, height: (x: number, z: number) => number,
+  clear: (x: number, z: number) => boolean = () => true,
+): string | null {
+  const kinds = homes.fittings.yard ?? {}, fixtures = outside.filter((f) => kinds[f.kind] && things.catalogue.has(kinds[f.kind]));
+  if (!fixtures.length) return null;
+  const household = householdOf(town, b), yard = `${b.kind}:${town}#${b.id}:yard`;
+  things.addArea({
+    id: yard, outline: yardOutline(b), floor: height(b.door[0], b.door[1]), height: Infinity, owner: household,
+    noun: 'yard', tags: [b.kind, 'outdoors', 'yard'], doors: [],
+  });
+  for (const f of fixtures) {
+    const kind = kinds[f.kind];
+    // A fixture's yaw is where its user looks (cos, sin); the thing's front faces the user.
+    const t = things.create(kind, {
+      id: `${kind}:${town}#${b.id}:${Math.round(f.x * 10)},${Math.round(f.z * 10)}`, x: f.x, y: height(f.x, f.z), z: f.z,
+      yaw: Math.atan2(-Math.cos(f.yaw), -Math.sin(f.yaw)), area: yard, owner: household,
+    });
+    // (One whose user would stand in a wall, as the plan squeezed it in behind a house, is only drawn.)
+    const k = things.kindOf(t);
+    if (k.offers.some((o, i) => offerSpots(k, o).some((_, j) => { const p = spotPose(t, k, k.offers[i], j); return !clear(p.x, p.z); }))) things.remove(t.id);
+  }
+  return yard;
 }
 
 /** The interior fitting a kind (or the nearest kind it extends) is drawn as. */

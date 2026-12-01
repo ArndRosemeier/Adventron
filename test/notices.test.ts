@@ -15,7 +15,8 @@ const FOLK = classic.inhabitants!.filter((d, i) => d.home.building === 'smithy' 
 test('a lost thing goes on the inn\'s board: pinned by its owner with the day, read by others, taken down once it is back', () => {
   const s = new Society(1234, town, FOLK, world, 0);
   const posted = new Map<string, { author: string; about: string; posted: number }>();
-  for (let t = 0; t <= 1.75 * 1440; t += 60) {
+  // (Two days and a bit: a thing is dropped on the way somewhere, and most of a day is spent at work in the yard.)
+  for (let t = 0; t <= 2.25 * 1440; t += 60) {
     s.advance(t);
     for (const n of s.things.find({}).filter((x) => x.kind === 'notice' && x.state.author !== undefined && x.state.wants === undefined)) {
       // (A lost thing's notice: not one for hands wanted, which is about a house.)
@@ -57,6 +58,8 @@ test('when the night\'s mugs still wait in the morning the innkeeper asks for ha
   const [hand] = Object.keys(hires);
   assert.ok(hand && hires[hand].includes('inn-staff'), JSON.stringify(hires));
   assert.ok(!['tamsin', 'corwin', 'aldo'].includes(hand));
-  // From then on they are offered the inn's work, as its hands are.
-  assert.ok(s.opportunities(hand, s.now).some((o) => o.activity === 'help'), 'the inn\'s work is theirs to do');
+  // From then on they are offered the inn's work, as its hands are (once a spot of it is free: within the hour).
+  let offered = false;
+  for (let t = s.now; t <= s.now + 60 && !offered; t += 5) { s.advance(t); offered = s.opportunities(hand, t).some((o) => o.activity === 'help'); }
+  assert.ok(offered, 'the inn\'s work is theirs to do');
 });
