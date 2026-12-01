@@ -178,14 +178,18 @@ export class Talks {
     const entities: Record<string, { name: string; type?: string; aliases?: string[] }> = {};
     for (const id of this.entities) {
       const def = this.defs.get(id);
-      entities[id] = def ? { name: def.name, type: 'person', aliases: [def.known] } : { name: this.speaking.name(id), type: id === 'hero' ? 'person' : 'place' };
+      entities[id] = def ? { name: def.name, type: 'person', aliases: [def.known] } : { name: this.speaking.name(id), type: id === 'hero' ? 'person' : this.society.things.has(id) || id.startsWith('lost:') ? 'thing' : 'place' };
     }
     const predicates = Object.fromEntries(this.predicates.map((p) => [p, { positive: this.talk.claims[p].says }]));
     return { ...createEnglishResources({ entities, predicates }), constructions: readings(this.predicates) };
   }
 
   private makeSpeaking(): Speaking {
-    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id] ?? (id.startsWith('town:') ? 'town' : id.replace(/^\w+:/, '').replace(/[-_]/g, ' '));
+    const things = this.society.things;
+    const named = (id: string): string => this.defs.get(id)?.name ?? this.talk.names[id]
+      // A thing (a purse dropped in the lane, a notice): by its kind; one gone from the world is 'something'.
+      ?? (things.has(id) ? this.talk.names[things.kindOf(id).id] ?? 'something' : id.startsWith('lost:') ? 'something' : undefined)
+      ?? (id.startsWith('town:') ? 'town' : id.replace(/^\w+:/, '').replace(/[-_]/g, ' '));
     const fill = (template: string, args: Record<string, unknown>) => template.replace(/\{(\w+)\}/g, (_, k: string) => (args[k] === undefined || typeof args[k] === 'object' ? 'anyone' : named(String(args[k]))));
     return {
       line: (speaker, moment, slots) => this.lineOf(speaker, moment, slots ?? {}),
@@ -194,6 +198,7 @@ export class Talks {
       firstTopic: (speaker) => (this.defs.get(speaker)?.voice?.topics.length ? 'topic0' : null),
       claim: (atom) => {
         const c = this.talk.claims[atom.predicate];
+        if (atom.polarity === false && c?.not) return fill(c.not, atom.args);
         const text = c ? fill(c.says, atom.args) : 'something happened';
         return atom.polarity === false ? `it's not so that ${text}` : text;
       },
@@ -258,6 +263,7 @@ export class HeroTalk {
       { label: 'What keeps you busy?', act: { function: 'social', topic: 'activity' } },
     ];
     if (talk.claims.foes_at) out.push({ label: 'Any trouble about? Foes, beasts?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } });
+    if (talk.claims.lost) out.push({ label: 'Has anyone lost anything?', act: { function: 'ask', query: { predicate: 'lost', args: { thing: { $var: 'thing' }, owner: { $var: 'owner' } } } } });
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // The people they know, by name.
     for (const r of c.relations(this.person, t).filter((v) => v.other !== 'hero' && v.familiarity > 0.05).slice(0, 3)) {

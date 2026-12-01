@@ -312,9 +312,12 @@ export const talk: TalkDef = {
     fight_at: { says: '{who} fought {foe} at {place}', asks: 'Was there fighting?' },
     foes_at: { says: '{foe} have been seen near {place}', asks: 'Any {foe} about?' },
     stranger_at: { says: 'a stranger came through {place}', asks: 'Anyone new about?' },
+    lost: { says: '{owner} has lost {thing}', asks: 'Has anyone lost anything?', not: '{owner} has {thing} back' },
+    found: { says: '{who} found {thing} that {owner} lost', asks: 'Has anything lost turned up?' },
+    notice_of: { says: '{author} put up {notice} at the inn', asks: 'Any notices up at the inn?' },
   },
   names: {
-    hero: 'the stranger', rain: 'raining', clear: 'fair', storm: 'stormy',
+    hero: 'the stranger', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',
     wolf: 'wolves', goblin: 'goblins', bandit: 'bandits', undead: 'the walking dead', troll: 'a troll',
   },
 };

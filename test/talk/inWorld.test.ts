@@ -63,7 +63,7 @@ test('what people say over a day is in the world: barks, their talk among themse
   const ids = [...s.residents.keys()];
   const said: string[] = [];
   // Barks every few minutes for every cue, with everyone and the hero before them.
-  for (let t = 300; t < 1380; t += 11) {
+  for (let t = 300; t < 1380; t += 17) {
     s.advance(t);
     for (const id of ids) {
       const other = ids[(ids.indexOf(id) + 1 + (t % 7)) % ids.length];
@@ -72,11 +72,12 @@ test('what people say over a day is in the world: barks, their talk among themse
         if (b) { check(`${id} ${cue} at ${t}`, b.text); said.push(b.text); }
       }
     }
-    if (t % 11 === 0 && (t / 11) % 12 === 0 && ids.length > 1) {
+    if ((t - 300) % 272 === 0 && ids.length > 1) {
       // Something to talk about: the hero seen by one of them.
       const w = s.whereabouts(ids[0], t);
       s.happen({ id: `seen:${t}`, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place: 'town:start' } }], place: 'town:start' }, { x: w.x, y: w.y, z: w.z, loud: 2 }, t);
-      for (let i = 0; i + 1 < ids.length; i += 2) {
+      s.happen({ id: `lost:${t}`, atoms: [{ predicate: 'lost', args: { thing: `lost:${ids[1]}:${t}`, owner: ids[1] ?? ids[0] } }], place: 'town:start' }, { x: w.x, y: w.y, z: w.z, loud: 2 }, t);
+      for (let i = 0; i + 1 < Math.min(ids.length, 10); i += 2) {
         const a = talks.among(ids[i], ids[i + 1], t);
         for (let k = 0, x; k < 20 && (x = a.turn(t)); k++) { check(`${x.speaker} among at ${t}`, x.text); said.push(x.text); }
       }

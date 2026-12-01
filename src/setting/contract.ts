@@ -1650,6 +1650,8 @@ export interface CastDef {
 export interface ClaimWords {
   readonly says: string;
   readonly asks: string;
+  /** How it is said untrue (its polarity false: a lost thing back), where "it's not so that ..." would not do. */
+  readonly not?: string;
 }
 
 /** How the setting's people talk (plan 3d; classic/talk.ts). */
