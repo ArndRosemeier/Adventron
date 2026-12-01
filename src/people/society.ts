@@ -28,6 +28,13 @@ export const SECONDS_PER_GAME_MINUTE = 2.5;
  * at the pace one sees, so a walk across town takes its share of the day; a person's bearing makes it brisker or slower.
  */
 export const WALK_PER_MINUTE = 1.3 * SECONDS_PER_GAME_MINUTE;
+/**
+ * Up or down steps one goes no faster than this (m/s of rise): a stair's pace, the walk slowed to it there (so a
+ * flight to a door takes its time, a step to a stride). Ways are measured for it every PACE_STEP metres.
+ */
+const STAIR_RISE = 0.5, PACE_STEP = 0.25;
+/** Ways' paces worked out (`Society.paceOf`), by world and way. */
+const PACES = new WeakMap<SocietyWorld, Map<string, Float64Array>>();
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
 /** How far ahead a shower's end is looked for (minutes). */
@@ -160,7 +167,49 @@ export class Society implements World {
   // ---- the world as the people's days see it (aims' World)
 
   walk(from: string, to: string): number {
-    return wayLength(this.wayBetween(from, to)) / WALK_PER_MINUTE;
+    const pace = this.paceOf(this.wayBetween(from, to));
+    return pace[pace.length - 1] / WALK_PER_MINUTE;
+  }
+
+  /** Each way's pace (`paceOf`), by the way. */
+  private readonly paces = new WeakMap<number[], Float64Array>();
+
+  /**
+   * How long walking `way` takes, as the flat metres that would take as long, at every PACE_STEP along it (the last
+   * entry: all of it): a stretch up or down steps counts as long as it takes at STAIR_RISE.
+   */
+  private paceOf(way: number[]): Float64Array {
+    const had = this.paces.get(way);
+    if (had) return had;
+    // (The same way in the same world paces the same in every society: worked out once.)
+    let known = PACES.get(this.world);
+    if (!known) PACES.set(this.world, known = new Map());
+    const key = way.join(','), once = known.get(key);
+    if (once) { this.paces.set(way, once); return once; }
+    const L = wayLength(way), n = Math.ceil(L / PACE_STEP), out = new Float64Array(n + 1), stair = WALK_PER_MINUTE / SECONDS_PER_GAME_MINUTE / STAIR_RISE;
+    // (Only the town's steps and floors slow a walk: the land's height is looked up only where one steps onto them or
+    // off them, the dearest part of this otherwise.)
+    let was = 0, wasX = 0, wasZ = 0, wasOn: number | null = null;
+    for (let i = 0; i <= n; i++) {
+      const at = Math.min(L, i * PACE_STEP), p = alongWay(way, at), on = this.town.stand(p.x, p.z);
+      if (i > 0) {
+        const dy = on === null && wasOn === null ? 0 : (on ?? this.world.height(p.x, p.z)) - (wasOn ?? this.world.height(wasX, wasZ));
+        out[i] = out[i - 1] + Math.max(at - was, Math.abs(dy) * stair);
+      }
+      was = at; wasX = p.x; wasZ = p.z; wasOn = on;
+    }
+    this.paces.set(way, out);
+    known.set(key, out);
+    return out;
+  }
+
+  /** How far along `way` one is who has gone `share` of its walk (0..1; slower up and down steps, `paceOf`). */
+  private alongPaced(way: number[], share: number): number {
+    const pace = this.paceOf(way), goal = share * pace[pace.length - 1], L = wayLength(way);
+    let lo = 0, hi = pace.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pace[mid] < goal) lo = mid; else hi = mid; }
+    const span = pace[hi] - pace[lo], f = span > 0 ? Math.min(1, Math.max(0, (goal - pace[lo]) / span)) : 0;
+    return Math.min(L, (lo + f) * PACE_STEP);
   }
 
   opportunities(id: string, t: number): readonly Opportunity[] {
@@ -273,7 +322,7 @@ export class Society implements World {
     const act = this.actAt(view);
     const to = this.placeOf(view.place);
     if (view.walking) {
-      const way = this.wayBetween(view.from, view.place), L = wayLength(way), along = L * view.progress;
+      const way = this.wayBetween(view.from, view.place), along = this.alongPaced(way, view.progress);
       const p = alongWay(way, along), y = this.groundAt(p.x, p.z, to);
       return { x: p.x, y, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), walking: true, way, along, act, posture: 'stand', hidden: false, activity: view.activity, view };
     }

@@ -117,10 +117,15 @@ test('people walk from the smithy to the inn along the streets, through no build
   const ways = new TownWays(town.plan);
   const door = (k: string) => { const b = town.plan.buildings.find((x) => x.kind === k)!; return [b.door[0], b.door[1]] as const; };
   const [ax, az] = door('smithy'), [bx, bz] = door('inn');
-  const t0 = performance.now();
-  const p = ways.route(ax, az, bx, bz);
-  const ms = performance.now() - t0;
-  assert.ok(ms < 50, `${ms.toFixed(1)} ms`);
+  // The quickest of three routings (the same work each time, nothing kept between them): a slow route is slow every
+  // time, a busy machine only now and then.
+  let p: number[] = [], ms = Infinity;
+  for (let k = 0; k < 3; k++) {
+    const t0 = performance.now();
+    p = ways.route(ax, az, bx, bz);
+    ms = Math.min(ms, performance.now() - t0);
+  }
+  assert.ok(ms < 50, `${ms.toFixed(1)} ms at best of three`);
   assert.deepEqual([p[0], p[1], p.at(-2), p.at(-1)], [ax, az, bx, bz]);
   const L = wayLength(p), straight = Math.hypot(bx - ax, bz - az);
   assert.ok(L >= straight - 1e-6 && L < straight * 2, `${L.toFixed(0)} m for ${straight.toFixed(0)} m as the crow flies`);

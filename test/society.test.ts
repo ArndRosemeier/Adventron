@@ -5,7 +5,7 @@ import { parseSeed } from '@futuremagic/core';
 import { audit } from '@futuremagic/mind';
 import { openLand } from '../src/world/land';
 import { classic } from '../src/setting/classic/index';
-import { Society, type SocietyWorld } from '../src/people/society';
+import { SECONDS_PER_GAME_MINUTE, Society, type SocietyWorld } from '../src/people/society';
 import { interiorBlocked } from '@futuremagic/settlement';
 import { toLocalOf } from '../src/world/furnish';
 import { alongWay, wayLength } from '../src/world/townWays';
@@ -48,6 +48,24 @@ test('up the steps into the smithy the floor rises a step at a time, never down 
     was = y;
   }
   assert.ok(steps >= 3, `${steps} steps up`);
+});
+
+test('out of the smithy and down its steps to the yard anvil one goes at a stair\'s pace', () => {
+  const s = make();
+  const [house] = [...town.furnished().open.values()].filter((h) => h.building.kind === 'smithy');
+  const things = s.things, anvil = things.find({ area: house.yard }).find((t) => things.kindOf(t).id === 'yard-anvil')!;
+  const from = `home:${house.building.id}`, to = `spot:${anvil.id}|0|0`;
+  const way = s.wayBetween(from, to), secs = s.walk(from, to) * SECONDS_PER_GAME_MINUTE;
+  const along = (k: number) => (s as unknown as { alongPaced(w: number[], k: number): number }).alongPaced(way, k);
+  const N = 600, ys: number[] = [];
+  for (let i = 0; i <= N; i++) { const p = alongWay(way, along(i / N)); ys.push(town.stand(p.x, p.z) ?? terrain.height(p.x, p.z)); }
+  // The height over each second of the walk: down the flight no faster than a stair is walked (half a metre a
+  // second, give or take a little for the one step one is on).
+  const w = Math.max(1, Math.round(N / secs)), fall = ys[0] - Math.min(...ys);
+  let fastest = 0;
+  for (let i = 0; i + w <= N; i++) fastest = Math.max(fastest, Math.abs(ys[i + w] - ys[i]) / (w * secs / N));
+  assert.ok(fall > 0.5, `down ${fall.toFixed(2)} m from the floor`);
+  assert.ok(fastest < 0.6, `${fastest.toFixed(2)} m a second up or down`);
 });
 
 test('the smith and his daughter live their day: work, meals, the inn, rest', () => {
