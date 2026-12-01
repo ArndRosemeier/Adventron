@@ -66,8 +66,8 @@ export interface ResidentBodies {
   add(id: string, look: PersonLook): void;
   frame(dt: number, id: string, state: ResidentBody): void;
   remove(id: string): void;
-  /** Where person `id`'s body stands now (world x, z), if drawn. */
-  where?(id: string): { readonly x: number; readonly z: number } | null;
+  /** Where person `id`'s body stands now (world x, z, and its feet's y when known), if drawn. */
+  where?(id: string): { readonly x: number; readonly y?: number; readonly z: number } | null;
   /**
    * Whether person `id` is drawn whole (or being made so): only then is all of what their body does worked out each
    * frame (their bearing, the pace of their walk); anyone else is told only where they stand (review P11).
@@ -324,7 +324,7 @@ export class Residents {
     const w = s.whereabouts(id);
     if (w.hidden) return null;
     const b = this.bodies?.where?.(id);
-    return b ? { x: b.x, y: w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
+    return b ? { x: b.x, y: b.y ?? w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
   }
 
   /** Where person `id` is drawn (their feet), or null when their body is not drawn (out of sight, past the draw cap). */

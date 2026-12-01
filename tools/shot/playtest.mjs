@@ -120,7 +120,23 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
         if (r.width < 1 || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return null;
         return { who: e.id.replace(/^speech-(p:)?/, ''), text: (e.textContent ?? '').trim().slice(0, 80), box: [r.x, r.y, r.width, r.height].map(Math.round) };
       }).filter(Boolean)).catch(() => []);
-      shots.push({ file, who, bubbles });
+      // How the picture is lit, measured: mean brightness and colour (0..255), the share near black and near white,
+      // and red over green (a red cast reads above ~1.5). For dark or tinted rooms without looking at the picture.
+      const light = await page.screenshot({ type: 'png', timeout: TIMEOUT }).then((png) => page.evaluate(async (b64) => {
+        const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const w = 320, h = Math.round((img.height / img.width) * w), c = new OffscreenCanvas(w, h).getContext('2d');
+        c.drawImage(img, 0, 0, w, h);
+        const d = c.getImageData(0, 0, w, h).data;
+        let r = 0, g = 0, bl = 0, black = 0, white = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          r += d[i]; g += d[i + 1]; bl += d[i + 2];
+          const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          if (y < 12) black++; else if (y > 245) white++;
+        }
+        const n = d.length / 4, R = r / n, G = g / n, B = bl / n;
+        return { luma: +(0.2126 * R + 0.7152 * G + 0.0722 * B).toFixed(1), rgb: [R, G, B].map(Math.round), black: +(black / n).toFixed(3), white: +(white / n).toFixed(3), redOverGreen: +(R / Math.max(G, 1)).toFixed(2) };
+      }, png.toString('base64'))).catch(() => null);
+      shots.push({ file, who, bubbles, light });
     }
     await page.waitForTimeout(500);
   }
@@ -149,7 +165,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
   await page.close();
 }
 writeFileSync(join(dir, 'report.json'), JSON.stringify(report, null, 1));
-writeFileSync(join(dir, 'report.txt'), report.map((r) => `${r.scene}: errors ${r.errors.length}, p95 ${r.frames?.p95} ms, hero in solid ${r.heroInSolid}, overlapping ${r.overlaps?.length ?? 0}, flagged ${r.bad.join(', ') || 'none'}`).join('\n') + '\n');
+writeFileSync(join(dir, 'report.txt'), report.map((r) => `${r.scene}: errors ${r.errors.length}, p95 ${r.frames?.p95} ms, light ${r.shots.map((s) => s.light ? `${s.light.luma}/${s.light.redOverGreen}` : '-').join(' ')} (luma/red÷green), hero in solid ${r.heroInSolid}, overlapping ${r.overlaps?.length ?? 0}, flagged ${r.bad.join(', ') || 'none'}`).join('\n') + '\n');
 console.log(`written to ${dir}`);
 await browser.close();
 await server.close();

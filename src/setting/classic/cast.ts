@@ -278,7 +278,7 @@ const work: CastDef['work'] = {
   ],
   busy: ['Not now, [work] needs me.', 'Can it wait? [Work] won\'t do itself.', 'Later, I\'m up to my elbows.', 'Hands full, sorry.', 'Give me a moment, will you?'],
   greet: [
-    'Well met, {them}.', '{them}! Keeping well?', 'There\'s {them}.', 'Hello, {them}.', '{them}. How goes it?', 'Ah, {them}. All well?',
+    'Well met, {them}.', '{them}! Keeping well?', 'There you are, {them}.', 'Hello, {them}.', '{them}. How goes it?', 'Ah, {them}. All well?',
     'Hello there, {them}.', '{them}! Good to see you.', 'Hm. {them}.',
   ],
 };

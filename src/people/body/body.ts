@@ -148,6 +148,8 @@ const AT_ONCE = 0.5;
 const SLIDE_TURNS = [0.5, -0.5, 1, -1, 1.5, -1.5];
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
+/** The most the hips sink for a held foot (m): one that would need more is let go (a body hurrying after its place sank into a crouch at every step). */
+const MAX_DROP = 0.06;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
 const STEP_LIFT = 0.08;
 /** How far a wrist bends with ease, and at most (radians, the hand's turn on its forearm from straight). */
@@ -242,7 +244,7 @@ export class PersonBody {
     this.matcher = new MotionMatcher(db, shared.search, { followMaxDistance: 0.6, followRatio: 0.15, followMin: 0.03, followMaxAngle: Math.PI });
     this.player = new ActivityPlayer(db, this.size, deriveSeed(options.seed, 'player'), shared.marks);
     // A planted foot is held until the motion lifts it, a long stride away if need be (let go while down, it glides).
-    this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, ...(options.ground ? { ground: options.ground } : {}) });
+    this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, maxDrop: MAX_DROP * this.size, ...(options.ground ? { ground: options.ground } : {}) });
     this.ground = options.ground;
     this.blocked = options.blocked;
     this.gaze = new Gaze(rig.skeleton, deriveSeed(options.seed, 'gaze'));
@@ -1049,8 +1051,10 @@ export class PersonBody {
       if (this.sewing) this.sew(dt, side, target, dx / d, dz / d);
       // A hand the clip lifts (to the mouth; the left in a mirrored meal) is let go of: the higher over the table, the less held.
       // (Eased: the hand goes up and comes down over a moment, not as fast as the clip lifts it.)
-      const rise = wp[hand * 3 + 1] - y, hw = this.handW;
-      hw[side] += clamp(1 - smoothstep(0.06 * s, 0.25 * s, rise) - hw[side], -dt / 0.35, dt / 0.35);
+      // (Over how far the mouth is over the table, not a fixed height: a short body sat at a table has its mouth
+      // nearer the top, and its hand going to it was held halfway down.)
+      const mouth = Math.max(0.12 * s, wp[sh + 1] - y), rise = wp[hand * 3 + 1] - y, hw = this.handW;
+      hw[side] += clamp(1 - smoothstep(0.2 * mouth, 0.7 * mouth, rise) - hw[side], -dt / 0.2, dt / 0.35);
       const w = k * smoothstep(0, 1, hw[side]);
       if (w <= 0) continue;
       const was = this.handWas, bones = [ua, la, hand];
