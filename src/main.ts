@@ -49,6 +49,7 @@ import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { Residents } from './app/residents';
 import { castOf } from './people/cast';
 import { PeopleBodies } from './render/people/PeopleBodies';
+import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
 import { loadOnRestart, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
@@ -276,14 +277,19 @@ export async function start(b: Boot): Promise<void> {
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
-    const drawThings = (x: number, z: number, t: number) => {
+    const drawThings = (x: number, z: number, t: number, dt: number) => {
       if (!things) return;
+      const fires: { x: number; y: number; z: number }[] = [];
       for (const town of terrain.towns) {
         const [tx, tz] = town.plan.centre;
         if (Math.hypot(tx - x, tz - z) > 500) continue;
-        const f = town.furnished();
-        things.dressRooms(town === peopleTown && residents ? residents.at(t).things : f.things, f.open.values(), x, z);
+        const f = town.furnished(), held = town === peopleTown && residents ? residents.at(t).things : f.things;
+        things.dressRooms(held, f.open.values(), x, z);
+        fires.push(...things.firesNear(held, f.open.values(), x, z));
       }
+      // The fires light their rooms (and the lit doorways the night).
+      view.warm.lightFires(fires);
+      view.warm.shine(view.camera.position, WINDOWS.glow.value, WINDOWS.share.value, dt);
       // What someone dropped in the streets, where it lies.
       if (residents) { const s = residents.at(t); things.dressStreets(s.things, s.lying, x, z); }
     };
@@ -693,7 +699,7 @@ export async function start(b: Boot): Promise<void> {
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
-      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60);
+      drawThings(view.camera.position.x, view.camera.position.z, hours() * 60, dt);
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();

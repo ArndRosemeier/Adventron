@@ -1,7 +1,7 @@
 /**
  * Warm firelight: a few point lights, always in the scene (lights are part of every shader's key) and dark
- * until needed, moved each frame to the nearest of a list of spots. On the land at night the spots are
- * the lit doorways; in a cellar they are its torches, and the nearest torch also casts shadows. Each light
+ * until needed, moved each frame to the nearest of a list of spots. On the land the spots are the fires
+ * burning in the rooms near (a taproom's hearth, a forge) and at night the lit doorways; in a cellar they are its torches, and the nearest torch also casts shadows. Each light
  * fades as the next spot in line comes as near, so none pops on or off.
  */
 import { PointLight, PointShadowNode, type LightShadow, type RenderTarget, type Renderer, type Scene, type Vector3 } from 'three/webgpu';
@@ -31,6 +31,8 @@ const DOOR = 6;
 const TORCH = 9;
 /** A gate's lanterns: this far out before the wall's face and in behind its leaves (m), this high over the road. */
 const GATE_OUT = 0.5, GATE_IN = 1.6, GATE_UP = 3.4;
+/** Candela of a fire burning in a room (a hearth, a forge): it lights the room about it, flickering. */
+const FIRE = 12;
 /** Candela of the soft fill in a room, and how far it reaches (m). */
 const FILL = 3;
 const FILL_REACH = 7;
@@ -40,7 +42,8 @@ const REACH = 12;
 /** How far a plain light of the pool reaches (m): a doorway's, a torch's. */
 const LIGHT_REACH = 11;
 
-interface Spot { x: number; y: number; z: number; roll: number }
+/** A light's place; `power`, `flicker`: its own candela and unsteadiness (a fire's), else the caller's. */
+interface Spot { x: number; y: number; z: number; roll: number; power?: number; flicker?: boolean }
 
 /** How underground lights burn: their colour, candela, reach (m), fall-off and whether they flicker. */
 export interface BelowLight { readonly color: number; readonly strength: number; readonly reach: number; readonly decay: number; readonly flicker: boolean }
@@ -53,6 +56,8 @@ export class WarmLights {
   readonly shadowed: PointLight;
   private doors: Spot[] = [];
   private torches: Spot[] | null = null;
+  /** The fires burning in the rooms near the camera (`lightFires`). */
+  private fires: Spot[] = [];
   private time = 0;
   private frames = 0;
   /** The floating origin's steps when the torch's map was last drawn. */
@@ -96,6 +101,11 @@ export class WarmLights {
     }
   }
 
+  /** The fires burning in rooms near the camera (world positions: before the hearth, over the forge's coals), each lit by day and night. */
+  lightFires(spots: readonly { x: number; y: number; z: number }[]): void {
+    this.fires = spots.map((s, i) => ({ ...s, roll: hashToFloat(hash32(i * 7877 + 11)), power: FIRE, flicker: true }));
+  }
+
   /**
    * Underground: the torches (world positions), or null on the way up again; `look`: how they burn (a cave's
    * daylight through a crack in a cavern's roof is cool, steady and reaches far). The same lights, recoloured:
@@ -132,7 +142,7 @@ export class WarmLights {
       return;
     }
     this.lights[0]!.distance = LIGHT_REACH;
-    const near = glow > 0 ? closest(this.doors.filter((d) => d.roll < share), cam, WARM_LIGHTS + 1) : [];
+    const near = closest([...(glow > 0 ? this.doors.filter((d) => d.roll < share) : []), ...this.fires], cam, WARM_LIGHTS + 1);
     this.setLights(this.lights, near, DOOR * glow, false);
   }
 
@@ -157,10 +167,10 @@ export class WarmLights {
   private setLights(lights: PointLight[], near: { s: Spot; dist: number }[], strength: number, flicker: boolean): void {
     for (let i = 0; i < lights.length; i++) {
       const l = lights[i]!, n = near[i];
-      if (!n || strength <= 0) { l.intensity = 0; continue; }
+      if (!n || (n.s.power ?? strength) <= 0) { l.intensity = 0; continue; }
       const next = near[lights.length]?.dist ?? Infinity;
       l.position.set(n.s.x, n.s.y, n.s.z);
-      l.intensity = strength * Math.min(1, (next - n.dist) / HAND_OVER) * (flicker ? this.flicker(n.s) : 1);
+      l.intensity = (n.s.power ?? strength) * Math.min(1, (next - n.dist) / HAND_OVER) * (n.s.flicker ?? flicker ? this.flicker(n.s) : 1);
     }
   }
 

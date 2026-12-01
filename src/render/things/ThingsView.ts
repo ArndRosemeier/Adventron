@@ -10,7 +10,7 @@ import { Group, type Mesh } from 'three/webgpu';
 import type { Stage } from '@futuremagic/stage';
 import { decodePack, type PropModel } from '@futuremagic/props';
 import { lightInside, type BuildingMesh } from '@futuremagic/settlement';
-import type { Thing, Things } from '@futuremagic/things';
+import { toWorld, type Thing, type Things } from '@futuremagic/things';
 import type { InnDef } from '../../setting/contract';
 import type { Furnished } from '../../world/furnish';
 import { mergeMeshes } from '../../world/townMesh';
@@ -111,6 +111,22 @@ export class ThingsView {
       d.loose.set(t.id, { key, mesh });
     }
     for (const [id, l] of d.loose) if (!seen.has(id)) { d.group.remove(l.mesh); freeMesh(l.mesh); d.loose.delete(id); }
+  }
+
+  /** The fires burning in the houses near (`dressRooms`' houses: a lit hearth or forge), where their light comes from. */
+  firesNear(things: Things, houses: Iterable<Furnished>, cx: number, cz: number): { x: number; y: number; z: number }[] {
+    const out: { x: number; y: number; z: number }[] = [];
+    for (const h of houses) {
+      const b = h.building;
+      if (Math.hypot(b.cx - cx, b.cz - cz) > NEAR) continue;
+      for (const t of things.find({ area: h.room })) {
+        if (t.state.lit !== 1 || !things.is(t, { any: ['hearth', 'forge'] })) continue;
+        // Out before it, at the height of the flames.
+        const [x, z] = toWorld(t.x, t.z, t.yaw, 0, things.kindOf(t).size!.d / 2 + 0.3);
+        out.push({ x, y: t.y + 0.7, z });
+      }
+    }
+    return out;
   }
 
   /** What lies out in the streets near the camera (a purse someone dropped), each where it lies, until it is picked up. */
