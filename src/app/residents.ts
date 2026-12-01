@@ -22,6 +22,10 @@ const GREET_NEAR = 4.5, GREET_AGAIN = 120;
 const LOOK_NEAR = 7;
 /** One out with the hero keeps about this far from them (m). */
 const BESIDE = 2.2;
+/** Following the hero: no slower than this share of the gap a second (1/s), up to FOLLOW_TOP (m/s, about the hero's
+ * run); within FOLLOW_SLACK (m) of their place beside the hero they only stand; beyond FOLLOW_LOST (m) they are lost and
+ * put beside the hero where they cannot be seen. */
+const FOLLOW_GAIN = 1.6, FOLLOW_TOP = 5.4, FOLLOW_SLACK = 0.6, FOLLOW_LOST = 30;
 /** Someone in trouble within this of the hero may come up to ask them for help (m). */
 const ASK_NEAR = 12;
 /** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
@@ -197,7 +201,13 @@ export class Residents {
     const at = this.bodies?.where?.(id) ?? w, i = s.followers.indexOf(id);
     const away = yawTowards(hero.x - at.x, hero.z - at.z) + (i > 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7 : 0);
     const x = hero.x + Math.sin(away) * BESIDE, z = hero.z + Math.cos(away) * BESIDE;
-    return { x, z, y: this.world.height(x, z), yaw: yawTowards(x - hero.x, z - hero.z), want: null, way: null, act: null, look: { x: hero.x, y: hero.y + 1.6, z: hero.z }, seen: true, hold: null,
+    // Behind: walking or running after the hero (a body's own pull back onto its place is no quicker than a brisk
+    // walk, and the hero runs), the further the quicker; caught up, standing facing them.
+    const dx = x - at.x, dz = z - at.z, gap = Math.hypot(dx, dz), pace = Math.min(FOLLOW_TOP, gap * FOLLOW_GAIN);
+    const want = gap > FOLLOW_SLACK ? { vx: (dx / gap) * pace, vz: (dz / gap) * pace, yaw: yawTowards(dx, dz) } : null;
+    return { x, z, y: this.world.height(x, z), yaw: yawTowards(hero.x - x, hero.z - z), want, way: null, act: null, look: { x: hero.x, y: hero.y + 1.6, z: hero.z },
+      // (Left far behind, round a house or held up: unseen, it is brought up beside the hero, not run after for ever.)
+      seen: gap < FOLLOW_LOST, hold: null,
       bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
   }
 
