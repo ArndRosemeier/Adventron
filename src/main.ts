@@ -107,6 +107,7 @@ import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
 import { cap } from './game/words';
 import { NameTags } from './app/nameTags';
+import { overHead } from './people/overHead';
 import { LocalChat } from './app/chat';
 import { Voices } from './app/voices';
 import type { Sound } from './app/sound';
@@ -603,7 +604,7 @@ export async function start(b: Boot): Promise<void> {
     // (Foes and wardens in a fight; the people drawn whole: the hero walks round them, not through them.)
     bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger)) || (!bigger && !params.bodies && people.pressesInto(x, z, r, y, ax, az));
     const leading = () => encounters().find((e) => e.leading) ?? null;
-    // Names over everyone near (people known by name, strangers by how they are known, creatures in their con).
+    // Names over everyone near (people by name, and what they do when the hero has dealings with it; creatures in their con).
     const nameTags = new NameTags(view.camera, speech);
     nameTags.solid = speech.solid;
     // (The storey the eye is on is the hero's: a camera up under the taproom's beams is not upstairs. Flying, the camera's own.)
@@ -611,9 +612,9 @@ export async function start(b: Boot): Promise<void> {
       const h = player.walker.pos;
       return !!settlements?.floorBetween(...(player.flying ? [ax, ay, az] as const : [h.x, h.y + 1, h.z] as const), bx, by, bz);
     };
-    if (residents) nameTags.add((x, z, r, out) => residents.drawnNear(x, z, r, (of, def, knows) => {
-      const met = knows || !!voices?.hasMet(def.id);
-      out.push({ key: `p:${def.id}`, text: met ? def.name : cap(def.known), kind: met ? 'known' : 'stranger', where: () => of.drawnAt(def.id), top: 1.75 });
+    if (residents) nameTags.add((x, z, r, out) => residents.drawnAround(x, z, r, (of, def, adventures) => {
+      const o = overHead(def, adventures, setting.cast?.overHead);
+      out.push({ key: `p:${def.id}`, text: o.name, ...(o.what ? { what: o.what } : {}), kind: 'person', where: () => of.drawnAt(def.id), top: 1.75 });
     }));
     nameTags.add((x, z, r, out) => { for (const e of encounters()) e.creaturesNear(x, z, r, (c, top, con, where) => out.push({ key: `c:${c.def.id}:${c.id}:${e.arena.id ?? ''}`, text: cap(c.def.name), kind: 'creature', colour: CON_CSS[con], where, top })); });
     settings.watch((st) => { nameTags.on = st.names; });

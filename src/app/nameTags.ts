@@ -2,8 +2,8 @@
  * Names over heads: everyone who comes near enough (a person of a settlement, one out with the hero, a creature of the
  * wild) has a name over them, clearer the nearer they are, gone when they are behind a wall or off the screen.
  *
- * A person is named as the hero knows them: by their name once they have talked or know each other, else as a stranger
- * sees them ("the smith"), in a quieter hand (InhabitantDef.name and .known). A creature by what it is, in the colour of
+ * A person by their name, and under it what they do when the hero has dealings with it (people/overHead.ts: Arnd chose
+ * convenient over realistic, so names are not first learned). A creature by what it is, in the colour of
  * how it stands against the hero (D69 con), as the fight's hud names it. A name sits just over the head; a speaker's
  * words (app/speech.ts) take its place while they show, and no name lies over anyone's words.
  */
@@ -20,8 +20,10 @@ export interface Tagged {
   /** Who it is (the same from look to look; a person's is their speech bubble's key, `p:<id>`). */
   readonly key: string;
   readonly text: string;
-  /** How it is written: a person known, a stranger, a creature (in `colour`). */
-  readonly kind: 'known' | 'stranger' | 'creature';
+  /** What they do, written smaller under the name ("Smith"). */
+  readonly what?: string;
+  /** How it is written: a person, a creature (in `colour`). */
+  readonly kind: 'person' | 'creature';
   readonly colour?: string;
   readonly where: TagWhere;
   /** The top of them over their feet when `where` does not say (m). */
@@ -135,7 +137,7 @@ export class NameTags {
       keep.add(w.key);
       const t = this.tags.get(w.key);
       if (!t) { this.newTag(w); continue; }
-      if (t.who.text !== w.text || t.who.kind !== w.kind || t.who.colour !== w.colour) this.write(t, w);
+      if (t.who.text !== w.text || t.who.what !== w.what || t.who.kind !== w.kind || t.who.colour !== w.colour) this.write(t, w);
       t.who = w;
     }
     for (const [key, t] of this.tags) if (!keep.has(key)) { t.el.remove(); this.tags.delete(key); }
@@ -155,6 +157,7 @@ export class NameTags {
   private write(t: Tag, w: Tagged): void {
     t.el.className = `name-tag ${w.kind}`;
     t.el.textContent = w.text;
+    if (w.what) t.el.appendChild(Object.assign(document.createElement('div'), { className: 'what', textContent: w.what }));
     t.el.style.color = w.colour ?? '';
     this.measure(t);
   }

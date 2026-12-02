@@ -370,15 +370,14 @@ export class Residents {
     return this.bodies.where?.(id) ? this.standing(id) : null;
   }
 
-  /** Each person drawn within `r` of (x, z) (their body's place), with whether they know the hero (and the hero their name). */
-  drawnNear(x: number, z: number, r: number, each: (def: InhabitantDef, knowsHero: boolean) => void): void {
+  /** Each person drawn within `r` of (x, z) (their body's place), with whether they adventure. */
+  drawnNear(x: number, z: number, r: number, each: (def: InhabitantDef, adventures: boolean) => void): void {
     const s = this.society, where = this.bodies?.where;
     if (!s || !where) return;
-    const t = this.now ?? 0;
     for (const id of this.shown) {
       const b = where.call(this.bodies, id), p = s.residents.get(id);
       if (!b || !p || Math.hypot(b.x - x, b.z - z) > r) continue;
-      each(p.def, (s.community.relation(id, 'hero', t)?.familiarity ?? 0) > KNOWN);
+      each(p.def, s.calling(id) !== undefined);
     }
   }
 

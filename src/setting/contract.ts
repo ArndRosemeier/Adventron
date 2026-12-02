@@ -1686,6 +1686,12 @@ export interface TieWords {
 export interface CastDef {
   readonly names: { readonly man: readonly string[]; readonly woman: readonly string[] };
   readonly trades: Readonly<Record<string, TradeDef>>;
+  /**
+   * Under a person's name over their head, what they do, when it is something the hero has dealings with: those whose
+   * first tag is one of `trades` and who follow it themselves (named by it, not as kin: "the smith", not "the smith's
+   * girl"), and anyone who adventures (`adventurer`). Everyone else shows their name alone.
+   */
+  readonly overHead?: { readonly trades: readonly string[]; readonly adventurer: string };
   /** The trade kept in a building, by `kind:trade` or `kind` ('workshop:weaver', 'smithy'); none: no one lives there by it. */
   readonly buildings: Readonly<Record<string, string>>;
   /** What a plain home's household lives by, with weights, by the settlement: 'town', 'village', 'hamlet', and 'harbour' added by the sea. */

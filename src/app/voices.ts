@@ -47,8 +47,6 @@ export class Voices {
   private exchangesSeen = -Infinity;
   private readonly parted = new Map<string, number>();
   private hero: HeroTalk | null = null;
-  /** Those the hero has talked with: named in the chat by name, the rest as a stranger sees them ("The smith"). */
-  private readonly met = new Set<string>();
   private now = 0;
   private heroAt = { x: 0, y: 0, z: 0 };
 
@@ -166,18 +164,6 @@ export class Voices {
     }
   }
 
-  /** Who has been heard as each stranger's title ("the sailor's wife"), in the order first heard. */
-  private readonly titled = new Map<string, string[]>();
-
-  /** How person `id`, not yet met, is named in the chat: by `known`, and two who share it told apart ("The other sailor's wife"). */
-  private seenAs(id: string, known: string): string {
-    const ids = this.titled.get(known) ?? [];
-    if (!ids.includes(id)) { ids.push(id); this.titled.set(known, ids); }
-    const i = ids.indexOf(id), bare = known.replace(/^(the|a|an) /i, '');
-    const title = i === 0 ? known : i === 1 ? `the other ${bare}` : `a ${['third', 'fourth', 'fifth'][i - 2] ?? 'further'} ${bare}`;
-    return title.replace(/^./, (c) => c.toUpperCase());
-  }
-
   /**
    * Where person `id` is drawn, when the hero could see them there: under the same roof, or both out of doors (null:
    * not drawn, or in a room the hero is not in, or out while the hero is in one). Nobody's words come through a house.
@@ -222,7 +208,6 @@ export class Voices {
     if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
     this.hero = talks.withHero(id, this.now);
     this.hero.from = { x: this.heroAt.x, z: this.heroAt.z };
-    this.met.add(id);
     this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
     const at = this.residents.standing(id);
     if (at) {
@@ -304,7 +289,8 @@ export class Voices {
     this.talks?.hear(said.text, this.now);
     if (said.moment && SHARED_MOMENTS.has(said.moment)) this.momentHeard.set(said.moment, this.now);
     this.speech.say(said.text, () => this.seen(said.speaker), `p:${said.speaker}`, secs);
-    const name = !def ? said.speaker : this.met.has(said.speaker) ? def.name : this.seenAs(said.speaker, def.known);
+    // (By name, as over their head: convenient over realistic, Arnd 2 Dec.)
+    const name = def?.name ?? said.speaker;
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
     return secs;
   }
@@ -336,9 +322,6 @@ export class Voices {
     this.offerTopics();
     return true;
   }
-
-  /** Whether the hero has talked with person `id` (and so knows their name). */
-  hasMet(id: string): boolean { return this.met.has(id); }
 
   /** The talk the hero is in, with whom (for the checks). */
   get talkingWith(): string | null { return this.hero?.person ?? null; }
