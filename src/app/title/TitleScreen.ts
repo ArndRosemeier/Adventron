@@ -35,6 +35,8 @@ export class TitleScreen {
   private readonly card: HTMLDivElement;
   private people = 0;
   private cardTimer = 0;
+  /** The pointer is on the card: it does not flip. */
+  private cardHeld = false;
   /** The card's turn still to fill in (it waits for the flip's midpoint). */
   private flipTimer = 0;
   private leavingNow = false;
@@ -69,6 +71,9 @@ export class TitleScreen {
     const peoples = el('aside', { className: 't-peoples', ariaLabel: 'The peoples' }, this.card);
     this.people = draw.seed % PEOPLES.length;
     this.showPeople(false);
+    // The card holds still while the pointer is on it (it flipped away under the hand reaching for its button).
+    peoples.onpointerenter = () => { this.cardHeld = true; window.clearInterval(this.cardTimer); };
+    peoples.onpointerleave = () => { this.cardHeld = false; this.restartCard(); };
 
     this.build = el('div', { className: 't-build', textContent: 'Waking the world' });
     // Browsers allow sound only after a press: the opening waits for one, so the theme and the ward line
@@ -201,6 +206,7 @@ export class TitleScreen {
 
   private restartCard(): void {
     window.clearInterval(this.cardTimer);
+    if (this.cardHeld) return;
     this.cardTimer = window.setInterval(() => {
       this.people = (this.people + 1) % PEOPLES.length;
       this.showPeople(true);

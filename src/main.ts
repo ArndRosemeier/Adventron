@@ -112,6 +112,8 @@ import { LocalChat } from './app/chat';
 import { Voices } from './app/voices';
 import type { Sound } from './app/sound';
 import type { Title } from './app/title/title';
+import { PEOPLES } from './app/title/lines';
+import { ROOM_DAY } from './render/sky';
 import { mover } from './render/moverShadow';
 
 declare global {
@@ -234,6 +236,7 @@ export async function start(b: Boot): Promise<void> {
     fullSpeed();
     view.sky.hour = hour;
     if (params.shelter !== null && params.shelter >= 0) view.sky.shelterNight = params.shelter;
+    if (params.roomDay) [ROOM_DAY.sun, ROOM_DAY.sky, ROOM_DAY.fill] = [params.roomDay[0] ?? ROOM_DAY.sun, params.roomDay[1] ?? ROOM_DAY.sky, params.roomDay[2] ?? ROOM_DAY.fill];
     view.sky.look = setting.look?.grade ?? [];
     if (keptClock !== null && !params.hourSet) view.sky.day = Math.floor(keptClock / 1440);
     let water: WaterView | null = null;
@@ -412,7 +415,9 @@ export async function start(b: Boot): Promise<void> {
     const seas = sea.prime(view.camera.position, 1);
     loading.set('Dressing the hero');
     worldSet();
-    const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed);
+    // Born to the people picked on the title's card (or to the save's people); otherwise one drawn from the seed.
+    const race = resume ? resume.race : PEOPLES.find((p) => chosen?.kind === 'new' && p.id === chosen.people)?.race;
+    const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed, race);
     await seas;
     await painted;
     const wideSeas = sea.prime(view.camera.position);
@@ -587,7 +592,7 @@ export async function start(b: Boot): Promise<void> {
     const saveNow = () => {
       if (!playing || !character.alive) return;
       const w = player.walker;
-      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave() });
+      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), race: hero.look.race, camps: campLand.toSave(), stone: stoneUse.stoneSave() });
     };
     // The people's minds and days (app/peopleSave.ts): less often, and when the page is left.
     const keeper = new PeopleKeeper(SAVE_SLOT, game);
