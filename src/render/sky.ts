@@ -266,6 +266,18 @@ export class SkyView extends SkyRig {
     }
   }
 
+  /**
+   * The environment map drawn again, twice over: on Arnd's PC (WebGPU, three r186) a map drawn once came out hazy
+   * every other time (the whole view milky, its shadows pale, and clear again at the next redraw, which the moving sun
+   * brings every ~10 s: the start looked washed out for its first seconds and then came and went). Drawn twice in a
+   * row it was the same every time (tools/shot/envflip.mjs: brightness spread 15 once, 0.1 twice). A few ms, every
+   * ten seconds or so.
+   */
+  override redrawEnvironment(): void {
+    super.redrawEnvironment();
+    super.redrawEnvironment();
+  }
+
   /** The game's own light on top of the open sky's: fog and mist, under water, windows, rooms, below ground. */
   protected override local(dt: number, L: SkyLight): void {
     const dark = this.dark, indoors = dark >= 0.5, wx = this.weather, sun = this.sunDir;

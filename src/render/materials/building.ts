@@ -44,7 +44,7 @@ const PANE_DAY = 0.6;
  * and how far each small pane of old crown glass leans off the wall (normal-map units: the sky in them breaks up
  * pane by pane, where one flat grey sheet showed nothing).
  */
-const DIAMOND = 0.17, LEAD = 0.014, PANE_TILT = 0.22;
+const DIAMOND = 0.17, LEAD = 0.014, PANE_TILT = 0.14;
 
 export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat', 'tint'], () => {
   const { albedo: A, normal: N } = townTextureNodes();
