@@ -82,7 +82,8 @@ const cache = join(root, 'node_modules/.cache/actors', version);
 const archive = join(cache, 'packs.tar.gz');
 // The CMU takes the cuts come from (`cmu 17_05` is clips/cmu/17_05.bin), and the library's index.
 const CMU = 'packs/human/clips/cmu';
-const takes = [`${CMU}/index.json`, ...cuts.map((c) => `${CMU}/${c.take.replace(/^cmu /, '')}.bin`)];
+// (Each once: a take named twice, tar finds the second time in the archive no more and fails.)
+const takes = [`${CMU}/index.json`, ...new Set(cuts.map((c) => `${CMU}/${c.take.replace(/^cmu /, '')}.bin`))];
 if (!existsSync(join(cache, 'packs/human/manifest.json')) || ANIMALS.some((k) => !existsSync(join(cache, 'packs', k, 'manifest.json'))) || takes.some((t) => !existsSync(join(cache, t)))) {
   mkdirSync(cache, { recursive: true });
   const url = `https://github.com/ArndRosemeier/Actors/releases/download/v${version}/actors-packs-${version}.tar.gz`;
