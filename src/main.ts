@@ -74,7 +74,7 @@ import type { CampSite, PassSite } from './world/layout';
 import { tracedTiles } from './world/hydro';
 import { DrawnGround, drawnSource } from './world/drawnGround';
 import { Notes } from './app/notes';
-import { FightHud } from './app/fightHud';
+import { CON_CSS, FightHud } from './app/fightHud';
 import { stepEncounters, type FightCue, type FightHost } from './app/encounter';
 import { Fallen } from './app/fallen';
 import { combatLine } from './app/combatLog';
@@ -101,6 +101,8 @@ import { heroStart } from './world/town';
 import { woodsOf } from './world/flora';
 import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
+import { cap } from './game/words';
+import { NameTags } from './app/nameTags';
 import { LocalChat } from './app/chat';
 import { Voices } from './app/voices';
 import type { Sound } from './app/sound';
@@ -567,6 +569,15 @@ export async function start(b: Boot): Promise<void> {
     // (Foes and wardens in a fight; the people drawn whole: the hero walks round them, not through them.)
     bodiesBlock = (x, z, r, y, ax, az, bigger) => encounters().some((e) => e.pressedBy(x, z, r, y, ax, az, bigger)) || (!bigger && !params.bodies && people.pressesInto(x, z, r, y, ax, az));
     const leading = () => encounters().find((e) => e.leading) ?? null;
+    // Names over everyone near (people known by name, strangers by how they are known, creatures in their con).
+    const nameTags = new NameTags(view.camera, speech);
+    nameTags.solid = speech.solid;
+    if (residents) nameTags.add((x, z, r, out) => residents.drawnNear(x, z, r, (of, def, knows) => {
+      const met = knows || !!voices?.hasMet(def.id);
+      out.push({ key: `p:${def.id}`, text: met ? def.name : cap(def.known), kind: met ? 'known' : 'stranger', where: () => of.drawnAt(def.id), top: 1.75 });
+    }));
+    nameTags.add((x, z, r, out) => { for (const e of encounters()) e.creaturesNear(x, z, r, (c, top, con, where) => out.push({ key: `c:${c.def.id}:${c.id}:${e.arena.id ?? ''}`, text: cap(c.def.name), kind: 'creature', colour: CON_CSS[con], where, top })); });
+    settings.watch((st) => { nameTags.on = st.names; });
     const inFight = () => encounters().some((e) => e.pressure.fighting > 0);
 
     // Out of a fight the hero's own spells still work (healing, wards): the recipe runner with nobody else about.
@@ -738,7 +749,7 @@ export async function start(b: Boot): Promise<void> {
       seed: seedText,
       game: {
         peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
-        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people,
+        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people, nameTags,
         get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
@@ -821,6 +832,7 @@ export async function start(b: Boot): Promise<void> {
       }
       part('encounters+spells');
       speech.hover(dt);
+      nameTags.overHeads(dt);
       character.climbing = w.mode === 'climb';
       if (w.fell > 0) {
         const hurt = fallHurt(w.fell);

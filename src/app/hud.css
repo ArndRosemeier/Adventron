@@ -141,3 +141,12 @@
   content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -7px;
   border: 7px solid transparent; border-top-color: rgba(239, 227, 204, .94); border-bottom: 0;
 }
+
+/* Names over heads (app/nameTags.ts): small, clear on any ground; a stranger's title quieter, a creature's in its con. */
+.name-tag {
+  white-space: nowrap; font-family: 'EB Garamond', Georgia, serif; font-size: 14px; line-height: 1.1; padding-bottom: 2px;
+  color: #f4ecdc; text-shadow: 0 0 3px rgba(0, 0, 0, .9), 0 1px 2px rgba(0, 0, 0, .9); letter-spacing: .02em;
+  will-change: transform, opacity;
+}
+.name-tag.stranger { font-style: italic; color: #d9cdb6; }
+.name-tag.creature { font-variant: small-caps; }

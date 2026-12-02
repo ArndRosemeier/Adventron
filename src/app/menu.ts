@@ -145,6 +145,7 @@ export class Menu {
       rows.push(
         el('label', { className: 'row' }, el('span', { textContent: 'Time of day' }), hour, shown),
         this.slider('Length of a day', 'dayLength', 1, (v) => (v === 0 ? 'clock stopped' : `${v.toFixed(0)} min`)),
+        this.check('Names over people and creatures near you', 'names'),
         this.check('Calm motion (a still title, no window shows)', 'calm'),
         this.check('Frame time line (HUD)', 'hud'),
       );

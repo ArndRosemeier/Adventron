@@ -188,6 +188,11 @@ export class PeopleNear {
   /** Where person `id` of the nearest settlement is drawn (see Residents.drawnAt). */
   drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null { return this.nearest?.drawnAt(id) ?? null; }
 
+  /** Each person drawn within `r` of (x, z), of every settlement shown: their settlement's people with them (see Residents.drawnNear). */
+  drawnNear(x: number, z: number, r: number, each: (of: Residents, def: InhabitantDef, knowsHero: boolean) => void): void {
+    for (const s of this.all) if (s.ready && s.residents) { const of = s.residents; of.drawnNear(x, z, r, (def, k) => each(of, def, k)); }
+  }
+
   /**
    * Every settlement's people to save, by its id: those met this time as they stand, the others as they were saved
    * (packed by app/peopleSave.ts at once: they share the living minds).
