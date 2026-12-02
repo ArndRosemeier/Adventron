@@ -1,7 +1,8 @@
 /**
  * The page's first script, kept small: it shows the title (or the loading screen) at once, then fetches
  * the game's code (three.js and the rest, a few megabytes) and starts it (plan D46: the title covers the
- * whole start, from the first second). Nothing here may import three.js or the game.
+ * whole start, from the first second). The world is built only once New game or Continue is chosen, under the
+ * loading tunnel (app/tunnel). Nothing here may import three.js or the game.
  */
 import { LoadingScreen } from './app/loading';
 import { params } from './app/params';
@@ -10,7 +11,6 @@ import { Sound } from './app/sound';
 import { Title } from './app/title/title';
 import type { Menu } from './app/menu';
 import { installPackFetch } from './workers/packFetch';
-import { PENDING_LOAD, loadLocal } from './persist/local';
 
 // The people's and animals' packs: the start's files come as one bundle and stay in the browser's cache; the rest
 // come one by one, queued and retried (a static host answers a burst with 503s). See workers/packStore.ts.
@@ -21,10 +21,8 @@ const sound = new Sound();
 settings.watch((s) => sound.mix(s));
 const menus: { menu: Menu | null } = { menu: null };
 const calm = settings.current.calm || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-// Continue (or Load) restarted the page: the title opens as it was left, not with its opening again.
-const resuming = typeof loadLocal(PENDING_LOAD) === 'string';
-const title = params.title ? new Title(Title.drawToday(), sound, { openSettings: () => menus.menu?.showDialog('settings'), whatsNew: () => menus.menu?.showDialog('news'), toggleSound: () => settings.set({ muted: !settings.current.muted }) }, calm, resuming) : null;
-const loading = title?.screen ?? new LoadingScreen();
+const title = params.title ? new Title(Title.drawToday(), sound, { openSettings: () => menus.menu?.showDialog('settings'), whatsNew: () => menus.menu?.showDialog('news'), toggleSound: () => settings.set({ muted: !settings.current.muted }) }, calm) : null;
+const loading = title ?? new LoadingScreen();
 loading.set('Fetching the world');
 // The start's people and animals download beside the game's code (the title already shows).
 void packs.warm();

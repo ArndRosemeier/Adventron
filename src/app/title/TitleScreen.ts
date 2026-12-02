@@ -1,14 +1,13 @@
 /**
  * The title's page (plan D46, O18): the painted still at once, the dark opening with its ward line and the
- * dawn, the forged logo, the brass menu, the peoples card, the town crier, the hint and the toasts. It is
- * also the loading screen: `set` shows what is being built. The 3D fly-over and the toys run behind it
- * (TitleCamera, Toys); `live` hands the picture over to them. Plain DOM; styles in title.css.
+ * dawn, the forged logo, the brass menu, the peoples card and the town crier. Until the game's code is in, its
+ * build line says so (`set`). Plain DOM; styles in title.css.
  */
 import './title.css';
 import { el, svg } from '../dom';
 import { versionLabel } from '../release';
 import { shuffled, type TitleDraw } from './draw';
-import { HINT, PEOPLES, TIDINGS, type People } from './lines';
+import { PEOPLES, TIDINGS, type People } from './lines';
 import { bellIcon, dawnSvg, emblemSvg, gearIcon, logoSvg, rimSvg, wardLine } from './art';
 import type { Sound } from '../sound';
 
@@ -28,15 +27,9 @@ const CARD_SECONDS = 8;
 
 export class TitleScreen {
   readonly root: HTMLDivElement;
-  /** Where the toys draw and the world's clicks land. */
-  readonly toys: HTMLCanvasElement;
   private readonly build: HTMLDivElement;
   private readonly gate: HTMLDivElement;
   private readonly continueButton: HTMLButtonElement;
-  /** A save is being loaded (continuing): the build line speaks of where the game left off. */
-  private resuming = false;
-  /** What follows the build line once a choice waits for the world. */
-  private afterBuild = 'you set off once it is done';
   private resume: (() => void) | null = null;
   private readonly startButton: HTMLButtonElement;
   private readonly card: HTMLDivElement;
@@ -44,16 +37,14 @@ export class TitleScreen {
   private cardTimer = 0;
   /** The card's turn still to fill in (it waits for the flip's midpoint). */
   private flipTimer = 0;
-  private toastEl: HTMLDivElement | null = null;
   private leavingNow = false;
 
-  constructor(private readonly draw: TitleDraw, private readonly host: TitleHost, readonly calm: boolean, resuming = false) {
+  constructor(private readonly draw: TitleDraw, private readonly host: TitleHost, readonly calm: boolean) {
     document.body.classList.add('titled');
     document.getElementById('loading')?.remove();
     const base = import.meta.env.BASE_URL;
     const still = el('div', { className: `t-still${draw.mirror ? ' mirror' : ''}` });
     still.style.backgroundImage = `url(${base}title/${draw.still}.webp)`;
-    this.toys = el('canvas', { className: 't-toys' });
 
     const logo = el('div', { className: 't-logo' }, el('div', { className: 'plate l' }), el('div', { className: 'plate r' }), el('div', { className: 'clasp top' }), el('div', { className: 'clasp bottom' }), svg(logoSvg()),
       el('div', { className: 't-tagline', textContent: 'The land wakes as you walk it.' }), this.alpha());
@@ -87,19 +78,12 @@ export class TitleScreen {
     name.setAttribute('elementtiming', 'title');
     this.gate = el('div', { className: 't-gate', role: 'button', ariaLabel: 'Press any key to begin' },
       name, this.alpha(), el('div', { className: 'press', textContent: 'Press any key' }));
-    // Back for a save (the page restarted for it): no gate (the press was the Continue), the opening already over.
-    this.root = el('div', { id: 'title', className: [calm ? 'calm' : '', resuming ? 'resume' : 'gated'].join(' ').trim() },
-      still, svg(dawnSvg(wardLine(draw.seed))), this.toys, el('div', { className: 't-vignette' }),
-      logo, panel, peoples, this.crier(), el('div', { className: 't-hint', textContent: HINT }), this.build, this.gate);
+    this.root = el('div', { id: 'title', className: [calm ? 'calm' : '', 'gated'].join(' ').trim() },
+      still, svg(dawnSvg(wardLine(draw.seed))), el('div', { className: 't-vignette' }),
+      logo, panel, peoples, this.crier(), this.build, this.gate);
     document.body.append(this.root);
     // The SVG's own (SMIL) animations hold too until the press.
     this.root.querySelectorAll('svg').forEach((e) => e.pauseAnimations());
-    if (resuming) {
-      this.gate.remove();
-      this.root.querySelectorAll('svg').forEach((e) => { e.unpauseAnimations(); e.setCurrentTime(30); });
-      this.continuing('');
-      this.build.textContent = 'Getting back to where you left off';
-    }
   }
 
   /** True once the first press woke the title. */
@@ -118,26 +102,20 @@ export class TitleScreen {
     window.setTimeout(() => this.host.sound.play('gear'), 5100);
   }
 
-  // The loading screen's part (main.ts calls these while the world is built).
+  // The loading screen's part until a game is chosen (the game's code coming in).
   set(step: string): void {
-    if (!this.root.classList.contains('awake')) this.build.textContent = this.root.classList.contains('chosen') ? `${step} · ${this.afterBuild}` : step;
+    if (!this.root.classList.contains('awake')) this.build.textContent = step;
     console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ${step}`);
   }
 
+  /** The game's code is in: the build line goes. */
   done(): void {
-    this.build.textContent = this.resuming ? 'Where you left off is ready' : 'The world is awake';
     this.root.classList.add('awake');
-    this.startButton.classList.remove('waiting');
   }
 
   fail(title: string, detail: string): void {
     this.build.textContent = `${title}: ${detail}`;
     this.build.classList.add('t-fail');
-  }
-
-  /** The live world takes over from the painted still (not with calm motion: the still stays). */
-  live(): void {
-    if (!this.calm) this.root.classList.add('live');
   }
 
   /**
@@ -149,7 +127,6 @@ export class TitleScreen {
       if (this.leavingNow) return;
       this.resume = null;
       this.host.sound.play('click');
-      this.continueButton.classList.add('waiting');
       go();
     };
     this.continueButton.hidden = false;
@@ -158,47 +135,9 @@ export class TitleScreen {
     this.startButton.classList.remove('primary');
   }
 
-  /** A save was loaded for this start: the title goes straight on to it once the world is built. */
-  continuing(label: string): void {
-    // The world is readied round the saved spot first; the line says so, so the wait is not taken for a new start.
-    this.resuming = true;
-    this.afterBuild = 'then you go on where you left off';
-    this.startButton.lastChild!.textContent = 'Continue';
-    if (label) this.startButton.title = label;
-    this.waiting();
-  }
-
-  /** The save could not be loaded after all: New game and the menu are back. */
-  notContinuing(): void {
-    this.resuming = false;
-    this.afterBuild = 'you set off once it is done';
-    this.startButton.lastChild!.textContent = 'New game';
-    this.startButton.title = '';
-    this.startButton.classList.remove('waiting', 'picked');
-    this.build.classList.remove('t-wait');
-    this.root.classList.remove('chosen');
-    this.restartCard();
-  }
-
-  /**
-   * New game (or a people's Walk with…) was pressed but the world is still being built: that button's gear
-   * turns, the card stays put, the other choices step back, and the build line says what it waits for.
-   */
-  waiting(people: People['id'] | null = null): void {
-    window.clearInterval(this.cardTimer);
-    // A turn under way would fill the card anew after the pick (another people, and no turning gear).
-    window.clearTimeout(this.flipTimer);
-    this.card.classList.remove('flip');
-    this.root.classList.add('chosen');
-    const button = people ? this.card.querySelector<HTMLButtonElement>('.nav .t-btn:not(.arrow)') : this.startButton;
-    (button ?? this.startButton).classList.add('waiting', 'picked');
-    this.build.classList.add('t-wait');
-    if (!this.root.classList.contains('awake')) this.build.textContent = `${this.build.textContent} · ${this.afterBuild}`;
-  }
-
   get leaving(): boolean { return this.leavingNow; }
 
-  /** Everything makes way for the dive. */
+  /** Everything makes way for the tunnel. */
   leave(): void {
     this.leavingNow = true;
     this.root.classList.add('leaving');
@@ -210,12 +149,6 @@ export class TitleScreen {
     this.root.classList.add('gone');
     document.body.classList.remove('titled');
     window.setTimeout(() => this.root.remove(), 1300);
-  }
-
-  toast(text: string): void {
-    this.toastEl?.remove();
-    this.toastEl = el('div', { className: 't-toast', textContent: text, role: 'status' });
-    this.root.append(this.toastEl);
   }
 
   private startWith(people: People['id'] | null): void {

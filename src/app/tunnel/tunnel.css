@@ -1,0 +1,10 @@
+/* The way into the world (tunnel.ts): over the game's canvas and under the title until it shows, then above all. */
+#tunnel { position: fixed; inset: 0; z-index: 19; pointer-events: none; opacity: 0; transition: opacity .9s ease; background: #05040a; }
+#tunnel.shown { opacity: 1; z-index: 21; }
+#tunnel.out { opacity: 0; transition: opacity 1.1s ease; }
+#tunnel .tn-way { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#tunnel .tn-line { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); max-width: calc(100vw - 32px); text-align: center;
+  font: italic 16px 'EB Garamond', Georgia, serif; letter-spacing: .08em; color: #e4f3f0; opacity: .75; padding: 4px 14px; border-radius: 12px; background: radial-gradient(#000a, #0000 75%); text-shadow: 0 0 8px #000, 0 0 3px #000, 0 0 2px #000; transition: opacity .6s; }
+#tunnel .tn-line.gone { opacity: 0; }
+#tunnel .tn-line.tn-fail { opacity: 1; color: #f3c9a8; font-style: normal; }
+#tunnel.plain .tn-way { display: none; }

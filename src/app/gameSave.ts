@@ -4,9 +4,9 @@
  * The people's minds and days are kept beside it (app/peopleSave.ts, too large for this storage), tied to it by the
  * game's id; the clock says where in the days the game stood.
  * Kept in this browser, written now and then while playing and when the page is left. Continue on the title loads it:
- * the page restarts with the save's slot pending (persist/local.ts PENDING_LOAD) and the game starts from it.
+ * its world is the one built (main.ts), and the game starts from it.
  */
-import { PENDING_LOAD, loadLocal, saveLocal } from '../persist/local';
+import { loadLocal, saveLocal } from '../persist/local';
 import type { CharacterSave } from '../game/character';
 import type { CampsKept } from './camps';
 import type { PortalStoneSave } from '../game/portalStone';
@@ -41,23 +41,9 @@ export function savedGame(slot = SAVE_SLOT): GameSave | null {
   return s && s.v === VERSION && typeof s.seed === 'string' && Array.isArray(s.at) && s.hero && s.camps ? (s as GameSave) : null;
 }
 
-/** The save this start was asked to load (Continue restarted the page for it), taken off the pending line; null for a new game. */
-export function pendingSave(): GameSave | null {
-  const slot = loadLocal(PENDING_LOAD);
-  if (typeof slot !== 'string') return null;
-  saveLocal(PENDING_LOAD, null);
-  return savedGame(slot);
-}
-
 /** Writes the game to the slot. */
 export function writeSave(save: Omit<GameSave, 'v' | 'when'>, slot = SAVE_SLOT): void {
   saveLocal(slot, { v: VERSION, when: Date.now(), ...save } satisfies GameSave);
-}
-
-/** Restarts the page to load the slot. */
-export function loadOnRestart(slot = SAVE_SLOT): void {
-  saveLocal(PENDING_LOAD, slot);
-  location.reload();
 }
 
 /** The title's line for a save: when it was written. */

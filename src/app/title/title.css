@@ -20,10 +20,9 @@ body.titled .shade { z-index: 25; }
 @keyframes t-gate-pulse { 0%, 100% { opacity: .35; text-shadow: none; } 50% { opacity: 1; text-shadow: 0 0 14px var(--ward); } }
 #title.calm .t-gate .press { animation: none; opacity: .9; }
 
-/* The painted still: shown at once, slowly drifting, gone when the live world takes over. */
+/* The painted still: shown at once, slowly drifting. */
 .t-still { position: absolute; inset: -4%; background: #0b0d10 center / cover no-repeat; animation: t-drift 40s ease-in-out infinite alternate; transition: opacity 3s ease; }
 .t-still.mirror { transform: scaleX(-1); animation-name: t-drift-m; }
-#title.live .t-still { opacity: 0; }
 @keyframes t-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.5%, 1%); } }
 @keyframes t-drift-m { from { transform: scaleX(-1) scale(1); } to { transform: scaleX(-1) scale(1.07) translate(-1.5%, 1%); } }
 .t-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 45%, #0006 80%, #000a), linear-gradient(#0000 65%, #0008); }
@@ -40,8 +39,6 @@ body.titled .shade { z-index: 25; }
 @keyframes t-fade { to { opacity: 0; } }
 @keyframes t-run { 0% { offset-distance: 0%; opacity: 1; } 95% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 
-/* The toys draw here (birds, bolts, the dragon), and clicks on the world land here. */
-.t-toys { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; cursor: pointer; }
 
 /* The logo forges itself: plates swing in, molten brass pours into the letters, the ward traces them, a gear locks. */
 .t-logo { position: absolute; left: 50%; top: 7vh; width: min(880px, 92vw); transform: translateX(-50%); perspective: 900px; transition: transform 1.2s cubic-bezier(.5, 0, .3, 1), opacity 1s; }
@@ -130,9 +127,6 @@ body.titled .shade { z-index: 25; }
 .t-crier .item::before { content: '✦'; margin-right: 28px; color: var(--brass-mid); }
 .t-crier .one { padding: 0 20px; line-height: 52px; font-size: 18px; animation: t-rise .6s ease-out both; }
 
-.t-hint { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); font-style: italic; font-size: 16px; color: var(--ink-dim); text-shadow: 0 1px 4px #000; animation: t-rise .8s ease-out 9.5s both; white-space: nowrap; }
-.t-toast { position: absolute; left: 50%; top: 42vh; transform: translateX(-50%); padding: 10px 22px; font-size: 19px; color: var(--ink); background: linear-gradient(#2a1c14ee, #1d1510f2); border: 2px solid var(--brass-mid); border-radius: 24px; box-shadow: 0 0 0 1px var(--brass-lo), 0 8px 24px #000a, 0 0 16px #8fe3ff44; animation: t-pop 3.4s ease both; max-width: calc(100vw - 32px); text-align: center; }
-@keyframes t-pop { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.8); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 16% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
 .t-build { position: absolute; right: 16px; top: 12px; display: flex; align-items: center; gap: 8px; font-style: italic; font-size: 14px; color: var(--ink-dim); text-shadow: 0 1px 3px #000; transition: opacity 1.5s; }
 .t-build::before { content: ''; width: 34px; height: 2px; background: linear-gradient(90deg, transparent, var(--ward), transparent); background-size: 200% 100%; animation: t-shimmer 1.4s linear infinite; box-shadow: 0 0 6px var(--ward); }
 @keyframes t-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
@@ -145,13 +139,10 @@ body.titled .shade { z-index: 25; }
 #title.leaving .t-peoples { animation: none; transform: translateX(130%); opacity: 0; }
 #title.leaving .t-crier { animation: none; transform: translateY(100%); opacity: 0; }
 #title.leaving .t-logo { transform: translate(-50%, -60vh); opacity: 0; }
-#title.leaving .t-hint, #title.leaving .t-toast, #title.leaving .t-build { animation: none; opacity: 0; transition: opacity .4s; }
-#title.leaving .t-toys { pointer-events: none; }
+#title.leaving .t-build { animation: none; opacity: 0; transition: opacity .4s; }
 #title .t-blackout { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
 #title.gone { opacity: 0; transition: opacity 1.2s; }
 
-/* Back for a save (Continue restarted the page): every entrance has played already, the loops go on. */
-#title.resume :is(.t-dawn, .t-logo, .t-panel) :is(*, *::before, *::after), #title.resume :is(.t-logo, .t-panel, .t-peoples, .t-crier, .t-hint) { animation-delay: -60s !important; }
 
 /* Calm motion (the setting or the system's reduced motion): the still picture, everything in place at once. */
 #title.calm *, #title.calm *::before { animation: none !important; }
@@ -164,15 +155,5 @@ body.titled .shade { z-index: 25; }
 
 @media (max-width: 760px) {
   .t-peoples { display: none; }
-  .t-hint { display: none; }
   .t-panel { bottom: 64px; }
 }
-
-/* A choice was made before the world was ready: it shows as taken, the rest step back, the build line speaks up. */
-#title.chosen .t-peoples .t-btn:not(.picked) { opacity: .4; pointer-events: none; }
-/* (The menu's buttons hold their entrance animation's opacity: they are darkened instead.) */
-#title.chosen .t-panel .t-btn:not(.picked) { filter: brightness(.45) saturate(.5); pointer-events: none; transition: filter .4s; }
-#title.chosen .t-btn.picked { pointer-events: none; }
-/* The build line moves to the middle of the picture, large, so the wait reads as the choice being taken. */
-#title.chosen .t-build.t-wait { top: auto; bottom: 22vh; left: 50%; right: auto; transform: translateX(-50%); color: var(--ink); font-size: 22px; max-width: calc(100vw - 32px); text-align: center; }
-.t-build.t-wait { color: var(--ink); font-size: 16px; }

@@ -245,15 +245,9 @@ export class Player {
     this.drawBodies(dt);
   }
 
-  /** Where the camera will be behind the hero (the camera itself is left where it is). */
-  heroView(): { at: [number, number, number]; look: [number, number, number] } {
-    const c = this.camera, at = c.position.clone(), q = c.quaternion.clone();
+  /** The camera behind the hero, where the game's view begins (held there while the title's tunnel shows). */
+  behindHero(): void {
     this.heroCam.trail(this.toHead(), 0);
-    const d = c.getWorldDirection(this.head.clone());
-    const view = { at: [c.position.x, c.position.y, c.position.z] as [number, number, number], look: [c.position.x + d.x * 10, c.position.y + d.y * 10, c.position.z + d.z * 10] as [number, number, number] };
-    c.position.copy(at);
-    c.quaternion.copy(q);
-    return view;
   }
 
   /** The horses (each its own step, the ridden one moved by the rider) and the hero, drawn where they are. */

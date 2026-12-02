@@ -3,8 +3,9 @@
  * the hero on it, and the layout's first monster camp to fight. No people live here yet: every person in Adventron is
  * built new (plan A1, A11), from phase 2 on.
  *
- * Started by boot.ts once the title shows. The land is made here and in the workers alike (world/land.ts), drawn round
- * the camera, and the frame loop runs the hero, the camp and the sky.
+ * Started by boot.ts once the title shows; the world is built once the title's choice fixes its seed. The land is laid
+ * out in the world worker and settled here and in the other workers alike (world/land.ts), drawn round the camera,
+ * and the frame loop runs the hero, the camp and the sky.
  */
 // First: every three.js matrix made from here on keeps its numbers unboxed (render/typedMatrices.ts).
 import { fetchFrom } from './world/fetchFrom';
@@ -17,7 +18,7 @@ import type { LoadingScreen } from './app/loading';
 import { params } from './app/params';
 import { DebugMenu } from './app/debugMenu';
 import { HITCHES, watchHitches } from './app/hitchLog';
-import { Menu } from './app/menu';
+import { Menu, type MenuHost } from './app/menu';
 import { Player } from './app/player';
 import type { SettingsStore } from './app/settings';
 import { yawTowards, type WalkWorld } from './game/walker';
@@ -33,7 +34,7 @@ import { TerrainView } from './render/terrain/TerrainView';
 import { BUNDLES } from './render/bundles';
 import { ROOT_LEVEL, chunkSize } from './render/terrain/lod';
 import { VolumeView } from './render/terrain/VolumeView';
-import { TerrainJobs, WorldJobs, createTerrainPool, createTexturePool, createWorldPool } from './workers/pool';
+import { TerrainJobs, WorldJobs, createTerrainPool, createTexturePool, layLand } from './workers/pool';
 import { WaterView } from './render/water/WaterView';
 import { FloraView } from './render/flora/FloraView';
 import { GrassView } from './render/grass/GrassView';
@@ -57,7 +58,7 @@ import { roomCeiling, roomClearance, roomFloor, type Furnished } from './world/f
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
-import { SAVE_SLOT, loadOnRestart, newGameId, pendingSave, saveLabel, savedGame, writeSave } from './app/gameSave';
+import { SAVE_SLOT, newGameId, saveLabel, savedGame, writeSave } from './app/gameSave';
 import { PeopleKeeper, readPeople } from './app/peopleSave';
 
 /** How clear of tables, benches and walls a `room=` start stands (m). */
@@ -72,9 +73,9 @@ import { abilityOf, validateSetting } from './setting/contract';
 import { WEATHER_KINDS, Weather, type WeatherKind } from './world/weather';
 import { WeatherView } from './render/weather/WeatherView';
 import { onKeyDown } from './input/keys';
-import { openLand, type GivenLayout } from './world/land';
+import { openLand } from './world/land';
 import type { CampSite, PassSite } from './world/layout';
-import { tracedTiles } from './world/hydro';
+import { adoptTiles, tracedTiles } from './world/hydro';
 import { DrawnGround, drawnSource } from './world/drawnGround';
 import { Notes } from './app/notes';
 import { CON_CSS, FightHud } from './app/fightHud';
@@ -127,7 +128,7 @@ export interface Boot {
   readonly settings: SettingsStore;
   readonly sound: Sound;
   readonly title: Title | null;
-  readonly loading: LoadingScreen | Title['screen'];
+  readonly loading: LoadingScreen | Title;
   /** Filled in here once the menu exists (the title's Settings and What's new open it). */
   readonly menus: { menu: Menu | null };
 }
@@ -146,8 +147,53 @@ export async function start(b: Boot): Promise<void> {
   // The world's seed, named in a failure (set once known).
   let failSeed = '';
   try {
-    // A saved game this start was asked to load (Continue): its world and where it was left (step 1f).
-    const resume = pendingSave();
+    // The world is built once, for the game chosen on the title (New game or Continue): never one first and the
+    // saved one after. Both lands are laid out meanwhile, each in its own worker, so the choice finds its land ready.
+    // (Without the title, a new game.)
+    const saved = title ? savedGame() : null;
+    const fresh = { seed: params.seed, setting: params.setting };
+    const laying = new Map<string, ReturnType<typeof layLand>>();
+    const layingFor = (w: { seed: string; setting: string }) => {
+      const key = `${w.setting} ${w.seed}`;
+      if (!laying.has(key)) laying.set(key, layLand(parseSeed(w.seed), w.setting));
+      return laying.get(key)!;
+    };
+    if (saved) layingFor(saved);
+    layingFor(fresh);
+    if (title) {
+      if (saved) title.offerContinue(saveLabel(saved));
+      loading.done();
+    }
+    // What needs no world (the renderer, the ground's textures, the materials' shaders) starts at once, while the title
+    // shows; the shaders build from the moment their parts exist, spread out like in play on the title (its menu stays
+    // smooth) and at full speed once a game is chosen (docs/SHADERS.md rule 5: full speed behind the loading screen).
+    BUNDLES.on = params.bundles;
+    const view = await createView(canvas, { forceWebGL: boot.webgl, hour: title && !params.hourSet ? title.draw.hour : params.hour, dayMinutes: boot.dayMinutes, tone: params.tone, post: params.post, postSamples: params.postSamples, postFloatDepth: params.postFloatDepth, ao: params.ao, bloom: params.bloom, envGround: params.envGround });
+    const painted = (async () => {
+      const texPool = createTexturePool();
+      useGroundTextures(await loadGroundTextures(texPool));
+      // The buildings' and streets' layers (materials/townGround.ts), before the warm-up builds their shaders.
+      useTownTextures(await loadTownTextures(texPool));
+      texPool.dispose();
+      console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ground textures made`);
+    })();
+    const capShare = view.stage.cap.share;
+    let building = false;
+    const fullSpeed = () => { view.stage.cap.share = 1; view.stage.monitor.phase = 'warmup'; };
+    // The kinds' shaders read the world too (the start town's masks, the sky's environment for the water): they build
+    // once the world's first part is set (`worldSet`, below), and the ground's textures are made.
+    let worldSet: () => void = () => {};
+    const worldSetUp = new Promise<void>((r) => { worldSet = r; });
+    const kindsWarm = Promise.all([painted, worldSetUp]).then(() => view.stage.warmUp()).then(() => { if (building) fullSpeed(); });
+    // The menu (Settings, What's new) from the first, for the title too; it steers the world once that is built.
+    const menuHost: MenuHost = { paused: () => {}, hour: 0 };
+    const menu = new Menu(settings, menuHost);
+    b.menus.menu = menu;
+    const chosen = title ? await title.choice() : null;
+    // The saved game this start loads (Continue): its world and where it was left (step 1f).
+    const resume = chosen?.kind === 'continue' ? saved : null;
+    const laid = layingFor(resume ?? fresh);
+    for (const other of laying.values()) if (other !== laid) other.pool.dispose();
     // This game's id (the people saved beside it carry it), and those people as they were left (by settlement).
     const game = resume?.game ?? newGameId();
     const keptPeople = resume?.game ? await readPeople(SAVE_SLOT, resume.game) : null;
@@ -158,23 +204,19 @@ export async function start(b: Boot): Promise<void> {
     const errors = validateSetting(setting);
     if (errors.length) throw new Error(errors.join('; '));
     const seedText = resume?.seed ?? params.seed;
-    if (title) {
-      const saved = resume ?? savedGame();
-      if (resume) title.continuing(saveLabel(resume));
-      else if (saved) title.offerContinue(saveLabel(saved), () => loadOnRestart());
-    }
     const seed = parseSeed(seedText);
     // Every start opens a fresh world (params.seed): this line names it, so a problem world can be played again.
     console.info(`[seed] ${seedText} (again: ?seed=${encodeURIComponent(seedText)})`);
     failSeed = seedText;
     loading.set('Finding the start');
-    // The land and its layout (A2): laid out once from the seed, here; every worker settles the same layout.
-    const { terrain, layout, home, basin, plans } = openLand(seed, setting);
-    const given: GivenLayout = { seed, setting: setting.id, layout, plans: [...plans] };
-    // The world worker opens the same land meanwhile (the layout first, then a single sample opens it).
-    const worldPool = createWorldPool();
-    void worldPool.run({ kind: 'land', seed, setting: setting.id, given }).catch(() => {});
-    void worldPool.run({ kind: 'mask', seed, setting: setting.id, x0: 0, z0: 0, size: 1, res: 1 }).catch(() => {});
+    // The land and its layout (A2): laid out once from the seed, in the world worker; settled here from that layout,
+    // as every other worker settles it.
+    // (With the river and lake tiles the worker traced on the way: taken here instead of traced again, seconds each.)
+    const { given, tiles } = await laid.laid;
+    adoptTiles(tiles);
+    const { terrain, layout, home, basin, plans } = openLand(seed, setting, undefined, given);
+    // The worker that laid the land out serves its jobs (it holds that land already).
+    const worldPool = laid.pool;
     const camps = layout.filter((d): d is CampSite => d.kind === 'camp');
     const weather = new Weather(seed, setting.world.weather, (x, z) => terrain.skeleton.sample(x, z));
     const hour = keptClock !== null && !params.hourSet ? (keptClock % 1440) / 60 : title && !params.hourSet ? title.draw.hour : params.hour;
@@ -187,9 +229,9 @@ export async function start(b: Boot): Promise<void> {
       weather.order({ kind: title ? title.draw.weather : START_WEATHER, from: -1e6, to: hour + 1 });
     }
 
-    loading.set('Starting the renderer');
-    BUNDLES.on = params.bundles;
-    const view = await createView(canvas, { forceWebGL: boot.webgl, hour, dayMinutes: boot.dayMinutes, tone: params.tone, post: params.post, postSamples: params.postSamples, postFloatDepth: params.postFloatDepth, ao: params.ao, bloom: params.bloom, envGround: params.envGround });
+    building = true;
+    fullSpeed();
+    view.sky.hour = hour;
     if (params.shelter !== null && params.shelter >= 0) view.sky.shelterNight = params.shelter;
     view.sky.look = setting.look?.grade ?? [];
     if (keptClock !== null && !params.hourSet) view.sky.day = Math.floor(keptClock / 1440);
@@ -262,38 +304,14 @@ export async function start(b: Boot): Promise<void> {
     };
     // The hero is in play (the title is behind them).
     let playing = !title;
-    if (title) {
-      paused(true);
-      // The fly-over circles where the game starts.
-      const orbit = { centre: [home.x, terrain.height(home.x, home.z), home.z] as [number, number, number], turn: title.draw.turn, angle: title.draw.angle, ground: (x: number, z: number) => terrain.height(x, z) };
-      await title.attach({
-        camera: view.camera,
-        orbit,
-        toys: { height: (x, z) => terrain.height(x, z), water: (x, z) => water?.waterAt(x, z) ?? null, town: null, hour: () => view.sky.hour },
-        heroView: () => player.heroView(),
-        begin: () => { playing = true; paused(false); },
-      });
-    }
+    // The title (and its tunnel) holds the keys and the mouse until the game begins.
+    if (title) paused(true);
 
-    loading.set('Painting the ground');
-    const painted = (async () => {
-      const texPool = createTexturePool();
-      useGroundTextures(await loadGroundTextures(texPool));
-      // The buildings' and streets' layers (materials/townGround.ts), before the warm-up builds their shaders.
-      useTownTextures(await loadTownTextures(texPool));
-      texPool.dispose();
-      console.info(`[load] ${(performance.now() / 1000).toFixed(1)} s: ground textures made`);
-    })();
 
     const wx = new WeatherView(weather, (x, z) => terrain.height(x, z), (x, z) => terrain.roofOver(x, z));
     const hours = () => view.sky.day * 24 + view.sky.hour;
     wx.apply(0, view.camera.position, hours(), view.sky);
     view.sky.update(0, view.camera);
-    // The shaders build from the moment their parts exist (docs/SHADERS.md rule 5: full speed behind the loading screen).
-    const capShare = view.stage.cap.share;
-    view.stage.cap.share = 1;
-    view.stage.monitor.phase = 'warmup';
-    const kindsWarm = painted.then(() => view.stage.warmUp()).then(() => { view.stage.cap.share = 1; view.stage.monitor.phase = 'warmup'; });
     const compiling: Promise<unknown>[] = [kindsWarm];
     const compileEarly = (objs: readonly Object3D[]) => {
       for (const o of objs) compiling.push(view.stage.prepare(o).catch((e: unknown) => console.error('[load] an early compile failed', e)));
@@ -392,12 +410,13 @@ export async function start(b: Boot): Promise<void> {
     compileEarly([sea.mesh]);
     const seas = sea.prime(view.camera.position, 1);
     loading.set('Dressing the hero');
+    worldSet();
     const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed);
     await seas;
     await painted;
     const wideSeas = sea.prime(view.camera.position);
     player.resettle();
-    title?.run(0);
+    title?.beat(0);
     player.walker.height = hero.height;
     hero.onLook(() => { player.walker.height = hero.height; });
     player.hero = hero;
@@ -688,9 +707,8 @@ export async function start(b: Boot): Promise<void> {
 
     // The trees' shaders are built in the Stage's frame slots, so the loop must run meanwhile; loading ends once they stand.
     loading.set('Planting the trees');
-    let planted = false, landed = false;
+    let planted = false;
     const trees = boot.trees ? flora.plant() : Promise.resolve();
-    void trees.then(() => { landed = true; });
     const planting = trees.catch((e: unknown) => console.error('[load] trees failed', e)).then(() => { planted = true; });
     const hud = document.getElementById('hud');
     let showHud = params.hud;
@@ -776,12 +794,10 @@ export async function start(b: Boot): Promise<void> {
         get undrawn() { return campLand.warming ? [`${campLand.warming} camps`] : []; },
       },
     });
-    b.menus.menu = new Menu(settings, {
-      paused,
-      seed: seedText,
-      get hour() { return view.sky.hour; },
-      set hour(h) { view.sky.hour = h; },
-    });
+    // The menu (made before the title's choice, so the title's Settings work at once) now steers this world.
+    menuHost.paused = paused;
+    Object.defineProperty(menuHost, 'hour', { get: () => view.sky.hour, set: (h: number) => { view.sky.hour = h; } });
+    menu.nameWorld(seedText);
     // The free camera is a debug tool: its key (F) works only with `?fly` or once the debug menu has flown.
     let flyKey = params.fly;
     // F flies, X sits down to rest on the ground (the keys are in the settings).
@@ -813,9 +829,9 @@ export async function start(b: Boot): Promise<void> {
       HITCHES.startFrame();
       part('title');
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000) / params.slow;
-      title?.run(dt);
+      title?.beat(dt);
       part('player');
-      if (title?.holding) player.standBy(dt);
+      if (title?.holding) { player.standBy(dt); player.behindHero(); }
       else player.update(dt);
       // Through an opening: on out of the other; the camera stands on whichever side it trails on.
       if (!title?.holding) {
@@ -946,12 +962,12 @@ export async function start(b: Boot): Promise<void> {
         hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn} · ${farmAnimals.tally}${residents ? `\n${residents.doings(player.walker.pos)}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
       }
       last = now;
-      if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }
       if (planted && !window.__mwReady) {
         window.__mwReady = true;
         shown();
         void spellView.enter(view.stage).catch((e: unknown) => console.error('[load] warming the spells failed', e));
-        if (title) title.worldReady();
+        // Out of the tunnel's light into the game.
+        if (title) title.worldReady(() => { playing = true; paused(false); });
         else loading.done();
       }
       HITCHES.endFrame();

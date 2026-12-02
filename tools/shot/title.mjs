@@ -1,8 +1,9 @@
 /**
  * The title over time (a slow check, run after `npm run build`): `node tools/shot/title.mjs "?gl" shots/t`.
- * After a first key press (the title waits for one; GATE=1 shoots it first), screenshots at the page times in AT (ms, comma separated, default 1000,2600,4300,9000); with LIVE=1 also
- * once the world is built, then CLICK='[[x,y],...]' clicks the world (toys), DRAGON=<ms> types the secret
- * code and waits, DIVE=<ms> presses New game and shoots mid-dive and in the game. SwiftShader like shot.mjs, or SHOT_GPU=1 on a machine with a graphics card.
+ * After a first key press (the title waits for one; GATE=1 shoots it first), screenshots at the page times in AT (ms,
+ * comma separated, default 1000,2600,4300,9000); with TUNNEL='<ms>,...' it then presses New game (CONTINUE=1:
+ * Continue) and shoots the loading tunnel that many ms after the press, then the game once it is in play.
+ * SwiftShader like shot.mjs, or SHOT_GPU=1 on a machine with a graphics card.
  */
 import { chromium } from 'playwright';
 import { preview } from 'vite';
@@ -33,27 +34,18 @@ for (const at of (process.env.AT ?? '1000,2600,4300,9000').split(',').map(Number
   await page.screenshot({ path: `${prefix}-${at}.png`, timeout: 600000 });
   console.log('shot', at);
 }
-if (process.env.LIVE) {
+if (process.env.TUNNEL) {
+  await page.evaluate((cont) => document.querySelector(cont ? '.t-btn.primary:not([hidden])' : '.t-panel .t-btn:nth-child(2)').click(), !!process.env.CONTINUE);
+  const pressed = Date.now();
+  for (const at of process.env.TUNNEL.split(',').map(Number)) {
+    await page.waitForTimeout(Math.max(0, at - (Date.now() - pressed)));
+    await page.screenshot({ path: `${prefix}-tunnel-${at}.png`, timeout: 600000 });
+    console.log('shot tunnel', at);
+  }
   await page.waitForFunction(() => window.__mwReady === true, null, { timeout: 600000 });
-  console.log('ready', (Date.now() - t0) / 1000);
-  await page.waitForTimeout(5000);
-  await page.screenshot({ path: `${prefix}-live.png`, timeout: 600000 });
-  if (process.env.CLICK) {
-    for (const [x, y] of JSON.parse(process.env.CLICK)) { await page.mouse.click(x, y); await page.waitForTimeout(1500); }
-    await page.screenshot({ path: `${prefix}-toys.png`, timeout: 600000 });
-  }
-  if (process.env.DRAGON) {
-    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA']) await page.keyboard.press(k);
-    await page.waitForTimeout(Number(process.env.DRAGON));
-    await page.screenshot({ path: `${prefix}-dragon.png`, timeout: 600000 });
-  }
-  if (process.env.DIVE) {
-    await page.evaluate(() => document.querySelector('.t-btn.primary:not([hidden])').click());
-    await page.waitForTimeout(Number(process.env.DIVE));
-    await page.screenshot({ path: `${prefix}-dive.png`, timeout: 600000 });
-    await page.waitForTimeout(15000);
-    await page.screenshot({ path: `${prefix}-game.png`, timeout: 600000 });
-  }
+  console.log('ready', (Date.now() - pressed) / 1000, 's after the press');
+  await page.waitForTimeout(6000);
+  await page.screenshot({ path: `${prefix}-game.png`, timeout: 600000 });
 }
 await browser.close();
 await server.close();

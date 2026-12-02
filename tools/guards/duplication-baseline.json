@@ -220,10 +220,6 @@
     "reason": "Only the name matches: the spell drawing's own area (app/spellFx, spell lab) and an unrelated system's."
   },
   {
-    "key": "same name: adventron/app/spellFx/looks.ts#bolt + adventron/app/title/Toys.ts#bolt",
-    "reason": "Only the name matches: the spell drawing's own bolt (app/spellFx, spell lab) and an unrelated system's."
-  },
-  {
     "key": "same name: adventron/app/spellFx/looks.ts#hit + adventron/game/fight.ts#hit",
     "reason": "Unrelated: the fight's recipe host lands a blow on a creature (rules); the spell looks draw where a spell struck (pictures). Only the name matches."
   },
@@ -258,10 +254,6 @@
   {
     "key": "same name: adventron/app/spellView.ts#group + adventron/render/flora/FloraView.ts#group",
     "reason": "Only the name matches: the spell drawing's own group (app/spellFx, spell lab) and an unrelated system's."
-  },
-  {
-    "key": "same name: adventron/app/title/TitleCamera.ts#pose + adventron/render/horse/HorseView.ts#pose",
-    "reason": "A camera's pose along the title's path vs a horse's frame (StockView's Bodies.pose interface); only the name matches. It showed once the horse's fur setup moved to render/furAnimal.ts and its pose got short."
   },
   {
     "key": "same name: adventron/app/walkTo.ts#step + adventron/sim/smallLife.ts#step",
@@ -424,10 +416,6 @@
     "reason": "A method name common to many classes (start drawing something); a person loading in their look vs a camp added to the land."
   },
   {
-    "key": "same name: adventron/app/title/Toys.ts#frame + adventron/render/people/PeopleBodies.ts#frame",
-    "reason": "A method name common to many classes (a per-frame step); the title's toys drawn vs a person posed."
-  },
-  {
     "key": "same name: adventron/render/people/PeopleBodies.ts#remove + stage/stage.ts#remove",
     "reason": "A method name common to many classes (stop drawing something); a person forgotten and their body let go vs an object taken off the stage."
   },
@@ -460,8 +448,12 @@
     "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
   },
   {
-    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/main.ts + adventron/sim/camps.ts + adventron/sim/livestock.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/main.ts + adventron/sim/camps.ts + adventron/sim/livestock.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
     "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/sim/livestock.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched. (The title's toys, which shared it, are gone with the fly-over.)"
   },
   {
     "key": "idiom: [.hypot .tx .tz .x .z Math] in adventron/sim/livestock.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts",
@@ -486,5 +478,29 @@
   {
     "key": "same name: adventron/render/horse/HorseView.ts#warmObjects + adventron/render/livestock/StockView.ts#warmObjects",
     "reason": "The farm cattle's bodies (render/livestock/StockView.ts Bodies) take the horses' own shape so HorseView can draw a horse herd; one interface, two implementations."
+  },
+  {
+    "key": "same name: adventron/app/loading.ts#done + adventron/app/title/TitleScreen.ts#done",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
+  },
+  {
+    "key": "same name: adventron/app/loading.ts#done + adventron/app/title/title.ts#done",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
+  },
+  {
+    "key": "same name: adventron/app/loading.ts#fail + adventron/app/title/title.ts#fail",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
+  },
+  {
+    "key": "same name: adventron/app/title/TitleScreen.ts#done + adventron/app/title/title.ts#done",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
+  },
+  {
+    "key": "same name: adventron/app/title/TitleScreen.ts#fail + adventron/app/title/title.ts#fail",
+    "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
+  },
+  {
+    "key": "idiom: [.r .x .z] in adventron/app/campSites.ts + adventron/sim/camps.ts + adventron/world/layout.ts + adventron/world/terrain.ts",
+    "reason": "A circle's centre and radius read off a placed site (camp, town, clearing): plain field reads in four layers, no logic to share. It surfaced when the start's layout moved out of main.ts into the world worker (the group it was part of shrank)."
   }
 ]

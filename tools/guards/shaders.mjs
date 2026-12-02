@@ -25,7 +25,8 @@ export function shadersIn(root, files) {
     for (const [i, line] of lines.entries()) {
       const head = /^(?:export\s+)?(?:function\s+(\w+)|const\s+(\w+)\s*=)/.exec(line);
       if (head) owner = { name: head[1] ?? head[2], kind: /defineKind\(/.test(line) };
-      if (/\bnew\s+\w*Material\s*\(/.test(line) && !(owner?.kind)) {
+      // (A plain WebGL program counts too: the loading tunnel's, built before three.js is loaded.)
+      if ((/\bnew\s+\w*Material\s*\(/.test(line) || /\.createProgram\s*\(/.test(line)) && !(owner?.kind)) {
         if (/^\s*export const defineKind\b/.test(line)) continue;
         found.push({ name: owner ? `${owner.name}()` : `${file}:${i + 1}`, file });
       }

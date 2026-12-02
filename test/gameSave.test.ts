@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classic } from '../src/setting/classic/index';
 import { Character } from '../src/game/character';
-import { PENDING_LOAD, saveLocal } from '../src/persist/local';
-import { pendingSave, savedGame, writeSave } from '../src/app/gameSave';
+import { savedGame, writeSave } from '../src/app/gameSave';
 
 /** This browser's storage, in memory. */
 class Store {
@@ -27,11 +26,6 @@ test('a saved game comes back as it was left: the world, the spot, the hero and 
     assert.deepEqual(back.at, [10.5, -20.25, 1.2]);
     assert.deepEqual(back.camps, camps, 'who is dead and what was searched');
     assert.equal(new Character(classic, back.hero).health, hero.health, 'the hero as they were');
-    // Continue: the page restarts with the slot pending; the start takes it once.
-    assert.equal(pendingSave(), null, 'a new game when nothing is pending');
-    saveLocal(PENDING_LOAD, 'save');
-    assert.equal(pendingSave()?.seed, 'abc');
-    assert.equal(pendingSave(), null, 'taken once');
   } finally {
     (globalThis as { localStorage?: unknown }).localStorage = was;
   }

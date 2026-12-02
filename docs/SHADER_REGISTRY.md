@@ -41,6 +41,12 @@ function that builds a material must have a row here, and every row must still e
 | `createGrassMaterial()` | src/render/materials/grass.ts | Grass blades round the camera, instanced, in the wind | `GRASS` uniforms (mask, time, wind); attributes `gBlade`, `gPatch` |
 | `createPrecipMaterial()` | src/render/materials/weather.ts | Rain and snow, one shader | `WEATHER` uniforms (snow share, wind); `SHELTER` map (the roofs' undersides round the camera: no drops under a roof); attribute `pDrop` |
 
+## Outside three.js
+
+| Shader | File | What it draws | Its knobs |
+| --- | --- | --- | --- |
+| `tunnelPrograms()` | src/app/tunnel/painter.ts | The loading tunnel (two passes): the raymarched rune-stone bore with mist, windows on the nebula, sparks and the land at its far end; then bloom from its mipmaps, chromatic aberration, vignette, grain and the burst's flash | uniforms `uTravel`, `uSpeed`, `uNear` (load progress), `uBurst`, `uFlash`, `uCalm`; textures rune, mist, nebula, the title's still. New because it runs before three.js and the game's code are loaded, in its own worker on its own WebGL 2 canvas, so the world's loading never stutters it; no kind here can draw without the game's renderer |
+
 ## From packages (not ours to add to)
 
 Actors (people's and animals' bodies, garments, hair), @futuremagic/vegetation (trees and shrubs), @futuremagic/stage

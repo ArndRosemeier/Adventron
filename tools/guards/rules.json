@@ -24,9 +24,10 @@
       "id": "new Worker",
       "pattern": "\\bnew\\s+Worker\\s*\\(",
       "only": [
-        "src/workers/pool.ts"
+        "src/workers/pool.ts",
+        "src/app/tunnel/tunnel.ts"
       ],
-      "why": "workers are created by the one worker pool"
+      "why": "workers are created by the one worker pool (and the loading tunnel its own one, started with the title before the pool's code is loaded)"
     },
     {
       "id": "new Material",

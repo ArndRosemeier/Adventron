@@ -203,6 +203,15 @@ export class WorldJobs {
   }
 }
 
+/**
+ * A world worker that lays out the land of a seed (A2) off the page's thread, started as soon as the seed may be
+ * wanted (the title's choices): its pool, which then serves that world's jobs, and the layout it answers.
+ */
+export function layLand(seed: number, setting: string): { readonly pool: WorldPool; readonly laid: Promise<import('./world.worker').LaidOut> } {
+  const pool = createWorldPool();
+  return { pool, laid: pool.run({ kind: 'lay', seed, setting }) as Promise<import('./world.worker').LaidOut> };
+}
+
 /** Resolves once `test()` holds (checked every 20 ms): for loading steps that wait on worker results. */
 export async function until(test: () => boolean): Promise<void> {
   while (!test()) await new Promise((r) => setTimeout(r, 20));

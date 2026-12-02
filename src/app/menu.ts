@@ -19,8 +19,6 @@ export interface MenuHost {
   paused(open: boolean): void;
   /** The clock, hours 0..24 (not a setting: it only moves the sun now). */
   hour: number;
-  /** The world's seed, shown beside the version (so a picture of a problem names its world). */
-  readonly seed?: string;
 }
 
 type Layout = ReadonlyMap<string, string> | undefined;
@@ -33,10 +31,11 @@ export class Menu {
   /** The key slot waiting for a key press. */
   private rebinding: { action: Action; slot: 0 | 1 } | null = null;
   private layout: Layout;
+  private readonly version = el('span', { className: 'version', textContent: `v${versionLabel}` });
 
   constructor(private readonly store: SettingsStore, private readonly host: MenuHost) {
     const corner = el('div', { id: 'corner' },
-      el('span', { className: 'version', textContent: `v${versionLabel}${host.seed ? ` · seed ${host.seed}` : ''}` }),
+      this.version,
       el('button', { textContent: "What's new", onclick: () => this.showDialog('news') }),
       el('button', { textContent: 'Settings', title: 'Escape', onclick: () => this.showDialog('settings') }),
     );
@@ -60,6 +59,11 @@ export class Menu {
       el('div', { className: 'head' }, el('h2', { textContent: title }), el('button', { className: 'close', textContent: '×', title: 'Close (Escape)', onclick: () => this.showDialog(null) })),
       ...content);
     return shadeAround(box, () => this.showDialog(null), kind === 'news');
+  }
+
+  /** The world's seed, shown beside the version once it is built (so a picture of a problem names its world). */
+  nameWorld(seed: string): void {
+    this.version.textContent = `v${versionLabel} · seed ${seed}`;
   }
 
   private get open(): boolean {

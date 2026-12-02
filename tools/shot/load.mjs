@@ -1,7 +1,11 @@
 /**
  * Load-time probe (F4, A7; a slow check run after `npm run build`): `node tools/shot/load.mjs ["?query"] [--record]`.
- * Opens the game as a player does (presses a key at the title's gate, so sound may start), and reports when the title
- * shows, when the world is playable (`__mwReady`), and what was downloaded until then, by folder. It fails when the
+ * Opens the game as a player does (presses a key at the title's gate, so sound may start, then New game: the world is
+ * built only once a game is chosen), and reports when the title shows, when the world is playable (`__mwReady`), from
+ * the page's load and from the press, how smoothly the loading tunnel ran (`[tunnel]`), the page's longest task while
+ * loading, and what was downloaded until then, by folder. LOAD_PRESS=<s>: New game that long after the gate (a player
+ * reads the menu first; the chosen land is laid out meanwhile). LOAD_CONTINUE=1: times Continue instead: a first
+ * start plays a moment and leaves (the game saves), the page opens again, and Continue is pressed. It fails when the
  * start downloads music other than the title's own theme (music streams: a piece loads when it first plays), or when
  * LIMIT_TITLE / LIMIT_READY (seconds, default 1 and 20, the F4 marks on the reference machine, and 30 to play for the
  * WebGL fallback timed on a GPU (SHOT_GPU with "?gl"); SwiftShader in the cloud
@@ -49,7 +53,7 @@ if (process.env.LOAD_JOBS) await page.addInitScript(() => { window.__mwJobLog = 
 const steps = [];
 page.on('console', (m) => {
   const t = m.text();
-  if (/^\[(load|packs|title|diag)\]/.test(t)) console.log(`  ${t}`);
+  if (/^\[(load|packs|title|diag|tunnel)\]/.test(t)) console.log(`  ${t}`);
   const s = /^\[load\] ([\d.]+) s: (.*)$/.exec(t);
   if (s) steps.push({ at: Number(s[1]) * 1000, name: s[2] });
 });
@@ -63,8 +67,30 @@ page.on('requestfinished', async (r) => {
   got.push({ path, bytes, ready });
 });
 
+const url = base + (query.startsWith('?') ? query : '?' + query);
+/** Clicks a title button once it is there (`.t-btn` in the menu: New game is the panel's second, Continue its first). */
+const press = (continuing) => page.evaluate((c) => new Promise((done) => {
+  const go = () => { const b = document.querySelector(c ? '.t-menu .t-btn.primary:not([hidden])' : '.t-menu .t-btn:nth-child(2)'); if (b) { b.click(); window.__pressedAt = performance.now(); done(true); } else setTimeout(go, 50); };
+  go();
+}), continuing);
+if (process.env.LOAD_CONTINUE) {
+  // A game to continue: started, played a moment, left (pagehide saves it).
+  await page.goto(url);
+  await page.waitForSelector('.t-gate', { timeout: 60000 });
+  await page.keyboard.press('Space');
+  await press(false);
+  await page.waitForFunction(() => window.__mwReady === true, null, { timeout: Number(process.env.LOAD_WAIT ?? 300) * 1000 });
+  await page.waitForTimeout(4000);
+  console.log('a game to continue: played and left');
+}
+// The page's longest tasks while loading (the tunnel runs in its own worker, but a long task still holds the page).
+await page.addInitScript(() => {
+  window.__longest = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!window.__mwReady) window.__longest.push(e.duration); }).observe({ type: 'longtask', buffered: true }); } catch {}
+});
+
 const t0 = Date.now();
-await page.goto(base + (query.startsWith('?') ? query : '?' + query));
+await page.goto(url);
 console.log('page loaded', ((Date.now() - t0) / 1000).toFixed(1));
 // `LOAD_PROFILE=1`: where the main thread's time goes in each loading step (profile.mjs), from the page's load on.
 const stopProfile = process.env.LOAD_PROFILE ? await profile(page) : null;
@@ -78,9 +104,23 @@ const painted = seen === null ? null : await page.evaluate(() => new Promise((do
 const gate = seen === null ? null : painted !== null ? painted / 1000 : seen;
 if (gate !== null) await page.keyboard.press('Space');
 if (gate !== null) console.log(`title ${gate.toFixed(2)} (first paint; the probe saw it at ${seen.toFixed(2)})`);
-const came = await page.waitForFunction(() => window.__mwReady === true, null, { timeout: Number(process.env.LOAD_WAIT ?? 300) * 1000 }).then(() => true, () => false);
+if (gate !== null) {
+  await page.waitForTimeout(Number(process.env.LOAD_PRESS ?? 0) * 1000);
+  await press(!!process.env.LOAD_CONTINUE);
+}
+const pressed = Date.now();
+console.log(`${process.env.LOAD_CONTINUE ? 'Continue' : 'New game'} pressed`, ((pressed - t0) / 1000).toFixed(1));
+// (Waited for across a reload: a Continue that restarts the page.)
+let came = false;
+for (const end = Date.now() + Number(process.env.LOAD_WAIT ?? 300) * 1000; !came && Date.now() < end;) {
+  came = await page.waitForFunction(() => window.__mwReady === true, null, { timeout: end - Date.now() }).then(() => true, () => false);
+}
 const playable = came ? (Date.now() - t0) / 1000 : Infinity;
-console.log('playable', playable.toFixed(1));
+// (The press as the page took it: the probe's own clock lags while the page is busy.)
+const inPage = came ? await page.evaluate(() => (window.__pressedAt === undefined ? null : (performance.now() - window.__pressedAt) / 1000)) : null;
+console.log('playable', playable.toFixed(1), `(${((Date.now() - pressed) / 1000).toFixed(1)} s after the press${inPage === null ? '' : `, ${inPage.toFixed(1)} s by the page's clock`})`);
+const longest = came ? await page.evaluate(() => [...(window.__longest ?? [])].sort((a, b) => b - a)) : [];
+if (longest.length) console.log(`page tasks over 50 ms while loading: ${longest.length}, the longest ${longest.slice(0, 5).map((d) => d.toFixed(0)).join(', ')} ms`);
 ready = true;
 // The shader builds before play (the monitor's warm-up), the costliest first: what 'Preparing shaders' spends.
 const builds = came ? await page.evaluate(() => {

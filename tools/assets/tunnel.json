@@ -1,0 +1,9 @@
+{
+  "note": "The loading tunnel's wall textures (public/tunnel/*.webp, src/app/tunnel). Made 2026-12-02 with meta/muse-image through OpenRouter at 1024x1024 (returned 1600x1600 WebP), scaled to 1024 and made seamless by blending each with its half-offset copy (border band 35%). Regenerate with the same prompts.",
+  "model": "meta/muse-image",
+  "textures": {
+    "rune": "Seamless tileable texture, flat top-down orthographic, evenly lit: ancient weathered dark grey stone covered in densely carved glowing runes and arcane sigils, the carved grooves glowing faint teal-cyan light, fine cracks, no perspective, no vignette, no single focal point, uniform detail across the whole image, game texture",
+    "mist": "Seamless tileable texture, evenly distributed: swirling ethereal magical mist, wisps and curls of luminous smoke, soft teal, violet and pale gold on near-black, flowing streaks, no focal point, no vignette, uniform across the whole image, game texture",
+    "nebula": "Seamless tileable texture, evenly distributed: deep space nebula with dense small stars, glowing gas clouds in deep blue, violet and teal with faint gold dust, no planets, no bright single focal point, no vignette, uniform across the whole image, game texture"
+  }
+}

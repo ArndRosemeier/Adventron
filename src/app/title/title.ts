@@ -1,33 +1,15 @@
 /**
- * The title animation as a whole (plan D46, O18): the page (TitleScreen), the camera's fly-over
- * (TitleCamera), the toys (Toys), the music, and the jump into the game. The title is the loading screen in
- * disguise: it shows at once over the painted still while main.ts builds the world, flies over the real
- * start region once that is built, and dives down to the hero when New game is pressed (waiting for the
- * world if it is not ready yet). Calm motion keeps the still picture and fades into the game instead.
+ * The title as a whole (plan D46, O18): the page (TitleScreen) over its painted still, the music, and the way into
+ * the game. Nothing of the world is built while it shows: the world is built once, for the game chosen (New game or
+ * Continue), while the loading tunnel (../tunnel) carries the player through to it, and the tunnel's burst of light
+ * opens on the hero. It is also the loading screen (`set`, `done`, `fail`), so main.ts speaks to it as to the plain one.
  */
 import { loadLocal, saveLocal } from '../../persist/local';
-import { onKeyDown } from '../../input/keys';
 import type { Sound } from '../sound';
-import type { PerspectiveCamera } from 'three/webgpu';
+import { Tunnel } from '../tunnel/tunnel';
 import { dayOf, drawTitle, titleSeed, type TitleDraw } from './draw';
-import { CodeWatch, SECRET, type People } from './lines';
-import type { Orbit, Pose } from './route';
-import type { TitleCamera } from './TitleCamera';
+import type { People } from './lines';
 import { TitleScreen } from './TitleScreen';
-import type { Toys, ToyWorld } from './Toys';
-
-/** What the title needs of the game once the view exists. */
-export interface TitleWorld {
-  readonly camera: PerspectiveCamera;
-  readonly orbit: Orbit;
-  readonly toys: ToyWorld;
-  /** Where the game's camera will be, behind the hero. */
-  heroView(): Pose;
-  /** The title is over: the game takes the camera and the keys. */
-  begin(people: People['id'] | null): void;
-  /** New game was pressed (perhaps long before the world is ready): get what follows the dive ready. */
-  chose?(people: People['id'] | null): void;
-}
 
 export interface TitleMenus {
   openSettings(): void;
@@ -36,19 +18,19 @@ export interface TitleMenus {
   toggleSound(): void;
 }
 
+/** What was chosen on the title: a new game (with a people picked on the card, if any), or the saved one. */
+export type TitleChoice = { readonly kind: 'new'; readonly people: People['id'] | null } | { readonly kind: 'continue' };
+
 const COUNTER = 'titleCount';
 
 export class Title {
   readonly draw: TitleDraw;
   readonly screen: TitleScreen;
-  private cam: TitleCamera | null = null;
-  private toys: Toys | null = null;
-  private world: TitleWorld | null = null;
-  private built = false;
-  private playable = false;
-  private wanted: { people: People['id'] | null } | null = null;
+  private readonly tunnel: Tunnel;
+  private chosen: TitleChoice | null = null;
+  private readonly answer: Promise<TitleChoice>;
+  private answered: (c: TitleChoice) => void = () => {};
   private over = false;
-  private continued = false;
 
   /** This start's draw: today's date and how many titles were shown before (kept in the browser). */
   static drawToday(): TitleDraw {
@@ -57,120 +39,72 @@ export class Title {
     return drawTitle(titleSeed(dayOf(new Date()), n));
   }
 
-  /** `resuming`: the page restarted to load a save (Continue): no gate, no opening, straight to waiting for it. */
-  constructor(draw: TitleDraw, private readonly sound: Sound, menus: TitleMenus, readonly calm: boolean, resuming = false) {
+  constructor(draw: TitleDraw, private readonly sound: Sound, menus: TitleMenus, readonly calm: boolean) {
     this.draw = draw;
     console.info(`[title] ${draw.still}, ${draw.weather}, ${draw.hour.toFixed(1)} h`);
-    this.screen = new TitleScreen(draw, { start: (p) => this.start(p), settings: () => menus.openSettings(), news: () => menus.whatsNew(), toggleSound: () => menus.toggleSound(), sound }, calm, resuming);
-    if (resuming) { this.wanted = { people: null }; this.continued = true; }
+    this.answer = new Promise((r) => { this.answered = r; });
+    this.screen = new TitleScreen(draw, { start: (p) => this.choose({ kind: 'new', people: p }), settings: () => menus.openSettings(), news: () => menus.whatsNew(), toggleSound: () => menus.toggleSound(), sound }, calm);
+    // The way in is made now, hidden: its pictures load and its shaders build while the title shows.
+    this.tunnel = new Tunnel(`${import.meta.env.BASE_URL}title/${draw.still}.webp`, calm);
     sound.playMusic('music/title');
-    // Sound is allowed after the first press, which also opens the title; the pointer leans the view.
+    // Sound is allowed after the first press, which also opens the title.
     const firstPress = () => {
       sound.allow();
-      if (this.screen.begun) return;
       this.screen.wake();
-      this.goIfAsked();
     };
     this.screen.root.ownerDocument.addEventListener('pointerdown', firstPress, { once: true });
-    const code = new CodeWatch(SECRET);
-    onKeyDown((e) => {
-      firstPress();
-      if (!this.over && code.heard(e.code)) this.toys?.dragon();
-    });
-    this.screen.toys.addEventListener('pointermove', (e) => this.cam?.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
-    this.screen.toys.addEventListener('click', (e) => { if (this.built && !this.calm) this.toys?.click(e.clientX, e.clientY); });
+    this.screen.root.ownerDocument.addEventListener('keydown', firstPress, { once: true });
   }
 
-  /** A saved game exists: the menu offers to continue it (`go` restarts the page with it loaded). */
-  offerContinue(label: string, go: () => void): void {
-    if (!this.wanted) this.screen.offerContinue(label, go);
+  /** A saved game exists: the menu offers to continue it. */
+  offerContinue(label: string): void {
+    this.screen.offerContinue(label, () => this.choose({ kind: 'continue' }));
   }
 
-  /** This start loads a save: no menu choice is left, the title dives to it once the world is built. */
-  continuing(label: string): void {
-    this.wanted = { people: null };
-    this.continued = true;
-    this.screen.continuing(label);
+  /** What the player chose (New game or Continue); the world is built for it once, after. */
+  choice(): Promise<TitleChoice> {
+    return this.answer;
   }
 
-  /** The save asked for could not be loaded after all: the menu is back, a new game is chosen there. */
-  notContinuing(): void {
-    if (!this.continued) return;
-    this.wanted = null;
-    this.continued = false;
-    this.screen.notContinuing();
-  }
-
-  /** True while the title holds the camera. */
+  /** True while the title (or its tunnel) holds the view: the game is not yet in play. */
   get holding(): boolean { return !this.over; }
 
-  /** The view exists: the fly-over takes the camera (placed at once, so the world loads around it). */
-  async attach(world: TitleWorld): Promise<void> {
-    // The camera and the toys use three.js: loaded with the game, not with the title's first picture.
-    const [{ TitleCamera }, { Toys }] = await Promise.all([import('./TitleCamera'), import('./Toys')]);
-    this.world = world;
-    if (this.wanted && !this.continued) world.chose?.(this.wanted.people);
-    this.cam = new TitleCamera(world.camera, world.orbit);
-    this.cam.fly(0);
-    if (!this.calm) this.toys = new Toys(this.screen.toys, world.camera, world.toys, this.draw.seed, { toast: (t) => this.screen.toast(t), sound: this.sound });
-  }
-
-  /** True once the live land shows. */
-  get live(): boolean { return this.built; }
-
-  /** The land and its trees are built: the live fly-over replaces the still, and comes closer over time. */
-  landReady(): void {
-    if (this.built) return;
-    this.built = true;
-    this.screen.live();
-    this.cam?.closer();
-  }
-
-  /** Everything is built : the game can start, and does if it was asked for. */
-  worldReady(): void {
-    this.landReady();
-    this.playable = true;
-    this.screen.done();
-    this.goIfAsked();
-  }
-
-  /** Into the game if it was asked for, the world is ready and the title has begun. */
-  private goIfAsked(): void {
-    if (this.playable && this.wanted && this.screen.begun) this.go(this.wanted.people);
-  }
-
   /** Each frame while active (before the game's own update). */
-  run(dt: number): void {
+  beat(dt: number): void {
     this.sound.tick(dt);
-    if (this.over) return;
-    this.cam?.fly(dt);
-    // The toys belong to the live world, not the painted still.
-    if (this.built) this.toys?.frame(dt);
   }
 
-  private start(people: People['id'] | null): void {
-    if (this.screen.leaving || this.wanted) return;
-    this.wanted = { people };
-    this.world?.chose?.(people);
-    if (this.playable) this.go(people);
-    else this.screen.waiting(people);
+  // The loading screen's part (main.ts): before the choice on the title's build line, after it under the tunnel.
+  set(step: string): void {
+    if (this.chosen) this.tunnel.set(step);
+    else this.screen.set(step);
   }
 
-  /** Into the game: the dive (or with calm motion a fade), then the game begins. */
-  private go(people: People['id'] | null): void {
-    const world = this.world;
-    if (!world || !this.cam || this.screen.leaving) return;
-    this.screen.leave();
+  done(): void {
+    this.screen.done();
+  }
+
+  fail(title: string, detail: string): void {
+    this.screen.fail(title, detail);
+    this.tunnel.failWith(title, detail);
+  }
+
+  /** The world is built: the tunnel rushes to its end and bursts into light, and the game begins under it. */
+  worldReady(begin: () => void): void {
     this.sound.fadeMusic(0, 6, true);
-    const land = () => {
+    if (!this.calm) this.sound.play('dive');
+    this.tunnel.finish(() => {
       this.over = true;
-      this.screen.close();
-      world.begin(people);
-    };
-    if (this.calm) { land(); return; }
-    this.sound.play('dive');
-    const to = world.heroView();
-    console.info(`[title] dive from ${this.cam.pose.at.map(Math.round)} to ${to.at.map(Math.round)}`);
-    this.cam.diveTo(to, land);
+      begin();
+    });
+  }
+
+  private choose(c: TitleChoice): void {
+    if (this.chosen || this.screen.leaving) return;
+    this.chosen = c;
+    this.screen.leave();
+    // Into the way: it fades in over the title, which then goes.
+    this.tunnel.appear(() => this.screen.close());
+    this.answered(c);
   }
 }
