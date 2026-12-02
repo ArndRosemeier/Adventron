@@ -54,9 +54,9 @@
     "shot:crowd": "node tools/shot/crowd.mjs"
   },
   "dependencies": {
-    "@actors/animal": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.1/actors-animal-0.39.1.tgz",
-    "@actors/core": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.1/actors-core-0.39.1.tgz",
-    "@actors/generator": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.1/actors-generator-0.39.1.tgz",
+    "@actors/animal": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.2/actors-animal-0.39.2.tgz",
+    "@actors/core": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.2/actors-core-0.39.2.tgz",
+    "@actors/generator": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.2/actors-generator-0.39.2.tgz",
     "@futuremagic/aims": "file:vendor/assetgenerator/packages/aims",
     "@futuremagic/audio": "file:vendor/assetgenerator/packages/audio",
     "@futuremagic/body": "file:vendor/assetgenerator/packages/body",
