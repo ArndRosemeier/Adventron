@@ -10,8 +10,8 @@
  */
 import { StruckBody } from './struckBody';
 import { Euler, Frustum, Group, Matrix4, Quaternion, Sphere, Vector3, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
-import { deriveSeed, smoothstep } from '@futuremagic/core';
-import { createPose as actorsPose, type Pose as ActorsPose } from '@actors/core';
+import { angleDiff, deriveSeed, smoothstep } from '@futuremagic/core';
+import { blendPoses, copyPose, createPose as actorsPose, lodForDistance, type Pose as ActorsPose } from '@actors/core';
 import { Character } from '@actors/generator';
 import { nodeMaterials } from '@actors/three/webgpu';
 import { cpuSearch } from '@futuremagic/motion';
@@ -59,9 +59,21 @@ interface Shown {
   /** The meshes that cast a shadow when near, and whether they do now. */
   readonly casts: readonly Mesh[];
   shadow: boolean;
-  /** Time not yet shown (a body far off is posed only every few frames, by all of it), s; frames since it last was. */
+  /** Time not yet worked out (a body far off is worked out only every few frames, by all of it), s; frames since it last was. */
   owed: number;
   tick: number;
+  /**
+   * Shown every frame however seldom it is worked out: from the pose and place shown when it last was (`from`) to the
+   * one worked out then (`to`), over `span` s (the frames till it is worked out again), `since` s of it gone.
+   */
+  readonly from: ActorsPose;
+  readonly to: ActorsPose;
+  readonly fromAt: { x: number; y: number; z: number; yaw: number };
+  readonly toAt: { x: number; y: number; z: number; yaw: number };
+  span: number;
+  since: number;
+  /** Its detail level now (Actors' levels: whole, plainer, one crowd mesh). */
+  lod: number;
   /** Where in the posing round it falls (so bodies posed every few frames are spread over them, not all on one). */
   readonly phase: number;
   /** The body under blows (made at the first). */
@@ -71,7 +83,7 @@ interface Shown {
 }
 
 /** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
-interface Known { readonly look: PersonLook; x: number; y: number; z: number; yaw: number; /** When last drawn whole (s of the crowd's clock). */ wholeAt: number }
+interface Known { readonly look: PersonLook; x: number; y: number; z: number; yaw: number; /** When last drawn whole (s of the crowd's clock). */ wholeAt: number; /** Sitting at what they do. */ sitting: boolean }
 
 /** A figure that takes over from a body drawn whole this little while ago stands at once, s. */
 const JUST_WHOLE = 1;
@@ -79,7 +91,7 @@ const JUST_WHOLE = 1;
  * The posing budget, ms a frame: once posing the crowd costs more, bodies beyond POSED_ALWAYS are posed every few
  * frames (by turns, each by all the time since), as many frames apart as it takes to keep within it (at most POSED_RARELY).
  */
-const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
+const POSE_BUDGET = 2.5, POSED_ALWAYS = 6, POSED_RARELY = 5;
 /** How often who is drawn is weighed again, s. */
 const REWEIGH = 0.5;
 /** How far round a body (m) another keeps clear of it, and of the hero. */
@@ -99,11 +111,27 @@ const SQUEEZE_HARD = 5;
 /** A body's bounds for whether it is in view (m, round its middle). */
 const BODY_SPHERE = 1.2;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
-const SHADOW_FAR = 25, SHADOW_KEEP = 3;
+const SHADOW_FAR = 16, SHADOW_KEEP = 2;
 /** How long a hand takes to go from relaxed to open on what it takes up, or back (s). */
 const RELAX_TIME = 0.2;
-/** A body is posed every frame nearer than the first, every second frame nearer than the second, else every fourth. */
-const POSED_EVERY: readonly (readonly [number, number])[] = [[15, 1], [40, 2], [Infinity, 4]];
+/**
+ * A body is worked out (motion matched, its feet held) every frame nearer than the first, every second frame nearer
+ * than the second, else every third; it is shown every frame all the same, eased from one worked-out pose to the next.
+ */
+const POSED_EVERY: readonly (readonly [number, number])[] = [[6, 1], [25, 2], [Infinity, 3]];
+/**
+ * Actors' detail levels (whole, plainer, one crowd mesh) at the pack's distances times LOD_BIAS (the crowd level, one draw a body,
+ * for all but the nearest few); a body changes level only once LOD_HOLD m past the distance, so none flickers between two.
+ */
+const LOD_BIAS = 0.5, LOD_HOLD = 1.5;
+
+/** The detail level for a body `d` m off that is at level `now`: Actors' own for the distance, once LOD_HOLD past its edge. */
+function heldLevel(lods: Parameters<typeof lodForDistance>[0], d: number, now: number): number {
+  const want = lodForDistance(lods, d, LOD_BIAS);
+  if (want > now) return lodForDistance(lods, d - LOD_HOLD, LOD_BIAS) > now ? want : now;
+  if (want < now) return lodForDistance(lods, d + LOD_HOLD, LOD_BIAS) < now ? want : now;
+  return now;
+}
 
 /** The things lying at a work place (an anvil's hammer and tongs, a forge's tongs), drawn while nobody has them in hand. */
 interface AnvilTools { readonly right: Object3D | null; readonly left: Object3D | null }
@@ -231,7 +259,7 @@ export class PeopleBodies {
   /** Starts loading person `id` in `look` (theirs, written by hand or generated: src/setting/classic/lookOf.ts); drawn from their first frame once ready. */
   add(id: string, look: PersonLook): void {
     if (this.known.has(id)) return;
-    this.known.set(id, { look, x: NaN, y: 0, z: NaN, yaw: 0, wholeAt: -Infinity });
+    this.known.set(id, { look, x: NaN, y: 0, z: NaN, yaw: 0, wholeAt: -Infinity, sitting: false });
     if (!this.viewer) this.start(id, look);
   }
 
@@ -267,13 +295,15 @@ export class PeopleBodies {
   /** Everyone not drawn whole, between FIGURES_NEAR and FIGURES_FAR of (`x`, `z`), stands as a figure. */
   private farTier(dt: number, x: number, z: number): void {
     if (!this.added && this.known.size) { this.added = true; void this.stage.add(this.group); }
+    if (this.known.size) void this.figures.bake(this.stage, this.renderer);
+    this.figures.beginFrame(dt);
     for (const [id, k] of this.known) {
       if (!Number.isFinite(k.x) || this.shown.get(id)?.place.visible) continue;
       const d = Math.hypot(k.x - x, k.z - z);
       // (The body's yaw: 0 faces +z, the game's −z.)
-      if (figureAt(d)) this.figures.standFigure(id, k.look, k.x, k.y, k.z, k.yaw + Math.PI, this.clock - k.wholeAt < JUST_WHOLE);
+      if (figureAt(d)) this.figures.standFigure(id, k.look, k.x, k.y, k.z, k.yaw + Math.PI, this.clock - k.wholeAt < JUST_WHOLE, k.sitting);
     }
-    this.figures.placeFigures(dt, x, z);
+    this.figures.placeFigures(x, z);
   }
 
   private start(id: string, look: PersonLook): void {
@@ -288,7 +318,11 @@ export class PeopleBodies {
     const ch = await Character.load({ pack: HUMAN_PACK, renderer: this.renderer, materials: nodeMaterials, clipLibraries: false, shareWith: lead, config: lookPatch(look, seed) });
     if (!this.loading.has(id)) { ch.dispose(); return; }
     await ch.play(null);
-    ch.setLod(0);
+    // (Posed every frame at every level: Actors would step the crowd level's bones only every second frame.)
+    ch.actor.animationSteps = [];
+    // (At the crowd level one draw a body: skirts and coat tails merged with the rest, and no eyes, too small to see.)
+    ch.actor.crowdSkirts = true;
+    ch.actor.crowdEyes = false;
     const fitted = ch.actor.fittedSkeleton;
     if (!fitted) throw new Error('no fitted skeleton');
     const rig = bodyRig(fitted as unknown as FittedLike);
@@ -303,13 +337,16 @@ export class PeopleBodies {
     // Compiled with the person (every held thing is of one kind, the town's building shader: one compiled, all are).
     const hammer = buildThing('hammer');
     place.add(hammer);
-    await preparePeople(this.stage, place);
+    // Every detail level compiled before it is drawn (each is its own meshes; one first chosen in play would build its
+    // shaders on the render path).
+    for (let k = ch.lods.length - 1; k >= 0 && this.loading.has(id); k--) { ch.setLod(k); await preparePeople(this.stage, place); }
     hammer.removeFromParent();
     if (!this.loading.delete(id)) { ch.dispose(); freeThing(hammer); return; }
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, room: null, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12, struck: new StruckBody(() => ch.actor, place) });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, room: null,
+      from: actorsPose(rig.full, rig.rootFull), to: actorsPose(rig.full, rig.rootFull), fromAt: { x: 0, y: 0, z: 0, yaw: 0 }, toAt: { x: 0, y: 0, z: 0, yaw: 0 }, span: 0, since: 0, lod: 0, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12, struck: new StruckBody(() => ch.actor, place) });
   }
 
   /**
@@ -474,52 +511,80 @@ export class PeopleBodies {
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {
     const k = this.known.get(id);
-    if (k) { k.x = state.x; k.y = state.y; k.z = state.z; k.yaw = state.yaw; }
+    if (k) { k.x = state.x; k.y = state.y; k.z = state.z; k.yaw = state.yaw; k.sitting = state.act?.posture === 'sit'; }
     const s = this.shown.get(id);
     if (!s) return;
     if (k) k.wholeAt = this.clock;
-    // Far off: posed every few frames (by the time since), and casting no shadow; beyond POSED_ALWAYS, as the budget allows.
+    // Far off: worked out every few frames (by the time since), and casting no shadow; beyond POSED_ALWAYS, as the
+    // budget allows. Shown every frame all the same, eased between what was worked out (no stutter at any distance).
     const v = this.viewer, d = v ? Math.hypot(state.x - v.x, state.z - v.z) : 0;
-    // (A body reeling or falling is posed every frame.)
+    // (A body reeling or falling is worked out every frame.)
     const every = s.struck.active ? 1 : Math.max(POSED_EVERY.find(([near]) => d < near)![1], d < POSED_ALWAYS ? 1 : this.stride);
     s.owed += dt;
-    if (s.place.visible && (++s.tick + s.phase) % every) return;
+    const first = !s.place.visible;
+    if (first || !((++s.tick + s.phase) % every)) this.workOut(id, s, state, every, dt, first);
+    this.showBody(s, state, d, dt);
+  }
+
+  /** Works out person `id`'s body by all the time owed: where its pose and place go over the next `every` frames. */
+  private workOut(id: string, s: Shown, state: PeopleState, every: number, dt: number, first: boolean): void {
     const t0 = performance.now();
-    if (!s.place.visible) this.figures.dropFigure(id);
-    dt = s.owed;
+    if (first) this.figures.dropFigure(id);
+    const owed = s.owed;
     s.owed = 0;
     const b0 = s.body;
-    const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
-    if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
     // (Seen only in the camera's view: a body held up out of it, behind the camera or round a corner of the view, is put
     // where the game has it rather than left stuck where nobody looks.)
     if (state.seen && this.framed && !this.inView(b0.place.x, b0.place.y, b0.place.z) && !this.inView(state.x, state.y, state.z)) state = { ...state, seen: false };
-    state = this.makeRoom(id, s, state, dt);
+    state = this.makeRoom(id, s, state, owed);
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
-    s.struck.beforeClips();
-    b.update(dt, st);
+    b.update(owed, st);
     // (An empty hand hangs relaxed; one that takes something up opens to close on it, and relaxes again as it lets go.)
-    const ease = Math.min(1, dt / RELAX_TIME);
+    const ease = Math.min(1, owed / RELAX_TIME);
     s.relax[0] += ((b.holdingLeft ? 0 : 1) - s.relax[0]) * ease;
     s.relax[1] += ((b.holding ? 0 : 1) - s.relax[1]) * ease;
-    toFullPose(b.rig, b.pose, s.full.rotations, s.full.root, s.relax);
+    // From what is shown now to what was worked out, over the frames till the next.
+    copyPose(s.full, s.from);
+    toFullPose(b.rig, b.pose, s.to.rotations, s.to.root, s.relax);
+    const f = s.fromAt, p = b.place;
+    f.x = s.place.position.x; f.y = s.place.position.y; f.z = s.place.position.z; f.yaw = s.place.rotation.y;
+    s.toAt.x = p.x; s.toAt.y = p.y; s.toAt.z = p.z; s.toAt.yaw = p.yaw;
+    // (First shown, or come back from far off: where it is at once.)
+    s.span = first ? 0 : every * dt;
+    s.since = 0;
+    this.spent += performance.now() - t0;
+    this.posed++;
+  }
+
+  /** Person `id`'s body as shown this frame: eased toward what was last worked out, at the detail level its distance `d` asks. */
+  private showBody(s: Shown, state: PeopleState, d: number, dt: number): void {
+    s.since += dt;
+    // (Worked out later than foreseen, as the budget allows: the place goes on the way it went rather than stand, up to
+    // as far again; the pose holds.)
+    const k = s.span > 0 ? Math.min(2, s.since / s.span) : 1, t = Math.min(1, k), f = s.fromAt, to = s.toAt;
+    s.struck.beforeClips();
+    blendPoses(s.from, s.to, t, s.full);
     s.ch.actor.setPose(s.full);
-    const p = b.place;
-    s.place.position.copy(p);
-    s.place.rotation.y = p.yaw;
+    const x = f.x + (to.x - f.x) * k, z = f.z + (to.z - f.z) * k;
+    s.place.position.set(x, f.y + (to.y - f.y) * k, z);
+    s.place.rotation.y = f.yaw + angleDiff(f.yaw, to.yaw) * t;
     s.place.visible = true;
+    // Actors' detail levels by distance, each held a little past its edge.
+    const lod = heldLevel(s.ch.lods, d, s.lod);
+    if (lod !== s.lod) { s.lod = lod; s.ch.setLod(lod); }
+    const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
+    if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
     // A body standing at the camera or in the line from it to the hero is not drawn: the view looks past it.
-    s.ch.object.visible = !this.inTheWay(p.x, p.z);
+    s.ch.object.visible = !this.inTheWay(x, z);
     // The eyes on what the head turned to (scene space: the world less the floating origin).
+    const b = s.body;
     s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);
     this.handTools(s, state);
     s.ch.update(dt);
     this.toolsInHand(s);
     s.struck.afterClips(dt);
     this.upright(s, dt);
-    this.spent += performance.now() - t0;
-    this.posed++;
   }
 
   /**
