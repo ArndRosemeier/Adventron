@@ -172,6 +172,7 @@ export const upkeep: UpkeepDef = {
     nothingToMend: 'That all looks sound to me. Come back when you have dented something.',
     mended: 'There. {items}, good as new. That will be {price}.',
     mendTooDear: 'I can do the rest, but not {left} for what you have left. Bring more coin.',
+    supper: 'Supper comes with a room: {price} for the both, and a bed under the eaves. Or sit by the fire, that costs nothing.',
     worn: 'Your {item} is showing wear.',
     battered: 'Your {item} is badly battered. A smith could mend it.',
     broken: 'Your {item} is broken and does you little good. Take it to a smith.',

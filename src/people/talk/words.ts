@@ -9,7 +9,7 @@
  */
 import { englishModule, type EnglishResources } from 'solarpolis-dialogue/english';
 import type { Atom, Evidence, LanguageAdapter, LanguageModule, LanguageSchema, Metadata, Plan } from 'solarpolis-dialogue';
-import type { SayWhen } from '../../setting/contract';
+import type { SayWhen, SeekWords } from '../../setting/contract';
 import type { Slots } from './voice';
 
 /** What the module asks of the host: a person's line at a moment, names, and a claim in words. */
@@ -168,4 +168,49 @@ export function readings(predicates: readonly string[]): ((language: unknown, ra
     for (const [re, act] of rules) if (re.test(text)) return act();
     return null;
   }];
+}
+
+/** What a stranger asks that is not news: the way somewhere, who one is, where they are, work, a room, mending, wares. */
+export type Errand =
+  | { readonly kind: 'who' }
+  | { readonly kind: 'town' }
+  | { readonly kind: 'work' }
+  | { readonly kind: 'way'; readonly place: string; readonly wants?: SeekWords['wants']; readonly word: string }
+  | { readonly kind: 'person'; readonly id: string };
+
+const WHO = /\b(who are you|who might you be|who('?s| is) this|your name|what('?s| is) your name|what are you called|what do they call you|and you are)\b/;
+const TOWN = /\b((what|which) (town|village|hamlet|place|settlement) (is this|is it|am i in|are we in|this is)|where am i|where are we|name of (this|the|your) (town|village|hamlet|place)|this (town|village|hamlet|place) (is )?called|what('?s| is) this (town|village|hamlet|place)|what do you call this (town|village|hamlet|place))\b/;
+const WORK = /\b(work|job|jobs|employment|hire|hiring|labour|labor|errands?|earn (some |a )?(coin|money|living)|make (some )?(coin|money)|need (some )?(coin|money)|any (task|chores?))\b/;
+/** Asking after someone's work is not asking for work. */
+const THEIR_WORK = /\b(your (work|trade|craft|job)|what (do|did) you do|you work|keeps? you busy|for a living)\b/;
+/** Words that make it news, not a way somewhere (foes, weather, strangers): Conversations' readings take those. */
+const NEWS = /\b(goblins?|wolf|wolves|bandits?|trolls?|undead|foes?|beasts?|monsters?|danger|trouble|weather|rain|storms?|news|heard|lost (anything|something))\b/;
+
+/**
+ * What the hero typed, read as an errand of a stranger's (null: none; Conversations' parser reads the rest). `seek` is
+ * the setting's places by their words; `people` those one may ask after by name (id, name), and those known by their
+ * trade ("the weaver") with the place they keep.
+ */
+export function errand(raw: string, seek: readonly SeekWords[], people: readonly { readonly id: string; readonly name: string }[]): Errand | null {
+  const text = ` ${raw.toLowerCase().replace(/[^a-z' -]+/g, ' ').replace(/\s+/g, ' ')} `;
+  if (TOWN.test(text)) return { kind: 'town' };
+  if (WHO.test(text)) return { kind: 'who' };
+  if (WORK.test(text) && !THEIR_WORK.test(text)) return { kind: 'work' };
+  if (NEWS.test(text)) return null;
+  const found = (s: SeekWords) => new RegExp(`\\b(?:${s.words})\\b`).exec(text);
+  let wants: SeekWords | undefined, place: SeekWords | undefined, word = '';
+  for (const s of seek) {
+    const m = found(s);
+    if (!m) continue;
+    if (s.wants) { wants ??= s; continue; }
+    if (!place) { place = s; word = m[0]; }
+  }
+  // "Where is Wenna?": by name (then any place named is where they ask about, not the way to it).
+  const asking = /\b(where|find|seen|looking for|way to|which way)\b/.test(text);
+  if (asking || !place) {
+    for (const p of people) if (new RegExp(`\\b${p.name.toLowerCase()}\\b`).test(text)) return { kind: 'person', id: p.id };
+  }
+  if (!place && wants) { place = wants; word = found(wants)![0]; }
+  if (!place) return null;
+  return { kind: 'way', place: place.place, word, ...(wants?.wants ? { wants: wants.wants } : {}) };
 }

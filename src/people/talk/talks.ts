@@ -19,8 +19,12 @@ import { PEOPLE_SCHEMA } from '../schema';
 import { curveAt } from '@futuremagic/aims';
 import { DAYS } from '../day';
 import { RAINING, factsOf, type Cue } from './facts';
-import { conversationTemperament, fitsMoment, linesOf, spoken, type Slots } from './voice';
-import { adventronEnglish, answer, readings, sentence, type Speaking } from './words';
+import { conversationTemperament, fitsMoment, linesFrom, spoken, type Slots } from './voice';
+import { adventronEnglish, answer, errand, readings, sentence, type Errand, type Speaking } from './words';
+import { settlementName } from '../../world/naming';
+import { homeBuilding } from '../../world/places';
+import { placeKinds } from '../cast';
+import { polyCentroid } from '@futuremagic/settlement';
 
 /** A line the hero heard is said again in their hearing only after this many game minutes, if another will do. */
 const HEARD_AGAIN = 6 * 60;
@@ -46,6 +50,24 @@ export interface Said {
   readonly to?: string;
   readonly text: string;
   readonly moment?: SayWhen;
+  /** What follows once it is said (a night's sleep after a room is taken): the talk is over. */
+  readonly then?: () => void;
+}
+
+/**
+ * What the hero can have of those who keep a trade for travellers (the game's side, src/game/upkeep.ts): a room at an
+ * inn of this town, mending at the smith's. Each says what the keeper answers.
+ */
+export interface Dealings {
+  /** The labels of the hero's asks in a talk. */
+  readonly roomTopic: string;
+  readonly mendTopic: string;
+  /** The hero takes a room at inn `building` of town `town`: the keeper's words, and the night that follows (none: the purse is too light). */
+  room(town: string, building: number): { readonly text: string; readonly then?: () => void };
+  /** The smith mends what the hero wears, as far as the purse goes: their words. */
+  mend(): string;
+  /** An innkeeper asked for food or drink: what it costs (with a room). */
+  supper(): string;
 }
 
 /** A choice the hero can make in a talk: what the hero says, and what it asks. */
@@ -58,7 +80,7 @@ export interface Topic {
    * A deed in words, not a question: the hero offers to go after `about` (one taken or missing) or tries to talk them
    * out of going after `about` (their takers, one who wronged them). The answer is what they make of it.
    */
-  readonly deed?: { readonly kind: 'help' | 'dissuade' | 'join' | 'part'; readonly about: string };
+  readonly deed?: { readonly kind: 'help' | 'dissuade' | 'join' | 'part' | 'room' | 'mend'; readonly about: string };
 }
 
 export class Talks {
@@ -119,9 +141,13 @@ export class Talks {
 
   /** The lines of `def` at `moment` that fit moment `m`, those the hero has not heard lately first (else all of them). */
   private fitting(def: InhabitantDef, moment: SayWhen, m: Moment, t: number): readonly string[] {
-    const fit = linesOf(this.talk, def, moment, (l) => fitsMoment(l, this.talk.fits, m));
-    const fresh = fit.filter((l) => { const h = this.heard.get(l); return h === undefined || t - h > HEARD_AGAIN; });
-    return fresh.length ? fresh : fit;
+    // Their own lines first; once the hero has heard all of those lately (from them or anyone), their temperament's.
+    const sources = linesFrom(this.talk, def, moment, (l) => fitsMoment(l, this.talk.fits, m));
+    for (const fit of sources) {
+      const fresh = fit.filter((l) => { const h = this.heard.get(l); return h === undefined || t - h > HEARD_AGAIN; });
+      if (fresh.length) return fresh;
+    }
+    return sources[0] ?? [];
   }
 
   /** The words of person `id` at `moment`, slots filled, not said again too soon (recorded as said). */
@@ -312,6 +338,58 @@ export class Talks {
     return { ...createEnglishResources({ entities, predicates }), constructions: readings(this.predicates) };
   }
 
+  /** What this settlement is called, as its people say it. */
+  townName(): string {
+    const d = this.society.town.decision, words = this.talk.settlements;
+    return words ? settlementName(this.seed, d.id, !!this.society.town.plan.harbour, words) : 'here';
+  }
+
+  /** What kind of place it is: a town, a village or a hamlet. */
+  townKind(): string {
+    return placeKinds(this.society.town.plan)[0];
+  }
+
+  /** The house `id` lives and works in (none for one away from home). */
+  houseOf(id: string): { readonly id: number; readonly kind: string } | undefined {
+    const h = this.society.residents.get(id)?.home;
+    return h && 'building' in h ? h.building : undefined;
+  }
+
+  /** Whether `id` keeps `place` for travellers: one of the inn's people for the inn, the smith for the smithy. */
+  keeps(id: string, place: 'inn' | 'smithy'): boolean {
+    const r = this.society.residents.get(id), b = this.houseOf(id);
+    if (!r || !b) return false;
+    const tags = r.def.tags;
+    if (place === 'inn') return b.kind === 'inn' && (tags.includes('innkeeper') || tags.includes('inn-staff') || tags.includes('potboy'));
+    return b.kind === 'smithy' && tags.includes('smith');
+  }
+
+  /** Those of this town keeping `place`, not `but`. */
+  keepersOf(place: 'inn' | 'smithy', but?: string): string[] {
+    return [...this.society.residents.keys()].filter((id) => id !== but && this.keeps(id, place) && !('road' in (this.society.residents.get(id)!.home)));
+  }
+
+  /**
+   * Where `place` (a `TalkDef.seek` place) is, nearest to (x, z): its middle, and the house it is (if a house). Null:
+   * there is none here.
+   */
+  placeNear(place: string, x: number, z: number): { readonly x: number; readonly z: number; readonly house?: number } | null {
+    const plan = this.society.town.plan;
+    const nearest = (list: { x: number; z: number }[]) => list.sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0] ?? null;
+    const middle = (poly: readonly number[]) => { const [mx, mz] = polyCentroid(poly as number[]); return { x: mx, z: mz }; };
+    if (place === 'market') return plan.market?.length ? middle(plan.market) : null;
+    if (place === 'well') return nearest(plan.fixtures.filter((f) => f.kind === 'well').map((f) => ({ x: f.x, z: f.z })));
+    if (place === 'harbour') return plan.harbour?.quay.length ? middle(plan.harbour.quay) : null;
+    const [building, trade] = place.split(':');
+    const b = homeBuilding(plan, { building, ...(trade ? { trade } : {}) } as never);
+    return b ? { ...middle(b.poly), house: b.id } : null;
+  }
+
+  /** Those one may ask after by name (id, name). */
+  askable(): { id: string; name: string }[] {
+    return [...this.defs.values()].map((d) => ({ id: d.id, name: d.name }));
+  }
+
   private makeSpeaking(): Speaking {
     const things = this.society.things;
     // A house: the inn, the smithy, or whose house it is (the first of those living there).
@@ -326,7 +404,7 @@ export class Talks {
       if (!m) return undefined;
       const [cx, cz] = this.society.town.plan.centre, dx = Number(m[1]) - cx, dz = Number(m[2]) - cz;
       // (North is −z, east +x.)
-      const way = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((Math.atan2(dx, -dz) / (Math.PI * 2)) * 8 + 8)) % 8];
+      const way = quarter(dx, dz);
       const far = Math.hypot(dx, dz);
       return far < 250 ? `just ${way} of town` : far < 1500 ? `out in the fields ${way} of town` : `a long way ${way} of here`;
     };
@@ -355,6 +433,11 @@ export class Talks {
       },
     };
   }
+}
+
+/** Which way (dx, dz) lies, as one says it: north is -z, east +x. */
+export function quarter(dx: number, dz: number): string {
+  return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((Math.atan2(dx, -dz) / (Math.PI * 2)) * 8 + 8) % 8];
 }
 
 /** The key roles kept, the rest asked for: "where is Wenna?" from "Wenna is at the well". */
@@ -389,6 +472,10 @@ export class HeroTalk {
   /** Where the hero stands (world x, z): the one spoken to turns to them. */
   from?: { readonly x: number; readonly z: number };
   private held = -Infinity;
+  /** What travellers can have of those who keep a trade for them (the game's), when the game offers it. */
+  deals?: Dealings;
+  /** The hero asked to deal with one who keeps wares (the game opens their wares, then clears it). */
+  tradeAsked = false;
 
   constructor(private readonly talks: Talks, private readonly session: PartySession, readonly person: string) {}
 
@@ -428,6 +515,10 @@ export class HeroTalk {
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // Their trouble, if it shows in what they are set on: offer to help, or try to talk them out of it.
     out.push(...this.troubleTopics(t));
+    // What they keep for travellers: a room at the inn, mending at the smith's.
+    const house = this.talks.houseOf(this.person);
+    if (this.deals && house && this.talks.keeps(this.person, 'inn')) out.push({ label: this.deals.roomTopic, act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'room', about: String(house.id) } });
+    if (this.deals && this.talks.keeps(this.person, 'smithy')) out.push({ label: this.deals.mendTopic, act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'mend', about: this.person } });
     // Going out together (plan 4c): ask them along, or let them go their own way.
     const s = this.talks.society;
     if (s.followers.includes(this.person)) out.push({ label: 'You can go your own way now. Thank you.', act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'part', about: this.person } });
@@ -470,6 +561,8 @@ export class HeroTalk {
   /** The hero types `text` at `t`: read by the bounded parser; what it cannot read, the person did not follow. */
   hear(text: string, t: number): Said {
     this.talks.at(t);
+    const asked = errand(text, this.talks.talk.seek ?? [], this.talks.askable());
+    if (asked) return this.errand(asked, t);
     let act: Act;
     try {
       const ctx = { ...this.session.core.context(this.person), addressee: this.person };
@@ -488,12 +581,67 @@ export class HeroTalk {
     this.talks.society.addressed(this.person, t, this.from);
     const s = this.talks.society;
     let moment: SayWhen;
+    if (d.kind === 'room' || d.kind === 'mend') {
+      this.lastWasClaim = false;
+      if (!this.deals) return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'notFollowing', { to: 'hero' }), moment: 'notFollowing' };
+      if (d.kind === 'mend') return { speaker: this.person, to: 'hero', text: this.deals.mend() };
+      const night = this.deals.room(s.town.decision.id, Number(d.about));
+      if (night.then) this.ended = true;
+      return { speaker: this.person, to: 'hero', text: night.text, ...(night.then ? { then: night.then } : {}) };
+    }
     if (d.kind === 'help') { s.offerHelp(this.person, d.about, 'hero', t); moment = 'helpThanks'; }
     else if (d.kind === 'join') moment = s.askAlong(this.person, t) ? 'joinYes' : 'joinNo';
     else if (d.kind === 'part') { s.partFromHero(this.person, t); moment = 'parted'; }
     else moment = s.dissuade(this.person, d.about, 'hero', t) ? 'talkedOut' : 'notTalkedOut';
     this.lastWasClaim = false;
     return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who: this.talks.speaking.name(d.about) }), moment };
+  }
+
+  /**
+   * A stranger's errand, typed: who they are, what this place is, work, the way somewhere (or what is had there, from
+   * one who keeps it: a room, mending, wares), where someone is. Said from what they know and see, in their voice.
+   */
+  private errand(e: Errand, t: number): Said {
+    const talks = this.talks, s = talks.society, me = this.person;
+    this.held = t;
+    s.addressed(me, t, this.from);
+    this.lastWasClaim = false;
+    const say = (moment: SayWhen, slots: Parameters<Talks['lineOf']>[2] = {}): Said => ({ speaker: me, to: 'hero', text: talks.lineOf(me, moment, { to: 'hero', ...slots }), moment });
+    const def = s.residents.get(me)!.def;
+    if (e.kind === 'who') return say('whoIAm', { who: def.name, thing: def.known });
+    if (e.kind === 'town') return say('townIs', { place: talks.townName(), thing: talks.townKind() });
+    if (e.kind === 'person') return this.respond({ function: 'ask', query: { predicate: 'located_at', args: { subject: e.id, place: { $var: 'place' } } } } as Act, t);
+    if (e.kind === 'work') {
+      // What they know of anyone wanting hands; else who would hear of it first.
+      if (talks.talk.claims.hands_wanted) {
+        try {
+          const plan = this.session.core.respond(me, { function: 'ask', query: { predicate: 'hands_wanted', args: { place: { $var: 'place' }, by: { $var: 'by' } } }, speaker: 'hero' } as never);
+          if (plan.results.length) { this.lastWasClaim = true; return { speaker: me, to: 'hero', text: sentence(answer(talks.speaking, plan as never, me, 'hero')) }; }
+        } catch { /* nothing known */ }
+      }
+      const keeper = talks.keepersOf('inn', me).find((id) => s.residents.get(id)!.def.tags.includes('innkeeper')) ?? talks.keepersOf('inn', me)[0];
+      if (keeper) return say('noWork', { who: s.residents.get(keeper)!.def.name, place: talks.placeWords('inn') ?? 'the inn', });
+      return say('dontKnow');
+    }
+    // What they keep themselves: had of them here and now.
+    const house = talks.houseOf(me);
+    if (this.deals && house && (e.wants === 'room' || e.wants === 'food') && talks.keeps(me, 'inn')) {
+      if (e.wants === 'food') return { speaker: me, to: 'hero', text: this.deals.supper() };
+      return this.deed({ kind: 'room', about: String(house.id) }, t);
+    }
+    if (this.deals && e.wants === 'mend' && talks.keeps(me, 'smithy')) return this.deed({ kind: 'mend', about: me }, t);
+    const deals = (s as unknown as { dealsIn?: (id: string, t: number) => string | null }).dealsIn;
+    if (e.wants === 'trade' && deals?.call(s, me, t)) { this.tradeAsked = true; return say('showWares'); }
+    // Else the way there, from where they stand.
+    const w = s.whereabouts(me, t), at = talks.placeNear(e.place, w.x, w.z);
+    const name = talks.placeWords(e.place) ?? talks.talk.names[e.place] ?? `the ${e.place.split(':').pop()}`;
+    if (!at) return say('noPlace', { thing: e.place.split(':').pop() });
+    const inside = w.walking ? undefined : s.placeOf(w.view.place).inside;
+    const far = Math.hypot(at.x - w.x, at.z - w.z);
+    if ((at.house !== undefined && inside === at.house) || (at.house === undefined && far < 10)) return say('pointHere', { place: name });
+    const way = quarter(at.x - w.x, at.z - w.z);
+    if (far < 22) return say('pointNear', { place: name, way });
+    return say('pointWay', { place: name, way, far: far < 60 ? 'not far at all' : far < 150 ? 'a short walk' : far < 400 ? 'a fair walk' : 'a long walk' });
   }
 
   private respond(act: Act, t: number, ends = false): Said {

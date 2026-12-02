@@ -1105,6 +1105,8 @@ export interface UpkeepDef {
     readonly nothingToMend: string;
     readonly mended: string;
     readonly mendTooDear: string;
+    /** An innkeeper asked for food or drink: supper comes with a room (`{price}`). */
+    readonly supper: string;
     /** A worn thing looks so now (`{item}`). */
     readonly worn: string;
     readonly battered: string;
@@ -1610,7 +1612,9 @@ export interface InhabitantDef {
  * `morning`, `evening`, `lateOut` (abroad after dark), `working`, `resting`, `tired`, `afraid` (foes or a fight
  * near, as they believe), `relief` (it is over), `worried` (someone dear in trouble, as they believe), `cheerful`,
  * `sour` (angry or out of sorts), `downcast` (sad), `seeFriend` and `seeRival` (passing someone they like or not),
- * `strangerNear` (muttered as a stranger passes). Going out with the hero (plan 4c): `joinYes` and `joinNo` (asked to come
+ * `strangerNear` (muttered as a stranger passes). Asked by a stranger: `pointWay` ({place} lies {way}, {far}), `pointNear`
+ * ({place} is right there, {way}), `pointHere` (this is {place}), `noPlace` (no {place} here), `whoIAm` ({who} is their
+ * name, {thing} what they are), `townIs` (this is {place}, a {thing}), `noWork` (no work they know of: ask {who} at {place}), `showWares` (asked to deal: look at what they have). Going out with the hero (plan 4c): `joinYes` and `joinNo` (asked to come
  * along), `parted` (told they may go their own way), and leaving of their own accord: `leaveHurt` (a wound), `leaveHome`
  * (trouble at home), `leaveNight` (the day is done); `nursing` (to the hero, come to in their house after they found
  * them fallen and brought them in); `askHelp` (gone up to the hero to ask for help: {who} taken, {foe} by whom).
@@ -1620,6 +1624,7 @@ export const SAY_WHEN = [
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear', 'busy',
   'helpThanks', 'talkedOut', 'notTalkedOut',
   'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp', 'seesThem', 'sawThem', 'guessThem', 'pointTo',
+  'pointWay', 'pointNear', 'pointHere', 'noPlace', 'whoIAm', 'townIs', 'noWork', 'showWares',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 
@@ -1735,6 +1740,21 @@ export interface TalkDef {
    * at eleven at night, "Come in out of the weather" only in the wet to someone out in it). people/talk/voice.ts.
    */
   readonly fits?: readonly LineFit[];
+  /**
+   * What a stranger asks the way to, by the words they type (a case-blind regular expression over whole words) and the
+   * place it is ('inn', 'smithy', 'market', 'well', 'harbour', or a building's kind or `kind:trade`), with what they
+   * want there, if anything: a room (the inn's keepers give one), mending (the smith), dealing (whoever keeps wares).
+   */
+  readonly seek?: readonly SeekWords[];
+  /** How settlements are named (src/world/naming.ts): a first part and a last, those by the sea ending in their own. */
+  readonly settlements?: { readonly starts: readonly string[]; readonly ends: readonly string[]; readonly bySea: readonly string[] };
+}
+
+/** Words for a place someone may ask the way to (`TalkDef.seek`). */
+export interface SeekWords {
+  readonly words: string;
+  readonly place: string;
+  readonly wants?: 'room' | 'mend' | 'trade' | 'food';
 }
 
 /** A claim a line makes about its moment, by its words (a case-blind regular expression), and when that holds. */

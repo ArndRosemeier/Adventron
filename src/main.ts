@@ -86,7 +86,8 @@ import { Camps } from './app/camps';
 import { CampSites } from './app/campSites';
 import type { Land } from './sim/wild';
 import { Character, CLIMB_COST, fallHurt } from './game/character';
-import { uniqueItem } from './game/items';
+import { coinText, findDef, uniqueItem, type Item } from './game/items';
+import { mendAll, takeRoom } from './game/upkeep';
 import { inLava, lavaBurn } from './game/heat';
 import { Breath } from './game/breath';
 import { BreathHud } from './app/breathHud';
@@ -105,7 +106,7 @@ import { heroStart } from './world/town';
 import { woodsOf } from './world/flora';
 import { SoundDirector } from './app/soundDirector';
 import { Speech } from './app/speech';
-import { cap } from './game/words';
+import { cap, fill, listOf } from './game/words';
 import { NameTags } from './app/nameTags';
 import { overHead } from './people/overHead';
 import { LocalChat } from './app/chat';
@@ -568,6 +569,42 @@ export async function start(b: Boot): Promise<void> {
       say: (text, at) => speech.say(text, at),
     };
     const fallen = new Fallen(fightHost, fightHud, notes, fightCue);
+    // A room at an inn, mending at the smith's (game/upkeep.ts): had of their keepers in a talk, typed or picked.
+    if (voices) {
+      const up = setting.upkeep, price = (n: number) => coinText(n);
+      const worth = (it: Item) => findDef(setting.items, it.def)?.value ?? 0;
+      voices.deals = {
+        roomTopic: fill(up.words.roomTopic, { price: price(up.room) }),
+        mendTopic: up.words.repairTopic,
+        supper: () => fill(up.words.supper, { price: price(up.room) }),
+        room: (town, building) => {
+          if (character.coins < up.room) return { text: fill(up.words.roomTooDear, { price: price(up.room) }) };
+          return {
+            text: fill(up.words.roomGiven, { price: price(up.room) }),
+            then: () => {
+              const night = takeRoom(character, hours(), { town, building }, up);
+              if (!night) return;
+              sounds?.coins();
+              // Lying down a while, then the morning: the town's people go on through the night to it.
+              fightHost.still(true);
+              setTimeout(() => {
+                view.sky.day = Math.floor(night.wake / 24);
+                view.sky.hour = night.wake - view.sky.day * 24;
+                fightHost.still(false);
+                notes.say(up.words.slept, 6);
+              }, 1800);
+            },
+          };
+        },
+        mend: () => {
+          const done = mendAll(character, worth, up);
+          if (!done.mended.length && !done.left.length) return up.words.nothingToMend;
+          if (done.mended.length) { sounds?.rang(); armHero(); }
+          const said = done.mended.length ? fill(up.words.mended, { items: listOf(done.mended.map((i) => i.name)), price: price(done.spent) }) : '';
+          return [said, done.left.length ? fill(up.words.mendTooDear, { left: listOf(done.left.map((i) => i.name.toLowerCase())) }) : ''].filter(Boolean).join(' ');
+        },
+      };
+    }
     // The land the camps' foes stand on.
     const campGround: Land = {
       height: (x, z) => drawn.footing(x, z),

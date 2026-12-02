@@ -8,7 +8,7 @@
 import type { TalkDef } from '../setting/contract';
 import type { Residents } from './residents';
 import type { Society } from '../people/society';
-import { Talks, type Among, type HeroTalk, type Said } from '../people/talk/talks';
+import { Talks, type Among, type Dealings, type HeroTalk, type Said } from '../people/talk/talks';
 import type { Speech } from './speech';
 import type { LocalChat } from './chat';
 import { yawTowards } from '../game/walker';
@@ -48,6 +48,8 @@ export class Voices {
   private readonly parted = new Map<string, number>();
   private hero: HeroTalk | null = null;
   private now = 0;
+  /** What travellers can have of the town's keepers (a room, mending): the game's, once it is up. */
+  deals?: Dealings;
   private heroAt = { x: 0, y: 0, z: 0 };
 
   constructor(
@@ -207,6 +209,7 @@ export class Voices {
   private openWith(talks: Talks, id: string): void {
     if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
     this.hero = talks.withHero(id, this.now);
+    this.hero.deals = this.deals;
     this.hero.from = { x: this.heroAt.x, z: this.heroAt.z };
     this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
     const at = this.residents.standing(id);
@@ -232,8 +235,14 @@ export class Voices {
     }
     this.heroSays(text);
     const h = this.hero!;
-    this.show(h.hear(text, this.now));
+    this.answered(h, h.hear(text, this.now));
+  }
+
+  /** What `h`'s person said to the hero: shown, then the talk goes on, or ends (and what follows it, a night's sleep, comes). */
+  private answered(h: HeroTalk, said: Said): void {
+    this.show(said);
     if (h.ended) this.endTalk(false); else this.offerTopics();
+    said.then?.();
   }
 
   /** In a talk: what the hero can say now, offered in the chat. */
@@ -245,8 +254,7 @@ export class Voices {
       pick: () => {
         if (this.hero !== h) return;
         this.heroSays(topic.label);
-        this.show(h.choose(topic, this.now));
-        if (h.ended) this.endTalk(false); else this.offerTopics();
+        this.answered(h, h.choose(topic, this.now));
       },
     })));
   }

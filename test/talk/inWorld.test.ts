@@ -40,12 +40,12 @@ test('every written line is in the world', () => {
   let n = 0;
   for (const [temperament, lines] of Object.entries(talk.lines)) {
     for (const m of SAY_WHEN) assert.ok(lines[m]?.length, `${temperament} has no shared lines for ${m}`);
-    for (const [m, ls] of Object.entries(lines)) for (const l of ls ?? []) { check(`${temperament}.${m}`, l.replace(/\{(them|who|place|foe|thing)\}/g, 'Ann')); n++; }
+    for (const [m, ls] of Object.entries(lines)) for (const l of ls ?? []) { check(`${temperament}.${m}`, l.replace(/\{(them|who|place|foe|thing|way|far|Way|Far|Thing)\}/g, 'Ann')); n++; }
   }
   for (const d of people) {
     const v = d.voice;
     if (!v) continue;
-    for (const [m, ls] of Object.entries(v.says)) for (const l of ls ?? []) { check(`${d.id}.${m}`, l.replace(/\{(them|who|place|foe|thing)\}/g, 'Ann')); n++; }
+    for (const [m, ls] of Object.entries(v.says)) for (const l of ls ?? []) { check(`${d.id}.${m}`, l.replace(/\{(them|who|place|foe|thing|way|far|Way|Far|Thing)\}/g, 'Ann')); n++; }
     for (const l of v.sayings) { check(`${d.id} saying`, l); n++; }
     for (const t of v.topics) for (const l of [t.name, ...t.why]) { check(`${d.id} topic`, l); n++; }
   }

@@ -22,12 +22,18 @@ export const conversationTemperament = (traits: InhabitantDef['traits']) => CONV
  * temperament's, else none.
  */
 export function linesOf(talk: TalkDef, def: Pick<InhabitantDef, 'traits' | 'voice'>, moment: SayWhen, passes?: (line: string) => boolean): readonly string[] {
+  return linesFrom(talk, def, moment, passes)[0] ?? [];
+}
+
+/** Every source of `def`'s lines at `moment` that `passes` leaves something of, in the order `linesOf` prefers them. */
+export function linesFrom(talk: TalkDef, def: Pick<InhabitantDef, 'traits' | 'voice'>, moment: SayWhen, passes?: (line: string) => boolean): (readonly string[])[] {
   const sources = [def.voice?.says[moment], moment === 'musing' ? def.voice?.sayings : undefined, talk.lines[temperamentOf(def.traits)][moment]];
+  const out: (readonly string[])[] = [];
   for (const lines of sources) {
     const kept = passes ? (lines ?? []).filter(passes) : lines ?? [];
-    if (kept.length) return kept;
+    if (kept.length) out.push(kept);
   }
-  return [];
+  return out;
 }
 
 const compiled = new WeakMap<LineFit, RegExp>();
@@ -56,11 +62,17 @@ export interface Slots {
   readonly place?: string;
   readonly foe?: string;
   readonly thing?: string;
+  /** Which way (a quarter: "east") and how far ("a short walk"), pointing someone the way. */
+  readonly way?: string;
+  readonly far?: string;
 }
 
 /** A line with its slots filled; a slot with no value drops its sentence's address (`{them}.` alone becomes "Hm."). */
 export function spoken(line: string, slots: Slots): string {
-  const filled = fillSlots(line, slots as Record<string, string | undefined>);
+  // A slot written capitalised opens a sentence ("{Way}." -> "East."): the value capitalised.
+  const all: Record<string, string | undefined> = { ...slots };
+  for (const [k, v] of Object.entries(slots)) if (typeof v === 'string' && v) all[k[0].toUpperCase() + k.slice(1)] = v[0].toUpperCase() + v.slice(1);
+  const filled = fillSlots(line, all);
   // A line for someone named, said with no one to name: leave the address out ("Morning, {them}!" -> "Morning!").
   // ("{them}, my dear!" -> "My dear!"; "{them}." alone -> "Hm.")
   return filled.replace(/^\s*\{\w+\}\s*[,!.?]?\s*/, '').replace(/,?\s*\{\w+\}/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/^\s*$/, 'Hm.').replace(/^./, (c) => c.toUpperCase());

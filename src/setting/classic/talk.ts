@@ -61,6 +61,14 @@ const warm: Lines = {
   seesThem: ['{who}? Just over there, look.', 'Why, {who}\'s right there.'],
   sawThem: ['I saw {who} at {place} not long ago.', '{who} was at {place} a little while back.'],
   guessThem: ['{who}\'ll be at {place}, this time of day.', 'Try {place}. {who}\'s usually there about now.'],
+  pointWay: ['{place}? Head {way}, love. It\'s {far}.', 'Oh, {place} is {way} of here. {Far}, no more.', 'You want {place}. Go {way}, it\'s {far}.'],
+  pointNear: ['{place}? Just there, off to the {way}. You can\'t miss it.', 'Right there, love, to the {way}. That\'s {place}.'],
+  pointHere: ['You\'re standing in it, love. This is {place}.', 'Why, this is {place}. Welcome.'],
+  noPlace: ['Oh, there\'s no {thing} here, I\'m sorry. We\'re only small.', 'We\'ve no {thing} here, love. I wish we had.'],
+  whoIAm: ['I\'m {who}, {thing}. And who might you be?', 'Name\'s {who}, {thing}. Pleased to meet you.'],
+  townIs: ['This is {place}, love. Our {thing}, and glad to have you in it.', 'You\'re in {place}. Not grand, but kind.'],
+  noWork: ['Work? Not that I know of. Ask {who} at {place}. All the talk goes through there.', 'I\'ve nothing, love, but {who} at {place} hears of everything.'],
+  showWares: ['Have a look, love. Take your time.', 'Here, see what you like.'],
 };
 
 /** Shy: few words, polite, keeps to themselves. */
@@ -114,6 +122,14 @@ const shy: Lines = {
   seesThem: ['Um... {who}\'s just there.', 'Over there, I think. That\'s {who}.'],
   sawThem: ['I saw {who} at {place}... a little while ago.', 'At {place}, I think. Earlier.'],
   guessThem: ['Maybe at {place}? {who} usually is, about now.', '{place}, I think...'],
+  pointWay: ['{place}? That way. {Way}. It\'s {far}.', 'Um, go {way}. {Far}.'],
+  pointNear: ['Just there. To the {way}.', 'Th-that\'s {place}, there. To the {way}.'],
+  pointHere: ['This is {place}.', 'You\'re... in it. This is {place}.'],
+  noPlace: ['There\'s no {thing} here. Sorry.', 'We don\'t have a {thing}. Sorry.'],
+  whoIAm: ['I\'m {who}, {thing}.', 'I\'m {who}, {thing}. Um. Hello.'],
+  townIs: ['{place}.', 'It\'s {place}. A {thing}.'],
+  noWork: ['I don\'t know of any. Maybe {who}, at {place}?', 'Ask {who}. At {place}. Sorry.'],
+  showWares: ['Um. This is what I have.', 'H-have a look.'],
 };
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
@@ -167,6 +183,14 @@ const calm: Lines = {
   seesThem: ['{who} is just there.', 'There, by the others. That\'s {who}.'],
   sawThem: ['{who} was at {place} not long since.', 'I saw {who} at {place} a while ago.'],
   guessThem: ['At this hour, {who} will be at {place}.', 'Try {place}. That\'s {who}\'s way at this hour.'],
+  pointWay: ['{place} lies {way} of here, {far}.', 'Go {way}. {place} is {far}.', 'Head {way} and you\'ll come to {place}. It\'s {far}.'],
+  pointNear: ['{place} is just there, to the {way}.', 'There, to the {way}. That\'s {place}.'],
+  pointHere: ['This is {place}. You\'ve found it.', 'You\'re in {place} now.'],
+  noPlace: ['There\'s no {thing} here, I\'m afraid.', 'We\'ve no {thing} in this place.'],
+  whoIAm: ['I\'m {who}, {thing}. And you?', 'My name is {who}. I\'m {thing}.'],
+  townIs: ['This is {place}. A quiet {thing}, mostly.', '{place}, traveller. You\'re welcome in it.'],
+  noWork: ['None I know of. {who} at {place} would hear before I would.', 'Ask {who}, at {place}. Word of work goes there first.'],
+  showWares: ['Here is what I have. Look as long as you like.', 'Have a look.'],
 };
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
@@ -220,6 +244,14 @@ const brash: Lines = {
   seesThem: ['{who}? Open your eyes. Right there.', 'There. {who}. Can\'t miss them.'],
   sawThem: ['{who} was at {place}. Saw them myself.', 'At {place}, a while ago. Go look.'],
   guessThem: ['{place}. Where else would {who} be?', '{who}? At {place}, this time of day.'],
+  pointWay: ['{place}? Go {way}, then. It\'s {far}. Off you go.', 'Go {way}, it\'s {far}. Even you can\'t miss it.'],
+  pointNear: ['Open your eyes! Right there, to the {way}.', 'That\'s {place}, there, to the {way}. Blind, are you?'],
+  pointHere: ['You\'re in it! This is {place}.', 'This is {place}. Where did you think you were?'],
+  noPlace: ['A {thing}? Here? Ha! No.', 'No {thing} here. Try somewhere bigger.'],
+  whoIAm: ['I\'m {who}, {thing}! Everyone knows me.', 'I\'m {who}, {thing}. And who are you, then?'],
+  townIs: ['This is {place}! Best {thing} on the coast, whatever they tell you.', '{place}. Didn\'t you look where you were going?'],
+  noWork: ['Work? Ask {who} at {place}. I\'m not hiring.', 'Not from me. Go and bother {who} at {place}.'],
+  showWares: ['Best you\'ll find anywhere. Look, then!', 'Go on, look. Then pay.'],
 };
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
@@ -273,6 +305,14 @@ const fretful: Lines = {
   seesThem: ['{who}? Right there! Is something wrong?', 'There, there, that\'s {who}!'],
   sawThem: ['{who} was at {place}! Not long ago. Is something the matter?', 'At {place}, I saw {who}. Why?'],
   guessThem: ['At {place}, surely. {who} always is, this hour.', '{place}, I should think. I hope.'],
+  pointWay: ['{place}? Oh, go {way}. It\'s {far}. Mind the carts!', '{Way}, it\'s {way}. {Far}. Do be careful.'],
+  pointNear: ['There! Just there, to the {way}!', 'Oh, it\'s right there. To the {way}. See?'],
+  pointHere: ['But this is {place}! You\'re in it!', 'This is {place}. Is something wrong?'],
+  noPlace: ['A {thing}? Oh, we\'ve none. Should we have?', 'There\'s no {thing} here. Oh dear.'],
+  whoIAm: ['I\'m {who}, {thing}. Why? Is something wrong?', 'I\'m {who}, {thing}. Why do you ask?'],
+  townIs: ['This is {place}. Didn\'t you know? Are you lost?', '{place}. Just a {thing}. Nothing ever happens. Touch wood.'],
+  noWork: ['Work? Oh, I wouldn\'t know. Ask {who} at {place}, perhaps?', 'I don\'t know of any. {who} might, at {place}.'],
+  showWares: ['Oh! Yes, have a look. Careful, please.', 'Here, look. Is it all right?'],
 };
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
@@ -326,6 +366,14 @@ const gruff: Lines = {
   seesThem: ['There.', '{who}\'s there. Look.'],
   sawThem: ['At {place}. Not long ago.', 'Saw {who} at {place}.'],
   guessThem: ['{place}, likely.', 'Try {place}.'],
+  pointWay: ['Go {way}, {far}.', '{place}? Go {way}. {Far}.'],
+  pointNear: ['There. To the {way}.', 'Right there. {Way}.'],
+  pointHere: ['You\'re in it.', 'This is {place}. Look about you.'],
+  noPlace: ['No {thing} here.', 'Never had a {thing}. Never will.'],
+  whoIAm: ['Name\'s {who}, {thing}.', '{who}. Who\'s asking?'],
+  townIs: ['{place}.', '{place}. A {thing}. That\'s all.'],
+  noWork: ['Ask {who}. At {place}.', 'Not from me. Try {who}, at {place}.'],
+  showWares: ['Look, then.', 'There. Take it or leave it.'],
 };
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
@@ -379,6 +427,14 @@ const merry: Lines = {
   seesThem: ['Ha! {who}\'s right behind you!', 'There! That\'s {who}, over there!'],
   sawThem: ['Saw {who} at {place} just now!', '{who}? At {place}, last I saw!'],
   guessThem: ['{place}, I\'d bet! {who} always is, this hour.', 'Try {place}. Bet you a mug {who}\'s there.'],
+  pointWay: ['{place}? Off you go, {way}! It\'s {far}.', '{place}? Head {way}, friend! {Far}, and there it is.'],
+  pointNear: ['Ha! Right there, to the {way}!', 'Turn round! It\'s just there, to the {way}.'],
+  pointHere: ['Ha! You\'re standing in it! This is {place}.', 'You\'ve found it! This is {place}.'],
+  noPlace: ['A {thing}? Ha, not here, friend!', 'No {thing} here! We make do.'],
+  whoIAm: ['The name\'s {who}, {thing}! At your service. Well, mostly.', 'I\'m {who}, {thing}! And you, friend?'],
+  townIs: ['This is {place}! Finest {thing} you\'ll ever see.', 'You\'re in {place}, friend! Welcome!'],
+  noWork: ['Work? Ha! Ask {who} at {place}. They hear everything.', 'Try {who} at {place}. Tell them I sent you!'],
+  showWares: ['Feast your eyes, friend!', 'Have a look! Bargains, all of it!'],
 };
 
 /** The moments' lines by temperament. */
@@ -457,6 +513,7 @@ export const talk: TalkDef = {
     hero: 'the stranger', inn: 'the inn', smithy: 'the smithy', coins: 'a purse of coins', pipe: 'a pipe', keys: 'a ring of keys', notice: 'a notice', rain: 'raining', clear: 'fair', storm: 'stormy',
     'why:cause': 'what with the raiders about', 'why:coin': 'for the coin in it', 'why:fame': 'to make a name', 'why:restless': 'being restless at home',
     'why:hurt': 'after a bad wound', 'why:made_name': 'having made a name', 'why:had_enough': 'having had enough of it', 'why:home': 'to stay at home', 'why:quarrel': 'after a quarrel over the takings', 'why:called_home': 'called home by trouble there',
+    temple: 'the temple', hall: 'the hall', harbour: 'the harbour', bakery: 'the bakery', mill: 'the mill', stable: 'the stables',
     wolf: 'wolves', goblin: 'goblins', bandit: 'bandits', undead: 'the walking dead', troll: 'a troll',
   },
   // What lines claim about their moment (test/talk/inWorld.test.ts checks every line naming an hour or the weather
@@ -495,4 +552,27 @@ export const talk: TalkDef = {
     { words: 'home before dark|best be in|dark soon', outdoors: true, hours: [15, 21] },
     { words: '^good day\\b|good day to you|good day, then', hours: [6, 19] },
   ],
+  // What a stranger asks the way to (people/talk/words.ts reads it): the first that fits wins, so wants come first.
+  seek: [
+    { words: 'room|bed|beds|lodging|lodgings|sleep|stay the night|for the night|a night|rest my head', place: 'inn', wants: 'room' },
+    { words: 'mend|mended|mending|repair|repaired|fix|fixed|sharpen|dented|notched', place: 'smithy', wants: 'mend' },
+    { words: 'eat|food|hungry|meal|supper|dinner|breakfast|stew|drink|ale|beer|cider|wine|thirsty', place: 'inn', wants: 'food' },
+    { words: 'buy|sell|trade|wares|goods|shop|shops|stall|stalls|purchase|for sale|merchant|merchants|trader|traders', place: 'market', wants: 'trade' },
+    { words: 'inn|tavern|alehouse|taproom|innkeeper', place: 'inn' },
+    { words: 'smith|smithy|forge|blacksmith|anvil|weapons?|swords?|armou?r', place: 'smithy' },
+    { words: 'market|marketplace|square|green', place: 'market' },
+    { words: 'well|water', place: 'well' },
+    { words: 'harbour|harbor|quay|docks?|port|pier|ships?|boats?', place: 'harbour' },
+    { words: 'temple|shrine|chapel|church|priest|healer|healing', place: 'temple' },
+    { words: 'hall|headman|reeve|elder|harbourmaster|in charge', place: 'hall' },
+    { words: 'bakery|baker|bread', place: 'bakery' },
+    { words: 'mill|miller|flour', place: 'mill' },
+    { words: 'stables?|carter|horses?|cart', place: 'stable' },
+  ],
+  settlements: {
+    starts: ['Ash', 'Bram', 'Thorn', 'Wick', 'Holl', 'Elder', 'Stone', 'Fen', 'Wold', 'Brack', 'Cran', 'Dun', 'Gil', 'Lark', 'Oak', 'Rook', 'Sel', 'Tam', 'Wyn', 'Ald', 'Mor', 'Hazel', 'Wil', 'Kes', 'Ellen', 'Bar', 'Cold', 'Red', 'Long', 'Hart'],
+    ends: ['ford', 'wick', 'mere', 'by', 'ton', 'stead', 'well', 'combe', 'ley', 'thorpe', 'bury', 'dale', 'field', 'hurst', 'worth', 'brook', 'stow', 'den'],
+    bySea: ['haven', 'hithe', 'mouth', 'strand', 'wick', 'port'],
+  },
+
 };
