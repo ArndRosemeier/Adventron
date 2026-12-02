@@ -95,7 +95,7 @@ export const INN_PROPS: readonly InnProp[] = [
   },
   {
     model: 'inn_settle',
-    kind: { id: 'settle', extends: 'seat', tags: ['by-hearth'], size: { w: 1.5, d: 0.48, h: 1.3 },
+    kind: { id: 'settle', extends: 'seat', tags: ['by-hearth'], size: { w: 1.5, d: 0.48, h: 1.3 }, surfaces: [{ height: 0.45 }],
       place: at(1, 'floor', { face: 'hearth', near: [{ tags: 'hearth', within: 2.5 }] }), words: { noun: 'settle', also: ['bench'], adjectives: ['high-backed'] } },
   },
   {

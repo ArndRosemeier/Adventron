@@ -52,6 +52,9 @@ const PACES = new WeakMap<SocietyWorld, Map<string, Float64Array>>();
 const SITTER = 0.6;
 /** Two people's places indoors at least this far apart (m): nearer is one seat, one spot. */
 const APART = 0.45;
+/** Where one sits or lies on a thing: its lowest surface (a settle's seat, not the top of its high back), else its top. */
+const seatTop = (k: { readonly size: { readonly h: number } | null; readonly surfaces: readonly { readonly height: number }[] }): number =>
+  k.surfaces.length ? Math.min(...k.surfaces.map((x) => x.height)) : k.size?.h ?? 0;
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
 /** How far ahead a shower's end is looked for (minutes). */
@@ -1820,7 +1823,7 @@ export class Society implements World {
       // Up the stairs to the rooms above (not laid out): gone from sight at their foot.
       if (this.things.is(thing, 'upstairs')) return { x: pose.x, y: thing.y, z: pose.z, yaw: pose.yaw, posture: 'stand', hidden: true, ...(house ? { inside: house.building.id } : {}) };
       const posture = spot?.posture === 'lean' ? 'stand' : (spot?.posture ?? 'stand');
-      const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + kind.size.h } : {};
+      const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + seatTop(kind) } : {};
       // (Ground one stands on, the market's or about the well, has no top for the hands; its floor is where one stands:
       // the town's paving, a step, else the land.)
       const ground = this.things.is(thing, 'ground');
@@ -1889,7 +1892,7 @@ export class Society implements World {
     const wx = x + Math.sin(t.yaw) * 0.45, wz = z + Math.cos(t.yaw) * 0.45;
     return {
       x, y: t.y, z, yaw: across, posture: 'sit',
-      surface: t.y + (sk.size?.h ?? 0.45), work: (sk.size?.w ?? 0) > 2 * SITTER ? { x: wx, y: top, z: wz } : { x: table.x, y: top, z: table.z },
+      surface: t.y + (sk.size ? seatTop(sk) : 0.45), work: (sk.size?.w ?? 0) > 2 * SITTER ? { x: wx, y: top, z: wz } : { x: table.x, y: top, z: table.z },
     };
   }
 
