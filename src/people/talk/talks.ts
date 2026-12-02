@@ -708,7 +708,10 @@ export class HeroTalk {
       if (act.function === 'ask' && q?.predicate && !plan.results.length) {
         const lead = this.talks.leadFor(this.person, q.predicate === 'foes_at' ? 'camp_at' : q.predicate, q.args ?? {}, t);
         if (lead) {
-          const who = this.talks.speaking.name(lead), where = this.talks.whereIs(this.person, lead, t);
+          const who = this.talks.speaking.name(lead), found = this.talks.whereIs(this.person, lead, t), r = this.talks.society.residents.get(lead);
+          // (Their own house said as one would: "at home", not "at Malkin's house".)
+          const own = r && 'building' in r.home ? this.talks.speaking.name(`home:${r.home.building.id}`) : null;
+          const where = found && own && found.place === own ? { ...found, place: 'home' } : found;
           led = true;
           text = this.talks.lineOf(this.person, 'pointTo', { to: 'hero', who })
             + (where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : '');
