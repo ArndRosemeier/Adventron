@@ -41,7 +41,10 @@ const LAMP = 10;
 /** How much a fire or lamp counts before a candle when the room's few lights are given out. */
 const ROOM_FIRST = 100;
 /** Candela of the soft fill in a room, how far it reaches (m) and how high over the eye it hangs (m). */
-const FILL = 5;
+const FILL = 8;
+/** The fill's colour in a room: the eye, settled in the lamplight, sees it warm but not orange (the lamps' own colour,
+ *  on brown wood, made a taproom read deep red: red 2.5 times green, measured over the picture); outside the lamps'. */
+const FILL_COLOR = 0xffd9b8, WARM = 0xffa860;
 const FILL_REACH = 9;
 const FILL_UP = 0.3;
 /** The shadow torch's cube map side (texels) and reach (m). */
@@ -73,7 +76,7 @@ export class WarmLights {
 
   constructor(scene: Scene) {
     for (let i = 0; i < WARM_LIGHTS; i++) {
-      const l = new PointLight(0xffa860, 0, LIGHT_REACH, 2);
+      const l = new PointLight(WARM, 0, LIGHT_REACH, 2);
       l.castShadow = false;
       l.name = 'warm light';
       this.lights.push(l);
@@ -126,7 +129,7 @@ export class WarmLights {
   lightTorches(spots: readonly { x: number; y: number; z: number }[] | null, look: BelowLight = TORCHLIGHT): void {
     this.torches = spots ? spots.map((s, i) => ({ ...s, roll: hashToFloat(hash32(i * 104729 + 3)) })) : null;
     if (!spots) this.shadowed.intensity = 0;
-    const below = spots ? look : TORCHLIGHT, warm = below === TORCHLIGHT ? 0xffa860 : below.color;
+    const below = spots ? look : TORCHLIGHT, warm = below === TORCHLIGHT ? WARM : below.color;
     this.look = below;
     for (const l of this.lights) { l.color.setHex(warm); l.decay = below.decay; l.distance = below === TORCHLIGHT ? LIGHT_REACH : below.reach; }
     const s = this.shadowed;
@@ -152,6 +155,7 @@ export class WarmLights {
       const f = { x: cam.x, y: Math.max(cam.y, hero.y + 1.3) + FILL_UP, z: cam.z, roll: 0 };
       this.setLights(this.lights, [{ s: f, dist: 0 }], FILL, false);
       this.lights[0]!.distance = FILL_REACH;
+      this.lights[0]!.color.setHex(FILL_COLOR);
       // The room's own fires and lamps in the other lights, the nearest first (a hearth or the bar's candles across
       // the room before a candle at one's elbow); the table candles only where none are; each fading as the next
       // comes as bright.
@@ -167,6 +171,7 @@ export class WarmLights {
       return;
     }
     this.lights[0]!.distance = LIGHT_REACH;
+    this.lights[0]!.color.setHex(WARM);
     const near = closest([...(glow > 0 ? this.doors.filter((d) => d.roll < share) : []), ...this.fires], cam, WARM_LIGHTS + 1);
     this.setLights(this.lights, near, DOOR * glow, false);
   }
