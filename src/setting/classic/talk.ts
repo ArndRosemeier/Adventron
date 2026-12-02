@@ -395,7 +395,7 @@ export const talk: TalkDef = {
     // Passing someone.
     { id: 'pass-friend', say: 'seeFriend', when: [{ key: 'cue', is: 'pass' }, { key: 'nearLiking', min: 0.4 }], again: 90, chance: 0.6 },
     { id: 'pass-rival', say: 'seeRival', when: [{ key: 'cue', is: 'pass' }, { key: 'nearLiking', max: -0.3 }], again: 120, chance: 0.5 },
-    { id: 'pass-stranger', say: 'strangerNear', when: [{ key: 'cue', is: 'pass' }, { key: 'nearKnown', is: false }], again: 60, chance: 0.35 },
+    { id: 'pass-stranger', say: 'strangerNear', when: [{ key: 'cue', is: 'pass' }, { key: 'nearKnown', is: false }], again: 240, chance: 0.1 },
     // The weather and the hour.
     { id: 'rain', say: 'rain', when: [{ key: 'cue', is: 'tick' }, { key: 'raining', is: true }, { key: 'outdoors', is: true }], weight: 1, again: 45, chance: 0.6 },
     { id: 'late', say: 'lateOut', when: [{ key: 'cue', is: 'tick' }, { key: 'part', is: 'night' }, { key: 'outdoors', is: true }, { key: 'walking', is: true }], again: 120, chance: 0.4 },

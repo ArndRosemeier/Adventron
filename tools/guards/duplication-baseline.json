@@ -416,6 +416,18 @@
     "reason": "Per-frame update methods of unrelated systems (the townsfolk's day and bodies vs chunk selection); only the name matches."
   },
   {
+    "key": "same name: adventron/app/peopleNear.ts#update + adventron/app/residents.ts#update",
+    "reason": "Per-frame update methods at two levels: every settlement's residents woken and let be by distance vs one settlement's day and bodies; only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/residents.ts#update + adventron/people/body/body.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (the townsfolk's day handed to their bodies vs one body's pose); only the name matches."
+  },
+  {
+    "key": "same name: adventron/app/residents.ts#update + adventron/render/sky.ts#update",
+    "reason": "Per-frame update methods of unrelated systems (the townsfolk's day and bodies vs the sky's light); only the name matches."
+  },
+  {
     "key": "same name: adventron/app/player.ts#update + adventron/app/residents.ts#update",
     "reason": "Per-frame update methods of unrelated systems (the hero's walk vs the townsfolk's day and bodies); only the name matches."
   },

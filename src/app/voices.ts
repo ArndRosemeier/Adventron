@@ -16,7 +16,7 @@ import { yawTowards } from '../game/walker';
 /** Within this of the hero, what is said is heard and written down (m); a little further, half heard. */
 const EARSHOT = 16, EDGE = 24;
 /** Barks: each person within earshot is minded to say something every this many game minutes, give or take half. */
-const TICK = 9;
+const TICK = 18;
 /** Someone this near counts as passing (m). */
 const PASS = 3.2;
 /** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */

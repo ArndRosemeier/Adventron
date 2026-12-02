@@ -11,15 +11,23 @@ import type { Town } from '../world/town';
 import type { InhabitantDef } from '../setting/contract';
 import { alongWay, nearestAlong } from '../world/townWays';
 import { Society, WALK_PER_MINUTE, type SocietySnapshot, type SocietyWorld, type Spot, type Whereabouts } from '../people/society';
-import { deriveSeed } from '@futuremagic/core';
+import { deriveSeed, hashToFloat } from '@futuremagic/core';
 import { lookOf, type PersonLook } from '../setting/classic/looks';
 import { Controls, along, wishOf } from '../game/controls';
 
 const DAY = 1440;
 /** How near the hero must come to be noticed as someone to greet (m), and how often one person greets them (game minutes). */
 const GREET_NEAR = 4.5, GREET_AGAIN = 120;
-/** How near the hero draws a waking person's eyes (m). */
-const LOOK_NEAR = 7;
+/** How near the hero draws a waking person's eyes (m): a look as they come near, held a moment (s), and another now
+ * and then while they stay (every so many s); one who greets, asks or answers them looks at them all along. */
+const LOOK_NEAR = 7, LOOK_FOR: readonly [number, number] = [1.2, 3], LOOK_AGAIN: readonly [number, number] = [14, 40];
+/** Taken up with the hero: these look at them while at it. */
+const WITH_HERO = new Set(['greet', 'ask_hero', 'follow', 'nurse']);
+/**
+ * A greeting needs a reason: someone who knows the hero and likes them greets them often enough; a stranger to them
+ * seldom, the outgoing more often, and most only look (chances each time the hero comes close).
+ */
+const GREET_KNOWN = 0.5, GREET_LIKED = 0.5, GREET_STRANGER = 0.12;
 /** One out with the hero keeps about this far from them (m). */
 const BESIDE = 2.2;
 /** Following the hero: no slower than this share of the gap a second (1/s), up to FOLLOW_TOP (m/s, about the hero's
@@ -89,6 +97,12 @@ export class Residents {
   private society: Society | null = null;
   private readonly shown = new Set<string>();
   private readonly greeted = new Map<string, number>();
+  /** When (s of `clock`) the hero came within LOOK_NEAR of each person, while they stay there. */
+  private readonly noticed = new Map<string, number>();
+  /** Real seconds of play, for looks held a moment. */
+  private clock = 0;
+  /** Those taken up with the hero this frame (asking them, out with them): each given their own place round them. */
+  private nearHero: string[] = [];
   /** The game minute each person near last weighed going up to the hero. */
   private readonly thought = new Map<string, number>();
   /** Each person's last way walked (residents' bodies follow it on after the walk is over, while behind). */
@@ -169,9 +183,13 @@ export class Residents {
    */
   update(dt: number, t: number, rate: number, hero: Hero): void {
     const s = this.at(t);
+    this.clock += dt;
+    // (Who is about the hero as of the last frame: gathered as the bodies are told what to do.)
+    const about: string[] = [];
     // (Those with a home here, and those come from elsewhere: a town planned without a smithy has no smith.)
     for (const { def } of s.residents.values()) {
       const w = s.whereabouts(def.id, t);
+      if ((w.activity === 'follow' || w.activity === 'ask_hero') && !w.walking) about.push(def.id);
       this.meet(s, def, w, t, hero);
       if (!this.bodies) continue;
       if (w.hidden) {
@@ -181,6 +199,7 @@ export class Residents {
       if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
       this.bodies.frame(dt, def.id, this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
     }
+    this.nearHero = about.sort();
   }
 
   /** Each person's controls (plan 2a): their mind steers here, as the hero's keys do theirs; the body takes only these. */
@@ -198,7 +217,8 @@ export class Residents {
    * follower a little round from the last), walking after them as they go and facing them when they stop.
    */
   private alongWithHero(s: Society, w: Whereabouts, t: number, hero: Hero, id: string): ResidentBody {
-    const at = this.bodies?.where?.(id) ?? w, i = s.followers.indexOf(id);
+    // (Each of those about the hero has a place of their own round them: followers and those come to ask alike.)
+    const at = this.bodies?.where?.(id) ?? w, i = Math.max(0, this.nearHero.indexOf(id));
     const away = yawTowards(hero.x - at.x, hero.z - at.z) + (i > 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7 : 0);
     const x = hero.x + Math.sin(away) * BESIDE, z = hero.z + Math.cos(away) * BESIDE;
     // Behind: walking or running after the hero (a body's own pull back onto its place is no quicker than a brisk
@@ -222,8 +242,7 @@ export class Residents {
     if ((w.activity === 'follow' || w.activity === 'ask_hero') && !w.walking) return this.alongWithHero(s, w, t, hero, id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
-    const near = Math.hypot(hero.x - w.x, hero.z - w.z) < LOOK_NEAR;
-    const look = awake && near ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
+    const look = awake && this.looksAtHero(id, w, hero) ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
     let act: ResidentBody['act'] = null;
     const spot = /^spot:|^home:|^inn$/.test(w.view.place) ? s.placeOf(w.view.place) : null;
     // Their mind steers: along the way the day walks (at its pace: slower up and down steps), else stand.
@@ -291,6 +310,20 @@ export class Residents {
     }
   }
 
+  /**
+   * Whether `id` looks at the hero now: one taken up with them all along; anyone else a look as the hero comes near,
+   * held a moment, and now and then another while they stay near (seeded by who; not a stare at everyone passing).
+   */
+  private looksAtHero(id: string, w: Whereabouts, hero: Hero): boolean {
+    if (Math.hypot(hero.x - w.x, hero.z - w.z) >= LOOK_NEAR) { this.noticed.delete(id); return false; }
+    if (WITH_HERO.has(w.activity)) return true;
+    let from = this.noticed.get(id);
+    if (from === undefined) this.noticed.set(id, from = this.clock);
+    const r = (k: string) => hashToFloat(deriveSeed(this.seed, 'look at the hero', id, k));
+    const hold = LOOK_FOR[0] + (LOOK_FOR[1] - LOOK_FOR[0]) * r('hold'), every = LOOK_AGAIN[0] + (LOOK_AGAIN[1] - LOOK_AGAIN[0]) * r('again');
+    return (this.clock - from) % every < hold;
+  }
+
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
   private meet(s: Society, def: InhabitantDef, w: Whereabouts, t: number, hero: Hero): void {
     const id = def.id, place = this.town.decision.id;
@@ -306,12 +339,14 @@ export class Residents {
     const last = this.greeted.get(id);
     if (last !== undefined && t - last < GREET_AGAIN) return;
     this.greeted.set(id, t);
-    s.happen(
-      { id: `stranger:${id}:${Math.floor(t)}`, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place } }], place },
-      { x: hero.x, y: hero.y, z: hero.z, loud: 6 },
-      t,
-      { kind: 'greeting' },
-    );
+    // Seen by whoever is about (they know a stranger came by), but answered only by the one come near, and by them
+    // only with a reason: known and liked, or now and then a stranger to them (the outgoing sooner); else a look is all.
+    const hid = `stranger:${id}:${Math.floor(t)}`;
+    s.happen({ id: hid, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place } }], place }, { x: hero.x, y: hero.y, z: hero.z, loud: 6 }, t);
+    const rel = s.community.relation(id, 'hero', t), known = !!rel && rel.familiarity > 0.05;
+    if (known && rel.liking < 0) return;
+    const chance = known ? GREET_KNOWN + GREET_LIKED * Math.max(0, rel.liking) : GREET_STRANGER * (0.5 + s.community.traits(id).extraversion);
+    if (hashToFloat(deriveSeed(this.seed, 'greet the hero', id, Math.floor(t))) < chance) s.answerSeen(id, hid, 'greeting', place, t);
   }
 
   /** The society as the last frame left it (null before the first). */

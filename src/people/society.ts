@@ -1600,6 +1600,13 @@ export class Society implements World {
     return got.map((p) => p.holder);
   }
 
+  /** Person `id` answers happening `hid` at `place` with `kind` (people/day.ts's reactions), as a witness of it would. */
+  answerSeen(id: string, hid: string, kind: string, place: string, t: number): void {
+    if (!this.residents.has(id)) return;
+    this.advance(t);
+    this.people.get(id).notice({ id: `${hid}:${id}`, kind, t, place });
+  }
+
   /**
    * The hero speaks to person `id` at game minute `t`: they stop where they are to answer, for a few minutes after
    * each word (people/day.ts's `talk` reaction), then go back to their day.
