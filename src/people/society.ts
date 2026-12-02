@@ -1455,9 +1455,17 @@ export class Society implements World {
     this.people.get(who).advance(t);
   }
 
+  /** Which way one held faces (towards the settlement they were taken from: they are held at the camp's edge on that side), if held. */
+  private heldYaw(id: string): number | null {
+    const c = this.captives.get(id);
+    if (!c) return null;
+    const p = this.placeOf(c.place), [cx, cz] = this.town.plan.centre;
+    return Math.atan2(cx - p.x, cz - p.z);
+  }
+
   /** Who is held where by raiders (ground truth), as world positions: for drawing them there. */
-  get holding(): readonly { readonly who: string; readonly x: number; readonly z: number }[] {
-    return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => { const p = this.placeOf(c.place); return { who, x: p.x, z: p.z }; });
+  get holding(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly yaw: number }[] {
+    return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => { const p = this.placeOf(c.place); return { who, x: p.x, z: p.z, yaw: this.heldYaw(who)! }; });
   }
 
   /** Those freed lately and still out on their way home, where they are now (for drawing them on the way). */
@@ -1896,6 +1904,8 @@ export class Society implements World {
     }
     const by = view.reaction?.startsWith('talk:') ? this.spokenFrom.get(id) : undefined;
     const yaw = by && Math.hypot(by.x - to.x, by.z - to.z) > 0.3 ? Math.atan2(to.x - by.x, to.z - by.z) : to.yaw;
+    // (Held by raiders: on their knees, bound, facing out from the camp's middle; src/render/captives.ts draws the stake and the fire.)
+    if (view.activity === 'held') { const h = this.heldYaw(id); return { x: to.x, y: to.y, z: to.z, yaw: h ?? yaw, walking: false, act, posture: 'kneel', hidden: false, activity: view.activity, view }; }
     return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
   }
 
@@ -2355,6 +2365,7 @@ export class Society implements World {
       const o = offer && OFFERED[offer.activity];
       if (o && o.activity === v.activity) return o.act;
     }
+    if (v.activity === 'held') return 'bound';
     return v.activity === 'market' || v.activity === 'greet' ? 'talk' : 'idle';
   }
 

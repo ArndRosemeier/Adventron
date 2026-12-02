@@ -69,11 +69,14 @@ test('one taken in the days before the game is held still, their house and the i
 });
 
 test('raiders by night carry someone off from near their camp, and those held get away in time', () => {
-  const s = new Society(77, town, classic.inhabitants!, world, 9 * 60);
-  const first = s.holding[0].who;
-  s.advance(2 * DAY);
-  assert.equal(s.captive(first), null, 'got away by day 1.5');
-  s.advance(4.2 * DAY);
+  // (Started near the times that matter, so the test need not live through the days between.)
+  const late = new Society(77, town, classic.inhabitants!, world, 1.4 * DAY);
+  const first = late.holding[0].who;
+  late.advance(1.6 * DAY);
+  assert.equal(late.captive(first), null, 'got away by day 1.5');
+  const s = new Society(77, town, classic.inhabitants!, world, 3.9 * DAY);
+  assert.equal(s.holding.length, 0, 'nobody held before the raid');
+  s.advance(3.98 * DAY);
   const held = s.holding;
   assert.equal(held.length, 1, 'taken in the raid of day 3.93');
   const near = camps(cx, cz, 1200).find((c) => Math.round(c.far) === 365)!;

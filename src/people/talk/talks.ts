@@ -603,6 +603,25 @@ export class HeroTalk {
     return this.respond(act, t, act.function === 'farewell');
   }
 
+  /**
+   * Asked whether there is trouble about: what they know that touches them, in their own order. Someone taken (the
+   * nearest to them first: their own house, a friend), then where foes keep nearest their own door. Null: nothing.
+   */
+  private troubleNear(t: number): string | null {
+    const s = this.talks.society, c = s.community, sp = this.talks.speaking, r = s.residents.get(this.person);
+    if (!r) return null;
+    const held = (b: { atom: { polarity?: boolean }; confidence: number }) => b.atom.polarity !== false && b.confidence >= 0.5;
+    const taken = c.beliefs(this.person, { predicate: 'taken' }, t).filter(held)
+      .map((b) => ({ b, care: (c.relation(this.person, String(b.atom.args.who), t)?.familiarity ?? 0) + (s.residents.get(String(b.atom.args.who))?.home.household === r.home.household ? 1 : 0) }))
+      .sort((a, b) => b.care - a.care || b.b.aboutTime - a.b.aboutTime)[0]?.b;
+    const home = 'building' in r.home ? s.placeOf(`home:${r.home.building.id}`) : s.whereabouts(this.person, t);
+    const camp = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
+      .map((b) => ({ b, off: (() => { const p = s.placeOf(String(b.atom.args.place)); return Math.hypot(p.x - home.x, p.z - home.z); })() }))
+      .sort((a, b) => a.off - b.off || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
+    const parts = [taken, camp].filter((x): x is NonNullable<typeof x> => !!x).map((b) => sentence(sp.claim(b.atom, this.person)));
+    return parts.length ? parts.join(' ') : null;
+  }
+
   /** The hero offers help or tries to hold them back (`Topic.deed`): done in the world, and they answer to it. */
   private deed(d: NonNullable<Topic['deed']>, t: number): Said {
     this.talks.at(t);
@@ -704,6 +723,11 @@ export class HeroTalk {
       }
       text = answer(this.talks.speaking, plan as never, this.person, 'hero');
       this.lastWasClaim = ['ask', 'verify', 'opinion'].includes(String(plan.function)) && plan.results.length > 0;
+      // Trouble about, in general: what weighs on them most (someone taken), and the foes nearest their own door.
+      if (act.function === 'ask' && q?.predicate === 'foes_at' && typeof q.args?.foe !== 'string') {
+        const mine = this.troubleNear(t);
+        if (mine) { text = mine; this.lastWasClaim = false; }
+      }
       // Asked what they have no word of: whom they would send the hero to, if anyone they know has it.
       if (act.function === 'ask' && q?.predicate && !plan.results.length) {
         const lead = this.talks.leadFor(this.person, q.predicate === 'foes_at' ? 'camp_at' : q.predicate, q.args ?? {}, t);

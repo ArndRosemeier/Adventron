@@ -200,6 +200,11 @@ export class PeopleNear {
     return s?.ready ? s.residents?.societyNow ?? null : null;
   }
 
+  /** Everyone held at raiders' camps, of every settlement shown: who, where they kneel, which way they face. */
+  get held(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly yaw: number }[] {
+    return this.all.flatMap((s) => (s.ready ? s.residents?.societyNow?.holding ?? [] : []));
+  }
+
   /** The residents of the settlement nearest the hero whose day is there: those the hero meets, hears and talks with. */
   get nearest(): Residents | null { return this.focus?.residents ?? null; }
 

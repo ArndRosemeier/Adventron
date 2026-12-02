@@ -90,6 +90,7 @@ import { Fallen } from './app/fallen';
 import { combatLine } from './app/combatLog';
 import { Camps } from './app/camps';
 import { CampSites } from './app/campSites';
+import { CaptiveProps } from './render/captives';
 import type { Land } from './sim/wild';
 import { Character, CLIMB_COST, fallHurt } from './game/character';
 import { coinText, findDef, uniqueItem, type Item } from './game/items';
@@ -364,6 +365,8 @@ export async function start(b: Boot): Promise<void> {
       whereFrom: fetchFrom(terrain),
       camps: wildsNear(layout, setting.camps),
     }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
+    const captiveProps = new CaptiveProps(view.stage, (x, z) => terrain.height(x, z));
+    let sinceHeld = Infinity;
     // The day so far of those near the hero laid out while loading, not over the first frames.
     await residents?.settleSoon(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
@@ -1015,6 +1018,8 @@ export async function start(b: Boot): Promise<void> {
       // (Flying, the settlements under the camera live, as the hero's do on foot.)
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, player.flying ? view.camera.position : w.pos);
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, w.yaw);
+      // Those held at raiders' camps: their stake and their takers' fire, while near (plan 5a).
+      if (residents && (sinceHeld += dt) > 0.5) { sinceHeld = 0; captiveProps.show(residents.held, w.pos.x, w.pos.z); }
       if (staging && voices?.stage(staging, params.topics, (x, y, z, yaw) => player.teleport(x, y, z, yaw))) staging = null;
       drawThings(view.camera.position.x, view.camera.position.z, dt, w.pos);
       part('farm animals');
