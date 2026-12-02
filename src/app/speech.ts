@@ -6,7 +6,7 @@
 import { Vector3, type Camera } from 'three/webgpu';
 import { overlay } from './dom';
 import './hud.css';
-import { behindWall, fromEye, nearestFirst, onScreen, overlaps, type ScreenBox, type Solid } from './sight';
+import { behindWall, fromEye, nearestFirst, onScreen, overlaps, type Floors, type ScreenBox, type Solid } from './sight';
 
 /** How long a line stays when not told (s), and how far over the ground it floats (m). */
 const SHOWN = 5;
@@ -80,6 +80,8 @@ export class Speech {
   hero: Where | null = null;
   /** Whether something solid stands at a point (a wall, a rock): a speaker behind one is not seen, nor their words. */
   solid: Solid | null = null;
+  /** Whether a floor lies between the eye and a point (one of them upstairs). */
+  floors: Floors | null = null;
 
   /** Where the bubbles were put this frame (px, the screen's), and whose they are: names over heads keep clear of them. */
   readonly placed: ScreenBox[] = [];
@@ -99,7 +101,7 @@ export class Speech {
       // (Over the top of their head as drawn: lower for one sitting or bent over; else as tall as one standing.)
       const over = p.head ?? OVER_HEAD;
       // Only those seen: on the screen, and not behind a wall.
-      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && behindWall(this.camera.position, this.solid, p.x, p.y + over * 0.9, p.z, p.y + 1); }
+      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && behindWall(this.camera.position, this.solid, p.x, p.y + over * 0.9, p.z, p.y + 1, this.floors); }
       // (Their body too, not only the air over their head: one standing below the camera's view has their words nowhere.)
       const mid = Math.min(BODY_MID, over * 0.55);
       if (b.hidden || !onScreen(this.camera, this.at, p.x, p.y + mid, p.z) || !onScreen(this.camera, this.at, p.x, p.y + over, p.z)) { b.el.style.display = 'none'; continue; }

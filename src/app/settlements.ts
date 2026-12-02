@@ -102,6 +102,15 @@ export class Settlements {
     return this.anyTown(x, z, r, (t) => t.hidesFromSight(x, z, r, y));
   }
 
+  /** Whether a floor lies between (ax, ay, az) and (bx, by, bz): one of them upstairs in an open building, the other not on that storey. */
+  floorBetween(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+    let a: string | null = null, b: string | null = null;
+    this.anyTown(ax, az, 0, (t) => (a = t.storeyIn(ax, az, ay)) !== null);
+    this.anyTown(bx, bz, 0, (t) => (b = t.storeyIn(bx, bz, by)) !== null);
+    const up = (k: string | null) => k !== null && !k.endsWith(':0');
+    return a !== b && (up(a) || up(b));
+  }
+
   /** Whether `test` holds for any settlement whose ground reaches within `r` of (x, z). */
   private anyTown(x: number, z: number, r: number, test: (t: Place['town']) => boolean): boolean {
     for (const p of this.places) {

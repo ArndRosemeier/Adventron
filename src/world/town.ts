@@ -244,6 +244,22 @@ export class Town {
     return this.byBuilding(x, z, r) && this.buildingsAt(x, z, r, -1, y, false);
   }
 
+  /** The storey of an open building (x, z) at height `y` (world) is on, as `building:storey`; null out of doors (or in a closed house). */
+  storeyIn(x: number, z: number, y: number): string | null {
+    const h = this.openHouseAt(x, z);
+    return h ? `${h.building.id}:${storeyOf(h.plan, y - h.building.floorY)}` : null;
+  }
+
+  /** The open building (x, z) lies inside the walls of, if any. */
+  openHouseAt(x: number, z: number): Furnished | null {
+    if (!this.near(x, z, 0)) return null;
+    for (const h of this.furnished().open.values()) {
+      const [u, v] = toLocalOf(h.building, x, z);
+      if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) return h;
+    }
+    return null;
+  }
+
   /** Whether a building (but `skip`) stands within `r` of (x, z): with `things`, what stands inside an open one, and porch columns. */
   private buildingsAt(x: number, z: number, r: number, skip: number, y: number | undefined, things: boolean): boolean {
     for (const b of this.plan.buildings) {

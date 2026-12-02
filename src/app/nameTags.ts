@@ -9,7 +9,7 @@
  */
 import { Vector3, type Camera } from 'three/webgpu';
 import { overlay } from './dom';
-import { behindWall, fromEye, nearestFirst, onScreen, overlaps, type ScreenBox, type Solid } from './sight';
+import { behindWall, fromEye, nearestFirst, onScreen, overlaps, type Floors, type ScreenBox, type Solid } from './sight';
 import './hud.css';
 
 /** Where someone stands (their feet), and how high over them the top of their head is as drawn (m); null: gone. */
@@ -63,6 +63,8 @@ export class NameTags {
   private scan = 0;
   /** Whether something solid stands at a point: one behind it is not named. */
   solid: Solid | null = null;
+  /** Whether a floor lies between the eye and a point (one of them upstairs). */
+  floors: Floors | null = null;
   /** Names shown at all (the settings may turn them off). */
   on = true;
 
@@ -91,7 +93,7 @@ export class NameTags {
       // Their words show over them: the name gives way to them.
       if (!p || far > reach[1] || this.speech.showing.has(t.who.key)) { this.hide(t); continue; }
       const top = p.head ?? t.who.top;
-      if ((t.look -= dt) <= 0) { t.look = SIGHT_EVERY; t.hidden = behindWall(cam, this.solid, p.x, p.y + top * 0.9, p.z, p.y + Math.min(1, top * 0.6)); }
+      if ((t.look -= dt) <= 0) { t.look = SIGHT_EVERY; t.hidden = behindWall(cam, this.solid, p.x, p.y + top * 0.9, p.z, p.y + Math.min(1, top * 0.6), this.floors); }
       if (t.hidden) { this.hide(t); continue; }
       // In front of the camera and on the screen.
       const v = this.at;

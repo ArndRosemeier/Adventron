@@ -50,7 +50,7 @@ import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { PeopleNear } from './app/peopleNear';
 import { PeopleBodies } from './render/people/PeopleBodies';
-import { roomCeiling, roomClearance, roomFloor, toLocalOf, type Furnished } from './world/furnish';
+import { roomCeiling, roomClearance, roomFloor, type Furnished } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
 import { bodiesScene } from './app/bodiesScene';
@@ -332,7 +332,8 @@ export async function start(b: Boot): Promise<void> {
     const houseAt = (x: number, z: number): Furnished | null => {
       for (const town of terrain.towns) {
         if (Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) > 500) continue;
-        for (const h of town.furnished().open.values()) { const [u, v] = toLocalOf(h.building, x, z); if (Math.abs(u) < h.building.hu && Math.abs(v) < h.building.hv) return h; }
+        const h = town.openHouseAt(x, z);
+        if (h) return h;
       }
       return null;
     };
@@ -573,6 +574,11 @@ export async function start(b: Boot): Promise<void> {
     // Names over everyone near (people known by name, strangers by how they are known, creatures in their con).
     const nameTags = new NameTags(view.camera, speech);
     nameTags.solid = speech.solid;
+    // (The storey the eye is on is the hero's: a camera up under the taproom's beams is not upstairs. Flying, the camera's own.)
+    nameTags.floors = speech.floors = (ax, ay, az, bx, by, bz) => {
+      const h = player.walker.pos;
+      return !!settlements?.floorBetween(...(player.flying ? [ax, ay, az] as const : [h.x, h.y + 1, h.z] as const), bx, by, bz);
+    };
     if (residents) nameTags.add((x, z, r, out) => residents.drawnNear(x, z, r, (of, def, knows) => {
       const met = knows || !!voices?.hasMet(def.id);
       out.push({ key: `p:${def.id}`, text: met ? def.name : cap(def.known), kind: met ? 'known' : 'stranger', where: () => of.drawnAt(def.id), top: 1.75 });

@@ -7,6 +7,9 @@ import { Vector3, type Camera } from 'three/webgpu';
 /** Whether something solid stands within `r` of (x, y, z) (a wall, a rock, a trunk). */
 export type Solid = (x: number, y: number, z: number, r: number) => boolean;
 
+/** Whether a floor lies between two points (one of them upstairs): nobody is seen through it. */
+export type Floors = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => boolean;
+
 /** The step of a look along the line of sight (m): each look half that wide, so that no wall slips between. */
 const STEP = 0.5;
 /** The look starts this far from the eye (m): a camera pressed against a ceiling or a wall indoors does not see that. */
@@ -15,9 +18,10 @@ const EYE_CLEAR = 1;
 /**
  * Whether `solid` stands between `eye` and the point (x, y, z) (the ends themselves left out). Walls are asked about
  * at `level` (world y) all along when given: the storey of the one looked at (feet and a metre), so that an eye up
- * under a room's ceiling is not taken for one on the floor above, among its walls.
+ * under a room's ceiling is not taken for one on the floor above, among its walls. A floor between (`floors`) hides too.
  */
-export function behindWall(eye: { readonly x: number; readonly y: number; readonly z: number }, solid: Solid | null, x: number, y: number, z: number, level?: number): boolean {
+export function behindWall(eye: { readonly x: number; readonly y: number; readonly z: number }, solid: Solid | null, x: number, y: number, z: number, level?: number, floors?: Floors | null): boolean {
+  if (floors?.(eye.x, eye.y, eye.z, x, level ?? y, z)) return true;
   if (!solid) return false;
   const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z), n = Math.floor(d / STEP), first = Math.max(1, Math.ceil(EYE_CLEAR / STEP));
   for (let i = first; i < n - 1; i++) { const k = i / n; if (solid(eye.x + (x - eye.x) * k, level ?? eye.y + (y - eye.y) * k, eye.z + (z - eye.z) * k, STEP / 2)) return true; }
