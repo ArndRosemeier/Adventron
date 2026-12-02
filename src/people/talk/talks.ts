@@ -54,6 +54,8 @@ export interface Said {
   readonly then?: () => void;
   /** Coins they hand the hero with it (a house repaying one of theirs freed). */
   readonly coins?: number;
+  /** It tells the hero something they asked after (where someone is, a claim with something in it): worth writing down. */
+  readonly told?: boolean;
 }
 
 /**
@@ -584,7 +586,11 @@ export class HeroTalk {
     const offered = this.topics(t).find((o) => plain(o.label) === plain(text));
     if (offered) return this.choose(offered, t);
     const asked = errand(text, this.talks.talk.seek ?? [], this.talks.askable());
-    if (asked) return this.errand(asked, t);
+    if (asked) {
+      // (What tells the hero something is worth writing down: all but not knowing.)
+      const r = this.errand(asked, t);
+      return r.told || r.moment === 'dontKnow' || r.moment === 'noPlace' || r.moment === 'notFollowing' ? r : { ...r, told: true };
+    }
     let act: Act;
     try {
       const ctx = { ...this.session.core.context(this.person), addressee: this.person };
@@ -642,7 +648,7 @@ export class HeroTalk {
       if (talks.talk.claims.hands_wanted) {
         try {
           const plan = this.session.core.respond(me, { function: 'ask', query: { predicate: 'hands_wanted', args: { place: { $var: 'place' }, by: { $var: 'by' } } }, speaker: 'hero' } as never);
-          if (plan.results.length) { this.lastWasClaim = true; return { speaker: me, to: 'hero', text: sentence(answer(talks.speaking, plan as never, me, 'hero')) }; }
+          if (plan.results.length) { this.lastWasClaim = true; return { speaker: me, to: 'hero', text: sentence(answer(talks.speaking, plan as never, me, 'hero')), told: true }; }
         } catch { /* nothing known */ }
       }
       const keeper = talks.keepersOf('inn', me).find((id) => s.residents.get(id)!.def.tags.includes('innkeeper')) ?? talks.keepersOf('inn', me)[0];
@@ -686,9 +692,9 @@ export class HeroTalk {
       this.lastWasClaim = false;
       if (ends) this.ended = true;
       const moment: SayWhen = where?.moment ?? 'dontKnow';
-      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who, place: where?.place, avoid: who }), moment };
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who, place: where?.place, avoid: who }), moment, ...(where?.place ? { told: true } : {}) };
     }
-    let text: string;
+    let text: string, led = false;
     try {
       let plan = this.session.core.respond(this.person, { ...structuredClone(act), speaker: 'hero' });
       // Foes about: none seen lately, then where they are known to keep.
@@ -703,6 +709,7 @@ export class HeroTalk {
         const lead = this.talks.leadFor(this.person, q.predicate === 'foes_at' ? 'camp_at' : q.predicate, q.args ?? {}, t);
         if (lead) {
           const who = this.talks.speaking.name(lead), where = this.talks.whereIs(this.person, lead, t);
+          led = true;
           text = this.talks.lineOf(this.person, 'pointTo', { to: 'hero', who })
             + (where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : '');
         }
@@ -712,6 +719,6 @@ export class HeroTalk {
       this.lastWasClaim = false;
     }
     if (ends) this.ended = true;
-    return { speaker: this.person, to: 'hero', text: sentence(text) };
+    return { speaker: this.person, to: 'hero', text: sentence(text), ...(this.lastWasClaim || led ? { told: true } : {}) };
   }
 }

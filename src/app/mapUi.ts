@@ -9,6 +9,7 @@
 import type { TownPlan } from '@futuremagic/settlement';
 import { el } from './dom';
 import { KeyWindow, type WindowHost } from './window';
+import { placeLabels, type LabelAsk } from './mapLabels';
 
 export interface MapHost extends WindowHost {
   /** Ground height and water depth (> 0: water) at a point. */
@@ -249,34 +250,44 @@ export class MapUi extends KeyWindow {
     }
     for (const b of this.map.bridges?.() ?? []) paintBridge(g, b, X, Z, s, u, cx, cz, half);
     const k = 6 * Math.max(1, u) * (small ? 1.6 : 1);
-    // Names written so far: a house's name that would run into one is left out (the homes' come first and always stand).
-    const written: [number, number, number, number][] = [];
-    const write = (text: string, x: number, z: number, always: boolean) => {
-      const w = g.measureText(text).width, h = 16 * Math.max(1, u), box: [number, number, number, number] = [x - 2, z - h, x + w + 2, z + 4];
-      if (!always && written.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) return;
-      written.push(box);
-      g.fillText(text, x, z);
-    };
-    for (const sg of this.map.signs()) {
-      const x = X(sg.x), z = Z(sg.z);
-      if (x < -60 || z < -60 || x > size + 60 || z > size + 60) continue;
+    // The marks first (a home's red dot, a known house's brown shield), then their names where they fit (mapLabels.ts):
+    // the homes' before the houses', each nearest the middle of the sheet first, none over another name or a mark.
+    const shown = this.map.signs().map((sg) => ({ sg, x: X(sg.x), z: Z(sg.z) })).filter(({ x, z }) => x >= -60 && z >= -60 && x <= size + 60 && z <= size + 60);
+    // Far out, a town's dots would run into one smear: smaller.
+    const dot = 0.8 * k * Math.min(1, Math.max(0.45, zoom / NAMES_FROM));
+    const marks: [number, number, number][] = [];
+    for (const { sg, x, z } of shown) {
       if (sg.kind === 'home') {
-        // A small dot of red ink and the name: where people one can meet live and work.
-        const r = 0.8 * k;
+        // A small dot of red ink: where people one can meet live and work.
         g.fillStyle = '#a0281e';
-        g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.fill();
-        if (!small) {
-          g.font = `italic 600 ${Math.round(15 * Math.max(1, u))}px Georgia, serif`; g.fillStyle = '#7a1e16'; g.textAlign = 'left';
-          write(sg.label, x + r + 4, z + 5, true);
-        }
+        g.beginPath(); g.arc(x, z, dot, 0, Math.PI * 2); g.fill();
+        marks.push([x, z, dot]);
         continue;
       }
-      // A small shield of brown ink, and the house's name close up.
+      // A small shield of brown ink.
       g.fillStyle = '#5a3a24';
       g.beginPath(); g.moveTo(x - k, z - k); g.lineTo(x + k, z - k); g.lineTo(x + k, z); g.quadraticCurveTo(x + k, z + k, x, z + k * 1.5); g.quadraticCurveTo(x - k, z + k, x - k, z); g.closePath(); g.fill();
-      if (!small && zoom >= NAMES_FROM) {
-        g.font = `${Math.round(13 * Math.max(1, u))}px Georgia, serif`; g.textAlign = 'left';
-        write(sg.label, x + k + 4, z + 4, false);
+      marks.push([x, z, k]);
+    }
+    if (!small) {
+      const homeFont = `italic 600 ${Math.round(15 * Math.max(1, u))}px Georgia, serif`, placeFont = `${Math.round(13 * Math.max(1, u))}px Georgia, serif`;
+      const byMiddle = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - size / 2, a.z - size / 2) - Math.hypot(b.x - size / 2, b.z - size / 2);
+      const homes = shown.filter((s) => s.sg.kind === 'home').sort(byMiddle);
+      const houses = zoom >= NAMES_FROM ? shown.filter((s) => s.sg.kind !== 'home').sort(byMiddle) : [];
+      const asks: LabelAsk[] = [];
+      g.font = homeFont;
+      for (const { sg, x, z } of homes) asks.push({ text: sg.label, x, y: z, r: dot, w: g.measureText(sg.label).width, h: 15 * Math.max(1, u) });
+      g.font = placeFont;
+      for (const { sg, x, z } of houses) asks.push({ text: sg.label, x, y: z, r: k, w: g.measureText(sg.label).width, h: 13 * Math.max(1, u) });
+      g.textAlign = 'left';
+      for (const p of placeLabels(asks, marks, size)) {
+        const home = p.ask < homes.length;
+        g.font = home ? homeFont : placeFont;
+        g.fillStyle = home ? '#7a1e16' : INK;
+        // A pale halo under the ink, so a name stays readable over roads and roofs.
+        g.lineWidth = 3 * Math.max(1, u); g.strokeStyle = '#e6d6b0cc';
+        g.strokeText(p.text, p.x, p.y);
+        g.fillText(p.text, p.x, p.y);
       }
     }
     if (small) return !missing;

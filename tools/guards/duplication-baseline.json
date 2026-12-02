@@ -176,6 +176,10 @@
     "reason": "Building a three.js geometry (setAttribute, setIndex) for each one's own shape."
   },
   {
+    "key": "same name: adventron/app/abilityBook.ts#opened + adventron/app/journalBook.ts#opened",
+    "reason": "Both fill a key window as it opens (KeyWindow.opened, app/window.ts, is abstract): the ability book draws the abilities, the journal its entries; the name is the window's hook, the bodies share nothing."
+  },
+  {
     "key": "same name: adventron/app/flyCamera.ts#update + adventron/render/sky.ts#update",
     "reason": "Per-frame update methods of unrelated systems (the sky's light on top of the shared rig vs this one); only the name matches."
   },

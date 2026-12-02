@@ -90,6 +90,9 @@ export class Encounter {
   onLid: (hoard: number, k: number) => void = () => {};
   /** The hero kneeling to search (null: not searching). */
   private kneel: SearchKneel | null = null;
+
+  /** Is the hero kneeling to search here now? */
+  get kneeling(): boolean { return this.kneel !== null; }
   private wasInside = false;
   private quietSaid = false;
   /** Its dwellers were replaced by new ones (a move-in): it no longer plays. */

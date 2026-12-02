@@ -116,6 +116,14 @@ import { Voices } from './app/voices';
 import type { Sound } from './app/sound';
 import type { Title } from './app/title/title';
 import { mover } from './render/moverShadow';
+import { Journal } from './game/journal';
+import { JournalBook } from './app/journalBook';
+import { KeyStrip } from './app/keyStrip';
+import { foundNear } from './app/nearby';
+import { searchLine, noticeText } from './game/lookAround';
+import { clickLine } from './app/clickLook';
+import { onClick } from './input/keys';
+import { keyLabel } from './input/controls';
 
 declare global {
   interface Window {
@@ -542,6 +550,27 @@ export async function start(b: Boot): Promise<void> {
       // A house repaying the hero with coin: into the purse, with the coins' sound and a note of how much.
       given: (coins, from) => { character.coins += coins; fightCue({ kind: 'paid', coins }); notes.say(`${from} gave you ${coinText(coins)}.`, 4); },
     }) : null;
+    // The journal (J): what the hero comes to know, kept with the game.
+    const journal = new Journal(resume?.journal);
+    const nameOfPerson = (id: string) => residents?.societyNow?.residents.get(id)?.def ?? null;
+    const noteDown = (e: Parameters<Journal['write']>[0]) => {
+      if (!journal.write(e)) return;
+      sounds?.noted();
+      saveSoon();
+    };
+    /** Where the hero meets someone, for the journal: by the nearest house everyone knows. */
+    const metWhere = () => {
+      const w = player.walker.pos;
+      let best: { label: string; d: number } | null = null;
+      for (const p of places) { const d = Math.hypot(p.x - w.x, p.z - w.z); if (d < 35 && (!best || d < best.d)) best = { label: p.label, d }; }
+      return best ? `Met by ${best.label}` : 'Met in the street';
+    };
+    if (voices) voices.noted = (n) => {
+      const def = nameOfPerson(n.who), who = def?.name ?? n.who, t = Math.round(hours() * 60);
+      if (n.kind === 'met') noteDown({ kind: 'met', who, ...(def?.known ? { about: cap(def.known) } : {}), text: metWhere(), t });
+      else if (n.kind === 'heard') noteDown({ kind: 'heard', who, text: n.text, ...(n.asked ? { about: n.asked } : {}), t });
+      else noteDown({ kind: 'promised', who, about: n.said, text: n.text, t });
+    };
     // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
     let staging = params.talk;
     // What the fights ask of the game.
@@ -631,7 +660,7 @@ export async function start(b: Boot): Promise<void> {
     const saveNow = () => {
       if (!playing || !character.alive) return;
       const w = player.walker;
-      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave() });
+      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave(), journal: journal.asSaved() });
     };
     // The people's minds and days (app/peopleSave.ts): less often, and when the page is left.
     const keeper = new PeopleKeeper(SAVE_SLOT, game);
@@ -739,6 +768,28 @@ export async function start(b: Boot): Promise<void> {
       signs: () => places,
       roadLines: () => terrain.roads.roads,
       bridges: () => terrain.bridges.list,
+    });
+    const journalBook = new JournalBook(journal, { paused, get bindings() { return settings.current.bindings; } });
+    // The keys taught for the first minutes, and whom the talk key would greet.
+    const keyStrip = new KeyStrip(canvas, () => settings.current.bindings);
+    // A click on the world out of a fight: who or what it was.
+    onClick(canvas, (x, y) => {
+      if (open > 0 || !playing || inFight() || player.flying) return;
+      const r = canvas.getBoundingClientRect(), b = settings.current.bindings;
+      const line = clickLine({
+        camera: view.camera, towns: terrain.towns, talkNear: 4, talkKey: keyLabel(b.talk[0] || b.talk[1]),
+        ground: (gx, gz) => terrain.height(gx, gz),
+        heroAt: () => player.walker.pos,
+        people: (hx, hz, rr) => {
+          const out: { name: string; what?: string; at: { x: number; y: number; z: number } }[] = [];
+          residents?.drawnAround(hx, hz, rr, (of, def, adventures) => {
+            const at = of.drawnAt(def.id), o = overHead(def, adventures, setting.cast?.overHead);
+            if (at) out.push({ name: o.name, ...(o.what ? { what: o.what } : {}), at });
+          });
+          return out;
+        },
+      }, x - r.left, y - r.top, r.width, r.height);
+      if (line) notes.say(line, 3.5);
     });
     // The minimap: the land round the hero on the map's own parchment, turning with the camera; the homes of the
     // people one can meet ride its rim as studs while they lie beyond it.
@@ -856,11 +907,21 @@ export async function start(b: Boot): Promise<void> {
       else if (keys.search.includes(e.code)) player.controls.ask({ kind: 'search' });
       else if (keys.talk.includes(e.code) && playing) voices?.toggleTalk();
     });
+    /** The search key where no fight has anything: what is within reach; a notice board's notices go into the journal. */
+    const searchHere = (): string => {
+      const w = player.walker.pos;
+      const found = foundNear({ towns: terrain.towns, societyOf: (t) => residents?.societyOf(t) ?? null, notice: setting.inn?.notices?.notice ?? null }, w.x, w.y, w.z);
+      if (found?.kind === 'board') for (const n of found.notices) noteDown({ kind: 'read', text: noticeText(n), t: Math.round(hours() * 60) });
+      return searchLine(found);
+    };
     /** The deeds the hero's controls asked for since the last frame (game/controls.ts), done; a line to say for each that cannot be. */
     const doDeeds = (): void => {
       for (const d of player.controls.take()) {
-        const said = d.kind === 'ability' ? useAbility(d.id) : (leading()?.doDeed(d) ?? null);
-        if (said) notes.say(said, 2.5);
+        const lead = leading();
+        let said = d.kind === 'ability' ? useAbility(d.id) : (lead?.doDeed(d) ?? null);
+        // A search with nothing of a fight's to search: what is within reach, said (never a dead key).
+        if (d.kind === 'search' && !said && !lead?.kneeling) said = searchHere();
+        if (said) notes.say(said, d.kind === 'search' ? 6 : 2.5);
       }
     };
     // `wild=camp`: standing a little off the first camp, looking at one of its foes.
@@ -971,6 +1032,11 @@ export async function start(b: Boot): Promise<void> {
       part('notes+rest+bar');
       sounds?.hearTick(dt);
       notes.update(dt);
+      {
+        const live = playing && open === 0 && !title?.holding && !!window.__mwReady && character.alive;
+        const who = live ? voices?.talkable() : null;
+        keyStrip.showFor(dt, live, who ? (residents?.societyNow?.residents.get(who)?.def.name ?? null) : null);
+      }
       rest.watch(restWatch());
       player.resting = rest.sitting;
       actionBar.inPlay = playing && !title?.holding;
@@ -1015,6 +1081,9 @@ export async function start(b: Boot): Promise<void> {
         // Out of the tunnel's light into the game.
         if (title) title.worldReady(() => { playing = true; paused(false); });
         else loading.done();
+        // `open=journal` or `open=map`: that window open at the start (for screenshots).
+        if (params.open === 'journal') journalBook.setOpen(true);
+        else if (params.open === 'map') map.setOpen(true);
       }
       HITCHES.endFrame();
     });

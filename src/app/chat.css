@@ -49,3 +49,5 @@
 .chat.fighting .log:not(.fights) { display: none; }
 .chat .log.fights p.theirs { color: #e0a090; }
 .chat .log.fights p.end { color: var(--brass-hi); font-style: italic; }
+/* The farewell, always last and on 0, set a little apart. */
+.chat .choices button.bye { margin-top: 2px; opacity: .85; }

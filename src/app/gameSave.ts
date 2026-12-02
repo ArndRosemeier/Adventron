@@ -10,6 +10,7 @@ import { loadLocal, saveLocal } from '../persist/local';
 import type { CharacterSave } from '../game/character';
 import type { CampsKept } from './camps';
 import type { PortalStoneSave } from '../game/portalStone';
+import type { JournalSave } from '../game/journal';
 
 /** The one slot for now. */
 export const SAVE_SLOT = 'save';
@@ -27,6 +28,8 @@ export interface GameSave {
   readonly camps: CampsKept;
   /** The portal stone's home and far glyphs (game/portalStone.ts); none in a save from before it worked. */
   readonly stone?: PortalStoneSave;
+  /** The hero's journal (game/journal.ts); none in a save from before it. */
+  readonly journal?: JournalSave;
   /** This game's own id, from its first start (the people saved beside it carry it). None in a save from before it. */
   readonly game?: string;
   /** The game minute it was written at (the sky's clock, from the first day's midnight). None in a save from before it. */

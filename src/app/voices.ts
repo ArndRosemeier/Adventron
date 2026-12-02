@@ -8,7 +8,7 @@
 import type { TalkDef } from '../setting/contract';
 import type { Residents } from './residents';
 import type { Society } from '../people/society';
-import { Talks, type Among, type Dealings, type HeroTalk, type Said } from '../people/talk/talks';
+import { Talks, type Among, type Dealings, type HeroTalk, type Said, type Topic } from '../people/talk/talks';
 import type { Speech } from './speech';
 import type { LocalChat } from './chat';
 import { yawTowards } from '../game/walker';
@@ -37,6 +37,15 @@ const read = (text: string, pace = 1) => (1.6 + text.length / 16) * pace;
 
 const PACE = { slow: 1.25, even: 1, quick: 0.85 } as const;
 
+/**
+ * What the hero comes to know by talk, for the journal (by person id): someone met, something they were told when they
+ * asked (`asked`), the town's news overheard, their word given (`said`).
+ */
+export type VoiceNote =
+  | { readonly kind: 'met'; readonly who: string }
+  | { readonly kind: 'heard'; readonly who: string; readonly text: string; readonly asked?: string }
+  | { readonly kind: 'promised'; readonly who: string; readonly text: string; readonly said: string };
+
 export class Voices {
   private talks: Talks | null = null;
   private society: Society | null = null;
@@ -49,6 +58,8 @@ export class Voices {
   private exchangesSeen = -Infinity;
   private readonly parted = new Map<string, number>();
   private hero: HeroTalk | null = null;
+  /** Told of what the hero comes to know (the journal). */
+  noted: ((n: VoiceNote) => void) | null = null;
   private now = 0;
   /** What travellers can have of the town's keepers (a room, mending): the game's, once it is up. */
   deals?: Dealings;
@@ -157,6 +168,8 @@ export class Voices {
       const said = g.among.turn(t);
       if (!said) { this.part(g, t); return; }
       g.wait = this.show(said);
+      // The town's news, heard out (not their small talk).
+      if (g.news && this.within(said.speaker, EARSHOT)) this.noted?.({ kind: 'heard', who: said.speaker, text: said.text });
       return;
     }
     for (const a of near) for (const b of near) {
@@ -196,9 +209,15 @@ export class Voices {
   /** T: talk with whoever is nearest in front of the hero, or end the talk. */
   toggleTalk(): void {
     if (this.hero) { this.endTalk(true); return; }
-    const talks = this.current();
-    if (!talks) return;
-    const s = talks.society, hero = this.heroAt;
+    const talks = this.current(), best = this.talkable();
+    if (talks && best) this.openWith(talks, best);
+  }
+
+  /** Who T would talk with now (their id), out of a talk: the nearest awake within reach and seen. */
+  talkable(): string | null {
+    const s = this.talks?.society;
+    if (!s || this.hero) return null;
+    const hero = this.heroAt;
     let best: string | null = null, bestD = TALK_NEAR;
     for (const id of s.residents.keys()) {
       const at = this.residents.standing(id);
@@ -207,7 +226,7 @@ export class Voices {
       const d = Math.hypot(at.x - hero.x, at.z - hero.z);
       if (d < bestD) { best = id; bestD = d; }
     }
-    if (best) this.openWith(talks, best);
+    return best;
   }
 
   /** The hero greets `id` and the talk with them is open. */
@@ -227,6 +246,7 @@ export class Voices {
       }
       this.frame(true, at, others);
     }
+    this.noted?.({ kind: 'met', who: id });
     this.heroSays('Good day.');
     this.show(this.hero.open(this.now));
     if (this.hero.ended) { this.endTalk(false); return; }
@@ -241,12 +261,18 @@ export class Voices {
     }
     this.heroSays(text);
     const h = this.hero!;
-    this.answered(h, h.hear(text, this.now));
+    this.answered(h, h.hear(text, this.now), text);
   }
 
-  /** What `h`'s person said to the hero: shown, then the talk goes on, or ends (and what follows it, a night's sleep, comes). */
-  private answered(h: HeroTalk, said: Said): void {
+  /**
+   * What `h`'s person said to the hero (`asked`: the hero's words; `deed`: their word given): shown and, if it tells
+   * something or holds the hero's word, written in the journal; then the talk goes on, or ends (and what follows it, a
+   * night's sleep, comes).
+   */
+  private answered(h: HeroTalk, said: Said, asked: string, deed?: Topic['deed']): void {
     this.show(said);
+    if (deed && (deed.kind === 'help' || deed.kind === 'dissuade' || deed.kind === 'join')) this.noted?.({ kind: 'promised', who: h.person, said: asked, text: said.text });
+    else if (said.told) this.noted?.({ kind: 'heard', who: h.person, text: said.text, asked });
     if (h.ended) this.endTalk(false); else this.offerTopics();
     said.then?.();
   }
@@ -257,10 +283,11 @@ export class Voices {
     if (!h) { this.chat.showChoices(null); return; }
     this.chat.showChoices(h.topics(this.now).map((topic) => ({
       label: topic.label,
+      farewell: !!topic.ends,
       pick: () => {
         if (this.hero !== h) return;
         this.heroSays(topic.label);
-        this.answered(h, h.choose(topic, this.now));
+        this.answered(h, h.choose(topic, this.now), topic.label, topic.deed);
       },
     })));
   }

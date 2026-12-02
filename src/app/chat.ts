@@ -19,6 +19,13 @@ export interface ChatHost {
   typed(text: string): void;
 }
 
+/** Something the hero can say in a talk; `farewell` ends it (always last, on key 0). */
+export interface TalkChoice {
+  readonly label: string;
+  readonly pick: () => void;
+  readonly farewell?: boolean;
+}
+
 export class LocalChat {
   private readonly log = el('div', { className: 'log', role: 'log' });
   private readonly choices = el('div', { className: 'choices' });
@@ -32,6 +39,7 @@ export class LocalChat {
   /** The tab the player picked (null: the log shows the fight while one goes on, the talk otherwise). */
   private picked: 'talk' | 'fight' | null = null;
   private picks: (() => void)[] = [];
+  private farewell: (() => void) | null = null;
   private quiet = 0;
   private typing = false;
 
@@ -52,9 +60,9 @@ export class LocalChat {
       }
       if (e.repeat || document.querySelector('.shade.open')) return;
       if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); this.input.focus(); return; }
-      // In a talk the number keys pick what to say (0 the tenth).
-      if (this.root.classList.contains('talking') && /^Digit[0-9]$/.test(e.code)) {
-        const pick = this.picks[(Number(e.code.slice(5)) + 9) % 10];
+      // In a talk the number keys pick what to say (0: farewell).
+      if (this.root.classList.contains('talking') && /^(Digit|Numpad)[0-9]$/.test(e.code)) {
+        const n = Number(e.code.slice(-1)), pick = n === 0 ? this.farewell : this.picks[n - 1];
         if (pick) { e.preventDefault(); e.stopImmediatePropagation(); pick(); }
       }
     }, true);
@@ -100,14 +108,20 @@ export class LocalChat {
   /** The combat log, oldest first (the checks read it). */
   get fightLines(): string[] { return [...this.fights.children].map((p) => p.textContent ?? ''); }
 
-  /** What the hero can say in a talk (null: not in one). Each is a click or its number key. */
-  showChoices(options: readonly { readonly label: string; readonly pick: () => void }[] | null): void {
-    this.choices.replaceChildren(...(options ?? []).map((o, i) => {
-      const b = el('button', { type: 'button' }, el('span', { textContent: `${(i + 1) % 10}.` }), o.label);
+  /**
+   * What the hero can say in a talk (null: not in one). Each is a click or its number key, 1 to 9; the farewell is
+   * always last and always 0, however many there are.
+   */
+  showChoices(options: readonly TalkChoice[] | null): void {
+    const list = options ?? [], rest = list.filter((o) => !o.farewell), bye = list.find((o) => o.farewell) ?? null;
+    const row = (o: TalkChoice, key: string) => {
+      const b = el('button', { type: 'button', className: o.farewell ? 'bye' : '' }, el('span', { textContent: key ? `${key}.` : '' }), o.label);
       b.addEventListener('click', () => { o.pick(); b.blur(); });
       return b;
-    }));
-    this.picks = (options ?? []).map((o) => o.pick);
+    };
+    this.choices.replaceChildren(...rest.map((o, i) => row(o, i < 9 ? String(i + 1) : '')), ...(bye ? [row(bye, '0')] : []));
+    this.picks = rest.slice(0, 9).map((o) => o.pick);
+    this.farewell = bye?.pick ?? null;
     this.root.classList.toggle('talking', !!options);
     if (options) { this.quiet = 0; this.root.classList.remove('idle'); }
   }

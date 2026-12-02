@@ -8,6 +8,7 @@ import { release, versionLabel } from './release';
 import { RANGES, type Settings, type SettingsStore } from './settings';
 import { onKeyDown, swallow } from '../input/keys';
 import { clock, el } from './dom';
+import { params } from './params';
 import { entering, shadeAround } from './window';
 
 /** A level shown in percent. */
@@ -109,7 +110,7 @@ export class Menu {
         this.check('Invert mouse up and down', 'invertMouse'),
         el('h3', { textContent: 'Keys' }),
         el('p', { className: 'hint', textContent: 'Click a key, then press the new one. Backspace clears it, Escape keeps it.' }),
-        ...ACTIONS.map(({ id, label }) => el('div', { className: 'row keys' }, el('span', { textContent: label }),
+        ...ACTIONS.filter((a) => !('debug' in a) || params.fly).map(({ id, label }) => el('div', { className: 'row keys' }, el('span', { textContent: label }),
           ...([0, 1] as const).map((slot) => {
             const waiting = this.rebinding?.action === id && this.rebinding.slot === slot;
             const code = s.bindings[id][slot];
