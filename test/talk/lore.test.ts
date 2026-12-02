@@ -1,0 +1,62 @@
+/**
+ * The town knows the land about it from the start (src/people/lore.ts): asked about foes, people say where they keep;
+ * asked what they have no word of, they send the asker to someone they know who has it.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSeed } from '@futuremagic/core';
+import { openLand } from '../../src/world/land';
+import { wildsNear } from '../../src/world/wilds';
+import { classic } from '../../src/setting/classic/index';
+import { Society, type SocietyWorld } from '../../src/people/society';
+import { Talks } from '../../src/people/talk/talks';
+import { SMALL } from '../small';
+
+const { terrain, layout } = openLand(parseSeed('adventron'), classic, SMALL);
+const town = terrain.town('town:start')!;
+const camps = wildsNear(layout, classic.camps);
+const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps };
+const t = 9 * 60;
+const s = new Society(77, town, classic.inhabitants!, world, t - 20);
+s.advance(t);
+const talks = new Talks(s, classic.talk!, 5);
+const foes = { label: 'Any trouble about?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } as never };
+
+test('the camps near town are known in it: the innkeeper and those out on the land know them all', () => {
+  const [cx, cz] = town.plan.centre;
+  const near = camps(cx, cz, 1600);
+  assert.ok(near.length, 'camps near the start town');
+  const knowers = [...s.residents.keys()].filter((id) => s.community.beliefs(id, { predicate: 'camp_at' }, t).length);
+  assert.ok(knowers.length >= 5, `several know of a camp (${knowers.length})`);
+  const keeper = [...s.residents.values()].find((r) => r.def.tags.includes('innkeeper'))!;
+  assert.ok(s.community.beliefs(keeper.def.id, { predicate: 'camp_at' }, t).length >= Math.min(near.length, 6));
+});
+
+test('asked about foes, one who knows a camp says where it is, in words', () => {
+  const id = [...s.residents.keys()].find((x) => s.community.beliefs(x, { predicate: 'camp_at' }, t).length && !s.isVisitor(x))!;
+  const h = talks.withHero(id, t);
+  h.open(t);
+  const said = h.choose(foes, t + 0.1);
+  assert.match(said.text, /(wolves|goblins|bandits|walking dead|troll|boar|spider|bear)[^.]* (of town|of here)/i, `"${said.text}"`);
+});
+
+test('one with no word of a camp sends the hero to someone they know who has it', () => {
+  const [cx, cz] = town.plan.centre;
+  const ids = [...s.residents.keys()].filter((x) => !s.isVisitor(x));
+  let led = 0;
+  for (const c of camps(cx, cz, 1600)) {
+    const knows = (x: string) => s.community.beliefs(x, { predicate: 'camp_at', args: { place: c.place } }, t).length > 0;
+    const ask = { label: 'Where?', act: { function: 'ask', query: { predicate: 'camp_at', args: { foe: { $var: 'foe' }, place: c.place } } } as never };
+    for (const id of ids.filter((x) => !knows(x)).slice(0, 6)) {
+      const lead = talks.leadFor(id, 'camp_at', { place: c.place }, t);
+      if (!lead) continue;
+      const h = talks.withHero(id, t);
+      h.open(t);
+      const said = h.choose(ask, t + 0.1);
+      led++;
+      assert.ok(said.text.includes(s.residents.get(lead)!.def.name), `${id} names ${lead}: "${said.text}"`);
+      assert.ok(knows(lead), 'and that one knows');
+    }
+  }
+  assert.ok(led > 0, 'someone was sent on');
+});

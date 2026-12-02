@@ -1603,7 +1603,7 @@ export interface InhabitantDef {
 /**
  * The moments a person speaks (plan 3d). In talk: `greet` someone they know, `greetStranger` first words to someone
  * they do not, `wellGood` and `wellLow` asked how they are (by mood), `askBack` the question returned, `farewell`,
- * `thanked` (answering thanks), `dontKnow` asked what they have no word of, `notFollowing` (they did not understand),
+ * `thanked` (answering thanks), `dontKnow` asked what they have no word of, `pointTo` (sending the asker on to {who}, who has word of it), `notFollowing` (they did not understand),
  * `sawIt` and `toldBy` (how they know: {who} told them), `heard` (taking in news), `musing` (a thought of their own
  * between other things), `agree` (answering one), `talkOf` (bringing up one of their topics: {thing}), `askWhy` (asking
  * what draws someone to theirs), `askSource` (how do you know?). Barks, picked by rules from what they believe, feel and do: `rain`,
@@ -1619,7 +1619,7 @@ export const SAY_WHEN = [
   'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
   'rain', 'morning', 'evening', 'lateOut', 'working', 'resting', 'tired', 'afraid', 'relief', 'worried', 'cheerful', 'sour', 'downcast', 'seeFriend', 'seeRival', 'strangerNear', 'busy',
   'helpThanks', 'talkedOut', 'notTalkedOut',
-  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp', 'seesThem', 'sawThem', 'guessThem',
+  'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp', 'seesThem', 'sawThem', 'guessThem', 'pointTo',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 

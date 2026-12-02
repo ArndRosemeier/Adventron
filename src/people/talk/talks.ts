@@ -26,6 +26,10 @@ import { adventronEnglish, answer, readings, sentence, type Speaking } from './w
 const HEARD_AGAIN = 6 * 60;
 /** Someone this near, under the same roof or sky, is in sight (m). */
 const IN_SIGHT = 14;
+/** Someone known this well (familiarity) is someone to send a stranger to. */
+const LEAD_KNOWN = 0.1;
+/** Those where word gathers: sent to first. */
+const WORD_GATHERS = ['innkeeper', 'reeve', 'elder'];
 /** Where someone was seen within this is worth saying (game minutes). */
 const SEEN_LATELY = 120;
 /** Those this familiar with someone (or tied to them) know their days well enough to guess where they are. */
@@ -64,7 +68,7 @@ export class Talks {
   private readonly entities = new Set<string>();
   private readonly added = new Set<string>();
   private readonly defs: ReadonlyMap<string, InhabitantDef>;
-  private readonly predicates: string[];
+  readonly predicates: string[];
   /** The game minute the current lines are said at (picks and memory read it). */
   private now = 0;
   /** Where the hero stands (world x, z), when the game says: whether lines to them may say "come in". */
@@ -155,6 +159,27 @@ export class Talks {
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
     this.written.set(text, got.line);
     return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say };
+  }
+
+  /**
+   * Whom person `id` would send someone to who asks after `predicate` (with `args`; `$var` ones open) at game minute `t`:
+   * someone they know who has word of it, the best known first, those where word gathers before others. Null: nobody
+   * they know has it, and they would only guess.
+   */
+  leadFor(id: string, predicate: string, args: Record<string, unknown>, t: number): string | null {
+    const s = this.society, c = s.community;
+    const bound = Object.fromEntries(Object.entries(args).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    let best: { who: string; score: number } | null = null;
+    for (const r of [...s.residents.values()].sort((a, b) => (a.def.id < b.def.id ? -1 : 1))) {
+      const who = r.def.id;
+      if (who === id || s.isVisitor(who) || s.captive(who)) continue;
+      const rel = c.relation(id, who, t);
+      if (!rel || rel.familiarity < LEAD_KNOWN) continue;
+      if (!c.beliefs(who, { predicate, args: bound }, t).some((b) => b.atom.polarity !== false && b.confidence >= 0.5)) continue;
+      const score = rel.familiarity + (r.def.tags.some((x) => WORD_GATHERS.includes(x)) ? 0.5 : 0);
+      if (!best || score > best.score) best = { who, score };
+    }
+    return best?.who ?? null;
   }
 
   /**
@@ -491,9 +516,23 @@ export class HeroTalk {
     }
     let text: string;
     try {
-      const plan = this.session.core.respond(this.person, { ...structuredClone(act), speaker: 'hero' });
+      let plan = this.session.core.respond(this.person, { ...structuredClone(act), speaker: 'hero' });
+      // Foes about: none seen lately, then where they are known to keep.
+      if (act.function === 'ask' && q?.predicate === 'foes_at' && !plan.results.length && this.talks.predicates.includes('camp_at')) {
+        const foe = q.args?.foe;
+        plan = this.session.core.respond(this.person, { function: 'ask', speaker: 'hero', query: { predicate: 'camp_at', args: { foe: typeof foe === 'string' ? foe : { $var: 'foe' }, place: { $var: 'place' } } } } as never);
+      }
       text = answer(this.talks.speaking, plan as never, this.person, 'hero');
       this.lastWasClaim = ['ask', 'verify', 'opinion'].includes(String(plan.function)) && plan.results.length > 0;
+      // Asked what they have no word of: whom they would send the hero to, if anyone they know has it.
+      if (act.function === 'ask' && q?.predicate && !plan.results.length) {
+        const lead = this.talks.leadFor(this.person, q.predicate === 'foes_at' ? 'camp_at' : q.predicate, q.args ?? {}, t);
+        if (lead) {
+          const who = this.talks.speaking.name(lead), where = this.talks.whereIs(this.person, lead, t);
+          text = this.talks.lineOf(this.person, 'pointTo', { to: 'hero', who })
+            + (where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : '');
+        }
+      }
     } catch {
       text = this.talks.lineOf(this.person, 'notFollowing', { to: 'hero' });
       this.lastWasClaim = false;

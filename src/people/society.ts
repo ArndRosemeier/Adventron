@@ -24,6 +24,7 @@ import { GOALS, GOAL_DOMAIN, KEY, careFor, concernsOf, type Troubled } from './g
 import { perceivers, type SenseWorld, type Source } from './senses';
 import { Troubles, type TroubleWorld, type TroublesSnapshot } from './troubles';
 import { wordKey, type TravelWorld, type Trip } from './travel';
+import { campsTalkedOf, knowsCamp } from './lore';
 import { CALLING_AT, MENDING, REACH, chooseOuting, givesItUp, outing, roomFor, settled, takesItUp, type Calling, type CallingSnapshot, type Nature, type Outing, type Retired } from './calling';
 import type { Wild } from '../world/wilds';
 import { PARTY_MOST, fallOut, throwsIn, type Leaving, type Party } from './party';
@@ -147,6 +148,8 @@ export interface SocietySnapshot {
   readonly word?: Readonly<Record<string, CarriedWord>>;
   /** Who adventures, who gave it up, and where they go out to (plan 4b). */
   readonly calling?: CallingSnapshot;
+  /** They know the land about them (src/people/lore.ts); missing in a game saved before they did. */
+  readonly lore?: boolean;
 }
 
 /** Someone taken and held: by what kind of foe, where (a place: `at:x,z`), since when. */
@@ -324,6 +327,8 @@ export class Society implements World {
       this.dealStrips();
       this.knowHomes(start);
     } else if (fresh.size) { this.dealStrips(); this.knowHomes(this.time, true); }
+    // What they know of the land about them: where foes keep (a game saved before they knew it learns it now).
+    if (!saved?.lore) this.knowTheLand(this.time);
     this.people = new People([...residents.values()].map((r) => new Person({
       id: r.def.id, home: this.homePlace(r), needs: NEEDS, activities: ACTIVITIES, habits: kept(DAYS[r.def.day] ?? {}, r.def.keeps ?? 0), reactions: REACTIONS, goals: GOALS,
     }, this, { seed: deriveSeed(seed, 'day', r.def.id), start, state: saved?.people[r.def.id] as never })));
@@ -346,6 +351,26 @@ export class Society implements World {
     if (!saved) for (const trip of world.travel?.tripsAt(town.decision.id, start - 1, start) ?? []) if (trip.home === town.decision.id ? trip.leave < start : trip.arrive < start) this.onTheRoad(trip, start);
     const notices = town.inn?.notices;
     this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance, saved?.troubles) : null;
+  }
+
+  /**
+   * What each knows of the land about them, from before the game began (src/people/lore.ts): the camps near the
+   * settlement, as one long known (`camp_at`), by those who would know them.
+   */
+  private knowTheLand(t: number): void {
+    if (!this.world.camps) return;
+    const [cx, cz] = this.town.plan.centre;
+    const readers = [...this.residents.values()].filter((r) => !this.visitors.has(r.def.id)).map((r) => {
+      const at = this.placeOf(this.homePlace(r));
+      return { id: r.def.id, x: at.x, z: at.z, tags: r.def.tags, extraversion: this.community.traits(r.def.id).extraversion };
+    });
+    for (const c of campsTalkedOf(this.world.camps, cx, cz)) {
+      const hid = `camp:${c.place}`;
+      const knowers = readers.filter((p) => knowsCamp(this.seed, p, c)).map((p) => p.id).sort();
+      if (!knowers.length) continue;
+      this.community.record({ id: hid, time: t, atoms: [{ predicate: 'camp_at', args: { foe: c.foe, place: c.place } }], kind: 'camp_at', place: c.place, salience: 0.3 });
+      for (const id of knowers) this.community.witness(id, hid, { sense: 'hearing', time: t });
+    }
   }
 
   /**
@@ -1671,7 +1696,7 @@ export class Society implements World {
    */
   snapshot(opts: { share?: boolean } = {}): SocietySnapshot {
     return {
-      t: this.time, community: this.community.snapshot(this.time, opts), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
+      t: this.time, lore: true, community: this.community.snapshot(this.time, opts), people: this.people.snapshot() as Record<string, unknown>, things: this.things.snapshot(),
       hires: Object.fromEntries([...this.hires].sort((a, b) => (a[0] < b[0] ? -1 : 1))), ...(this.troubles ? { troubles: this.troubles.snapshot() } : {}),
       ...(this.adventurers.size || this.retired.size || this.withHero.size ? { calling: {
         withHero: [...this.withHero].sort(),

@@ -38,6 +38,11 @@ export const PEOPLE_SCHEMA: Schema = {
     roles: { foe: 'string', place: 'entity' }, keyRoles: ['foe', 'place'], salience: 0.6, staleness: 24 * 60,
     appraisal: { threat: (a) => FOE_THREAT[String(a.foe)] ?? 0.4 },
   },
+  /**
+   * Foes of a kind keep at a place (a camp, a den): known from before the game began, by those near it, out on the
+   * land or where word gathers (src/people/lore.ts). Long known, so it frightens nobody afresh.
+   */
+  camp_at: { roles: { foe: 'string', place: 'entity' }, keyRoles: ['place'], salience: 0.3, staleness: 90 * 24 * 60 },
   /** Someone not from here came by (the hero, a carter). */
   stranger_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.25, staleness: 6 * 60 },
   /** Someone's thing is lost (false: it is back with them). Sad for its owner and those who like them. */
@@ -116,6 +121,6 @@ export const PEOPLE_SCHEMA: Schema = {
  * they come. Not where a town's things stand, its stores, its notices or who works where: those are its own.
  */
 export const TRAVELS: ReadonlySet<string> = new Set([
-  'fight_at', 'foes_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
+  'fight_at', 'foes_at', 'camp_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
   'took_up', 'gave_up', 'beat', 'wounded', 'joined', 'left', 'brought_in',
 ]);
