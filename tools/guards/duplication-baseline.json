@@ -510,5 +510,9 @@
   {
     "key": "idiom: [.r .x .z] in adventron/app/campSites.ts + adventron/sim/camps.ts + adventron/world/layout.ts + adventron/world/terrain.ts",
     "reason": "A round place (centre x, z and radius r) tested or widened where it is used: a camp's ground, a site's margin, the layout's clearings; each reads three fields of its own shape, nothing to fold."
+  },
+  {
+    "key": "idiom: [.fk .wp] in adventron/people/body/body.ts + adventron/people/body/forged.ts + adventron/people/body/strike.ts",
+    "reason": "Each overlay on a pose (bound hands, forged work, a strike) brings the PoseTurner's forward kinematics up to date and reads joint positions from it before reaching; the reaching itself is the one shared PoseTurner.reach."
   }
 ]

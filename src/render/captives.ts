@@ -16,6 +16,10 @@ import { flameMesh } from './materials/flame';
 const NEAR = 140;
 /** The stake behind them, and the fire behind and to one side, where whoever comes to them is not standing in it (m). */
 const STAKE_BEHIND = 0.45, FIRE_BEHIND = 2.4, FIRE_SIDE = 1.6;
+/** Two held whose fires would be this near (m) share one. */
+const SHARED_FIRE = 8;
+/** The fire's flames, about its middle. */
+const FLAMES = [[0, 0], [0.12, 0.05], [-0.1, 0.08], [0.04, -0.12], [-0.06, -0.06], [0.1, -0.08]].map(([x, z], i) => ({ x, y: 0.22 + (i % 2) * 0.06, z }));
 
 const WOOD: Tint = [150, 118, 92];
 const CHAR: Tint = [52, 44, 40];
@@ -31,7 +35,7 @@ export interface HeldSpot {
 }
 
 export class CaptiveProps {
-  private readonly shown = new Map<string, { key: string; group: Group; meshes: Mesh[] }>();
+  private readonly shown = new Map<string, { key: string; group: Group; meshes: Mesh[]; fire: { x: number; z: number } | null }>();
 
   constructor(private readonly stage: Stage, private readonly height: (x: number, z: number) => number) {}
 
@@ -50,7 +54,7 @@ export class CaptiveProps {
     for (const who of [...this.shown.keys()]) if (!seen.has(who)) this.strike(who);
   }
 
-  private pitch(h: HeldSpot): { group: Group; meshes: Mesh[] } {
+  private pitch(h: HeldSpot): { group: Group; meshes: Mesh[]; fire: { x: number; z: number } | null } {
     // (A body's yaw looks along (-sin, -cos); the props' boxes turn the other way round.)
     const facing = h.yaw + Math.PI, fx = Math.sin(facing), fz = Math.cos(facing);
     // The stake: behind them, its head cut to a point; a coil of rope round it at their hands' height.
@@ -61,6 +65,8 @@ export class CaptiveProps {
     stake.cylinder(0, 0.5, 0, 0.08, 0.07, 9, BuildingMat.Thatch, ROPE);
     // The fire: a ring of stones round three logs laid to a point, burning.
     const cx = h.x - fx * FIRE_BEHIND + fz * FIRE_SIDE, cz = h.z - fz * FIRE_BEHIND - fx * FIRE_SIDE, cy = this.height(cx, cz);
+    // (One fire to a camp: two held there share the one already burning.)
+    const lit = [...this.shown.values()].some((o) => o.fire && Math.hypot(o.fire.x - cx, o.fire.z - cz) < SHARED_FIRE);
     const fire = new MeshKit(), rng = new Rng(deriveSeed(0, 'held fire', h.who));
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
@@ -70,13 +76,12 @@ export class CaptiveProps {
       const a = (i / 3) * Math.PI * 2 + 0.4;
       fire.box(Math.sin(a) * 0.2, 0.02, Math.cos(a) * 0.2, 0.1, 0.1, 0.5, a, BuildingMat.Oak, i ? CHAR : WOOD);
     }
-    const flames = flameMesh([[0, 0], [0.12, 0.05], [-0.1, 0.08], [0.04, -0.12], [-0.06, -0.06], [0.1, -0.08]].map(([x, z], i) => ({ x, y: 0.22 + (i % 2) * 0.06, z })), cx, cy, cz);
-    const meshes = [buildingMeshAt(stake.mesh(), sx, sy, sz, 'stake'), buildingMeshAt(fire.mesh(), cx, cy, cz, 'fire'), flames];
+    const meshes = lit ? [buildingMeshAt(stake.mesh(), sx, sy, sz, 'stake')] : [buildingMeshAt(stake.mesh(), sx, sy, sz, 'stake'), buildingMeshAt(fire.mesh(), cx, cy, cz, 'fire'), flameMesh(FLAMES, cx, cy, cz)];
     const group = new Group();
     group.name = `held ${h.who}`;
     group.add(...meshes);
     void this.stage.add(group);
-    return { group, meshes };
+    return { group, meshes, fire: lit ? null : { x: cx, z: cz } };
   }
 
   private strike(who: string): void {
@@ -85,5 +90,7 @@ export class CaptiveProps {
     this.stage.remove(s.group);
     for (const m of s.meshes) freeMesh(m);
     this.shown.delete(who);
+    // (Its fire was the camp's: the others held there are pitched again, one of them with it.)
+    if (s.fire) for (const [other, o] of [...this.shown]) if (!o.fire) this.strike(other);
   }
 }
