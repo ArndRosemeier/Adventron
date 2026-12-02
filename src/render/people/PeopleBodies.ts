@@ -92,6 +92,8 @@ const HERO_BRUSH = 0.12;
 const STAND_APART = 0.75, HERO_APART = 1.2, ROOM_MOST = 1.5, ROOM_RESET = 0.3, ROOM_RATE = 2;
 /** A body this far behind its place in the day (m) squeezes past the others instead of waiting on them. */
 const SQUEEZE_BY = 2.5;
+/** This far behind (m), one held up even by the hero gets by (else hemmed in by him and a table they waited for good). */
+const SQUEEZE_HARD = 5;
 /** A body's bounds for whether it is in view (m, round its middle). */
 const BODY_SPHERE = 1.2;
 /** Bodies cast shadows only this near, m (one that does keeps on to a little further). */
@@ -364,7 +366,9 @@ export class PeopleBodies {
   private crowdAt(id: string, x: number, z: number, r: number): boolean {
     const h = this.hero, own = this.shown.get(id)?.body.place, k = this.known.get(id);
     // (Held up well behind where their day has them, by someone in a narrow way: they squeeze by rather than jam.)
-    const hurried = !!(own && k && Math.hypot(k.x - own.x, k.z - own.z) > SQUEEZE_BY);
+    const behind = own && k ? Math.hypot(k.x - own.x, k.z - own.z) : 0, hurried = behind > SQUEEZE_BY;
+    // (Hemmed in beside the hero, a table on the other side, and left far behind: at last past him whatever it takes.)
+    if (behind > SQUEEZE_HARD) return false;
     // (Never through the hero: in a hurry they brush past shoulder to shoulder, else they keep a little room. One
     // already too near may only step away. Kept wholly clear, those whose way the hero stood in jammed against him.)
     if (h && (!own || Math.abs(own.y - h.y) < 1.5)) {
