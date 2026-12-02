@@ -120,6 +120,8 @@ import { Voices } from './app/voices';
 import { StallWindow } from './app/stallWindow';
 import type { Sound } from './app/sound';
 import type { Title } from './app/title/title';
+import { PEOPLES } from './app/title/lines';
+import { ROOM_DAY } from './render/sky';
 import { mover } from './render/moverShadow';
 import { Journal } from './game/journal';
 import { JournalBook } from './app/journalBook';
@@ -250,6 +252,7 @@ export async function start(b: Boot): Promise<void> {
     fullSpeed();
     view.sky.hour = hour;
     if (params.shelter !== null && params.shelter >= 0) view.sky.shelterNight = params.shelter;
+    if (params.roomDay) [ROOM_DAY.sun, ROOM_DAY.sky, ROOM_DAY.fill] = [params.roomDay[0] ?? ROOM_DAY.sun, params.roomDay[1] ?? ROOM_DAY.sky, params.roomDay[2] ?? ROOM_DAY.fill];
     view.sky.look = setting.look?.grade ?? [];
     if (keptClock !== null && !params.hourSet) view.sky.day = Math.floor(keptClock / 1440);
     let water: WaterView | null = null;
@@ -362,7 +365,7 @@ export async function start(b: Boot): Promise<void> {
       camps: wildsNear(layout, setting.camps),
     }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
-    residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);
+    await residents?.settleSoon(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));
@@ -446,7 +449,9 @@ export async function start(b: Boot): Promise<void> {
     const seas = sea.prime(view.camera.position, 1);
     loading.set('Dressing the hero');
     worldSet();
-    const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed);
+    // Born to the people picked on the title's card (or to the save's people); otherwise one drawn from the seed.
+    const race = resume ? resume.race : PEOPLES.find((p) => chosen?.kind === 'new' && p.id === chosen.people)?.race;
+    const hero = await HeroView.load(view.stage, view.renderer, setting.hero, null, seed, race);
     await seas;
     await painted;
     const wideSeas = sea.prime(view.camera.position);
@@ -688,7 +693,7 @@ export async function start(b: Boot): Promise<void> {
     const saveNow = () => {
       if (!playing || !character.alive) return;
       const w = player.walker;
-      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), camps: campLand.toSave(), stone: stoneUse.stoneSave(), journal: journal.asSaved() });
+      writeSave({ seed: seedText, setting: setting.id, game, clock: hours() * 60, at: [w.pos.x, w.pos.z, w.yaw], hero: character.save(), race: hero.look.race, camps: campLand.toSave(), stone: stoneUse.stoneSave(), journal: journal.asSaved() });
     };
     // The people's minds and days (app/peopleSave.ts): less often, and when the page is left.
     const keeper = new PeopleKeeper(SAVE_SLOT, game);

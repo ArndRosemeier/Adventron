@@ -41,6 +41,15 @@ const SHELTER_NIGHT = 0.35;
 const ROOM_GLOW = 1.1;
 const ROOM_GLOW_TOP = new Color(0.7, 0.58, 0.45);
 const ROOM_GLOW_FLOOR = new Color(0.36, 0.31, 0.26);
+/**
+ * By day, the light that comes in at a room's windows and door and is thrown about it (off the floor, the walls, the
+ * tables): what its inside faces get from it, as a share of the sun's light and of the sky's (ROOM_LIGHT.bounce), and
+ * the fill it gives the people and furniture in it (the hemisphere's). Without it the inn's taproom stood nearly black
+ * at 9 in the morning with the sun outside (2026-12-02 review). `?roomday=sun,sky,fill` tunes them (0.09, 0.5, 0.55 read dim but brown on Arnd's PC; these, an ordinary day room).
+ */
+export const ROOM_DAY = { sun: 0.18, sky: 1, fill: 1.1 };
+const ROOM_DAY_TOP = new Color(0.85, 0.8, 0.72);
+const ROOM_DAY_FLOOR = new Color(0.45, 0.36, 0.28);
 /** The light a room's inside faces get however far from its windows (materials/building.ts ROOM_LIGHT.fill), and how much more at night in a lamplit room. */
 const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 1.1;
 /**
@@ -138,6 +147,12 @@ export class SkyView extends SkyRig {
       starSeed: STAR_SEED, cloudHeight: CLOUD_HEIGHT, world: WORLD, shade: horizon.shade(WORLD),
     });
     this.horizon = horizon;
+    // No sun disc (nor its tight glow) in the environment map: the sun's own light already lights and glints
+    // everything, and the disc, a few texels of a 256 px cube at up to 60 000, was caught by more or fewer texels
+    // as the sun moved. Each redraw (every ~10 s with the moving sun) the sky's fill and the haze, which reads its
+    // colour from this map, jumped by a fifth: the start looked milky for its first seconds, then the veil came and
+    // went (Arnd's PC, 2026-12-02; tools/shot/envflip.mjs).
+    this.envU.showSunDisc.value = 0;
     // Haze plus height mist in the sky's own colour toward each view (materials/weather.ts), part of every
     // shader's key: set before the warm-up.
     scene.fog = null;
@@ -289,8 +304,10 @@ export class SkyView extends SkyRig {
     WINDOWS.share.value = hr >= 12 ? 0.7 - 0.25 * smoothstep(21.5, 24, hr) : 0.45 - 0.12 * smoothstep(0, 1.5, hr) + 0.2 * smoothstep(4.5, 6, hr);
     this.shelter += ((this.sheltered ? 1 : 0) - this.shelter) * Math.min(1, dt * 2.5);
     ROOM_LIGHT.fill.value = ROOM_FILL;
+    const bounce = ROOM_LIGHT.bounce.value;
+    bounce.setRGB(0, 0, 0);
     if (this.shelter > 1e-3 && !indoors) {
-      const s = this.shelter, dim = 1 - s * (1 - SHELTER_SKY);
+      const s = this.shelter, dim = 1 - s * (1 - SHELTER_SKY), skyHemi = this.hemi.intensity;
       this.scene.environmentIntensity *= dim;
       this.hemi.intensity *= dim;
       // At night the eye is open to the room's lamps, not to the dark: the moonlit street through the door and the
@@ -316,6 +333,19 @@ export class SkyView extends SkyRig {
       // (The walls' own share of it: their sky light is the windows' and the door's, nearly none deep in a big room,
       // which kept the glow off them; at night the room's lamps light them, not the windows.)
       ROOM_LIGHT.fill.value = ROOM_FILL + night * ROOM_GLOW_WALLS;
+      // By day the sun and the sky thrown about the room from its windows and door (sun and sky as they are before
+      // the room dims them; nothing at night, when the lamps take over above).
+      const day = s * L.day * (1 - night);
+      if (day > 0) {
+        bounce.copy(this.sunLight.value).multiplyScalar(ROOM_DAY.sun * day);
+        bounce.r += this.hemi.color.r * skyHemi * ROOM_DAY.sky * day;
+        bounce.g += this.hemi.color.g * skyHemi * ROOM_DAY.sky * day;
+        bounce.b += this.hemi.color.b * skyHemi * ROOM_DAY.sky * day;
+        const k = day * ROOM_DAY.fill;
+        this.hemi.color.lerp(ROOM_DAY_TOP, Math.min(1, day));
+        this.hemi.groundColor.lerp(ROOM_DAY_FLOOR, Math.min(1, day));
+        this.hemi.intensity += k;
+      }
       const room = Math.min(L.exposure, SHELTER_EXPOSURE_CAP) * this.exposure * SHELTER_EXPOSURE;
       this.renderer.toneMappingExposure += (room - this.renderer.toneMappingExposure) * s;
     }

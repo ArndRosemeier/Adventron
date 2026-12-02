@@ -7,7 +7,7 @@
  * the hero is drawn, and how much that distance jumps from one frame to the next.
  * Checks: no page errors; the hero starts inside; the camera never jumps more than JUMP m between frames for each degree the view turned in that frame while it swings (it popped into the
  * hero's eyes by a wall) and never shakes back and forth; the hero stays in view (not pulled into first person) in at least 90 % of
- * the frames. SEEDS (default adventron) picks the worlds; last, a picture of the front from a few steps before the door. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
+ * the frames. SEEDS (default adventron) picks the worlds; QUERY adds to the page's query (`&roomday=0.1,0.6,0.6`); last, a picture of the front from a few steps before the door. JPEGs into `<out dir>` (default `shots/rooms/`). Muted. A slow check (docs/CHECKS.md).
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ page.on('pageerror', (e) => errors.push(`${e.message}\n${e.stack ?? ''}`));
 
 for (const seed of SEEDS) for (const room of ROOMS) {
   const at = seed === 'adventron' ? room : `${seed}-${room}`;
-  await page.goto(`${base}?title=0&seed=${seed}&hour=${HOUR}&weather=fair&room=${room}${process.env.SHOT_GPU ? '' : '&gl'}`);
+  await page.goto(`${base}?title=0&seed=${seed}&hour=${HOUR}&weather=fair&room=${room}${process.env.SHOT_GPU ? '' : '&gl'}${process.env.QUERY ?? ''}`);
   await page.waitForFunction(() => window.__mwReady === true, null, { timeout: TIMEOUT });
   await page.addStyleTag({ content: '#loading{display:none!important}' });
   await page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none'; });

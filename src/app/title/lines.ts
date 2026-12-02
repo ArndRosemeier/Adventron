@@ -28,14 +28,16 @@ export const TIDINGS: readonly string[] = [
 /** The peoples a game can start with (plan 12.1), each with a small scene and the button's words. */
 export interface People {
   readonly id: 'humans' | 'dwarves' | 'halflings' | 'elves';
+  /** The hero born to them: Actors' race id (the setting's hero races). */
+  readonly race: string;
   readonly name: string;
   readonly scene: string;
   readonly walk: string;
 }
 
 export const PEOPLES: readonly People[] = [
-  { id: 'humans', name: 'Humans', scene: 'Farmers, traders and stubborn town councils. They built the valley and argue about it daily.', walk: 'Walk with the humans' },
-  { id: 'dwarves', name: 'Dwarves', scene: 'Smiths and miners, old allies of men. Their deep halls are sealed, and they will not say why.', walk: 'Walk with the dwarves' },
-  { id: 'halflings', name: 'Halflings', scene: 'They run the inn, the gossip and most of the breakfasts. Small feet, long memories.', walk: 'Walk with the halflings' },
-  { id: 'elves', name: 'Elves', scene: 'Rare travellers who remember the old realm differently, and politely say so.', walk: 'Walk with the elves' },
+  { id: 'humans', race: 'human', name: 'Humans', scene: 'Farmers, traders and stubborn town councils. They built the valley and argue about it daily.', walk: 'Walk with the humans' },
+  { id: 'dwarves', race: 'dwarf', name: 'Dwarves', scene: 'Smiths and miners, old allies of men. Their deep halls are sealed, and they will not say why.', walk: 'Walk with the dwarves' },
+  { id: 'halflings', race: 'halfling', name: 'Halflings', scene: 'They run the inn, the gossip and most of the breakfasts. Small feet, long memories.', walk: 'Walk with the halflings' },
+  { id: 'elves', race: 'elf', name: 'Elves', scene: 'Rare travellers who remember the old realm differently, and politely say so.', walk: 'Walk with the elves' },
 ];

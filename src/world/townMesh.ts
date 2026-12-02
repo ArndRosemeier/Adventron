@@ -3,7 +3,7 @@
  * building (and each fence and haystack of its farmland), and those of one square cell are merged into
  * one mesh near and one far (fewer draws).
  */
-import { buildingMesh, fixtureMesh, harbourMesh, wallMesh, doorLeaves, hatchLadderTopMesh, hatchLidMesh, interiorMesh, planInterior, propMesh, type BuildingMesh, type DoorLeaf, type InteriorFixture, type InteriorPlan, type TownBuilding, type TownProp } from '@futuremagic/settlement';
+import { BuildingMat, buildingMesh, fixtureMesh, harbourMesh, wallMesh, doorLeaves, hatchLadderTopMesh, hatchLidMesh, interiorMesh, planInterior, propMesh, type BuildingMesh, type DoorLeaf, type InteriorFixture, type InteriorPlan, type TownBuilding, type TownProp } from '@futuremagic/settlement';
 import type { Town } from './town';
 import { isStall } from './furnish';
 
@@ -156,7 +156,25 @@ function readyBuffers(m: BuildingMesh): ArrayBuffer[] {
 
 /** `m` made ready for the GPU (see ReadyMesh). */
 export function readyMesh(m: BuildingMesh): ReadyMesh {
-  return { ...m, matF: floatsOf(m.mat, 1), tintF: floatsOf(m.tint, 1 / 255), sphere: sphereOf(m.position) };
+  return { ...m, matF: floatsOf(m.mat, 1), tintF: windowRolls(m.mat, m.position, floatsOf(m.tint, 1 / 255)), sphere: sphereOf(m.position) };
+}
+
+/**
+ * Each window pane seen from the street (glass, BuildingMat.Glass, no inside light) gets its own roll in its tint's
+ * red (0..1; the street side's glass colour is the shader's own): render/materials/building.ts lights a window at
+ * night by it, the whole window or none (a roll by cells of the world cut lit windows into blocks, half lit, half
+ * dark). Its four corners share it. `tint` (floats) is changed in place and returned.
+ */
+export function windowRolls(mat: ArrayLike<number>, position: ArrayLike<number>, tint: Float32Array): Float32Array {
+  for (let i = 0; i + 3 < mat.length; i++) {
+    if (mat[i] !== BuildingMat.Glass) continue;
+    const x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2];
+    const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + i * 0.618) * 43758.5453;
+    const roll = h - Math.floor(h);
+    for (let k = 0; k < 4; k++) tint[(i + k) * 3] = roll;
+    i += 3;
+  }
+  return tint;
 }
 
 /** Bytes as floats times `k`, in a plain loop (`Float32Array.from` with a map boxed every value: garbage by the megabyte per town). */

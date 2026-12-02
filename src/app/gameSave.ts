@@ -25,6 +25,8 @@ export interface GameSave {
   /** Where the hero stood (x, z) and faced (yaw, rad). */
   readonly at: readonly [number, number, number];
   readonly hero: CharacterSave;
+  /** The people the hero was born to (Actors' race id, picked on the title or drawn); none in a save from before it. */
+  readonly race?: string;
   readonly camps: CampsKept;
   /** The portal stone's home and far glyphs (game/portalStone.ts); none in a save from before it worked. */
   readonly stone?: PortalStoneSave;

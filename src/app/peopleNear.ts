@@ -33,6 +33,8 @@ const WAKE = 600, SLEEP = 900;
 const HELD_WAKE = 220, HELD_SLEEP = 320, HELD_TALK = 60;
 /** Real ms a frame spent bringing a settlement's day on; more while the hero is already in its streets. */
 const BUDGET = 4, BUDGET_INSIDE = 24;
+/** A loading's slice of laying out the near settlements' day (ms), the page let go between slices. */
+const SETTLE_SLICE = 40;
 /**
  * Real ms a frame spent bringing on, far off, the day of one settlement the travellers tie to those near, and how far
  * behind the clock it may fall first (game minutes): word they carry is asked for hours after they set out.
@@ -107,6 +109,22 @@ export class PeopleNear {
       if (!s.town.near(x, z, WAKE)) continue;
       s.awake = s.ready = true;
       this.residentsOf(s).at(t);
+    }
+    this.focus = this.nearestReady(x, z);
+  }
+
+  /**
+   * `settle`, in slices of `slice` ms with the page let go between them (a start's loading: laying out a town's day at
+   * once held the page 1 to 3 s, so a click and the page's frames went unanswered). Their day comes out the same:
+   * it is brought on as each frame's catching up brings it, on the same grid of minutes.
+   */
+  async settleSoon(x: number, z: number, t: number, slice = SETTLE_SLICE): Promise<void> {
+    for (const s of this.all) {
+      if (!s.town.near(x, z, WAKE)) continue;
+      const r = this.residentsOf(s);
+      while (!r.catchUp(t, slice, this.msNow)) await new Promise<void>((done) => setTimeout(done, 0));
+      s.awake = s.ready = true;
+      await new Promise<void>((done) => setTimeout(done, 0));
     }
     this.focus = this.nearestReady(x, z);
   }
