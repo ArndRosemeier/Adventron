@@ -161,7 +161,7 @@ const WRIST_IN = 0.93;
 function holdThing(o: Object3D, id: string, ch: Character, hand: 'hand_r' | 'hand_l', place: Object3D): void {
   grip(o, ch.actor.bones, hand, place);
   // (Round the wrist: on the forearm a little short of the hand bone's head, which is the wrist, along the forearm.)
-  const wristOf = THINGS[id]?.wrist ? ch.actor.bones.find((b) => b.name === hand) : undefined;
+  const { bones } = ch.actor, wristOf = THINGS[id]?.wrist ? bones.find((b) => b.name === hand) : undefined;
   if (wristOf?.parent) {
     const scale = o.scale.clone();
     wristOf.parent.add(o);
