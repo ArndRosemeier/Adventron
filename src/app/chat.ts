@@ -123,6 +123,8 @@ export class LocalChat {
     this.picks = rest.slice(0, 9).map((o) => o.pick);
     this.farewell = bye?.pick ?? null;
     this.root.classList.toggle('talking', !!options);
+    // In a talk its words are what the log shows, a fight or not (unless the player picked a tab).
+    if (options && !this.picked) this.show('talk');
     if (options) { this.quiet = 0; this.root.classList.remove('idle'); }
   }
 
