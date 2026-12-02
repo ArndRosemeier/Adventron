@@ -1833,9 +1833,11 @@ export class Society implements World {
       const surface = (posture === 'sit' || posture === 'lie') && kind.size ? { surface: thing.y + seatTop(kind) } : {};
       // (Ground one stands on, the market's or about the well, has no top for the hands; its floor is where one stands:
       // the town's paving, a step, else the land.)
-      const ground = this.things.is(thing, 'ground');
+      // A thing hung on a wall (the notice board, the pegs) or laid on another: one stands on the floor before it, not
+      // at its height.
+      const ground = this.things.is(thing, 'ground'), raised = kind.place?.stand === 'hang' || thing.on !== undefined;
       const work = posture === 'stand' && kind.size && !ground ? { work: { x: thing.x, y: thing.y + kind.size.h, z: thing.z } } : {};
-      const y = ground && !house ? this.town.stand(pose.x, pose.z) ?? this.world.height(pose.x, pose.z) : thing.y;
+      const y = (ground && !house) || raised ? this.town.stand(pose.x, pose.z) ?? this.world.height(pose.x, pose.z) : thing.y;
       return { x: pose.x, y, z: pose.z, yaw: pose.yaw, posture, ...surface, ...work, ...(house ? { inside: house.building.id } : {}), ...(yard ? { yard: yard.id } : {}) };
     }
     const plan = this.town.plan;

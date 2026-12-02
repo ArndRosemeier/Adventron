@@ -5,8 +5,9 @@
  * away from the seat it is sitting down on), whether it stands pressed against one (it means to go on and does not get
  * anywhere for a second), and, for each that sits down, how long it took from coming near its seat to sitting (aim: a
  * few seconds; given up waiting, it goes in from wherever it stands, which reads as running into the table and then
- * sitting), and whether two at their activities are on one place at the end of each watch. Exits 1 when a body goes
- * through furniture, stands pressed against it, sits down only after giving up, or two share a place.
+ * sitting), whether two at their activities are on one place at the end of each watch, and whether one stands in
+ * the air over the floor (a thing hung on the wall taken for where one stands). Exits 1 when a body goes
+ * through furniture, stands pressed against it, sits down only after giving up, two share a place, or one floats.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +32,8 @@ const ON_SEAT = 0.7;
 const SLOW_SIT = 5;
 /** Two at their activities nearer than this (m) are on one place. */
 const APART = 0.45;
+/** Feet this far (m) over the floor with only the floor under them: standing in the air. */
+const AIR = 0.25;
 
 async function main(): Promise<void> {
   const seed = parseSeed('adventron');
@@ -45,11 +48,11 @@ async function main(): Promise<void> {
   const people = castOf(seed, { id: town.decision.id, plan: town.plan }, classic);
   const [hx, hz] = toWorldOf(B, 0, 0), hero = { x: hx, y: ground(hx, hz), z: hz };
   const rig = bodyRig(built.fitted);
-  let twoOnOne = 0, through = 0, pressed = 0, sat = 0, slow = 0, gaveUp = 0, worstThrough = '', worstPress = '';
+  let air = 0, twoOnOne = 0, through = 0, pressed = 0, sat = 0, slow = 0, gaveUp = 0, worstThrough = '', worstPress = '';
   const sitTimes: number[] = [];
   for (const h of HOURS) {
     const bodies = new Map<string, PersonBody>(), told = new Map<string, ResidentBody>();
-    const lastSeat = new Map<string, readonly [number, number]>(), inside = new Map<string, number>(), still = new Map<string, number>(), near = new Map<string, number>(), mode = new Map<string, string>();
+    const aloft = new Set<string>(), lastSeat = new Map<string, readonly [number, number]>(), inside = new Map<string, number>(), still = new Map<string, number>(), near = new Map<string, number>(), mode = new Map<string, string>();
     const sink = {
       add: (id: string) => { bodies.set(id, new PersonBody(shared, rig, { seed: deriveSeed(seed, 'person', id), ground, blocked: (x, z, r) => town.solid(x, z, r) || town.fixtureAt(x, z, r) })); },
       remove: (id: string) => { bodies.delete(id); },
@@ -71,6 +74,12 @@ async function main(): Promise<void> {
         const before = mode.get(id);
         mode.set(id, b.mode);
         if (!inInn(p.x, p.z)) { inside.delete(id); still.delete(id); near.delete(id); continue; }
+        // In the air: feet over the taproom's floor where nothing is under them but the floor (not on the stairs' treads).
+        const lift = p.y - B.floorY - S.y;
+        if (lift > AIR && (town.stand(p.x, p.z) ?? 0) - B.floorY - S.y < 0.05 && !aloft.has(id)) {
+          aloft.add(id); air++;
+          console.log(`in the air (${lift.toFixed(2)} m): ${id} ${b.mode} ${act?.id ?? '-'} at ${toLocalOf(B, p.x, p.z).map((v) => v.toFixed(2)).join(', ')} ${h}h`);
+        }
         if (process.env.TRACE === id) console.log(`${real.toFixed(2)} ${b.mode} ${toLocalOf(B, p.x, p.z).map((v) => v.toFixed(2))} act ${act?.id ?? '-'} ${act ? toLocalOf(B, act.x, act.z).map((v) => v.toFixed(2)) : ''} in ${town.solid(p.x, p.z, 0.02)} depth ${(b as unknown as { depthIn(x: number, z: number): number }).depthIn(p.x, p.z).toFixed(2)} place ${toLocalOf(B, st!.x, st!.z).map((v) => v.toFixed(2))} ap ${(() => { const ap = (b as unknown as { approach: { x: number; z: number; yaw: number } | null }).approach; return ap ? toLocalOf(B, ap.x, ap.z).map((v) => v.toFixed(2)) + ' yaw ' + ap.yaw.toFixed(2) : '-'; })()} trying ${(b as unknown as { trying: number }).trying.toFixed(1)} way0 ${st?.way ? toLocalOf(B, st.way[0], st.way[1]).map((v) => v.toFixed(2)) + ' ' + toLocalOf(B, st.way[2], st.way[3]).map((v) => v.toFixed(2)) : '-'}`);
         const what = `${id} ${b.mode} ${act ? `${act.id}:${act.posture}` : '-'} at ${toLocalOf(B, p.x, p.z).map((v) => v.toFixed(2)).join(', ')} ${h}h`;
         if (b.mode === 'act' && b.player.spot) lastSeat.set(id, [b.player.spot.x, b.player.spot.z]);
@@ -122,7 +131,8 @@ async function main(): Promise<void> {
   console.log(`pressed against it for a second: ${pressed} times${worstPress ? ` (first: ${worstPress})` : ''}`);
   console.log(`sat down ${sat} times: near the seat to sitting median ${q(0.5)} s, 90% ${q(0.9)} s, most ${q(1)} s; over ${SLOW_SIT} s ${slow}, given up ${gaveUp}`);
   console.log(`two at one place at the end of an hour's watch: ${twoOnOne} times`);
-  const ok = through === 0 && pressed === 0 && gaveUp === 0 && twoOnOne === 0;
+  console.log(`standing in the air: ${air} people`);
+  const ok = air === 0 && through === 0 && pressed === 0 && gaveUp === 0 && twoOnOne === 0;
   console.log(ok ? 'ok' : 'MISSED');
   process.exit(ok ? 0 : 1);
 }

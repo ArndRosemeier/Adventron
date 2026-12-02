@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { Society } from '../src/people/society';
+import { offerSpots } from '@futuremagic/things';
 
 const { terrain } = startLand();
 const town = terrain.town('town:start')!;
@@ -63,4 +64,16 @@ test('when the night\'s mugs still wait in the morning the innkeeper asks for ha
   const from = s.now;
   for (let t = from; t <= from + 60 && !offered; t += 5) { s.advance(t); offered = s.opportunities(hand, t).some((o) => o.activity === 'help'); }
   assert.ok(offered, 'the inn\'s work is theirs to do');
+});
+
+test('one reads the inn\'s board, or takes a coat off the pegs, standing on the floor before it, not up at its height', () => {
+  const s = new Society(5, town, FOLK, world, 0);
+  const inn = [...town.furnished().open.values()].find((h) => h.building.kind === 'inn')!;
+  const floor = inn.building.floorY + inn.plan.storeys[0].y;
+  const hung = s.things.find({ area: inn.room }).filter((x) => s.things.kindOf(x).place?.stand === 'hang' && s.things.kindOf(x).offers.length);
+  assert.ok(hung.some((x) => x.kind === 'notice-board'), hung.map((x) => x.kind).join(' '));
+  for (const t of hung) s.things.kindOf(t).offers.forEach((o, oi) => offerSpots(s.things.kindOf(t), o).forEach((_, i) => {
+    const p = s.placeOf(`spot:${t.id}|${oi}|${i}`);
+    assert.ok(Math.abs(p.y - floor) < 0.05, `${t.id} spot ${i}: feet ${(p.y - floor).toFixed(2)} m over the floor (it hangs ${(t.y - floor).toFixed(2)} m up)`);
+  }));
 });
