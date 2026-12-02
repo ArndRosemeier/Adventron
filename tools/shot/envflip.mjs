@@ -4,7 +4,7 @@
  * environment map drawn again N times (default 6), the view's mean brightness after each; then the sun moved on a
  * little each time (0.05 h), so that the sky redraws the map itself, as it does while playing. The first look's haze
  * came and went every ~10 s, as often as the moving sun redraws the map.
- * Fails when the means of one series differ by more than 3 (of 255).
+ * Fails when the mean changes by more than 3 (of 255) from one picture to the next.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,9 +46,10 @@ for (const moving of [false, true]) {
     await page.evaluate((hh) => { window.game.view.sky.hour = hh; }, h);
     means.push(await mean(join(dir, `${moving ? 'sun' : 'held'}-${i}.png`)));
   }
-  const spread = Math.max(...means) - Math.min(...means);
+  // (Neighbours compared: with the sun moving the morning brightens a little from one picture to the next by itself.)
+  const spread = Math.max(...means.slice(1).map((m, i) => Math.abs(m - means[i])));
   const what = moving ? 'the sun moving, the sky redrawing it' : 'the clock held, redrawn by hand';
-  console.log(`${what}: means ${means.map((m) => m.toFixed(1)).join(', ')} (spread ${spread.toFixed(1)})`);
+  console.log(`${what}: means ${means.map((m) => m.toFixed(1)).join(', ')} (largest step ${spread.toFixed(1)})`);
   if (spread > 3) fails.push(`${what}: the view's brightness changes by ${spread.toFixed(1)} from one redraw to the next`);
 }
 await browser.close();
