@@ -100,23 +100,11 @@
     "reason": "Each puts a loaded Actors body into a named group of its own (beasts, the fur animals, the land's people); three lines that place different things, not a seam."
   },
   {
-    "key": "idiom: [.atan2 .x .z Math] in adventron/game/fight.ts + adventron/game/recipe.ts + adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
-  },
-  {
-    "key": "idiom: [.atan2 .x .z Math] in adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
-  },
-  {
     "key": "idiom: [.cells .get] in adventron/world/danger.ts + adventron/world/landforms.ts + adventron/world/roads.ts",
     "reason": "Each keeps its own grid index (camps' road points, landforms, roads' segments) keyed its own way; a Map lookup by cell is all they share."
   },
   {
     "key": "idiom: [.chance .range] in adventron/world/structures/masonry.ts + adventron/world/structures/ruin.ts + adventron/world/structures/style.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
-  },
-  {
-    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/sim/camps.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -458,5 +446,45 @@
   {
     "key": "same name: adventron/game/fight.ts#advance + adventron/people/society.ts#advance",
     "reason": "Both step their own simulation to a time over event times (a fight's blows vs the people's day with its rain, troubles and travellers); only the shape of an event loop matches."
+  },
+  {
+    "key": "idiom: [.atan2 .cos .sin Math] in adventron/app/encounter.ts + adventron/sim/livestock.ts + adventron/sim/poultry.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.atan2 .x .z Math] in adventron/game/fight.ts + adventron/game/recipe.ts + adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/livestock.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.atan2 .x .z Math] in adventron/sim/camps.ts + adventron/sim/creatures.ts + adventron/sim/livestock.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/cave/fittings.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.cos .sin .x .z Math] in adventron/app/title/Toys.ts + adventron/main.ts + adventron/sim/camps.ts + adventron/sim/livestock.ts + adventron/sim/smallLife.ts + adventron/sim/wild.ts + adventron/world/hold.ts + adventron/world/volumes.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.hypot .tx .tz .x .z Math] in adventron/sim/livestock.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.map .place Promise] in adventron/render/horse/HorseView.ts + adventron/render/livestock/PoultryView.ts + adventron/render/livestock/StockView.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "idiom: [.range .rng .time .until] in adventron/sim/livestock.ts + adventron/sim/poultry.ts + adventron/sim/smallLife.ts",
+    "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
+  },
+  {
+    "key": "same name: adventron/render/horse/HorseView.ts#show + adventron/render/livestock/StockView.ts#show",
+    "reason": "The farm cattle's bodies (render/livestock/StockView.ts Bodies) take the horses' own shape so HorseView can draw a horse herd; one interface, two implementations."
+  },
+  {
+    "key": "same name: adventron/render/horse/HorseView.ts#shown + adventron/render/livestock/StockView.ts#shown",
+    "reason": "The farm cattle's bodies (render/livestock/StockView.ts Bodies) take the horses' own shape so HorseView can draw a horse herd; one interface, two implementations."
+  },
+  {
+    "key": "same name: adventron/render/horse/HorseView.ts#warmObjects + adventron/render/livestock/StockView.ts#warmObjects",
+    "reason": "The farm cattle's bodies (render/livestock/StockView.ts Bodies) take the horses' own shape so HorseView can draw a horse herd; one interface, two implementations."
   }
 ]

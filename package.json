@@ -51,7 +51,8 @@
     "shot:fly": "node tools/shot/fly.mjs",
     "shot:freeze": "node tools/shot/freeze.mjs",
     "shot:rooms": "node tools/shot/rooms.mjs",
-    "shot:crowd": "node tools/shot/crowd.mjs"
+    "shot:crowd": "node tools/shot/crowd.mjs",
+    "shot:farm": "node tools/shot/farm.mjs"
   },
   "dependencies": {
     "@actors/animal": "https://github.com/ArndRosemeier/Actors/releases/download/v0.39.3/actors-animal-0.39.3.tgz",

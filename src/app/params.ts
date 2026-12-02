@@ -68,6 +68,8 @@ export const params = {
   hens: q.get('hens') === '' ? 10 : Number(q.get('hens') ?? 10),
   /** Start beside a flock of hens (`hens` given without a number). */
   henShot: q.get('hens') === '',
+  /** Start beside the farms' grazing cattle (`cows` given without a value). */
+  cowShot: q.get('cows') === '',
   /** How many saddled horses wait near the start (`horses=0`: none). */
   horses: Number(q.get('horses') ?? 2),
   /** The wild (`wild=0` leaves it out; `wild=camp` starts a little off the first monster camp, looking at one of its foes). */

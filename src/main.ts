@@ -49,6 +49,9 @@ import { PortalStoneUse } from './app/portalStoneUse';
 import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { PeopleNear } from './app/peopleNear';
+import { FarmAnimals } from './app/farmAnimals';
+import { StockView } from './render/livestock/StockView';
+import { PoultryView } from './render/livestock/PoultryView';
 import { PeopleBodies } from './render/people/PeopleBodies';
 import { roomCeiling, roomClearance, roomFloor, toLocalOf, type Furnished } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
@@ -404,6 +407,14 @@ export async function start(b: Boot): Promise<void> {
     const armHero = () => hero.arm(character.worn.main?.def ?? null, character.worn.off?.def ?? null);
     armHero();
     compileEarly([hero.object]);
+    // The farms' animals (app/farmAnimals.ts): cattle in every settlement's paddocks, hens in its yards; bodies for the nearest.
+    loading.set('Turning out the herds');
+    const animalGround = (x: number, z: number) => terrain.height(x, z);
+    const stock = params.stock > 0 ? await StockView.pool(view.renderer, setting.world.livestock, params.stock, animalGround).catch((e: unknown) => { console.error('[load] the herds failed', e); return null; }) : null;
+    const henView = params.hens > 0 && setting.world.poultry ? await PoultryView.pool(params.hens, Math.max(1, Math.round(params.hens / 5)), animalGround).catch((e: unknown) => { console.error('[load] the hens failed', e); return null; }) : null;
+    if (stock) compileEarly(stock.toWarm());
+    if (henView) compileEarly(henView.toWarm());
+    const farmAnimals = new FarmAnimals(seed, terrain.towns, setting.world.poultry, stock, henView);
 
     loading.set('Growing the woods');
     const flora = new FloraView(view.stage, jobs, view.sun, { leafDepth: params.leafDepth, shadows: params.treeShadows });
@@ -428,6 +439,8 @@ export async function start(b: Boot): Promise<void> {
     if (grass) await view.stage.add(grass.group);
     await view.stage.add(mover(hero.object));
     await view.stage.add(wx.precip);
+    await stock?.turnOut(view.stage);
+    await henView?.letOut(view.stage);
     if (params.bodies && peopleTown) bodiesScene(peopleTown, people, params.bodies, seed, (x, z) => terrain.height(x, z), (x, z, yaw) => player.goTo([x, z], [(-yaw * 180) / Math.PI, -8]), params.round);
     // Spells are built once the game is playable, within the shader budget: until then a spell is reckoned but not drawn.
     const spellView = new SpellView(setting);
@@ -738,7 +751,7 @@ export async function start(b: Boot): Promise<void> {
       seed: seedText,
       game: {
         peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
-        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people,
+        player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people, farmAnimals, stock, henView,
         get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
@@ -772,6 +785,8 @@ export async function start(b: Boot): Promise<void> {
     };
     // `wild=camp`: standing a little off the first camp, looking at one of its foes.
     let lookCamp = params.wildAt === 'camp' && camps.length > 0;
+    // `hens` or `cows` without a value: standing beside the nearest farmyard hen, or the nearest grazing beast.
+    let lookFarm = params.henShot || params.cowShot;
 
     let last = performance.now();
     watchHitches(view.stage.monitor);
@@ -810,6 +825,22 @@ export async function start(b: Boot): Promise<void> {
       voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
       if (staging && voices?.stage(staging, params.topics, (x, z, yaw) => player.teleport(x, undefined, z, yaw))) staging = null;
       drawThings(view.camera.position.x, view.camera.position.z, dt, w.pos);
+      part('farm animals');
+      {
+        // The cattle and the hens near the camera graze and peck whether drawn or not (hens are heard); they keep clear of
+        // the hero on foot out of doors.
+        const onFoot = !player.offFoot && !inRoom(w.pos.x, w.pos.z) ? { x: w.pos.x, z: w.pos.z } : null;
+        farmAnimals.live(dt, hours(), view.camera.position, onFoot, true, sounds ? (e) => sounds?.hen(e) : undefined);
+        if (lookFarm) {
+          const a = farmAnimals.nearest(w.pos.x, w.pos.z, params.henShot);
+          if (a) {
+            // Standing a few metres off it, facing it.
+            const back = params.henShot ? 3.2 : 7, ang = Math.atan2(w.pos.z - a.z, w.pos.x - a.x), x = a.x + Math.cos(ang) * back, z = a.z + Math.sin(ang) * back;
+            player.teleport(x, undefined, z, Math.atan2(-(a.x - x), -(a.z - z)));
+            lookFarm = false;
+          }
+        }
+      }
       roadMask.follow(view.camera.position);
       if (lookCamp) {
         const seen = campLand.sight();
@@ -893,7 +924,7 @@ export async function start(b: Boot): Promise<void> {
       part('hud+ready');
       if (hud && showHud) {
         const p = view.camera.position, t = ground.stats;
-        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn}${residents ? `\n${residents.doings(player.walker.pos)}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
+        hud.textContent = `${view.backend} · seed ${seedText} · ${(now - last).toFixed(1)} ms · ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)} · chunks ${t.shown} (+${t.building})${grass ? ` · ${grass.stats}` : ''}\n${wx.summary}\n${view.stage.hudLine()}\n${campLand.hudText} · ${campSites?.status ?? ''} · ${settlements.townsDrawn} · ${farmAnimals.tally}${residents ? `\n${residents.doings(player.walker.pos)}` : ''}${sounds ? `\n${sounds.summary}` : ''}`;
       }
       last = now;
       if (landed && title && !title.live && !title.calm) { title.landReady(); shown(); }
