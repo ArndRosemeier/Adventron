@@ -57,6 +57,11 @@ const seatTop = (k: { readonly size: { readonly h: number } | null; readonly sur
   k.surfaces.length ? Math.min(...k.surfaces.map((x) => x.height)) : k.size?.h ?? 0;
 /** Rain is looked at on this grid of game minutes, and counts from this much. */
 const RAIN_STEP = 10, RAINING = 0.25;
+/**
+ * Game minutes someone spoken to by the hero keeps answering after the last word, and the most a talk holds them if
+ * nothing ends it (a game saved mid-talk is loaded without it).
+ */
+const TALK_STAYS = 3, TALK_MOST = 60;
 /** How far ahead a shower's end is looked for (minutes). */
 const RAIN_AHEAD = 8 * 60;
 
@@ -908,9 +913,12 @@ export class Society implements World {
     // Those out with the hero go home at nightfall.
     const nights = new Set<number>();
     if (this.withHero.size) for (let t = Math.floor((this.time - HOME_AT) / DAY + 1) * DAY + HOME_AT; t <= to; t += DAY) if (t > this.time) { nights.add(t); times.add(t); }
+    // A talk with the hero over: no word for a few minutes.
+    for (const v of this.talking.values()) if (v.until > this.time && v.until <= to) times.add(v.until);
     this.advancing = true;
     try {
       for (const t of [...times].sort((a, b) => a - b)) {
+        for (const [id, v] of this.talking) if (v.until <= t) { this.talking.delete(id); this.people.get(id).settle(v.reaction, t); }
         this.people.advance(t);
         if (t % RAIN_STEP === 0 && !this.told.has(t)) this.rainAt(t);
         if (trouble.has(t)) this.troubles!.at(t);
@@ -1608,18 +1616,29 @@ export class Society implements World {
   }
 
   /**
-   * The hero speaks to person `id` at game minute `t`: they stop where they are to answer, for a few minutes after
-   * each word (people/day.ts's `talk` reaction), then go back to their day.
+   * The hero speaks to person `id` at game minute `t`: they stop where they are to answer, and stay so until no word
+   * has come for TALK_STAYS minutes (people/day.ts's `talk` reaction, one happening the whole talk long), then go back
+   * to their day.
    */
   addressed(id: string, t: number, from?: { readonly x: number; readonly z: number }): void {
     if (!this.residents.has(id)) return;
     t = Math.max(t, this.time);
     this.advance(t);
     if (from) this.spokenFrom.set(id, { x: from.x, z: from.z });
-    this.people.get(id).notice({ id: `talk:${id}:${Math.round(t * 60)}`, kind: 'talk', t, place: this.residents.get(id)!.def.home.town });
+    const person = this.people.get(id), on = this.talking.get(id);
+    // Already answering: each word keeps them a few minutes more. (A second happening of the same weight would be
+    // let go by their mind, and the first, run out, would send them back to their day between two words.)
+    if (on && person.now(t).reaction === on.reaction) { on.until = t + TALK_STAYS; return; }
+    const reaction = `talk:${id}:${Math.round(t * 60)}`;
+    person.notice({ id: reaction, kind: 'talk', t, until: t + TALK_MOST, place: this.residents.get(id)!.def.home.town });
     // Heard at once: they answer now, not at the next step of the day.
-    this.people.get(id).advance(t);
+    person.advance(t);
+    if (person.now(t).reaction === reaction) this.talking.set(id, { reaction, until: t + TALK_STAYS });
+    else this.talking.delete(id);
   }
+
+  /** Those answering the hero: their talk happening, and when it is over unless the hero says more. */
+  private readonly talking = new Map<string, { reaction: string; until: number }>();
 
   /** Where whoever spoke to each person last stood (world x, z): answering, they face them. */
   private readonly spokenFrom = new Map<string, { x: number; z: number }>();

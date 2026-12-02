@@ -86,11 +86,12 @@ export const REACTIONS: readonly ReactionSpec[] = [
     ],
   },
   {
-    // Spoken to by the hero: they stop where they are and turn to answer (a few minutes, renewed while the talk goes
-    // on). Only what presses more (a fight, fleeing, a rescue) keeps them going, and they say so (app/voices.ts).
+    // Spoken to by the hero: they stop where they are and turn to answer for as long as the happening lasts (the
+    // society keeps it while the hero says something now and then, Society.addressed). Only what presses more (a
+    // fight, fleeing, a rescue) keeps them going, and they say so (app/voices.ts).
     kind: 'talk', priority: 3,
     responses: [
-      { id: 'answer', activity: 'greet', here: true, minutes: 3, leans: { sociability: 1, kindness: 0.5 }, considerations: [] },
+      { id: 'answer', activity: 'greet', here: true, leans: { sociability: 1, kindness: 0.5 }, considerations: [] },
     ],
   },
   { kind: 'news', priority: 4, responses: [{ id: 'think', reconsider: true, considerations: [] }] },
