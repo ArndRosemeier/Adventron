@@ -78,17 +78,24 @@ export interface Bridge {
   readonly level: number;
   readonly foot: number;
   /**
-   * How the deck leans across at its ends to lie flush with the ground there (m up per m to the left, along (-dz, dx)), easing
-   * level over its first and last RAMP m: a way across a slope is not level from side to side, nor is its bridge's end.
+   * The ground across each end, over or under its middle (m), at SHAPE_N points evenly from the right parapet's inside to
+   * the left's (left along (-dz, dx)): the deck's end follows it, easing level over its first and last RAMP m. A way across
+   * a slope is not level from side to side, nor is the ground under a bridge's end, nor then its deck.
    */
-  readonly lean?: readonly [number, number];
+  readonly shape?: readonly [readonly number[], readonly number[]];
 }
 
 /** The deck's top at `t` (0..1) along it, `u` m to the left of its middle line. */
 export function deckY(b: Bridge, t: number, u = 0): number {
   const L = Math.hypot(b.x1 - b.x0, b.z1 - b.z0), m = Math.min(t, 1 - t) * L;
-  const lean = b.lean ? u * (b.lean[0] * (1 - smoothstep(0, RAMP, t * L)) + b.lean[1] * (1 - smoothstep(0, RAMP, (1 - t) * L))) : 0;
+  const lean = b.shape ? acrossOf(b.shape[0], u, b.half) * (1 - smoothstep(0, RAMP, t * L)) + acrossOf(b.shape[1], u, b.half) * (1 - smoothstep(0, RAMP, (1 - t) * L)) : 0;
   return lerp(b.y0, b.y1, t) + lerp(-SUNK, LIP, smoothstep(0, RAMP, m)) + b.hump * Math.sin(Math.PI * t) + lean;
+}
+
+/** An end's `shape` at `u` m left of the middle (between its points; past the parapets' insides, as at them). */
+function acrossOf(shape: readonly number[], u: number, half: number): number {
+  const hi = half - PARAPET_T, f = Math.max(0, Math.min(SHAPE_N - 1, ((u + hi) / (2 * hi)) * (SHAPE_N - 1))), i = Math.min(SHAPE_N - 2, Math.floor(f));
+  return lerp(shape[i], shape[i + 1], f - i);
 }
 
 /** Under the deck at `t`: the arch's underside over the water, else null (solid down to the foot). */
@@ -251,7 +258,9 @@ const TOWN_ASK = 50;
 /** The arches' crowns stand this far over the water at least (m); a deck rises over the water by at most HUMP_RISE of its length, HUMP_MIN m whatever its length. */
 const CLEAR_OVER = 0.55, HUMP_RISE = 0.12, HUMP_MIN = 0.6;
 /** A deck's ends stand on dry land: the ground there at least this high (m; the sea stands at 0). */
-const SEA_FOOT = 0.3;
+const SEA_FOOT = 0.05;
+/** A deck rises from one end to the other at most this much per metre. */
+const GRADE_MOST = 0.3;
 /** A way whose course over the water runs this near its flow (the cosine between them) runs along it, not over it. */
 const ALONG = 0.9;
 /** Water samples over a crossing more than this above their middle one (m) are of another water, not this one's. */
@@ -296,11 +305,17 @@ function bridgesAlong(id: string, half: number, s: number[][], hydro: Hydrology,
     for (const [l, d] of levels) if (l <= med + LEVEL_SPREAD) { level = Math.max(level, l); bed = Math.min(bed, d); }
     const p0 = s[a - pad + 1], p1 = s[b + pad - 1], L = p1[3] - p0[3];
     // The ends on the ground as it lies (a road's bed is not wholly its own where it leaves a farm or a town: a step onto the deck),
-    // leaning with it from side to side (as the way's own ground leans, half way out to the parapets: not its shoulders falling away).
-    const ex = p1[0] - p0[0], ez = p1[2] - p0[2], el = Math.hypot(ex, ez) || 1, lx = -ez / el, lz = ex / el, side = (half - PARAPET_T) / 2;
-    const leanAt = (q: number[]) => height ? clampLean((height(q[0] + lx * side, q[2] + lz * side) - height(q[0] - lx * side, q[2] - lz * side)) / (2 * side)) : 0;
-    for (const q of [p0, p1]) if (height) q[1] = height(q[0], q[2]);
-    const lean: [number, number] = [leanAt(p0), leanAt(p1)];
+    // following it from side to side (its shape just past the end, where one steps on).
+    const ex = p1[0] - p0[0], ez = p1[2] - p0[2], el = Math.hypot(ex, ez) || 1, ux = ex / el, uz = ez / el, hi = half - PARAPET_T;
+    // (Where one steps on: just past the end, as the shape is taken.)
+    if (height) { p0[1] = height(p0[0] - ux * SHAPE_OUT, p0[2] - uz * SHAPE_OUT); p1[1] = height(p1[0] + ux * SHAPE_OUT, p1[2] + uz * SHAPE_OUT); }
+    const shapeAt = (q: number[], out: number): number[] => Array.from({ length: SHAPE_N }, (_, k) => {
+      const u = -hi + (2 * hi * k) / (SHAPE_N - 1), x = q[0] - uz * u + ux * out, z = q[2] + ux * u + uz * out;
+      return height ? Math.max(-SHAPE_MOST, Math.min(SHAPE_MOST, height(x, z) - height(q[0] + ux * out, q[2] + uz * out))) : 0;
+    });
+    const shape: [number[], number[]] = [shapeAt(p0, -SHAPE_OUT), shapeAt(p1, SHAPE_OUT)];
+    // (No deck up a bank steeper than a way climbs: one end high over the other, as where a lane runs down a cut.)
+    if (Math.abs(p1[1] - p0[1]) > GRADE_MOST * L) continue;
     // A way that runs into the sea there (a town's edge under its quay) has no bridge out over it.
     if (p0[1] < SEA_FOOT || p1[1] < SEA_FOOT) continue;
     // The water's stretch (the channel, a little wide), in arches of up to ARCH_MAX m with piers between.
@@ -311,12 +326,12 @@ function bridgesAlong(id: string, half: number, s: number[][], hydro: Hydrology,
     const mid = (p0[1] + p1[1]) / 2 + LIP;
     let hump = Math.min(Math.max(0, level + CLEAR_OVER + DECK_T - mid), Math.max(HUMP_MIN, L * HUMP_RISE));
     // Nor does the bank come up through it (a bank rising steep from the water, then flattening out to the way).
-    if (height) hump += overBank({ x0: p0[0], z0: p0[2], y0: p0[1], x1: p1[0], z1: p1[2], y1: p1[1], half, hump, lean }, height);
+    if (height) hump += overBank({ x0: p0[0], z0: p0[2], y0: p0[1], x1: p1[0], z1: p1[2], y1: p1[1], half, hump, shape }, height);
     level = Math.min(level, mid + hump - DECK_T - CLEAR_OVER);
     bed = Math.min(bed, level - 0.3);
     out.push({
       id: `${id}@${Math.round(p0[3])}`, x: (p0[0] + p1[0]) / 2, z: (p0[2] + p1[2]) / 2,
-      x0: p0[0], z0: p0[2], y0: p0[1], x1: p1[0], z1: p1[2], y1: p1[1], half, hump, arches, level, foot: bed - 0.5, lean,
+      x0: p0[0], z0: p0[2], y0: p0[1], x1: p1[0], z1: p1[2], y1: p1[1], half, hump, arches, level, foot: bed - 0.5, shape,
     });
   }
   return out;
@@ -467,12 +482,11 @@ export function landBridges(net: RoadNet, hydro: Hydrology, towns: readonly Town
 
 /** A bank under a deck stands at least this far under its top (m: the ground as drawn rides over a bank's hollow by about that); the deck is raised at most this much to clear one. */
 const BANK_UNDER = 0.2, BANK_LIFT = 1.2;
-/** A deck's end leans with the ground across it at most this steeply (m per m). */
-const LEAN_MOST = 0.3;
-const clampLean = (k: number): number => Math.max(-LEAN_MOST, Math.min(LEAN_MOST, k));
+/** An end's shape across: SHAPE_N points, taken SHAPE_OUT m past the end, each at most SHAPE_MOST m over or under its middle. */
+const SHAPE_N = 5, SHAPE_OUT = 0.3, SHAPE_MOST = 0.8;
 
 /** How much more hump deck `b` takes so that the ground (`height`) nowhere comes up through it (at most BANK_LIFT). */
-function overBank(b: Pick<Bridge, 'x0' | 'z0' | 'y0' | 'x1' | 'z1' | 'y1' | 'half' | 'hump' | 'lean'>, height: (x: number, z: number) => number): number {
+function overBank(b: Pick<Bridge, 'x0' | 'z0' | 'y0' | 'x1' | 'z1' | 'y1' | 'half' | 'hump' | 'shape'>, height: (x: number, z: number) => number): number {
   const deck = { ...b, id: '', x: 0, z: 0, arches: [], level: 0, foot: 0 } as Bridge;
   const dx = b.x1 - b.x0, dz = b.z1 - b.z0, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, hi = b.half - PARAPET_T;
   let lift = 0;
@@ -531,7 +545,11 @@ export function bridgeMesh(b: Bridge, ox = b.x, oz = b.z): BuildingMesh {
     const t0 = i / steps, t1 = (i + 1) / steps, s0 = t0 * L, s1 = t1 * L;
     const at = (t: number, u: number) => deckY(b, t, u);
     // The road over it.
-    face([onDeck(t0, -hi, at(t0, -hi)), onDeck(t1, -hi, at(t1, -hi)), onDeck(t1, hi, at(t1, hi)), onDeck(t0, hi, at(t0, hi))], [[s0, -hi], [s1, -hi], [s1, hi], [s0, hi]], [0, 1, 0], M.Ashlar, DECK);
+    // (In strips across, so its ends follow the ground's shape.)
+    for (let k = 0; k + 1 < SHAPE_N; k++) {
+      const ua = -hi + (2 * hi * k) / (SHAPE_N - 1), ub = -hi + (2 * hi * (k + 1)) / (SHAPE_N - 1);
+      face([onDeck(t0, ua, at(t0, ua)), onDeck(t1, ua, at(t1, ua)), onDeck(t1, ub, at(t1, ub)), onDeck(t0, ub, at(t0, ub))], [[s0, ua], [s1, ua], [s1, ub], [s0, ub]], [0, 1, 0], M.Ashlar, DECK);
+    }
     // Under an arch: its curved underside.
     const tm = (t0 + t1) / 2;
     if (archY(b, tm) !== null) {

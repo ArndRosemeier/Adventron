@@ -20,6 +20,8 @@ const CELL = 8;
 /** Ways round a house go by points this far out from its corners (m), clear of the walls with room to turn. */
 const ROUND = 0.9;
 
+/** A street this much further off than the nearest (m) is taken to step onto it dry, not more. */
+const DRY_DETOUR = 60;
 /** A way round the water is looked for within this of its ends (m), over at most this many metre squares. */
 const DRY_REACH = 120, DRY_CELLS = 100000;
 /** The eight steps on the grid, each with its length. */
@@ -226,9 +228,12 @@ export class TownWays {
   private streetNear(x: number, z: number): ReturnType<TownWays['nearestSeg']> {
     const key = `${x},${z}`;
     if (this.onStreet.has(key)) return this.onStreet.get(key)!;
-    const near = this.nearestSeg(x, z);
+    // (Never onto a stretch of street in the water: a path that ends in a brook is not walked into it.)
+    const near = this.nearestSeg(x, z, (i) => !this.wading.has(pairKey(this.segs[i].a, this.segs[i].b))) ?? this.nearestSeg(x, z);
     // Onto the street by dry ground: across the water, the nearest street on this side of it instead.
-    const dry = near && this.legWet(x, z, near.x, near.z) ? this.nearestDry(x, z) ?? near : near;
+    // (Not a street far off for it: then over the water by the nearest, round it where there is a way round.)
+    const other = near && this.legWet(x, z, near.x, near.z) ? this.nearestDry(x, z) : null;
+    const dry = other && near && other.d <= near.d + DRY_DETOUR ? other : near;
     this.onStreet.set(key, dry);
     return dry;
   }
@@ -237,7 +242,7 @@ export class TownWays {
   private nearestDry(x: number, z: number): ReturnType<TownWays['nearestSeg']> {
     let best: ReturnType<TownWays['nearestSeg']> = null;
     this.segs.forEach((_, i) => {
-      const n = this.nearestSeg(x, z, (k) => k === i);
+      const n = this.wading.has(pairKey(this.segs[i].a, this.segs[i].b)) ? null : this.nearestSeg(x, z, (k) => k === i);
       if (n && (!best || n.d < best.d) && !this.legWet(x, z, n.x, n.z)) best = n;
     });
     return best;

@@ -3,10 +3,10 @@
  * (@futuremagic/settlement), and what the ground is at a point of it (street, building, yard) for
  * the terrain, the plants and later the ground's look. Pure, runs in workers.
  */
-import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
+import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, resample, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
-import { crossedWater, quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
+import { BRIDGE_REACH, crossedWater, quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
 import type { RoadNet } from './roads';
 import { emptyWater, type Hydrology } from './hydro';
 import { Things } from '@futuremagic/things';
@@ -98,7 +98,7 @@ export class Town {
   private readonly net: () => RoadNet;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
-    this.plan = offDroppedQuay(plan ?? townPlanOf(decision, t), t.hydro);
+    this.plan = offBrooks(offDroppedQuay(plan ?? townPlanOf(decision, t), t.hydro), t.hydro, t.height.bind(t));
     this.homes = t.setting.homes;
     this.inn = t.setting.inn;
     this.market = t.setting.market;
@@ -773,4 +773,116 @@ function offDroppedQuay(plan: TownPlan, hydro: Hydrology): TownPlan {
   const rings = quayRings(h, gaps);
   const fixtures = plan.fixtures.filter((f) => !pointInPoly(h.quay, f.x, f.z) || rings.some((r) => pointInPoly(r, f.x, f.z)));
   return fixtures.length === plan.fixtures.length ? plan : { ...plan, fixtures };
+}
+
+/** A street is looked at for brooks every this many m; one running along a brook keeps this far (m) from its water. */
+const BROOK_LOOK = 2, BROOK_CLEAR = 0.5;
+/** A street whose middle comes as near a brook's water as a bridge would be laid over it is in it: moved out, its whole width clear of the water by BROOK_CLEAR. */
+const BROOK_IN = BRIDGE_REACH;
+/** A street's point this near another street is where they meet (m): it is not moved. */
+const JOIN_KEEP = 4;
+const nearLine = (p: readonly number[], x: number, z: number, r: number): boolean => {
+  for (let k = 0; k + 1 < p.length; k += 2) if (Math.hypot(p[k] - x, p[k + 1] - z) < r) return true;
+  return false;
+};
+/** A stretch of street in the water runs along it (rather than over it) where its course is this near the flow's (cosine). */
+const BROOK_ALONG = 0.7;
+/** A bank a street is moved onto rises at most this much across it (rise over run: as steep as a bridge's way up). */
+const BANK_STEEP = 0.3;
+
+/** Which side of the flow (x, z) lies on at water `w`: 1 its left, -1 its right. */
+function sideOf(w: { cx: number; cz: number; fx: number; fz: number }, x: number, z: number): 1 | -1 {
+  return -w.fz * (x - w.cx) + w.fx * (z - w.cz) >= 0 ? 1 : -1;
+}
+
+/**
+ * The street `laid` with the points of `even` (it resampled evenly from end to end) that `shifted` marks in place of the
+ * stretch they stand for: elsewhere the street keeps its own points, so only where it was moved does its course change.
+ */
+function withMoved(laid: readonly number[], even: readonly number[], shifted: Uint8Array): number[] {
+  const n = laid.length >> 1, m = even.length >> 1, along = [0];
+  for (let i = 1; i < n; i++) along.push(along[i - 1] + Math.hypot(laid[i * 2] - laid[i * 2 - 2], laid[i * 2 + 1] - laid[i * 2 - 1]));
+  const step = along[n - 1] / (m - 1), keep: [number, number, number][] = [], gone: [number, number][] = [];
+  // Each moved stretch with the even points either side of it (on the street as laid): what lay between them goes.
+  for (let k = 0; k < m; k++) {
+    if (!shifted[k] || shifted[k - 1]) continue;
+    let e = k;
+    while (e + 1 < m && shifted[e + 1]) e++;
+    const a = Math.max(0, k - 1), b = Math.min(m - 1, e + 1);
+    gone.push([a * step, b * step]);
+    for (let q = a; q <= b; q++) keep.push([q * step, even[q * 2], even[q * 2 + 1]]);
+  }
+  for (let i = 0; i < n; i++) if (!gone.some(([a, b]) => along[i] >= a && along[i] <= b)) keep.push([along[i], laid[i * 2], laid[i * 2 + 1]]);
+  return keep.sort((p, q) => p[0] - q[0]).flatMap(([, x, z]) => [x, z]);
+}
+
+/**
+ * `plan` with every stretch of street that runs along a brook or river in its water moved out onto the bank beside it
+ * (the planner lays its streets on the land without the brooks: a lane following a brook's valley ran down its bed).
+ * Over the water a street goes on as laid (its bridge carries it); its ends stay where they are (a road out joins the
+ * land's road there). The bank nearer the street, else the other; where a house stands on both, it stays.
+ */
+function offBrooks(plan: TownPlan, hydro: Hydrology, height: (x: number, z: number) => number): TownPlan {
+  let changed = false;
+  const streets = plan.streets.map((st) => {
+    const n = st.pts.length >> 1;
+    if (n < 2) return st;
+    const pts = resample(st.pts, BROOK_LOOK), m = pts.length >> 1, half = st.width / 2;
+    const wet = Array.from({ length: m }, (_, k) => {
+      const w = crossedWater(hydro, pts[k * 2], pts[k * 2 + 1], WET, BROOK_IN);
+      return w.river ? { ...w, out: w.half + half + BROOK_CLEAR + 0.1 } : null;
+    });
+    if (!wet.some((w) => w)) return st;
+    // The points running along the water, each with its side of the flow (+1 left, -1 right).
+    const side = new Float64Array(m);
+    for (let k = 1; k < m - 1; k++) {
+      const w = wet[k];
+      if (!w) continue;
+      // Along the water here: the street's own course against the flow.
+      const dx = pts[k * 2 + 2] - pts[k * 2 - 2], dz = pts[k * 2 + 3] - pts[k * 2 - 1], dl = Math.hypot(dx, dz), fl = Math.hypot(w.fx, w.fz);
+      if (!dl || !fl || Math.abs(dx * w.fx + dz * w.fz) / (dl * fl) < BROOK_ALONG) continue;
+      const x = pts[k * 2], z = pts[k * 2 + 1];
+      // (Where another street meets it, the crossing stays: moved, the streets would no longer join.)
+      if (plan.streets.some((o) => o !== st && nearLine(o.pts, x, z, JOIN_KEEP))) continue;
+      side[k] = sideOf(w, x, z);
+    }
+    // Each stretch along the water onto one bank (the one most of it is nearer), not from bank to bank as the street
+    // wanders over the channel: the other only where a house stands on that one.
+    // Room on the bank there: no house in the way, and ground that lies level enough across the street to walk.
+    const bankFor = (px: number, pz: number, nx: number, nz: number): boolean =>
+      !plan.buildings.some((b) => { const [u, v] = toLocalOf(b, px, pz); return Math.abs(u) < b.hu + half && Math.abs(v) < b.hv + half; }) &&
+      Math.abs(height(px + nx * half, pz + nz * half) - height(px - nx * half, pz - nz * half)) <= BANK_STEEP * 2 * half;
+    let moved = false;
+    const shifted = new Uint8Array(m);
+    for (let k = 1; k < m - 1; ) {
+      if (!side[k]) { k++; continue; }
+      let e = k, lean = 0;
+      for (; e < m - 1 && side[e]; e++) lean += Math.sign(side[e]);
+      // The side the street comes from and goes on to: where both are one, it keeps to that bank; else it crosses
+      // straight over at the end of the stretch (a crossing at a slant along the flow gets no bridge).
+      const from = sideOf(wet[k]!, pts[k * 2 - 2], pts[k * 2 - 1]), to = sideOf(wet[e - 1]!, pts[e * 2], pts[e * 2 + 1]);
+      const bank = from === to ? from : lean >= 0 ? 1 : -1, first = k;
+      for (; k < e; k++) {
+        const w = wet[k]!, fl = Math.hypot(w.fx, w.fz), nx = -w.fz / fl, nz = w.fx / fl;
+        for (const s of [bank, -bank]) {
+          const px = w.cx + nx * s * w.out, pz = w.cz + nz * s * w.out;
+          if (!bankFor(px, pz, nx, nz)) continue;
+          pts[k * 2] = px; pts[k * 2 + 1] = pz; shifted[k] = 1; moved = true;
+          break;
+        }
+      }
+      // Over: the last point (or the first) across from the one before it (after it).
+      const over = (at: number, by: number, s: number) => {
+        if (!shifted[by]) return;
+        const w = wet[by]!, fl = Math.hypot(w.fx, w.fz), nx = -w.fz / fl, nz = w.fx / fl, px = w.cx + nx * s * w.out, pz = w.cz + nz * s * w.out;
+        if (bankFor(px, pz, nx, nz)) { pts[at * 2] = px; pts[at * 2 + 1] = pz; shifted[at] = 1; }
+      };
+      if (e - first >= 3 && to !== bank) over(e - 1, e - 2, to);
+      if (e - first >= 3 && from !== bank) over(first, first + 1, from);
+    }
+    if (!moved) return st;
+    changed = true;
+    return { ...st, pts: withMoved(st.pts, pts, shifted) };
+  });
+  return changed ? { ...plan, streets } : plan;
 }

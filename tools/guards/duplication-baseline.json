@@ -128,7 +128,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/render/things/wares.ts + adventron/setting/classic/homes.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
+    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/render/things/wares.ts + adventron/setting/classic/homes.ts + adventron/world/bridges.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/town.ts + adventron/world/townWays.ts",
     "reason": "Array.from to build a list, each from its own source."
   },
   {
