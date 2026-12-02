@@ -337,6 +337,9 @@ export class Voices {
     return true;
   }
 
+  /** Whether the hero has talked with person `id` (and so knows their name). */
+  hasMet(id: string): boolean { return this.met.has(id); }
+
   /** The talk the hero is in, with whom (for the checks). */
   get talkingWith(): string | null { return this.hero?.person ?? null; }
 }

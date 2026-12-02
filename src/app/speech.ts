@@ -6,6 +6,7 @@
 import { Vector3, type Camera } from 'three/webgpu';
 import { overlay } from './dom';
 import './hud.css';
+import { behindWall, fromEye, nearestFirst, onScreen, overlaps, type Floors, type ScreenBox, type Solid } from './sight';
 
 /** How long a line stays when not told (s), and how far over the ground it floats (m). */
 const SHOWN = 5;
@@ -27,8 +28,8 @@ const EDGE_PX = 8, TOP_PX = 56;
 const GAP_PX = 10, HEAD_HALF_PX = 50, HEAD_PX = 320;
 /** A bubble given way upwards more than this over its speaker's head (px) is not shown: it would read as nobody's. */
 const DRIFT_PX = 150;
-/** How often each bubble's speaker is looked for behind walls (s), and the step of that look (m). */
-const SIGHT_EVERY = 0.25, SIGHT_STEP = 0.5;
+/** How often each bubble's speaker is looked for behind walls (s). */
+const SIGHT_EVERY = 0.25;
 /** What on the screen bubbles keep clear of: the chat and the minimap. */
 const KEEP_CLEAR = ['.chat', '#compass'];
 
@@ -77,19 +78,15 @@ export class Speech {
 
   /** Where the hero stands (their feet): others' words are kept off their head, so they do not read as the hero's. */
   hero: Where | null = null;
-  /**
-   * Whether something solid stands within `r` of (x, y, z) (a wall, a rock): a speaker behind one is not seen, nor
-   * their words. (Looked for along the line of sight every SIGHT_STEP, each look half that wide: no wall slips between.)
-   */
-  solid: ((x: number, y: number, z: number, r: number) => boolean) | null = null;
+  /** Whether something solid stands at a point (a wall, a rock): a speaker behind one is not seen, nor their words. */
+  solid: Solid | null = null;
+  /** Whether a floor lies between the eye and a point (one of them upstairs). */
+  floors: Floors | null = null;
 
-  /** Whether a wall stands between the camera and the point (x, y, z). */
-  private behindWall(x: number, y: number, z: number): boolean {
-    if (!this.solid) return false;
-    const c = this.camera.position, d = Math.hypot(x - c.x, y - c.y, z - c.z), n = Math.floor(d / SIGHT_STEP);
-    for (let i = 1; i < n - 1; i++) { const k = i / n; if (this.solid(c.x + (x - c.x) * k, c.y + (y - c.y) * k, c.z + (z - c.z) * k, SIGHT_STEP / 2)) return true; }
-    return false;
-  }
+  /** Where the bubbles were put this frame (px, the screen's), and whose they are: names over heads keep clear of them. */
+  readonly placed: ScreenBox[] = [];
+  /** The speakers whose bubbles show this frame (their keys). */
+  readonly showing = new Set<string>();
 
   /** Each frame: follow the speakers; out of view or far, hidden; each fades at its end; none over another. */
   hover(dt: number): void {
@@ -99,21 +96,16 @@ export class Speech {
     for (const [key, b] of this.bubbles) {
       b.left = Math.max(0, b.left - dt);
       const p = b.left > 0 ? b.who() : null;
-      const far = p ? this.camera.position.distanceTo(this.at.set(p.x, p.y, p.z)) : Infinity;
+      const far = p ? fromEye(this.camera, p) : Infinity;
       if (!p || far > FAR) { b.el.style.display = 'none'; continue; }
       // (Over the top of their head as drawn: lower for one sitting or bent over; else as tall as one standing.)
       const over = p.head ?? OVER_HEAD;
       // Only those seen: on the screen, and not behind a wall.
-      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && this.behindWall(p.x, p.y + over * 0.9, p.z); }
+      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && behindWall(this.camera.position, this.solid, p.x, p.y + over * 0.9, p.z, p.y + 1, this.floors); }
       // (Their body too, not only the air over their head: one standing below the camera's view has their words nowhere.)
-      // (In front of the camera: projected from behind it, a point comes out mirrored onto the screen, and with the
-      // depth the renderer keeps its depth alone does not tell, so the words of one behind the camera showed in front.)
       const mid = Math.min(BODY_MID, over * 0.55);
-      const front = this.at.set(p.x, p.y + mid, p.z).applyMatrix4(this.camera.matrixWorldInverse).z < 0;
-      const body = this.at.set(p.x, p.y + mid, p.z).project(this.camera);
-      const seen = front && !b.hidden && body.z <= 1 && Math.abs(body.x) <= 1 && Math.abs(body.y) <= 1;
-      const v = this.at.set(p.x, p.y + over, p.z).project(this.camera);
-      if (!seen || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { b.el.style.display = 'none'; continue; }
+      if (b.hidden || !onScreen(this.camera, this.at, p.x, p.y + mid, p.z) || !onScreen(this.camera, this.at, p.x, p.y + over, p.z)) { b.el.style.display = 'none'; continue; }
+      const v = this.at;
       b.el.style.display = 'block';
       // (Where it was put, for the play-through check: the speaker's feet and the bubble's anchor on the screen, -1..1.)
       b.el.dataset.at = `${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`;
@@ -128,8 +120,10 @@ export class Speech {
     const clear = KEEP_CLEAR.map((q) => document.querySelector(q)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r && r.width > 0)
       .map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
     // Nearest first: theirs stays where it is; those behind give way upwards.
-    shown.sort((a, c) => a.far - c.far);
-    const placed: { l: number; r: number; t: number; b: number }[] = [];
+    nearestFirst(shown);
+    const placed = this.placed;
+    placed.length = 0;
+    this.showing.clear();
     for (const s of shown) {
       let { x, y } = s;
       // Kept whole on the screen: a speaker at its edge has their words just inside it.
@@ -144,7 +138,7 @@ export class Speech {
       }
       y = Math.min(innerHeight - EDGE_PX, Math.max(s.h + EDGE_PX + TOP_PX, y));
       const box = () => ({ l: x - s.w / 2, r: x + s.w / 2, t: y - s.h, b: y });
-      const hits = (a: { l: number; r: number; t: number; b: number }, c: { l: number; r: number; t: number; b: number }) => a.l < c.r && c.l < a.r && a.t < c.b + GAP_PX && c.t < a.b + GAP_PX;
+      const hits = (a: ScreenBox, c: ScreenBox) => overlaps(a, c, 0, GAP_PX);
       for (let i = 0; i < 8; i++) {
         const k = box(), over = placed.find((o) => hits(k, o)) ?? clear.find((o) => hits(k, o));
         if (!over) break;
@@ -153,6 +147,7 @@ export class Speech {
       // (Pushed up the stack so far it no longer reads as theirs, or into the hud: not shown till there is room.)
       if (y - s.h < TOP_PX || s.y - y > DRIFT_PX) { s.b.el.style.display = 'none'; continue; }
       placed.push(box());
+      this.showing.add(s.key);
       s.b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }

@@ -7,9 +7,10 @@
  */
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { SettingModule } from '../setting/contract';
-import { keepApart, type Creature, type Den } from '../sim/creatures';
+import { keepApart, radiusOf, type Creature, type Den } from '../sim/creatures';
 import type { Delve, Lootable } from '../game/delve';
 import type { Fight, FightEvent, HeroPose } from '../game/fight';
+import type { Con } from '../sim/aggro';
 import { POTION } from '../game/actionBar';
 import type { Character } from '../game/character';
 import type { RecipeEvent, Recipes } from '../game/recipe';
@@ -187,9 +188,22 @@ export class Encounter {
     return null;
   }
 
+  /**
+   * Each of its creatures drawn and alive within `r` of (x, z) (world): how high the top of it stands over its feet (m),
+   * and how it stands against the hero (D69 con), for the names over their heads.
+   */
+  creaturesNear(x: number, z: number, r: number, each: (who: Creature, top: number, con: Con, where: () => { x: number; y: number; z: number } | null) => void): void {
+    if (this.retired || !this.creatures.group.visible) return;
+    const O = this.creatures.group.position;
+    for (const c of this.delve.den.creatures) {
+      if (c.state === 'dead' || Math.hypot(O.x + c.x - x, O.z + c.z - z) > r) continue;
+      each(c, topOf(c), this.fight.con(c), () => (c.state === 'dead' ? null : { x: O.x + c.x, y: O.y + c.y, z: O.z + c.z }));
+    }
+  }
+
   /** `text` in a bubble over `who`'s head while they live (the bubble floats OVER_HEAD over the point it is given, so give the feet less that much below the head). */
   private bubble(who: Creature, text: string): void {
-    const O = this.creatures.group.position, head = (who.def.body.kind === 'humanoid' ? who.def.body.height + 0.05 : 1) - OVER_HEAD;
+    const O = this.creatures.group.position, head = topOf(who) - OVER_HEAD;
     this.creatures.speak(who, text);
     this.host.say(text, () => (who.state === 'dead' ? null : { x: O.x + who.x, y: O.y + who.y + head, z: O.z + who.z }));
   }
@@ -384,4 +398,10 @@ export function stepEncounters(dt: number, all: readonly Encounter[], calm: { re
   calm.hero.recover(dt, false, 0);
   calm.hud.shown = calm.hero.health < calm.hero.maxHealth;
   calm.hud.calm(calm.hero);
+}
+
+/** How high the top of a creature stands over its feet (m): a person's height, a beast's back (about twice its girth). */
+function topOf(c: Creature): number {
+  const b = c.def.body;
+  return b.kind === 'humanoid' ? b.height + 0.05 : Math.max(0.35, radiusOf(c.def) * 2.2);
 }

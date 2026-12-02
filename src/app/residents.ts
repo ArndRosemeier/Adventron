@@ -28,6 +28,8 @@ const WITH_HERO = new Set(['greet', 'ask_hero', 'follow', 'nurse']);
  * seldom, the outgoing more often, and most only look (chances each time the hero comes close).
  */
 const GREET_KNOWN = 0.5, GREET_LIKED = 0.5, GREET_STRANGER = 0.12;
+/** Someone this familiar with the hero (0..1) knows them, and they each other's names. */
+const KNOWN = 0.05;
 /** One out with the hero keeps about this far from them (m). */
 const BESIDE = 2.2;
 /** Following the hero: no slower than this share of the gap a second (1/s), up to FOLLOW_TOP (m/s, about the hero's
@@ -343,7 +345,7 @@ export class Residents {
     // only with a reason: known and liked, or now and then a stranger to them (the outgoing sooner); else a look is all.
     const hid = `stranger:${id}:${Math.floor(t)}`;
     s.happen({ id: hid, atoms: [{ predicate: 'stranger_at', args: { who: 'hero', place } }], place }, { x: hero.x, y: hero.y, z: hero.z, loud: 6 }, t);
-    const rel = s.community.relation(id, 'hero', t), known = !!rel && rel.familiarity > 0.05;
+    const rel = s.community.relation(id, 'hero', t), known = !!rel && rel.familiarity > KNOWN;
     if (known && rel.liking < 0) return;
     const chance = known ? GREET_KNOWN + GREET_LIKED * Math.max(0, rel.liking) : GREET_STRANGER * (0.5 + s.community.traits(id).extraversion);
     if (hashToFloat(deriveSeed(this.seed, 'greet the hero', id, Math.floor(t))) < chance) s.answerSeen(id, hid, 'greeting', place, t);
@@ -366,6 +368,18 @@ export class Residents {
   drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null {
     if (!this.bodies) return this.standing(id);
     return this.bodies.where?.(id) ? this.standing(id) : null;
+  }
+
+  /** Each person drawn within `r` of (x, z) (their body's place), with whether they know the hero (and the hero their name). */
+  drawnNear(x: number, z: number, r: number, each: (def: InhabitantDef, knowsHero: boolean) => void): void {
+    const s = this.society, where = this.bodies?.where;
+    if (!s || !where) return;
+    const t = this.now ?? 0;
+    for (const id of this.shown) {
+      const b = where.call(this.bodies, id), p = s.residents.get(id);
+      if (!b || !p || Math.hypot(b.x - x, b.z - z) > r) continue;
+      each(p.def, (s.community.relation(id, 'hero', t)?.familiarity ?? 0) > KNOWN);
+    }
   }
 
   /** For the hud, the `near` people nearest `at`: what they do, where (as the last frame's update left their day: it is not moved on here). */

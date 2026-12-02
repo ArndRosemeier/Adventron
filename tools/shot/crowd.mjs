@@ -10,7 +10,8 @@
  * For each: a JPEG, the frame interval (median, 95th percentile, share over 33 ms), how many are drawn whole (and at
  * which of Actors' detail levels) and as crowd figures, and how smoothly the whole bodies further than 15 m move: the
  * share of frames in which a walking body's place moved but its right hand did not (a pose held over frames, a
- * stutter: the share of their frames in which they stood still), and the main thread's ms a frame on the people and on drawing. Fails on a page error, or
+ * stutter: the share of their frames in which they stood still), the main thread's ms a frame on the people, the names over heads and on drawing, and
+ * the names shown. Fails on a page error, or
  * when that share is over HELD_MOST.
  */
 import { mkdirSync } from 'node:fs';
@@ -76,6 +77,8 @@ for (const s of SCENES) {
     };
     wrap('people.frame', P, 'frame'); wrap('people.workOut', P, 'workOut'); wrap('people.showBody', P, 'showBody'); wrap('people.farTier', P, 'farTier');
     wrap('render', g?.view?.renderer, 'render');
+    // The names over heads (app/nameTags.ts): what they cost, and how many show.
+    wrap('names', g?.nameTags, 'overHeads');
     let prev = performance.now(), loads = 0;
     const t0 = prev;
     const step = (now) => {
@@ -103,14 +106,14 @@ for (const s of SCENES) {
         // (Only those that walked on, at least 0.4 m/s over the watch.)
         for (const t of track.values()) if (t.way / (t.frames * 0.0167) > 0.4) { frames += t.frames; still += t.still; }
         const per = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, +(v / n).toFixed(2)]));
-        done({ n, p50: dts[n >> 1], p95: dts[Math.floor(n * 0.95)], over: dts.filter((x) => x > 33).length / n, whole, lods, figures: P?.figures?.count ?? null, moving: frames, held: frames ? still / frames : 0, per, loads });
+        done({ names: g?.nameTags?.names ?? null, n, p50: dts[n >> 1], p95: dts[Math.floor(n * 0.95)], over: dts.filter((x) => x > 33).length / n, whole, lods, figures: P?.figures?.count ?? null, moving: frames, held: frames ? still / frames : 0, per, loads });
       }
     };
     requestAnimationFrame(step);
   }));
   const bad = r.held > HELD_MOST;
   failed ||= bad;
-  console.log(`${file}: ${r.n} frames, median ${r.p50.toFixed(1)} ms, p95 ${r.p95.toFixed(1)} ms, ${(100 * r.over).toFixed(1)}% over 33 ms; whole ${r.whole} (levels ${JSON.stringify(r.lods)}), figures ${r.figures}; walking past 15 m: ${(100 * r.held).toFixed(1)}% of ${r.moving} body-frames held${bad ? ' TOO MANY' : ''}; ms a frame ${JSON.stringify(r.per)}; most loading at once ${r.loads}`);
+  console.log(`${file}: ${r.n} frames, median ${r.p50.toFixed(1)} ms, p95 ${r.p95.toFixed(1)} ms, ${(100 * r.over).toFixed(1)}% over 33 ms; whole ${r.whole} (levels ${JSON.stringify(r.lods)}), figures ${r.figures}; walking past 15 m: ${(100 * r.held).toFixed(1)}% of ${r.moving} body-frames held${bad ? ' TOO MANY' : ''}; ms a frame ${JSON.stringify(r.per)}; most loading at once ${r.loads}; names shown ${r.names ? `${r.names.length} (${r.names.join(', ')})` : '-'}`);
 }
 
 for (const e of errors) console.log(`FAIL page error: ${e}`);

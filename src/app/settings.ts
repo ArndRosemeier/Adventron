@@ -35,6 +35,8 @@ export interface Settings {
   uiVolume: number;
   /** All sound off, the levels kept (the title's Sound on/off). */
   muted: boolean;
+  /** Names over the people and creatures near. */
+  names: boolean;
   /** Calm motion: the title shows its still picture and windows open without their show (plan 17.1). */
   calm: boolean;
 }
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bodyVolume: 1,
   uiVolume: 1,
   muted: false,
+  names: true,
   calm: false,
 };
 
@@ -79,7 +82,7 @@ export function cleanSettings(raw: unknown): Settings {
     const v = s[k];
     return typeof v === 'number' && Number.isFinite(v) ? clamp(v, RANGES[k][0], RANGES[k][1]) : DEFAULT_SETTINGS[k];
   };
-  const flag = (k: 'invertMouse' | 'trees' | 'grass' | 'webgl' | 'hud' | 'calm' | 'muted'): boolean => (typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULT_SETTINGS[k]);
+  const flag = (k: 'invertMouse' | 'trees' | 'grass' | 'webgl' | 'hud' | 'calm' | 'muted' | 'names'): boolean => (typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULT_SETTINGS[k]);
   return {
     mouseSpeed: num('mouseSpeed'),
     invertMouse: flag('invertMouse'),
@@ -97,6 +100,7 @@ export function cleanSettings(raw: unknown): Settings {
     bodyVolume: num('bodyVolume'),
     uiVolume: num('uiVolume'),
     muted: flag('muted'),
+    names: flag('names'),
     calm: flag('calm'),
   };
 }
