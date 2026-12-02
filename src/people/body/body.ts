@@ -150,6 +150,8 @@ const SLIDE_TURNS = [0.5, -0.5, 1, -1, 1.5, -1.5];
 const SLIDE_SHARE = 0.3;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
+/** Sooner sideways (m): a foot held well out to the side as the body goes on reads as a lunge. */
+const UNLOCK_ACROSS = 0.12;
 /** The most the hips sink for a held foot (m): one that would need more is let go (a body hurrying after its place sank into a crouch at every step). */
 const MAX_DROP = 0.06;
 /** How high a foot stepping back under the body is lifted at most (m, at the database's size). */
@@ -246,7 +248,7 @@ export class PersonBody {
     this.matcher = new MotionMatcher(db, shared.search, { followMaxDistance: 0.6, followRatio: 0.15, followMin: 0.03, followMaxAngle: Math.PI });
     this.player = new ActivityPlayer(db, this.size, deriveSeed(options.seed, 'player'), shared.marks);
     // A planted foot is held until the motion lifts it, a long stride away if need be (let go while down, it glides).
-    this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, maxDrop: MAX_DROP * this.size, ...(options.ground ? { ground: options.ground } : {}) });
+    this.feet = new FootLock(rig.skeleton, LEGS, { unlockRadius: UNLOCK * this.size, maxDrop: MAX_DROP * this.size, unlockAcross: UNLOCK_ACROSS * this.size, ...(options.ground ? { ground: options.ground } : {}) });
     this.ground = options.ground;
     this.blocked = options.blocked;
     this.gaze = new Gaze(rig.skeleton, deriveSeed(options.seed, 'gaze'));

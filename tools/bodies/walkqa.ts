@@ -54,7 +54,8 @@ async function main(): Promise<void> {
     const feet = [boneIndex(sk, 'foot_l'), boneIndex(sk, 'foot_r')], balls = [boneIndex(sk, 'ball_l'), boneIndex(sk, 'ball_r')];
     forward(sk, sk.rotations, 0, sk.offsets.subarray(sk.root * 3, sk.root * 3 + 3), 0, wr, wp);
     const ankle0 = wp[feet[0] * 3 + 1], ball0 = wp[balls[0] * 3 + 1], headB = boneIndex(sk, 'head'), head0 = wp[headB * 3 + 1] - ankle0;
-    let low = 0, lowest = 1, lowWhat = '';
+    let low = 0, lowest = 1, lowWhat = '', overAlong = 0, overSide = 0, overAlongWhat = '', overSideWhat = '';
+    const wr2 = new Float64Array(nb * 4), wp2 = new Float64Array(nb * 3);
     const snap = new SnapMeter(sk);
     const clips = new Map<string, number>();
     let frames = 0, skate = 0, skateFrames = 0, worstSkate = 0, under = 0, lagSum = 0, lagMax = 0, faceOff = 0, back = 0, moving = 0, ms = 0, snaps = 0, worstSnap = 0;
@@ -81,6 +82,12 @@ async function main(): Promise<void> {
       const p = body.place, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
       forward(sk, body.pose.rotations, 0, body.pose.root, 0, wr, wp);
       // Crouched: the head under 80% of its height standing (over the lower ankle).
+      // Stride: the feet apart along the way and across it (body frame), against the raw motion's.
+      { const mp = body.matcher.pose; forward(sk, mp.rotations, 0, mp.root, 0, wr2, wp2);
+        const along = Math.abs(wp[feet[0] * 3 + 2] - wp[feet[1] * 3 + 2]), side = Math.abs(wp[feet[0] * 3] - wp[feet[1] * 3]);
+        const rAlong = Math.abs(wp2[feet[0] * 3 + 2] - wp2[feet[1] * 3 + 2]) * body.size, rSide = Math.abs(wp2[feet[0] * 3] - wp2[feet[1] * 3]) * body.size;
+        if (along - rAlong > overAlong) { overAlong = along - rAlong; overAlongWhat = `${body.playing} ${along.toFixed(2)} vs ${rAlong.toFixed(2)}`; }
+        if (side - rSide > overSide) { overSide = side - rSide; overSideWhat = `${body.playing} ${side.toFixed(2)} vs ${rSide.toFixed(2)}`; } }
       { const hr = body.stature().tall; if (hr < 0.8) low++; if (hr < lowest) { lowest = hr; lowWhat = body.playing ?? ''; } }
       for (let k = 0; k < 2; k++) {
         const o = feet[k] * 3, ob = balls[k] * 3;
@@ -144,7 +151,7 @@ async function main(): Promise<void> {
       for (let t = 0; t < leg.pause; t += DT) step({ x, y: 0, z, yaw, want: null, way, seen: true });
     }
     const top = [...clips.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `${n.replace('walk locomotion ', '')} ${(100 * c / frames).toFixed(0)}%`).join(', ');
-    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}  crouched ${low} (lowest ${(lowest * 100).toFixed(0)}% ${lowWhat})  pace ${(covered / Math.max(1e-6, movingT)).toFixed(2)} m/s (clip ${(dataSpeed / Math.max(1e-6, movingT)).toFixed(2)})  steps ${(strikes / Math.max(1e-6, movingT)).toFixed(2)}/s`); continue; }
+    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}  crouched ${low} (lowest ${(lowest * 100).toFixed(0)}% ${lowWhat}) stride +${(overAlong * 100).toFixed(0)} cm (${overAlongWhat}) apart +${(overSide * 100).toFixed(0)} cm (${overSideWhat})  pace ${(covered / Math.max(1e-6, movingT)).toFixed(2)} m/s (clip ${(dataSpeed / Math.max(1e-6, movingT)).toFixed(2)})  steps ${(strikes / Math.max(1e-6, movingT)).toFixed(2)}/s`); continue; }
     console.log(`\n== ${sc.name}`);
     console.log(`  skate: ${skateFrames} foot-frames >0.25 m/s on the ground, ${(skate * 100).toFixed(1)} cm total, worst ${worstSkate.toFixed(2)} m/s; under ground ${(under * 100).toFixed(1)} cm`);
     console.log(`  snaps: ${snaps} bone-frames over data p99.9, worst ${worstSnap.toFixed(1)} rad/s; jumps ${(body.matcher.jumps - jumps0)} in ${(frames * DT * every).toFixed(1)} s`);
