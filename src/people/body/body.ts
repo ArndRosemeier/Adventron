@@ -278,6 +278,8 @@ export class PersonBody {
     this.ankleStand = this.fkPos2[this.footIk[0] * 3 + 1];
     this.ballIk = [boneIndex(rig.skeleton, 'ball_l'), boneIndex(rig.skeleton, 'ball_r')];
     this.ballStand = this.fkPos2[this.ballIk[0] * 3 + 1];
+    this.headB = boneIndex(rig.skeleton, 'head');
+    this.headStand = this.fkPos2[this.headB * 3 + 1] - this.ankleStand;
     // Which way the knees bend in the data (about the shin's own x): the foot lock's reach needs a knee never quite straight.
     let sum = 0;
     const k = boneIndex(db.skeleton, 'calf_l');
@@ -291,6 +293,18 @@ export class PersonBody {
   private readonly fkRot2: Float64Array;
   private readonly fkPos2: Float64Array;
   private readonly ankleStand: number;
+  private readonly headB: number;
+  private readonly headStand: number;
+
+  /**
+   * How tall the body is drawn now, against standing (the head over the lower ankle; 1 standing, under 0.8 reads as
+   * crouched), and how far the foot lock has the hips down (m): for checks of what is seen.
+   */
+  stature(): { tall: number; lowered: number } {
+    const sk = this.rig.skeleton, p = this.pose, wr = this.fkRot2, wp = this.fkPos2, f = this.footIk;
+    forward(sk, p.rotations, 0, p.root, 0, wr, wp);
+    return { tall: (wp[this.headB * 3 + 1] - Math.min(wp[f[0] * 3 + 1], wp[f[1] * 3 + 1])) / this.headStand, lowered: this.feet.lowered() };
+  }
   private readonly ballIk: number[];
   private readonly ballStand: number;
   private readonly kneeSign: number;

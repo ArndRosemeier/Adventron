@@ -110,10 +110,20 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
           if (cw <= 0) continue;
           const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
           if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) continue;
-          out.push({ id, px: [Math.round(sx), Math.round(sy)], m: +(-vz).toFixed(1), mode: sh.body.mode, act: sh.body.actKey || '', playing: sh.body.playing ?? '' });
+          out.push({ id, px: [Math.round(sx), Math.round(sy)], m: +(-vz).toFixed(1), mode: sh.body.mode, act: sh.body.actKey || '', playing: sh.body.playing ?? '', ...(sh.body.stature ? (({ tall, lowered }) => ({ tall: +tall.toFixed(2), lowered: +lowered.toFixed(2) }))(sh.body.stature()) : {}) });
         }
         return out;
       }).catch(() => []);
+      // The hero's feet against the ground under them (m): the walker's height, the ground's, and the lowest foot bone.
+      const heroFeet = await page.evaluate(() => {
+        const g = window.game, w = g?.player?.walker?.pos, o = g?.player?.hero?.object;
+        if (!w || !o) return null;
+        o.updateMatrixWorld(true);
+        let foot = Infinity;
+        o.traverse((b) => { if (b.isBone && /foot|ball|toe/i.test(b.name)) foot = Math.min(foot, b.matrixWorld.elements[13]); });
+        const r = (v) => +v.toFixed(2);
+        return { y: r(w.y), ground: r(g.terrain.height(w.x, w.z)), foot: Number.isFinite(foot) ? r(foot) : null, clip: g.player.hero.clip ?? '' };
+      }).catch(() => null);
       // Each speech bubble on screen: whose (`speech-p:<id>`, `speech-hero`), its words and its box.
       const bubbles = await page.evaluate(() => [...document.querySelectorAll('[id^="speech-"]')].map((e) => {
         const r = e.getBoundingClientRect(), st = getComputedStyle(e);
@@ -136,7 +146,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
         const n = d.length / 4, R = r / n, G = g / n, B = bl / n;
         return { luma: +(0.2126 * R + 0.7152 * G + 0.0722 * B).toFixed(1), rgb: [R, G, B].map(Math.round), black: +(black / n).toFixed(3), white: +(white / n).toFixed(3), redOverGreen: +(R / Math.max(G, 1)).toFixed(2) };
       }, png.toString('base64'))).catch(() => null);
-      shots.push({ file, who, bubbles, light });
+      shots.push({ file, who, bubbles, light, heroFeet });
     }
     await page.waitForTimeout(500);
   }

@@ -78,7 +78,7 @@ async function main(): Promise<void> {
       const p = body.place, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
       forward(sk, body.pose.rotations, 0, body.pose.root, 0, wr, wp);
       // Crouched: the head under 80% of its height standing (over the lower ankle).
-      { const hr = (wp[headB * 3 + 1] - Math.min(wp[feet[0] * 3 + 1], wp[feet[1] * 3 + 1])) / head0; if (hr < 0.8) low++; if (hr < lowest) { lowest = hr; lowWhat = body.playing ?? ''; } }
+      { const hr = body.stature().tall; if (hr < 0.8) low++; if (hr < lowest) { lowest = hr; lowWhat = body.playing ?? ''; } }
       for (let k = 0; k < 2; k++) {
         const o = feet[k] * 3, ob = balls[k] * 3;
         const w = [p.x + c * wp[o] + s * wp[o + 2], wp[o + 1], p.z - s * wp[o] + c * wp[o + 2], p.x + c * wp[ob] + s * wp[ob + 2], wp[ob + 1], p.z - s * wp[ob] + c * wp[ob + 2]];
