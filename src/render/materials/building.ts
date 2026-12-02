@@ -78,13 +78,14 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   const paneRnd = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453));
   const paneRnd2 = fract(paneRnd.mul(17.31));
   const paneOn = glass.sub(lead);
-  m.colorNode = mix(m.colorNode, mix(vec3(0.05, 0.065, 0.06).mul(paneRnd.mul(0.5).add(0.75)), vec3(0.035, 0.032, 0.03), leaded), glass);
+  m.colorNode = mix(m.colorNode, mix(mix(vec3(0.037, 0.049, 0.045), vec3(0.062, 0.081, 0.075), paneRnd), vec3(0.035, 0.032, 0.03), leaded), glass);
   m.roughnessNode = mix(m.roughnessNode, mix(float(0.04), float(0.75), leaded), glass);
   m.specularIntensityNode = mix(float(0.35), float(1), paneOn);
   const tilt = vec2(paneRnd, paneRnd2).sub(0.5).mul(PANE_TILT).mul(paneOn);
-  const xy = n.xy.mul(2).sub(1).mul(float(1).sub(glass)).add(tilt);
+  const nxy = mix(n.xy, tilt.add(0.5), glass);
+  const xy = nxy.mul(2).sub(1);
   const z = float(1).sub(xy.dot(xy)).max(0).sqrt();
-  m.normalNode = normalMap(vec3(xy.mul(0.5).add(0.5), z.mul(0.5).add(0.5)));
+  m.normalNode = normalMap(vec3(nxy, z.mul(0.5).add(0.5)));
   // Candle and hearth light behind the glass: room by room (cells of about a room), some rooms dark. Not bright:
   // the night exposure is high, and brighter glows go white under AgX (0.12 was lost in the dark of 3 a.m.).
   const room = floor(WORLD.div(vec3(3.5, 3, 3.5)));
