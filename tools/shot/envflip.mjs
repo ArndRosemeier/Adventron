@@ -1,8 +1,9 @@
 /**
  * Does the sky's environment map come out the same every time it is drawn again? (a slow check, GPU: SHOT_GPU=1)
  * `node tools/shot/envflip.mjs [out dir]` after a build: the start town at 8:06 in fair weather, the clock held, the
- * environment map drawn again N times (default 6), the view's mean brightness after each, then the same with it drawn
- * twice each time. The first look's haze came and went every ~10 s, as often as the moving sun redraws the map.
+ * environment map drawn again N times (default 6), the view's mean brightness after each; then the sun moved on a
+ * little each time (0.05 h), so that the sky redraws the map itself, as it does while playing. The first look's haze
+ * came and went every ~10 s, as often as the moving sun redraws the map.
  * Fails when the means of one series differ by more than 3 (of 255).
  */
 import { mkdirSync } from 'node:fs';
@@ -36,17 +37,19 @@ const mean = async (file) => {
   }, png.toString('base64'));
 };
 const fails = [];
-for (const times of [1, 2]) {
+for (const moving of [false, true]) {
   const means = [];
   for (let i = 0; i < N; i++) {
-    await page.evaluate(([h, n]) => { const g = window.game; g.view.sky.hour = h; for (let k = 0; k < n; k++) g.view.sky.redrawEnvironment(); }, [HOUR, times]);
-    await page.waitForTimeout(400);
-    await page.evaluate((h) => { window.game.view.sky.hour = h; }, HOUR);
-    means.push(await mean(join(dir, `x${times}-${i}.png`)));
+    const h = HOUR + (moving ? (i + 1) * 0.05 : 0);
+    await page.evaluate(([hh, mv]) => { const g = window.game; g.view.sky.hour = hh; if (!mv) g.view.sky.redrawEnvironment(); }, [h, moving]);
+    await page.waitForTimeout(1000);
+    await page.evaluate((hh) => { window.game.view.sky.hour = hh; }, h);
+    means.push(await mean(join(dir, `${moving ? 'sun' : 'held'}-${i}.png`)));
   }
   const spread = Math.max(...means) - Math.min(...means);
-  console.log(`drawn ${times}x each time: means ${means.map((m) => m.toFixed(1)).join(', ')} (spread ${spread.toFixed(1)})`);
-  if (spread > 3) fails.push(`drawn ${times}x: the view's brightness changes by ${spread.toFixed(1)} from one redraw to the next`);
+  const what = moving ? 'the sun moving, the sky redrawing it' : 'the clock held, redrawn by hand';
+  console.log(`${what}: means ${means.map((m) => m.toFixed(1)).join(', ')} (spread ${spread.toFixed(1)})`);
+  if (spread > 3) fails.push(`${what}: the view's brightness changes by ${spread.toFixed(1)} from one redraw to the next`);
 }
 await browser.close();
 server.httpServer.closeAllConnections?.();
