@@ -59,7 +59,8 @@ export function townMeshes(town: Town, signs: ReadonlyMap<number, [number, numbe
       const walls = wall ? [wallMesh(wall, [x, 0, z], detail, inCell(i, j))] : [];
       if (height) walls.push(fixtureMesh(town.plan.fixtures, (fx, fz) => town.fixtureGround(fx, fz, height), [x, 0, z], detail, inCell(i, j)));
       if (harbour && height && cell === harbourCell) {
-        walls.push(harbourMesh(harbour, height, [x, 0, z], detail));
+        // (In stretches: where running water comes out under the quay, a bridge carries it over, world/bridges.ts.)
+        for (const piece of town.quayPieces()) walls.push(harbourMesh(piece, height, [x, 0, z], detail));
       }
       return { mesh: mergeMeshes([...parts, ...props.map((p) => propMesh(p, [x, 0, z], detail)), ...walls]), ranges: rangesOf(list, parts) };
     };

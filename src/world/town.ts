@@ -3,10 +3,11 @@
  * (@futuremagic/settlement), and what the ground is at a point of it (street, building, yard) for
  * the terrain, the plants and later the ground's look. Pure, runs in workers.
  */
-import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
+import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
-import type { Bridges } from './bridges';
+import { quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
+import type { Hydrology } from './hydro';
 import { Things } from '@futuremagic/things';
 import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef } from '../setting/contract';
@@ -85,15 +86,18 @@ export class Town {
   /** The setting's inn (its taproom laid out and dressed); none: the inn stays shut. */
   readonly inn: InnDef | undefined;
   private readonly landHeight: (x: number, z: number) => number;
+  /** The land's water (where it comes out under the quay). */
+  private readonly hydro: Hydrology;
   /** The land's bridges (its streets' among them): their decks are floors too. */
   private readonly decks: () => Bridges;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
-    this.plan = plan ?? townPlanOf(decision, t);
+    this.plan = offDroppedQuay(plan ?? townPlanOf(decision, t), t.hydro);
     this.homes = t.setting.homes;
     this.inn = t.setting.inn;
     this.landHeight = t.height.bind(t);
     this.decks = () => t.bridges;
+    this.hydro = t.hydro;
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
     for (const s of this.plan.streets) {
       const b = polyBounds(s.pts);
@@ -296,6 +300,28 @@ export class Town {
   }
 
   private harbourBox: number[] | null = null;
+  private gaps: [number, number][] | null = null;
+
+  /** Where running water comes out under the quay (world/bridges.ts quayGaps): no paving there, a bridge over it. */
+  quayGaps(): readonly (readonly [number, number])[] {
+    const h = this.plan.harbour;
+    return (this.gaps ??= h ? quayGaps(h, this.hydro) : []);
+  }
+
+  /** The quay's stretches between the water coming out under it, each drawn as a quay of its own. */
+  quayPieces(): HarbourPlan[] {
+    return this.plan.harbour ? quayPieces(this.plan.harbour, this.quayGaps()) : [];
+  }
+
+
+  private rings: number[][] | null = null;
+
+  /** Whether (x, z) is on the quay's paving (its stretches kept between the water coming out under it). */
+  private onQuay(x: number, z: number): boolean {
+    const h = this.plan.harbour!;
+    this.rings ??= quayRings(h, this.quayGaps());
+    return this.rings.some((r) => pointInPoly(r, x, z));
+  }
 
   /** A harbour town's quay paving and piers' decks at (x, z) (world y), null off them (S2). */
   harbourFloor(x: number, z: number): number | null {
@@ -309,7 +335,7 @@ export class Town {
     const b = this.harbourBox;
     if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) return null;
     for (const p of h.piers) if (pierDist(p, x, z) <= 0) return p.deckY;
-    return pointInPoly(h.quay, x, z) ? h.quayY : null;
+    return this.onQuay(x, z) ? h.quayY : null;
   }
 
   /** The town's buildings by STAND_CELL cell, each in every cell its reach (half size and 4 m) touches. */
@@ -712,4 +738,18 @@ function pointOut(nth: (i: number) => [number, number], n: number, cx: number, c
     }
   }
   return null;
+}
+
+/**
+ * The plan without the fixtures (fish stalls, crates) that stood on a stretch of quay left out where running water comes
+ * out under it (world/bridges.ts quayGaps): they would stand on the bare strand. The same plan when nothing is left out.
+ */
+function offDroppedQuay(plan: TownPlan, hydro: Hydrology): TownPlan {
+  const h = plan.harbour;
+  if (!h) return plan;
+  const gaps = quayGaps(h, hydro);
+  if (!gaps.length) return plan;
+  const rings = quayRings(h, gaps);
+  const fixtures = plan.fixtures.filter((f) => !pointInPoly(h.quay, f.x, f.z) || rings.some((r) => pointInPoly(r, f.x, f.z)));
+  return fixtures.length === plan.fixtures.length ? plan : { ...plan, fixtures };
 }

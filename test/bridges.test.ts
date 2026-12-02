@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { distToPoly, pointInPoly, polyBounds } from '@futuremagic/settlement';
 import { startLand } from './startLand';
-import { Bridges, bridgesOn, crossedWater, deckY } from '../src/world/bridges';
+import { Bridges, bridgesOn, crossedWater, deckY, wayAt } from '../src/world/bridges';
 import { emptyWater, type Hydrology, type WaterHere } from '../src/world/hydro';
 import type { RoadSite } from '../src/world/layout';
 
@@ -44,6 +44,23 @@ test('every settlement by running water has a bridge over it, and every bridge i
     if (wet) assert.ok(t.bridges.list.some((b) => by(b.x, b.z)), `${town.decision.id} lies by water and has a bridge`);
   }
   assert.ok(t.bridges.list.length > 0);
+  // Every bridge leads somewhere at both ends: a road, a street or path, a yard or field, or the quay's paving.
+  for (const b of t.bridges.list) {
+    const L = Math.hypot(b.x1 - b.x0, b.z1 - b.z0), ux = (b.x1 - b.x0) / L, uz = (b.z1 - b.z0) / L;
+    for (const [x, z, sg] of [[b.x0, b.z0, -1], [b.x1, b.z1, 1]] as const) {
+      const px = x + ux * sg * 2, pz = z + uz * sg * 2, town = t.towns.find((q) => q.near(px, pz, 0)) ?? null;
+      assert.ok(wayAt(town, t.roads, px, pz) || (town?.harbourFloor(px, pz) ?? null) !== null, `${b.id}: a way goes on beyond its ${sg < 0 ? 'start' : 'end'}`);
+    }
+  }
+  // Where running water comes out under a quay, the quay is not paved over it.
+  for (const town of t.towns) {
+    const h = town.plan.harbour;
+    if (!h) continue;
+    for (const [a, bb] of town.quayGaps()) for (let i = a; i <= bb; i++) {
+      const x: number = (h.edge[i * 2] + h.back[i * 2]) / 2, z: number = (h.edge[i * 2 + 1] + h.back[i * 2 + 1]) / 2;
+      assert.equal(town.harbourFloor(x, z), null, `${town.decision.id}: no quay paving over the water at its point ${i}`);
+    }
+  }
   for (const b of t.bridges.list) {
     const top = t.bridges.deckTop(b.x, b.z);
     assert.ok(top !== null && top > b.level, `${b.id}: its deck stands over the water`);

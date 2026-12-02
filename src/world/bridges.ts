@@ -7,11 +7,11 @@
  * land's ways once (`landBridges`), the same in every thread. Pure.
  */
 import { lerp, smoothstep } from '@futuremagic/core';
-import type { BuildingMesh } from '@futuremagic/settlement';
+import type { BuildingMesh, HarbourPlan } from '@futuremagic/settlement';
 import { emptyWater, inChannel, type Hydrology, type WaterHere } from './hydro';
 import { WAY_WIDTH, emptyRoad, type RoadNet } from './roads';
 import type { RoadSite } from './layout';
-import type { Town } from './town';
+import { TownGround, type Town } from './town';
 import { BuildingMat as M, MeshKit, type Tint } from './dungeon/meshKit';
 
 /** A road's centre within this of a brook's or river's edge is bridged, m. */
@@ -220,12 +220,26 @@ export function townBridges(town: Town, net: RoadNet, hydro: Hydrology, height: 
       const before = on(p[0], p[1], p[2], p[3], s[0], -1).reverse(), after = on(p[n - 2], p[n - 1], p[n - 4], p[n - 3], s[s.length - 1], 1);
       // Only a brook the street itself runs into (not one the way on would come to).
       const i0 = before.length, i1 = before.length + s.length - 1;
-      keep = (a, b) => a <= i1 && b >= i0;
+      // And only where a way goes on beyond its far end (no bridge out onto bare ground).
+      const goesOn = (k: number) => k >= 0 && k < s.length && wayAt(town, net, s[k][0], s[k][2]);
+      keep = (a, b) => a <= i1 && b >= i0 && (a - PAD_N >= i0 || goesOn(a - PAD_N - 1)) && (b + PAD_N <= i1 || goesOn(b + PAD_N + 1));
       s = [...before, ...s, ...after];
     }
     return bridgesAlong(`${town.decision.id}/${st.kind}${i}`, st.width / 2 + 0.35, s, hydro, 0, 0, Infinity, () => true, height, keep);
   });
 }
+/** Ground of a town one walks on to somewhere: its streets and paths, market, yards and fields. */
+// (Made when first asked: town.ts and this module import each other.)
+let WAY_GROUND: ReadonlySet<number> | null = null;
+const wayHere = emptyRoad();
+
+/** Whether a way goes on at (x, z): a road of `net` there, or a street, path, yard or field of `town`. */
+export function wayAt(town: Town | null, net: RoadNet, x: number, z: number): boolean {
+  const r = net.nearest(x, z, wayHere);
+  WAY_GROUND ??= new Set<number>([TownGround.Street, TownGround.Path, TownGround.Market, TownGround.Yard, TownGround.Field]);
+  return (!!r && r.edge < 0.5) || (!!town && WAY_GROUND.has(town.groundAt(x, z)));
+}
+
 /** A town's brooks are asked whether known every this many m over its bounds (under a brook tile's side). */
 const TOWN_ASK = 50;
 /** The arches' crowns stand this far over the water at least (m); a deck rises over the water by at most HUMP_RISE of its length, HUMP_MIN m whatever its length. */
@@ -276,9 +290,7 @@ function bridgesAlong(id: string, half: number, s: number[][], hydro: Hydrology,
     if (p0[1] < SEA_FOOT || p1[1] < SEA_FOOT) continue;
     // The water's stretch (the channel, a little wide), in arches of up to ARCH_MAX m with piers between.
     const w0 = (s[a][3] - 0.6 - p0[3]) / L, w1 = (s[b][3] + 0.6 - p0[3]) / L;
-    const n = Math.max(1, Math.ceil((w1 - w0) * L / ARCH_MAX)), pier = 0.8 / L, each = (w1 - w0 - pier * (n - 1)) / n;
-    const arches: [number, number][] = [];
-    for (let k = 0; k < n; k++) arches.push([w0 + k * (each + pier), w0 + k * (each + pier) + each]);
+    const arches = archesOver(w0, w1, L);
     // Humped where the road would run too low over the water for an arch, but never steeper than a cart can take
     // (where the water's line stands higher than that, the arches spring from what the deck leaves them).
     const mid = (p0[1] + p1[1]) / 2 + LIP, hump = Math.min(Math.max(0, level + CLEAR_OVER + DECK_T - mid), Math.max(HUMP_MIN, L * HUMP_RISE));
@@ -290,6 +302,84 @@ function bridgesAlong(id: string, half: number, s: number[][], hydro: Hydrology,
     });
   }
   return out;
+}
+
+/** Arches of up to ARCH_MAX m with piers between over the stretch [w0, w1] (fractions of a deck `L` m long). */
+function archesOver(w0: number, w1: number, L: number): [number, number][] {
+  const n = Math.max(1, Math.ceil((w1 - w0) * L / ARCH_MAX)), pier = 0.8 / L, each = (w1 - w0 - pier * (n - 1)) / n;
+  const arches: [number, number][] = [];
+  for (let k = 0; k < n; k++) arches.push([w0 + k * (each + pier), w0 + k * (each + pier) + each]);
+  return arches;
+}
+
+/**
+ * Where running water comes out under a harbour's quay (a town at a brook's or river's mouth): the runs [a, b] of its
+ * front's points whose strip back to the quay's back crosses the water. There the quay is not paved over the water: it
+ * stops short of it either side (`quayPieces`), and the town's streets and roads cross the water upstream by their own
+ * bridges.
+ */
+export function quayGaps(h: HarbourPlan, hydro: Hydrology): [number, number][] {
+  const n = h.edge.length >> 1, w = emptyWater(), out: [number, number][] = [];
+  const wet = (i: number): boolean => {
+    const ex = h.edge[i * 2], ez = h.edge[i * 2 + 1], bx = h.back[i * 2], bz = h.back[i * 2 + 1], L = Math.hypot(bx - ex, bz - ez);
+    for (let d = 0; d <= L; d += 1) if (crossedWater(hydro, ex + ((bx - ex) * d) / L, ez + ((bz - ez) * d) / L, w, QUAY_CLEAR).river) return true;
+    return false;
+  };
+  for (let i = 0; i < n; i++) {
+    if (!wet(i)) continue;
+    let j = i;
+    while (j + 1 < n && wet(j + 1)) j++;
+    out.push([i, j]);
+    i = j;
+  }
+  return out;
+}
+/** The quay keeps this far (m) off the water's edge where the water comes out under it. */
+const QUAY_CLEAR = 1;
+
+/** A stretch of quay between the water's gaps shorter than this many front points (4 m apart) is left out: no sliver of quay. */
+const QUAY_PIECE = 5;
+
+/** The [from, to) front points of each stretch of quay kept between its gaps. */
+function quayRuns(h: HarbourPlan, gaps: readonly (readonly [number, number])[]): [number, number][] {
+  const n = h.edge.length >> 1, out: [number, number][] = [];
+  let from = 0;
+  for (const [a, b] of [...gaps, [n, n] as const]) {
+    if (a - from >= QUAY_PIECE || (!gaps.length && a - from >= 2)) out.push([from, a]);
+    from = b + 1;
+  }
+  return out;
+}
+
+/** The front point of the quay nearest a pier's root. */
+function pierAt(h: HarbourPlan, p: { x0: number; z0: number }): number {
+  let best = 0, d = Infinity;
+  for (let i = 0; i < h.edge.length >> 1; i++) {
+    const e = Math.hypot(h.edge[i * 2] - p.x0, h.edge[i * 2 + 1] - p.z0);
+    if (e < d) { d = e; best = i; }
+  }
+  return best;
+}
+
+/** The quay's stretches between its gaps (each a harbour plan of its own for `harbourMesh`, with the piers rooted on it). */
+export function quayPieces(h: HarbourPlan, gaps: readonly (readonly [number, number])[]): HarbourPlan[] {
+  if (!gaps.length) return [h];
+  return quayRuns(h, gaps).map(([from, to]) => {
+    const cut = (v: readonly number[]) => v.slice(from * 2, to * 2);
+    const piers = h.piers.filter((p) => { const i = pierAt(h, p); return i >= from && i < to; });
+    return { ...h, edge: cut(h.edge), out: cut(h.out), back: cut(h.back), piers, berths: [] };
+  });
+}
+
+/** Each kept stretch's paving as a ring (its front, then its back the other way): where the quay is walked on. */
+export function quayRings(h: HarbourPlan, gaps: readonly (readonly [number, number])[]): number[][] {
+  if (!gaps.length) return [h.quay];
+  return quayRuns(h, gaps).map(([from, to]) => {
+    const ring: number[] = [];
+    for (let i = from; i < to; i++) ring.push(h.edge[i * 2], h.edge[i * 2 + 1]);
+    for (let i = to - 1; i >= from; i--) ring.push(h.back[i * 2], h.back[i * 2 + 1]);
+    return ring;
+  });
 }
 
 /** Every bridge on the roads of `net` near (x, z). */

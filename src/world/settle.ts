@@ -10,7 +10,7 @@ import type { Basin } from './basin';
 import { cm, type HarbourAt, type PassSite, type RoadSite, type RoadWay, type TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { emptyWater } from './hydro';
-import { crossedWater } from './bridges';
+import { crossedWater, wayAt } from './bridges';
 import { TownGround } from './town';
 
 /** The start town's size and outline radius (m); a village's; a farmstead's (a hamlet of a farm or two). */
@@ -267,12 +267,12 @@ function wayLayer(t: Terrain, seed: number): (id: string, way: RoadWay, from: st
 /** Running water this near a settlement's farmland (m) runs by it: it has a bridge over it. */
 const BY_WATER = 40;
 /** How far past the water's far edge (m) the path over it runs on (onto the far bank, past the bridge's end). */
-const FAR_BANK = 30;
+const FAR_BANK = 10;
 
 /**
  * A bridge for every settlement by running water (Arnd: a town by a river has a bridge over it). Where none of the
  * ways laid (`t` settled with the roads) crosses the brook or river that runs through or past a settlement's farmland,
- * a path goes from its nearest street over the water where it comes nearest the market, onto the far bank: the
+ * a cart track goes from its nearest street over the water where it comes nearest the market, onto the far bank: the
  * path's crossing has its bridge like any way's (world/bridges.ts). Laid once with the layout (A2).
  */
 export function crossingsOf(t: Terrain, towns: readonly TownSite[], seed: number): RoadSite[] {
@@ -296,19 +296,58 @@ export function crossingsOf(t: Terrain, towns: readonly TownSite[], seed: number
     if (nx * (near.x - d.x) + nz * (near.z - d.z) < 0) { nx = -nx; nz = -nz; }
     const bank: [number, number] = [near.x - nx * (near.half + NEAR_BANK), near.z - nz * (near.half + NEAR_BANK)];
     const far: [number, number] = [near.x + nx * (near.half + FAR_BANK), near.z + nz * (near.half + FAR_BANK)];
+    // Over to a way, a yard or a field on the far side; where there is none, a trodden path on into the far side's
+    // land (the settlement's meadows and woods over the water), never a bridge ending on the bank.
+    const on: [number, number] = [far[0] + nx * FAR_ON, far[1] + nz * FAR_ON];
+    const goal = farWay(t, near, nx, nz, far) ?? on;
     const from = nearestStreet(town.plan.streets, bank[0], bank[1]);
     if (!from) continue;
-    // Up to the bank by the way round the houses (straight where nothing stands in it), then straight over.
-    const id = `road:bridge:${d.id}`, line = (pts: readonly number[]) => pts.length >= 6 && !pts.some((v, k) => k % 2 === 0 && nearBuilding(t, v, pts[k + 1]));
-    const straight = resample([...from, ...bank], WAY_STEP);
-    const up = line(straight) ? straight : layWay(id, 'path', d.id, d.id, from, bank)?.pts.filter((_, k) => k % 3 !== 1) ?? null;
-    if (!up) continue;
-    const xz = [...up, ...resample([...bank, ...far], WAY_STEP).slice(2)], ys = roadProfile(xz, (x, z) => t.height(x, z));
+    // Up to the bank by the way round the houses (straight where nothing stands in it), straight over, and on to the
+    // way beyond by the way round (straight where it can).
+    const id = `road:bridge:${d.id}`, line = (pts: readonly number[]) => pts.length >= 4 && !pts.some((v, k) => k % 2 === 0 && nearBuilding(t, v, pts[k + 1]));
+    const leg = (a: readonly [number, number], b: readonly [number, number]): number[] | null => {
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1) return [...a];
+      const straight = resample([...a, ...b], WAY_STEP);
+      return line(straight) ? straight : layWay(id, 'track', d.id, d.id, a, b)?.pts.filter((_, k) => k % 3 !== 1) ?? null;
+    };
+    const up = leg(from, bank), beyond = leg(far, goal);
+    if (!up || !beyond) continue;
+    const xz = [...up, ...resample([...bank, ...far], WAY_STEP).slice(2), ...beyond.slice(2)], ys = roadProfile(xz, (x, z) => t.height(x, z));
     const pts: number[] = [];
     for (let k = 0; k < ys.length; k++) pts.push(cm(xz[k * 2]), cm(ys[k]), cm(xz[k * 2 + 1]));
-    out.push({ kind: 'road', id, way: 'path', from: d.id, to: d.id, pts });
+    out.push({ kind: 'road', id, way: 'track', from: d.id, to: d.id, pts });
   }
   return out;
+}
+
+/** How far (m) past the far bank a path over the water by a settlement looks for a way, a yard or a field to go on to. */
+const GOAL_REACH = 800;
+/** With none, the path runs on this far (m) past the far bank. */
+const FAR_ON = 80;
+
+/**
+ * The nearest point on the far side of the water at `w` (crossed along (nx, nz)) where a way goes on (a road, a street
+ * or path, a yard, a field: world/bridges.ts wayAt), reached from `far` without crossing water again; null within
+ * GOAL_REACH.
+ */
+function farWay(t: Terrain, w: { x: number; z: number; half: number }, nx: number, nz: number, far: readonly [number, number]): [number, number] | null {
+  const probe = emptyWater();
+  const dry = (x: number, z: number) => {
+    const L = Math.hypot(x - far[0], z - far[1]);
+    if (L < 1) return !crossedWater(t.hydro, x, z, probe, 1).river;
+    for (let d = 0; d <= L; d += 2) if (crossedWater(t.hydro, far[0] + ((x - far[0]) * d) / L, far[1] + ((z - far[1]) * d) / L, probe, 1).river) return false;
+    return true;
+  };
+  for (let r = 0; r <= GOAL_REACH; r += 6) {
+    const n = Math.max(1, Math.round((Math.PI * 2 * r) / 6));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, x = far[0] + Math.cos(a) * r, z = far[1] + Math.sin(a) * r;
+      if ((x - w.x) * nx + (z - w.z) * nz < w.half + 3) continue;
+      if (!wayAt(t.towns.find((q) => q.near(x, z, 0)) ?? null, t.roads, x, z) || !dry(x, z)) continue;
+      return [x, z];
+    }
+  }
+  return null;
 }
 
 /** A path's points are this far apart (m), as a routed way's. */
