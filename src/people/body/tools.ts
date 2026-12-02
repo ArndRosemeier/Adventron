@@ -19,6 +19,8 @@ export interface Held extends HeldThing {
   readonly upright?: number;
   /** Swung from side to side about the hand while held upright (rad either way; a broom sweeping). */
   readonly swing?: number;
+  /** Worn round the wrist, not held in the grip (bonds): on the hand bone's head, along its length. */
+  readonly wrist?: true;
 }
 
 /** Everything held, by id. */
@@ -32,8 +34,8 @@ export const THINGS: Readonly<Record<string, Held>> = Object.fromEntries(([
   { id: 'brush', model: 'brush', hand: 'right', upright: 0 },
   { id: 'basket', model: 'basket', hand: 'left', upright: 0 },
   // Rope bound round the wrists, one coil on each (anyone bound: held by raiders, a thief taken), the hands half closed.
-  { id: 'bonds', model: 'bonds', hand: 'right', close: 0.5 },
-  { id: 'bonds.left', model: 'bonds', hand: 'left', close: 0.5 },
+  { id: 'bonds', model: 'bonds', hand: 'right', close: 0.5, wrist: true },
+  { id: 'bonds.left', model: 'bonds', hand: 'left', close: 0.5, wrist: true },
 ] as Held[]).map((t) => [t.id, t]));
 
 /** How deep a forge's hearth is, from the smith's side to the wall (m; the setting's forge, homes.ts). */

@@ -98,7 +98,8 @@ export function buildArm(defId: string): Object3D {
     case 'brush': k.box(0, -0.06, 0.02, 0.06, 0.035, 0.15, 0, M.Oak, OAK); k.box(0, -0.09, 0.02, 0.055, 0.03, 0.14, 0, M.Thatch, [150, 120, 70]); break;
     // Hung from the fist by its bow, the basket below and a little forward, clear of the skirt or the leg.
     case 'basket': k.box(0, -0.1, 0, 0.012, 0.12, 0.012, 0, M.Oak, OAK); k.cylinder(0, -0.24, 0.08, 0.12, 0.14, 12, M.Thatch, [160, 126, 80]); break;
-    case 'bonds': k.cylinder(0, -0.09, 0, 0.048, 0.07, 10, M.Thatch, ROPE); k.box(0.03, -0.17, 0.0, 0.012, 0.1, 0.012, 0.3, M.Thatch, ROPE); break;
+    // (Two turns of rope round the wrist, along the hand bone from its head.)
+    case 'bonds': k.cylinder(0, -0.035, 0, 0.042, 0.03, 10, M.Thatch, ROPE); k.cylinder(0, 0.0, 0, 0.044, 0.03, 10, M.Thatch, ROPE); break;
     case 'torch': haft(k, 0.38, 0.12); k.box(0, 0.24, 0, 0.06, 0.08, 0.06, 0, M.Thatch, [90, 70, 40]); break;
     default: break;
   }
