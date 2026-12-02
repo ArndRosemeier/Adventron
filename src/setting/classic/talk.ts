@@ -480,7 +480,9 @@ export const talk: TalkDef = {
     { words: '\\bin here\\b', outdoors: false },
     // Going to the inn, said elsewhere; serving in it, said there.
     { words: "off to the inn|who's for the inn|inn's calling", inn: false },
-    { words: "your usual|^ale\\?|i'll fetch tamsin|sit anywhere|sit where you like|ale or cider", inn: true },
+    { words: "ale or cider", inn: true },
+    // (Said to one come in: not out of the door to someone passing in the street.)
+    { words: "your usual|\\bale\\?|i'll fetch tamsin|sit anywhere|sit where you like", inn: true, toOutdoors: false },
     // On the way home before night falls: out of doors, of an evening.
     { words: 'home before dark|best be in|dark soon', outdoors: true, hours: [15, 21] },
     { words: '^good day\\b|good day to you|good day, then', hours: [6, 19] },

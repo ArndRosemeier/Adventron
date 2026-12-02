@@ -10,7 +10,7 @@ import './hud.css';
 /** How long a line stays when not told (s), and how far over the ground it floats (m). */
 const SHOWN = 5;
 /** `hover` floats this far over the point it is given (the speaker's feet). */
-export const OVER_HEAD = 2.2;
+export const OVER_HEAD = 2;
 /** A speaker's middle over their feet (m): their body is seen when it is on the screen. */
 const BODY_MID = 1;
 /** Beyond this from the camera a bubble is not drawn (m): too far to make out. */
@@ -105,6 +105,9 @@ export class Speech {
       const v = this.at.set(p.x, p.y + OVER_HEAD, p.z).project(this.camera);
       if (!seen || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
+      // (Where it was put, for the play-through check: the speaker's feet and the bubble's anchor on the screen, -1..1.)
+      b.el.dataset.at = `${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`;
+      b.el.dataset.ndc = `${v.x.toFixed(3)},${v.y.toFixed(3)}`;
       b.el.style.opacity = String(Math.min(1, b.left / 0.6));
       shown.push({ b, key, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, w: b.el.offsetWidth, h: b.el.offsetHeight, far });
     }
