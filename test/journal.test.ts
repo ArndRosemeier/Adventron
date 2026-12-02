@@ -45,6 +45,7 @@ test('search: always a line, notices read in their own words', () => {
   assert.match(searchLine({ kind: 'fixture', what: 'stall' }), /^A market stall\./);
   assert.match(searchLine({ kind: 'fixture', what: 'crane' }), /^The quay crane\. Nothing here is yours/);
   assert.match(searchLine({ kind: 'thing', what: 'long-table', owner: 'Corwin' }), /^A long table, Corwin's\./);
+  assert.equal(searchLine({ kind: 'thing', what: 'stall', owner: 'Beatrix' }), "Beatrix's market stall. Its goods are for sale, not for the taking.");
   assert.match(searchLine({ kind: 'dropped', what: 'pipe' }), /^A clay pipe lies here/);
   assert.match(searchLine({ kind: 'board', notices: [] }), /bare/);
   const lost = { author: 'Marian', lost: 'coins' };

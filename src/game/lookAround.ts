@@ -55,8 +55,12 @@ export function searchLine(found: Found | null): string {
       return `${cap(nameOf(found.what))} lies here, dropped. Someone will be missing it.`;
     case 'fixture':
       return FIXTURE_LINES[found.what] ?? `${cap(nameOf(found.what))}. Nothing here is yours to take.`;
-    case 'thing':
-      return `${cap(nameOf(found.what))}${found.owner ? `, ${found.owner}'s` : ''}. Nothing here is yours to take.`;
+    case 'thing': {
+      // (A stall is a stall whether the town's or a keeper's: what is on it is for sale.)
+      const own = FIXTURE_LINES[found.what];
+      if (own && found.owner) return own.replace(/^(A|An|The) /, `${found.owner}'s `);
+      return own ?? `${cap(nameOf(found.what))}${found.owner ? `, ${found.owner}'s` : ''}. Nothing here is yours to take.`;
+    }
   }
 }
 
