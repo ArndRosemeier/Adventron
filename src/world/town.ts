@@ -638,6 +638,9 @@ export function marketStart(plan: TownPlan): { x: number; z: number } {
 /** How far from the market's middle a new hero stands (m), nearest first, and how far ahead their way must be open. */
 const START_STEPS = [8, 9, 10, 11, 12, 7] as const;
 const START_AHEAD = 14;
+/** Room behind the hero for the camera (m), and the steps further out tried for it when the near ones have none. */
+const START_BEHIND = 5;
+const START_FURTHER = [13, 14, 15, 16] as const;
 /** Room round the hero and either side of their way ahead (m). */
 const START_ROOM = 1.6;
 
@@ -652,6 +655,9 @@ export function heroStart(plan: TownPlan, towards: { x: number; z: number } | nu
   const want = towards ? norm2(towards.x - cx, towards.z - cz) : null;
   const clear = (x: number, z: number) => !plan.fixtures.some((f) => fixtureBlocks(f, x, z, START_ROOM) || Math.hypot(f.x - x, f.z - z) < START_ROOM + 0.4)
     && !plan.buildings.some((b) => { const [u, v] = toLocalOf(b, x, z); return Math.abs(u) < b.hu + START_ROOM && Math.abs(v) < b.hv + START_ROOM; });
+  // Behind the hero only the camera's own room is wanted (the well may stand close behind).
+  const roomy = (x: number, z: number) => !plan.fixtures.some((f) => fixtureBlocks(f, x, z, 0.5))
+    && !plan.buildings.some((b) => { const [u, v] = toLocalOf(b, x, z); return Math.abs(u) < b.hu + 0.5 && Math.abs(v) < b.hv + 0.5; });
   let best: { x: number; z: number; look: [number, number]; score: number } | null = null;
   for (const st of plan.streets) {
     if (st.closed || st.kind === 'track' || st.pts.length < 4) continue;
@@ -660,7 +666,10 @@ export function heroStart(plan: TownPlan, towards: { x: number; z: number } | nu
     const first = Math.hypot(pts[0] - cx, pts[1] - cz) <= Math.hypot(pts[(n - 1) * 2] - cx, pts[(n - 1) * 2 + 1] - cz);
     const nth = (i: number): [number, number] => { const k = first ? i : n - 1 - i; return [pts[k * 2], pts[k * 2 + 1]]; };
     if (Math.hypot(nth(0)[0] - cx, nth(0)[1] - cz) > 15) continue;
-    for (const step of START_STEPS) {
+    // On this road the first open spot, and better one with room behind it too, where the camera stands (a market
+    // stall's awning there hid the hero).
+    let spot: { x: number; z: number; look: [number, number] } | null = null;
+    for (const step of [...START_STEPS, ...START_FURTHER]) {
       const p = pointOut(nth, n, cx, cz, step);
       if (!p) continue;
       const look = norm2(p.ax - p.x, p.az - p.z);
@@ -668,9 +677,14 @@ export function heroStart(plan: TownPlan, towards: { x: number; z: number } | nu
       let open = true;
       for (let d = 1; d <= START_AHEAD && open; d += 1) open = clear(p.x + look[0] * d, p.z + look[1] * d);
       if (!open) continue;
-      const score = want ? look[0] * want[0] + look[1] * want[1] : 0;
-      if (!best || score > best.score + 1e-9) best = { x: p.x, z: p.z, look, score };
-      break;
+      let room = true;
+      for (let d = 1; d <= START_BEHIND && room; d += 1) room = roomy(p.x - look[0] * d, p.z - look[1] * d);
+      if (!spot && START_STEPS.includes(step as typeof START_STEPS[number])) spot = { x: p.x, z: p.z, look };
+      if (room) { spot = { x: p.x, z: p.z, look }; break; }
+    }
+    if (spot) {
+      const score = want ? spot.look[0] * want[0] + spot.look[1] * want[1] : 0;
+      if (!best || score > best.score + 1e-9) best = { ...spot, score };
     }
   }
   if (best) return { x: best.x, z: best.z, look: best.look };

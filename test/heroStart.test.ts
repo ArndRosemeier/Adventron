@@ -24,3 +24,11 @@ test('a new hero stands a few steps out from the market looking down an open roa
     assert.ok(!plan.fixtures.some((f) => fixtureBlocks(f, x, z, 0.4)), `something stands ${d} m ahead`);
   }
 });
+
+test('behind a new hero, where the camera stands, nothing in town is in the way', () => {
+  const s = heroStart(plan, first), [lx, lz] = s.look!;
+  for (let d = 1; d <= 5; d += 0.5) {
+    const x = s.x - lx * d, z = s.z - lz * d;
+    assert.ok(!plan.fixtures.some((f) => fixtureBlocks(f, x, z, 0.4)), `something stands ${d} m behind`);
+  }
+});
