@@ -1,0 +1,234 @@
+{
+ "phases": {
+  "title": 0.8,
+  "playing": 28.4,
+  "asking": 61.8,
+  "to-camp": 87.4,
+  "fight": 309.5,
+  "after-fight": 384.4,
+  "end": 446.4
+ },
+ "said": [
+  [
+   34.7,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   38.3,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   42.3,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   45.3,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   57.4,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   63.5,
+   "You: Good day."
+  ],
+  [
+   63.5,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   69.1,
+   "Muriel: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   69.1,
+   "Elfreda: Hello! New here?"
+  ],
+  [
+   70.6,
+   "You: Good day."
+  ],
+  [
+   70.6,
+   "Elfreda: Looking for someone? I'll fetch them."
+  ],
+  [
+   72.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   72.6,
+   "Elfreda: There are goblins out in the fields east of town."
+  ],
+  [
+   75.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   75.6,
+   "Elfreda: I wish I could tell you. I've not heard."
+  ],
+  [
+   79.1,
+   "You: Has anyone lost anything?"
+  ],
+  [
+   79.1,
+   "Elfreda: That I don't know, I'm sorry."
+  ],
+  [
+   89.2,
+   "Elfreda: Keeping well?"
+  ],
+  [
+   89.2,
+   "Osyth: Hm."
+  ],
+  [
+   91.2,
+   "Seren: Can't complain, and wouldn't if I could. How about yourself?"
+  ],
+  [
+   94.2,
+   "Heledd: How goes it?"
+  ],
+  [
+   106.3,
+   "Herne: Ah, Isabeau. All well?"
+  ],
+  [
+   109.4,
+   "Isabeau: Not bad. The cutting table pays its way. And you? You look pale."
+  ],
+  [
+   113.9,
+   "Herne: Can't complain. The cutting table goes as it should."
+  ],
+  [
+   118.9,
+   "Isabeau: I do worry about Linnet."
+  ],
+  [
+   148.1,
+   "Everard: Well met, Baldric."
+  ],
+  [
+   151.1,
+   "Baldric: Well, and glad of honest work. And you? Don't say fine."
+  ],
+  [
+   157.2,
+   "Baldric: Denholm. All right?"
+  ],
+  [
+   157.7,
+   "Denholm: Hello there."
+  ],
+  [
+   157.7,
+   "Eda: There you are, Alden."
+  ],
+  [
+   158.7,
+   "Orabel: Oh, Alden! You gave me a start."
+  ],
+  [
+   321.6,
+   "Hild: Hello! New here?"
+  ],
+  [
+   381.8,
+   "Zelda: Hild is held by bandits. I'd be grateful for your help."
+  ],
+  [
+   383.3,
+   "Tamsin: Full house last night. Can't complain. And you, love? Eating?"
+  ],
+  [
+   387.9,
+   "Muriel: The house has been fighting me."
+  ],
+  [
+   388.9,
+   "Muriel: Good to see you."
+  ],
+  [
+   388.9,
+   "Rook: Hello."
+  ],
+  [
+   388.9,
+   "Guinevere: Is everything all right?"
+  ],
+  [
+   390.4,
+   "Brienne: Ah. All well with you?"
+  ],
+  [
+   391.9,
+   "Aelfwyn: There you are, Jennet."
+  ],
+  [
+   394.5,
+   "Jennet: The house and me get on, mostly. And you?"
+  ],
+  [
+   398.5,
+   "Oswin: Aelfwyn. How goes it?"
+  ],
+  [
+   399.5,
+   "Herne: Ah, Isabeau. All well?"
+  ],
+  [
+   402.5,
+   "Isabeau: Not bad. The cutting table pays its way. And you? You look pale."
+  ],
+  [
+   406.6,
+   "Zelda: A heavy day. That's all."
+  ],
+  [
+   407.1,
+   "Herne: Can't complain. The cutting table goes as it should."
+  ],
+  [
+   430.3,
+   "Alden: Good to see you, Eda."
+  ],
+  [
+   433.3,
+   "Eda: Busy, which is how I like it. And you? You look pale."
+  ],
+  [
+   437.9,
+   "Alden: Well enough. The field keeps me out of mischief."
+  ],
+  [
+   439.4,
+   "Orabel: Well met, Alden."
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false
+ },
+ "fight": {
+  "kills": 0,
+  "fell": 1,
+  "hpLow": 0
+ },
+ "errors": [],
+ "freed": false,
+ "end": {
+  "x": -78.1,
+  "z": 8356.6,
+  "hour": 10.41,
+  "hp": 53,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}
