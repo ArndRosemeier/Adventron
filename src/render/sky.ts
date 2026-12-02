@@ -49,9 +49,9 @@ const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 1.1;
  * shadow stood off the feet and a wall's foot was sunlit under it (the smithy's back wall at 9:00). So it eases off
  * as the sun sinks, to a share of it at the horizon.
  */
-const NORMAL_BIAS = 0.02 * SHADOW_EXTENT / 60, NORMAL_BIAS_LOW = 0.35;
-/** The sun's shadow's depth bias, m along the light (back faces cast, so a few centimetres keep the lit side clean). */
-const DEPTH_BIAS = 0.06;
+const NORMAL_BIAS = 0.02 * SHADOW_EXTENT / 60, NORMAL_BIAS_LOW = 0.7;
+/** The sun's shadow's depth bias, m along the light: two of the map's texels (7.8 cm each; at one, beams and cloth shadowed themselves in stripes). */
+const DEPTH_BIAS = 0.15;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
