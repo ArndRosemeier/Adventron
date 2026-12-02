@@ -219,6 +219,8 @@ const DAY = 1440;
 const HOME_AT = 21 * 60 + 30;
 /** Those taken are held this far short of their takers' camp's middle (m), on the side they came from. */
 const HELD_SHORT = 4;
+/** Past the houses, the fields round a town its ways are searched over (m); further out, ways go straight. */
+const TOWN_FIELDS = 150;
 /** How far round the camp's middle from straight towards the town one held may kneel (rad, all told). */
 const HELD_ROUND = 1.6;
 /** Searching a place, one held within this of it (m) is found. */
@@ -2249,9 +2251,31 @@ export class Society implements World {
     // Out of doors round every house the way would cut through: the streets' ways onto and off them, and straight
     // across where no street is nearer (out to the fields), go round the houses' corners, not into their walls.
     // (Round the well and the stalls first, then the houses: a way round a stall never goes into a house's wall.)
-    let street = this.ways.route(out[out.length - 2], out[out.length - 1], into[0], into[1]);
+    // (Far out of the town, out to a camp on the land: the town's ways to its edge on that side, and straight on over
+    // the open land from there; the streets' grid searched that far out costs seconds and finds nothing better.)
+    const [ox, oz] = this.inTown(out[out.length - 2], out[out.length - 1]), [ix, iz] = this.inTown(into[0], into[1]);
+    let street = this.ways.route(ox, oz, ix, iz);
     for (const f of this.town.plan.fixtures) if (ROUNDED[f.kind]) street = this.roundFixture(f, ROUNDED[f.kind], street);
-    return [...out.slice(0, -2), ...this.ways.clear(street), ...into.slice(2)];
+    const cleared = this.ways.clear(street);
+    const from = ox !== out[out.length - 2] || oz !== out[out.length - 1] ? out : out.slice(0, -2);
+    const to = ix !== into[0] || iz !== into[1] ? into : into.slice(2);
+    return [...from, ...cleared, ...to];
+  }
+
+  /** How far from the town's middle its houses reach, and a margin of fields round them (m). */
+  private get townReach(): number {
+    if (this.reach === undefined) {
+      const [cx, cz] = this.town.plan.centre;
+      this.reach = Math.max(0, ...this.town.plan.buildings.map((b) => Math.hypot(b.cx - cx, b.cz - cz) + b.hu + b.hv)) + TOWN_FIELDS;
+    }
+    return this.reach;
+  }
+  private reach: number | undefined;
+
+  /** The point (x, z), or where the line to it from the town's middle leaves the town, if it lies further out. */
+  private inTown(x: number, z: number): [number, number] {
+    const [cx, cz] = this.town.plan.centre, d = Math.hypot(x - cx, z - cz), r = this.townReach;
+    return d <= r ? [x, z] : [cx + ((x - cx) / d) * r, cz + ((z - cz) / d) * r];
   }
 
   /**

@@ -5,16 +5,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../../src/world/land';
 import { classic } from '../../src/setting/classic/index';
 import { Society, type SocietyWorld } from '../../src/people/society';
 import { Talks, type Dealings } from '../../src/people/talk/talks';
 import { errand } from '../../src/people/talk/words';
 import { castOf } from '../../src/people/cast';
-import { SMALL } from '../small';
+import { startLand } from '../startLand';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z) };
 const T = 10 * 60;

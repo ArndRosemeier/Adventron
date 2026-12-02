@@ -4,14 +4,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed } from '@futuremagic/core';
-import { openLand } from '../../src/world/land';
 import { classic } from '../../src/setting/classic/index';
 import { Society, type SocietyWorld } from '../../src/people/society';
 import { Talks } from '../../src/people/talk/talks';
-import { SMALL } from '../small';
+import { startLand } from '../startLand';
 
-const { terrain } = openLand(parseSeed('adventron'), classic, SMALL);
+const { terrain } = startLand();
 const town = terrain.town('town:start')!;
 const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z) };
 const ask = (subject: string) => ({ label: 'Where?', act: { function: 'ask', query: { predicate: 'located_at', args: { subject, place: { $var: 'place' } } } } as never });
