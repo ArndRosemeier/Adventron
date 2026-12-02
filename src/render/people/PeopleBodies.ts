@@ -91,7 +91,7 @@ const JUST_WHOLE = 1;
  * The posing budget, ms a frame: once posing the crowd costs more, bodies beyond POSED_ALWAYS are posed every few
  * frames (by turns, each by all the time since), as many frames apart as it takes to keep within it (at most POSED_RARELY).
  */
-const POSE_BUDGET = 2.5, POSED_ALWAYS = 6, POSED_RARELY = 5;
+const POSE_BUDGET = 2, POSED_ALWAYS = 4, POSED_RARELY = 5;
 /** How often who is drawn is weighed again, s. */
 const REWEIGH = 0.5;
 /** How far round a body (m) another keeps clear of it, and of the hero. */
