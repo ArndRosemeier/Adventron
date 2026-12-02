@@ -9,12 +9,18 @@ export type Solid = (x: number, y: number, z: number, r: number) => boolean;
 
 /** The step of a look along the line of sight (m): each look half that wide, so that no wall slips between. */
 const STEP = 0.5;
+/** The look starts this far from the eye (m): a camera pressed against a ceiling or a wall indoors does not see that. */
+const EYE_CLEAR = 1;
 
-/** Whether `solid` stands between `eye` and the point (x, y, z) (the ends themselves left out). */
-export function behindWall(eye: { readonly x: number; readonly y: number; readonly z: number }, solid: Solid | null, x: number, y: number, z: number): boolean {
+/**
+ * Whether `solid` stands between `eye` and the point (x, y, z) (the ends themselves left out). Walls are asked about
+ * at `level` (world y) all along when given: the storey of the one looked at (feet and a metre), so that an eye up
+ * under a room's ceiling is not taken for one on the floor above, among its walls.
+ */
+export function behindWall(eye: { readonly x: number; readonly y: number; readonly z: number }, solid: Solid | null, x: number, y: number, z: number, level?: number): boolean {
   if (!solid) return false;
-  const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z), n = Math.floor(d / STEP);
-  for (let i = 1; i < n - 1; i++) { const k = i / n; if (solid(eye.x + (x - eye.x) * k, eye.y + (y - eye.y) * k, eye.z + (z - eye.z) * k, STEP / 2)) return true; }
+  const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z), n = Math.floor(d / STEP), first = Math.max(1, Math.ceil(EYE_CLEAR / STEP));
+  for (let i = first; i < n - 1; i++) { const k = i / n; if (solid(eye.x + (x - eye.x) * k, level ?? eye.y + (y - eye.y) * k, eye.z + (z - eye.z) * k, STEP / 2)) return true; }
   return false;
 }
 

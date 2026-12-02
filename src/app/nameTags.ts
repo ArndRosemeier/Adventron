@@ -91,7 +91,7 @@ export class NameTags {
       // Their words show over them: the name gives way to them.
       if (!p || far > reach[1] || this.speech.showing.has(t.who.key)) { this.hide(t); continue; }
       const top = p.head ?? t.who.top;
-      if ((t.look -= dt) <= 0) { t.look = SIGHT_EVERY; t.hidden = behindWall(cam, this.solid, p.x, p.y + top * 0.9, p.z); }
+      if ((t.look -= dt) <= 0) { t.look = SIGHT_EVERY; t.hidden = behindWall(cam, this.solid, p.x, p.y + top * 0.9, p.z, p.y + Math.min(1, top * 0.6)); }
       if (t.hidden) { this.hide(t); continue; }
       // In front of the camera and on the screen.
       const v = this.at;
@@ -104,6 +104,10 @@ export class NameTags {
     const placed: ScreenBox[] = [];
     const crowds = (k: ScreenBox, o: ScreenBox) => overlaps(k, o, GAP_PX, GAP_PX);
     for (const s of shown) {
+      // (Measured when first shown: a name made while the overlays were hidden has no size yet.)
+      if (!s.t.w) this.measure(s.t);
+      // Kept whole on the screen: one at its edge has their name just inside it.
+      s.x = Math.min(innerWidth - s.t.w / 2 - GAP_PX, Math.max(s.t.w / 2 + GAP_PX, s.x));
       const k = { l: s.x - s.t.w / 2, r: s.x + s.t.w / 2, t: s.y - s.t.h, b: s.y };
       if (k.t < TOP_PX || placed.some((o) => crowds(k, o)) || this.speech.placed.some((o) => crowds(k, o))) { this.hide(s.t); continue; }
       placed.push(k);
@@ -145,6 +149,10 @@ export class NameTags {
     t.el.className = `name-tag ${w.kind}`;
     t.el.textContent = w.text;
     t.el.style.color = w.colour ?? '';
+    this.measure(t);
+  }
+
+  private measure(t: Tag): void {
     t.w = t.el.offsetWidth;
     t.h = t.el.offsetHeight;
   }

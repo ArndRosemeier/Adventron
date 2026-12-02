@@ -493,8 +493,9 @@ export async function start(b: Boot): Promise<void> {
     const notes = new Notes();
     const fightHud = new FightHud(setting, () => settings.current.bindings);
     const speech = new Speech(view.camera);
-    // A speaker behind a house's wall (or a rock) is not seen, nor are their words.
-    speech.solid = (x, y, z, r) => !!world.wall?.(x, z, r, y);
+    // A speaker behind a house's wall, a rock or a trunk is not seen, nor are their words (what only stops the feet, a
+    // fence, a camp's low wall, a stall or a table, is seen over).
+    speech.solid = (x, y, z, r) => trunks.blocks(x, z, r) || rocks.blocks(x, z, r, y) || !!settlements?.wallsAt(x, z, r, y);
     // The local chat (A8) and the town heard in it (plan 3d): barks, people's talk, the hero's talks.
     let voices: Voices | null = null;
     const chat = new LocalChat({ paused: (on) => paused(on), typed: (text) => voices?.typed(text) });

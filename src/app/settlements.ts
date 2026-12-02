@@ -93,12 +93,21 @@ export class Settlements {
 
   /** Is a body of radius `r` at (x, z) against a building, a fixture out of doors or a paddock's fence? */
   standsAgainst(x: number, z: number, r: number, y?: number, height?: (x: number, z: number) => number): boolean {
+    // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
+    return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y) || !!t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r));
+  }
+
+  /** Whether a building's walls stand within `r` of (x, z) (at the storey of `y`): what hides one from sight (fences, wells and stalls do not). */
+  wallsAt(x: number, z: number, r: number, y?: number): boolean {
+    return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y));
+  }
+
+  /** Whether `test` holds for any settlement whose ground reaches within `r` of (x, z). */
+  private anyTown(x: number, z: number, r: number, test: (t: Place['town']) => boolean): boolean {
     for (const p of this.places) {
       const t = p.town;
       if (x < t.x0 - r || z < t.z0 - r || x > t.x0 + t.nx * TOWN_RASTER + r || z > t.z0 + t.nz * TOWN_RASTER + r) continue;
-      // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
-      if (t.againstBuilding(x, z, r, y)) return true;
-      if (t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r)) return true;
+      if (test(t)) return true;
     }
     return false;
   }

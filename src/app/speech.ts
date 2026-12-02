@@ -99,7 +99,7 @@ export class Speech {
       // (Over the top of their head as drawn: lower for one sitting or bent over; else as tall as one standing.)
       const over = p.head ?? OVER_HEAD;
       // Only those seen: on the screen, and not behind a wall.
-      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && behindWall(this.camera.position, this.solid, p.x, p.y + over * 0.9, p.z); }
+      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && behindWall(this.camera.position, this.solid, p.x, p.y + over * 0.9, p.z, p.y + 1); }
       // (Their body too, not only the air over their head: one standing below the camera's view has their words nowhere.)
       const mid = Math.min(BODY_MID, over * 0.55);
       if (b.hidden || !onScreen(this.camera, this.at, p.x, p.y + mid, p.z) || !onScreen(this.camera, this.at, p.x, p.y + over, p.z)) { b.el.style.display = 'none'; continue; }
