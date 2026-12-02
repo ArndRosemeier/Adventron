@@ -162,6 +162,10 @@ const WRIST_EASY = 0.87, WRIST_MOST = 1.15;
 const NO_TURN = new Float32Array([0, 0, 0, 1]);
 /** Which way the elbows point reaching to a table: down, back and out. */
 const ELBOW_R = [-0.6, -0.4, -1], ELBOW_L = [0.6, -0.4, -1];
+/** Which way the elbows point with the hands bound behind the back: out to the side and a little back. */
+const BOUND_ELBOW_R = [-1, -0.2, -0.5], BOUND_ELBOW_L = [1, -0.2, -0.5];
+/** Bound hands: crossed at the small of the back, this far behind the hips and up from them, this far apart (m, for a body of the shared rig's size). */
+const BOUND_BACK = 0.2, BOUND_UP = 0.08, BOUND_APART = 0.05;
 /** How far into the hands' work at the anvil (`armK`) the hammer and tongs are in hand (taken up or laid down there). */
 const TOOLS_TAKEN = 0.3;
 /** The least time the hands take from the work down to the hammer and tongs on the anvil, or up from them (s). */
@@ -273,6 +277,7 @@ export class PersonBody {
     this.legBones = LEGS.flatMap((l) => [boneIndex(rig.skeleton, l.hip), boneIndex(rig.skeleton, l.knee), boneIndex(rig.skeleton, l.foot)]);
     this.armsR = ['upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => boneIndex(rig.skeleton, n));
     this.armsL = ['upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => boneIndex(rig.skeleton, n));
+    this.pelvis = boneIndex(rig.skeleton, 'pelvis');
     this.legsWere = new Float32Array(this.legBones.length * 4);
     this.fkRot2 = new Float64Array(rig.skeleton.names.length * 4); this.fkPos2 = new Float64Array(rig.skeleton.names.length * 3);
     // The ankle's height standing (the bind pose stands on the ground).
@@ -825,6 +830,7 @@ export class PersonBody {
     if (!this.strike && !this.forged && !work && this.armK <= 0) this.workWorld = null;
     if (this.mode === 'act' && act?.work) this.table = act.work;
     this.handsOnTable(dt, pose, this.table);
+    this.handsBound(dt, pose);
     // The hammer and tongs in hand only at the anvil: taken up from where they lie on it as the body gets to work
     // (the hands down to them, the body bending to them as far as the arms do not reach), laid down there as it leaves.
     // (Where the game's spot says they lie, as they are drawn there: not where a captured stance stands back to.)
@@ -1029,6 +1035,26 @@ export class PersonBody {
   private table: Point | null = null;
   private readonly armsR: number[];
   private readonly armsL: number[];
+  private readonly pelvis: number;
+  /** How far the hands are bound behind the back (0..1, eased). */
+  private boundK = 0;
+
+  /** Bound (an act whose `hands` is 'bound': one held by raiders): both hands reached behind the back, crossed at the wrists. */
+  private handsBound(dt: number, pose: Pose): void {
+    const on = this.mode === 'act' && this.player.def?.hands === 'bound';
+    this.boundK += clamp((on ? 1 : 0) - this.boundK, -dt / 0.4, dt / 0.8);
+    if (this.boundK <= 0 || this.pelvis < 0) return;
+    const t = this.turner, s = this.size, k = smoothstep(0, 1, this.boundK), was = this.handWas;
+    t.fk(pose);
+    const wp = t.wp, h = this.pelvis * 3;
+    for (const [side, [ua, la, hand]] of [this.armsR, this.armsL].entries()) {
+      const target = [wp[h] + (side === 0 ? -1 : 1) * BOUND_APART * s, wp[h + 1] + BOUND_UP * s, wp[h + 2] - BOUND_BACK * s];
+      [ua, la, hand].forEach((b, i) => was.set(boneQuat(pose.rotations, b), i * 4));
+      t.reach(pose, ua, la, hand, target, side === 0 ? BOUND_ELBOW_R : BOUND_ELBOW_L);
+      [ua, la, hand].forEach((b, i) => qNlerp(was, i * 4, pose.rotations, b * 4, k, pose.rotations, b * 4));
+      t.fk(pose);
+    }
+  }
 
   /**
    * Wrists bent no further than a wrist goes with ease: the capture played on another body bends some past it
@@ -1051,7 +1077,7 @@ export class PersonBody {
    * comes back down onto it.
    */
   private handsOnTable(dt: number, pose: Pose, work: Point | null): void {
-    const hands = this.mode === 'act' ? this.player.def?.hands : undefined, on = !!hands && this.player.loopsNow && !!work;
+    const hands = this.mode === 'act' && this.player.def?.hands !== 'bound' ? this.player.def?.hands : undefined, on = !!hands && this.player.loopsNow && !!work;
     if (hands) this.sewing = hands === 'sewing';
     // The arms as the meal's sitting has them as it begins: each hand is reached to the table from there, not from
     // wherever the clip has the arm (from an arm up in the air or swinging as the body stands, the reach would flip the
