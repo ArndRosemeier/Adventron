@@ -1460,7 +1460,8 @@ export class Society implements World {
     const c = this.captives.get(id);
     if (!c) return null;
     const p = this.placeOf(c.place), [cx, cz] = this.town.plan.centre;
-    return Math.atan2(cx - p.x, cz - p.z);
+    // (A body's yaw looks along (-sin, -cos): facing the town is turning from it.)
+    return Math.atan2(p.x - cx, p.z - cz);
   }
 
   /** Who is held where by raiders (ground truth), as world positions: for drawing them there. */
