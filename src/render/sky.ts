@@ -50,6 +50,8 @@ const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 1.1;
  * as the sun sinks, to a share of it at the horizon.
  */
 const NORMAL_BIAS = 0.02 * SHADOW_EXTENT / 60, NORMAL_BIAS_LOW = 0.35;
+/** The sun's shadow's depth bias, m along the light (back faces cast, so a few centimetres keep the lit side clean). */
+const DEPTH_BIAS = 0.06;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
@@ -145,10 +147,12 @@ export class SkyView extends SkyRig {
     sun.shadow.autoUpdate = false; // drawn when `update` says (shadowEvery)
     sun.shadow.camera.layers.enable(SHADOW_ONLY);
     sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-    sun.shadow.bias = -0.0004;
     const sc = sun.shadow.camera as OrthographicCamera;
     sc.left = -SHADOW_EXTENT; sc.right = SHADOW_EXTENT; sc.top = SHADOW_EXTENT; sc.bottom = -SHADOW_EXTENT;
     sc.near = 1; sc.far = SHADOW_EXTENT * 12;
+    // (In metres along the light: the map's depth runs over the whole near..far, so a bias given in its units was
+    // 0.0004 x 1919 m = 0.77 m, and floor that near behind a wall's foot, or a person's, came out sunlit.)
+    sun.shadow.bias = -DEPTH_BIAS / (sc.far - sc.near);
     sc.updateProjectionMatrix();
     sun.shadow.normalBias = NORMAL_BIAS;
     this.movers = opts.moverShadow === false ? null : new MoverShadow(sun);
