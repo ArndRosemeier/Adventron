@@ -211,6 +211,8 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
 const CUT_NEAR = 1.25, CUT_SIDE = 0.45, CUT_SHARE = 0.8, CUT_REACH = 12;
 /** In a talk, nor one within CUT_SIDE of the line from the camera to the one talked to, over this share of it. */
 const CUT_TALK_SHARE = 0.85;
+/** In a talk, nobody is drawn nearer the camera than this far (m) short of the one talked to. */
+const CUT_TALK_BEHIND = 0.3;
 
 /** Whether (x, z) is within CUT_SIDE of the line from the camera `v` to `to` over the nearer `share` of it (`to` within CUT_REACH). */
 function nearSightLine(v: { x: number; z: number }, to: { x: number; z: number }, x: number, z: number, share: number): boolean {
@@ -493,7 +495,10 @@ export class PeopleBodies {
     if (!v) return false;
     // In a talk, the one talked to is always seen, and anyone between the camera and them is not (a passer-by).
     if (tw?.id === id) return false;
-    if (Math.hypot(x - v.x, z - v.z) < CUT_NEAR) return true;
+    const near = Math.hypot(x - v.x, z - v.z);
+    if (near < CUT_NEAR) return true;
+    // Nor, in a talk, anyone nearer the camera than the one talked to: a passer-by filling a side of the frame.
+    if (tw && near < Math.hypot(tw.x - v.x, tw.z - v.z) - CUT_TALK_BEHIND) return true;
     return (!!h && nearSightLine(v, h, x, z, CUT_SHARE)) || (!!tw && nearSightLine(v, tw, x, z, CUT_TALK_SHARE));
   }
 

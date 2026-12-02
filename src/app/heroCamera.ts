@@ -41,13 +41,20 @@ const TALK_HEIGHTS = [0, -0.3, 0.4];
 const TALK_HEAD = 0.5;
 /** The view looks this share of the way from the head of the one talked to towards the hero's: both in the frame, the one talked to nearer its middle. */
 const TALK_LOOK = 0.3;
-/** The camera keeps this far (m) from walls and rock; and the heads in its frame keep within these bounds of it (-1..1). */
-const TALK_CLEAR = 0.3, TALK_FRAME_X = 0.85, TALK_FRAME_LOW = -0.8, TALK_FRAME_HIGH = 0.85;
 /**
- * The shots tried for a talk, best first: back and to the right of the hero's head (m). Never straight behind: there
- * the hero's head (a hood, a helmet) fills the bottom middle of the frame.
+ * The camera keeps this far (m) from walls and rock; and the heads in its frame keep within these bounds of it (-1..1
+ * across and up): clear of the chat at the left (its talk's choices) and of the action bar along the bottom.
  */
-const TALK_SHOTS: readonly (readonly [number, number])[] = [[1.3, 0.45], [1.3, -0.45], [1.6, 0.7], [1.6, -0.7], [1.0, 0.8], [1.0, -0.8], [2.2, 0.9], [2.2, -0.9], [0.8, 0.45], [0.8, -0.45]];
+const TALK_CLEAR = 0.3, TALK_FRAME_LEFT = -0.35, TALK_FRAME_RIGHT = 0.8, TALK_FRAME_LOW = -0.45, TALK_FRAME_HIGH = 0.75;
+/** Half the hero's width (m), and how far (screen, -1..1) the other's head keeps clear of the hero's body beside that: not hidden behind them. */
+const TALK_HERO_HALF = 0.32, TALK_APART = 0.1;
+/**
+ * The shots tried for a talk, best first: this far from the hero's head (m), and this far round from straight behind
+ * them (rad), to their left first (the hero at the right of the frame, away from the chat), then to their right. From
+ * straight behind, the hero's head (a hood, a helmet) filled the bottom middle of the frame and hid the other; from
+ * close over the shoulder the hero was a dark blob at its edge.
+ */
+const TALK_DIST = [1.8, 2.3, 1.4, 3], TALK_ROUND = [0.95, 0.8, 1.2, 0.6];
 /** Then wider ones from beside the two, where over the shoulder is walled in: this far aside of between them (m), a little to the hero's side. */
 const TALK_WIDE = [2.4, 3.2, 4], TALK_WIDE_BACK = 0.8;
 /** What spoils a talk's shot: a wall between the camera and a head, a head out of the frame, the hero's head hiding the other's, someone between, a post or a counter on the way. */
@@ -189,7 +196,10 @@ export class HeroCamera {
     const p = new Vector3();
     const base = Math.max(head.y + TALK_OVER_HEAD, at.y + TALK_UP);
     const spots: Vector3[] = [];
-    for (const [b, sd] of TALK_SHOTS) spots.push(new Vector3(head.x - fx * b - fz * sd, 0, head.z - fz * b + fx * sd));
+    for (const d of TALK_DIST) for (const r of TALK_ROUND) for (const sign of [-1, 1]) {
+      const b = d * Math.cos(r), sd = sign * d * Math.sin(r);
+      spots.push(new Vector3(head.x - fx * b - fz * sd, 0, head.z - fz * b + fx * sd));
+    }
     const mx = (head.x + at.x) / 2 - fx * TALK_WIDE_BACK, mz = (head.z + at.z) / 2 - fz * TALK_WIDE_BACK;
     for (const w of TALK_WIDE) for (const sd of [w, -w]) spots.push(new Vector3(mx - fz * sd, 0, mz + fx * sd));
     let best: Vector3 | null = null, least = Infinity;
@@ -199,7 +209,7 @@ export class HeroCamera {
       // The camera itself out of walls, rock and ground.
       const rock = sight(eye.x, eye.y, eye.z);
       if ((rock !== null && rock < TALK_CLEAR) || this.world.wall?.(eye.x, eye.z, TALK_CLEAR, feet) || eye.y < this.world.height(eye.x, eye.z) + 0.5) continue;
-      let cost = i * 0.3 + j * 0.2;
+      let cost = i * 0.1 + j * 0.2;
       // Nothing that hides between it and either head.
       if (solidBetween(eye, head, solid, 0.3, level) || this.floors?.(eye.x, eye.y, eye.z, head.x, feet, head.z)) cost += TALK_HIDDEN;
       if (solidBetween(eye, theirHead, solid, 0.3, level) || this.floors?.(eye.x, eye.y, eye.z, at.x, feet, at.z)) cost += TALK_HIDDEN;
@@ -209,10 +219,15 @@ export class HeroCamera {
       this.aimTalk(eye, look);
       const hero = onScreen(this.camera, p, head.x, head.y, head.z) ? p.clone() : null;
       const them = onScreen(this.camera, p, theirHead.x, theirHead.y, theirHead.z) ? p.clone() : null;
-      const framed = (q: Vector3 | null) => !!q && Math.abs(q.x) <= TALK_FRAME_X && q.y >= TALK_FRAME_LOW && q.y <= TALK_FRAME_HIGH;
+      const framed = (q: Vector3 | null) => !!q && q.x >= TALK_FRAME_LEFT && q.x <= TALK_FRAME_RIGHT && q.y >= TALK_FRAME_LOW && q.y <= TALK_FRAME_HIGH;
       if (!framed(hero)) cost += TALK_OUT;
       if (!framed(them)) cost += TALK_OUT;
-      if (hero && them && Math.abs(hero.x - them.x) < 0.2) cost += TALK_COVERED;
+      if (hero && them) {
+        // The hero's body as wide as it is seen from here (nearer, wider): the other's head clear of it.
+        const ex = eye.z - head.z, ez = head.x - eye.x, el = Math.hypot(ex, ez) || 1;
+        const edge = onScreen(this.camera, p, head.x + (ex / el) * TALK_HERO_HALF, head.y, head.z + (ez / el) * TALK_HERO_HALF) ? Math.abs(p.x - hero.x) : 1;
+        if (Math.abs(hero.x - them.x) < edge + TALK_APART) cost += TALK_COVERED;
+      }
       // Others between the camera and either talker, in the frame.
       for (const o of others) for (const to of [at, head]) {
         const ax = to.x - eye.x, az = to.z - eye.z, far = Math.hypot(ax, az), ox = o.x - eye.x, oz = o.z - eye.z, d = Math.hypot(ox, oz);

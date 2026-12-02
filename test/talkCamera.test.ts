@@ -35,7 +35,7 @@ function talk(b: Box, others: { x: number; z: number }[] = []) {
 
 test('talk camera: in the open, over the shoulder with both heads in the frame', () => {
   const t = talk(null);
-  assert.ok(t.shot && t.shot.cost < 1, `cost ${t.shot?.cost}`);
+  assert.ok(t.shot && t.shot.cost < 1, `cost ${t.shot?.cost} eye ${t.eye.toArray().map((v) => v.toFixed(2))}`);
   assert.ok(t.eye.z < 0, 'behind the hero');
   assert.ok(t.hero && t.them, 'both heads seen');
 });

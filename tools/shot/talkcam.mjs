@@ -5,7 +5,8 @@
  * hero walks up to the PEOPLE (default 6) nearest the start from three sides each and presses T, as a player would.
  * Each talk that opens is looked at twice (at once and 3 s on, people walking about meanwhile), each time checked:
  * the camera holds a chosen view (not the trailing fallback), is out of every wall, and has neither head off the
- * screen, nor a wall between it and either head, nor anyone drawn between it and the one talked to. A talk across a
+ * screen or under the chat or the action bar, nor a wall between it and either head, nor anyone drawn between it and
+ * the one talked to, who is drawn and not behind the hero. A talk across a
  * wall must not open at all. JPEGs into `<out dir>` (default `shots/talkcam/`). Muted. A slow check (docs/CHECKS.md).
  */
 import { mkdirSync } from 'node:fs';
@@ -59,8 +60,18 @@ const look = () => {
   // A wall at the camera, or between it and a head (the game's own sight test, as the words over heads use).
   const solid = g.player.heroCam.solid;
   const lineHit = (b) => { const d = Math.hypot(b.x - eyeW.x, b.y - eyeW.y, b.z - eyeW.z); for (let s = 0.3; s <= d - 0.3; s += 0.2) { const k = s / d; if (solid(eyeW.x + (b.x - eyeW.x) * k, w.pos.y + 1.2, eyeW.z + (b.z - eyeW.z) * k, 0.1)) return true; } return false; };
+  // The hero's body as wide as it is seen (0.32 m to a side of the head): the other's head beside it, not behind it.
+  let covered = false;
+  if (heroHead && theirHead) {
+    const ex = cam.position.z - w.pos.z, ez = w.pos.x - cam.position.x, el = Math.hypot(ex, ez) || 1;
+    const edge = screen(w.pos.x + (ex / el) * 0.32, w.pos.y + 1.6, w.pos.z + (ez / el) * 0.32);
+    covered = Math.abs(heroHead.x - theirHead.x) < (edge ? Math.abs(edge.x - heroHead.x) : 1);
+  }
+  // Under the chat (left) or the action bar (bottom).
+  const underUi = (q) => !!q && ((q.x < -0.42 && q.y < 0.4) || q.y < -0.72);
+  const body = g.people.shown?.get(who);
   return {
-    who, chosen: !!g.player.heroCam.talkShot, cost: g.player.heroCam.talkShot?.cost ?? null,
+    who, covered, drawn: !!body && body.ch.object.visible, underUi: underUi(heroHead) || underUi(theirHead), chosen: !!g.player.heroCam.talkShot, cost: g.player.heroCam.talkShot?.cost ?? null,
     inWall: !!solid?.(eyeW.x, eyeW.y, eyeW.z, 0.15),
     heroSeen: !!heroHead, themSeen: !!theirHead, between,
     wallToHero: !!solid && lineHit({ x: w.pos.x, y: w.pos.y + 1.6, z: w.pos.z }),
@@ -101,7 +112,7 @@ for (const seed of SEEDS) for (const hour of HOURS) {
       await page.waitForTimeout(wait);
       const r = await page.evaluate(look);
       if (!r) { console.log(`${tag} ${when}: the talk ended`); break; }
-      const file = join(dir, `${tag}-${when}.jpg`);
+      const file = join(dir, `${tag}-${when}.jpg`.replace(/[^\w.-]+/g, '_'));
       await page.screenshot({ path: file, type: 'jpeg', quality: 85 });
       const bad = [];
       if (!r.chosen) bad.push('no talk view (trailing)');
@@ -110,6 +121,9 @@ for (const seed of SEEDS) for (const hour of HOURS) {
       if (!r.themSeen) bad.push(`${id} off the screen`);
       if (r.wallToHero) bad.push('wall before the hero');
       if (r.wallToThem) bad.push(`wall before ${id}`);
+      if (!r.drawn) bad.push(`${id} not drawn`);
+      if (r.covered) bad.push(`${id} behind the hero`);
+      if (r.underUi) bad.push('a head under the chat or the action bar');
       if (r.between.length) bad.push(`${r.between.join(', ')} in between`);
       if (!r.chosen && when === 'now') fallbacks++;
       console.log(`${file}  cost ${r.cost ?? '-'}  ${bad.length ? bad.join('; ') : 'ok'}`);
