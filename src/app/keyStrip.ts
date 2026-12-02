@@ -1,6 +1,6 @@
 /**
- * The keys taught (convenience over realism, Arnd 2 Dec): for the first minutes of play a small strip at the top of
- * the screen names the keys a newcomer needs (walking, looking, talking, searching, the map, the journal, the pack,
+ * The keys taught (convenience over realism, Arnd 2 Dec): for the first minutes of play a small column at the top left
+ * of the screen names the keys a newcomer needs (walking, looking, talking, searching, the map, the journal, the pack,
  * speaking, the settings), each by the key it is bound to now; a key leaves the strip once it has been used, for good
  * (kept in this browser). And whenever someone is near enough to talk with, a prompt names them and the talk key, so
  * the player knows who T will greet. Never in anyone's mouth: this is the game's own help, not the world's (A4, A7).

@@ -10,7 +10,7 @@ import type { Society } from '../people/society';
 import type { Found, NoticeSeen } from '../game/lookAround';
 
 /** How far the hero reaches to search (m), and how far up or down (a room's floor). */
-const REACH = 1.8, FIXTURE_REACH = 2.6, STOREY = 1.6;
+const REACH = 1.8, FIXTURE_REACH = 3.6, STOREY = 1.6;
 
 export interface NearbyWorld {
   readonly towns: readonly Town[];

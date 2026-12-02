@@ -94,6 +94,8 @@ export class Menu {
       return;
     }
     if (e.code === 'Escape' && !e.repeat) {
+      // A game window open (the map, the journal): Escape is its, to close it.
+      if (!this.open && document.querySelector('.shade.open')) return;
       e.preventDefault();
       this.showDialog(this.open ? null : 'settings');
     }

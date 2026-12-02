@@ -52,6 +52,8 @@ export interface MapSign {
   readonly z: number;
   readonly label: string;
   readonly kind: 'home' | 'place';
+  /** Which names are written first where they crowd (0 first; none: after all ranked). */
+  readonly rank?: number;
 }
 
 /** Metres across the parchment at zoom 1, and its pixels per side. */
@@ -271,17 +273,19 @@ export class MapUi extends KeyWindow {
     }
     if (!small) {
       const homeFont = `italic 600 ${Math.round(15 * Math.max(1, u))}px Georgia, serif`, placeFont = `${Math.round(13 * Math.max(1, u))}px Georgia, serif`;
-      const byMiddle = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - size / 2, a.z - size / 2) - Math.hypot(b.x - size / 2, b.z - size / 2);
-      const homes = shown.filter((s) => s.sg.kind === 'home').sort(byMiddle);
-      const houses = zoom >= NAMES_FROM ? shown.filter((s) => s.sg.kind !== 'home').sort(byMiddle) : [];
-      const asks: LabelAsk[] = [];
-      g.font = homeFont;
-      for (const { sg, x, z } of homes) asks.push({ text: sg.label, x, y: z, r: dot, w: g.measureText(sg.label).width, h: 15 * Math.max(1, u) });
-      g.font = placeFont;
-      for (const { sg, x, z } of houses) asks.push({ text: sg.label, x, y: z, r: k, w: g.measureText(sg.label).width, h: 13 * Math.max(1, u) });
+      // The houses a newcomer looks for first (the inn, the smithy ...), then homes before houses, then nearest the middle.
+      const order = (a: (typeof shown)[number], b: (typeof shown)[number]) => (a.sg.rank ?? 9) - (b.sg.rank ?? 9)
+        || (a.sg.kind === 'home' ? 0 : 1) - (b.sg.kind === 'home' ? 0 : 1)
+        || Math.hypot(a.x - size / 2, a.z - size / 2) - Math.hypot(b.x - size / 2, b.z - size / 2);
+      const named = shown.filter((s) => s.sg.kind === 'home' || zoom >= NAMES_FROM || (s.sg.rank ?? 9) === 0).sort(order);
+      const asks: LabelAsk[] = named.map(({ sg, x, z }) => {
+        const home = sg.kind === 'home';
+        g.font = home ? homeFont : placeFont;
+        return { text: sg.label, x, y: z, r: home ? dot : k, w: g.measureText(sg.label).width, h: (home ? 15 : 13) * Math.max(1, u) };
+      });
       g.textAlign = 'left';
       for (const p of placeLabels(asks, marks, size)) {
-        const home = p.ask < homes.length;
+        const home = named[p.ask].sg.kind === 'home';
         g.font = home ? homeFont : placeFont;
         g.fillStyle = home ? '#7a1e16' : INK;
         // A pale halo under the ink, so a name stays readable over roads and roofs.

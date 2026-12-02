@@ -13,6 +13,8 @@ export interface TownPlace {
   readonly z: number;
   readonly label: string;
   readonly kind: 'home' | 'place';
+  /** How much a newcomer looks for it (0 first: the inn, then the smithy, the temple, the hall; the rest after). */
+  readonly rank: number;
 }
 
 /** An inhabitant's home in a town's plan (InhabitantDef.home): the nth building of its kind and trade, else the first of `or` that stands. */
@@ -27,6 +29,9 @@ export function homeBuilding(plan: TownPlan, home: HomeDef & { readonly or?: rea
 /** What the houses everyone knows are called (by kind; a hall by its keeper's trade). */
 const KNOWN: Partial<Record<BuildingKind, string>> = { inn: 'Inn', temple: 'Temple', hall: 'Moot hall', smithy: 'Smithy', bakery: 'Bakery', mill: 'Mill', stable: 'Stable' };
 const HALLS: Readonly<Record<string, string>> = { harbourmaster: 'Harbour hall' };
+/** The houses a newcomer looks for first, in order (the map writes their names before the rest). */
+const LOOKED_FOR: readonly BuildingKind[] = ['inn', 'smithy', 'temple', 'hall'];
+const rankOf = (k: BuildingKind) => { const i = LOOKED_FOR.indexOf(k); return i < 0 ? LOOKED_FOR.length : i; };
 /** Homes that are only homes. */
 const PLAIN: ReadonlySet<BuildingKind> = new Set(['house', 'cottage']);
 
@@ -42,12 +47,12 @@ export function townPlaces(towns: readonly { readonly id: string; readonly plan:
       if (!b || homes.has(b.id) || PLAIN.has(b.kind)) continue;
       homes.add(b.id);
       const what = (b.kind === 'hall' && HALLS[b.trade]) || KNOWN[b.kind] || b.kind;
-      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label: `${d.name}'s ${what.toLowerCase()}`, kind: 'home' });
+      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label: `${d.name}'s ${what.toLowerCase()}`, kind: 'home', rank: rankOf(b.kind) });
     }
     for (const b of plan.buildings) {
       const label = (b.kind === 'hall' && HALLS[b.trade]) || KNOWN[b.kind];
       if (!label || homes.has(b.id)) continue;
-      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label, kind: 'place' });
+      out.push({ id: `${id}#${b.id}`, x: b.door[0], z: b.door[1], label, kind: 'place', rank: rankOf(b.kind) });
     }
   }
   return out;
