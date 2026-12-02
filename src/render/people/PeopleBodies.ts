@@ -320,8 +320,7 @@ export class PeopleBodies {
     await ch.play(null);
     // (Posed every frame at every level: Actors would step the crowd level's bones only every second frame.)
     ch.actor.animationSteps = [];
-    // (At the crowd level one draw a body: skirts and coat tails merged with the rest, and no eyes, too small to see.)
-    ch.actor.crowdSkirts = true;
+    // (At the crowd level no eyes, too small to see. Skirts keep their own mesh there: merged, the legs came through them.)
     ch.actor.crowdEyes = false;
     const fitted = ch.actor.fittedSkeleton;
     if (!fitted) throw new Error('no fitted skeleton');
