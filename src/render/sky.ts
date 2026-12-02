@@ -147,6 +147,12 @@ export class SkyView extends SkyRig {
       starSeed: STAR_SEED, cloudHeight: CLOUD_HEIGHT, world: WORLD, shade: horizon.shade(WORLD),
     });
     this.horizon = horizon;
+    // No sun disc (nor its tight glow) in the environment map: the sun's own light already lights and glints
+    // everything, and the disc, a few texels of a 256 px cube at up to 60 000, was caught by more or fewer texels
+    // as the sun moved. Each redraw (every ~10 s with the moving sun) the sky's fill and the haze, which reads its
+    // colour from this map, jumped by a fifth: the start looked milky for its first seconds, then the veil came and
+    // went (Arnd's PC, 2026-12-02; tools/shot/envflip.mjs).
+    this.envU.showSunDisc.value = 0;
     // Haze plus height mist in the sky's own colour toward each view (materials/weather.ts), part of every
     // shader's key: set before the warm-up.
     scene.fog = null;
@@ -265,24 +271,6 @@ export class SkyView extends SkyRig {
       if (this.sun.castShadow && this.sun.intensity > 0) this.sun.shadow.needsUpdate = true;
     }
   }
-
-  /**
-   * The environment map drawn again, but never in the middle of a frame: it is put off to just after it. On Arnd's PC
-   * (WebGPU, three r186) a map redrawn inside the frame (as the moving sun has it every ~10 s) came out hazy every
-   * other time: the whole view milky, its shadows pale, clear again at the next (the start looked washed out for its
-   * first seconds, then the haze came and went). Drawn between frames it came out the same every time
-   * (tools/shot/envflip.mjs).
-   */
-  override redrawEnvironment(): void {
-    if (this.envDue) return;
-    this.envDue = true;
-    setTimeout(() => {
-      this.envDue = false;
-      super.redrawEnvironment();
-    }, 0);
-  }
-
-  private envDue = false;
 
   /** The game's own light on top of the open sky's: fog and mist, under water, windows, rooms, below ground. */
   protected override local(dt: number, L: SkyLight): void {
