@@ -61,6 +61,8 @@ test('one taken in the days before the game is held still, their house and the i
   h.guarded = () => false;
   assert.equal(h.choose(free, 9 * 60 + 2).moment, 'freedThanks');
   assert.equal(s.captive(who), null);
+  s.advance(9 * 60 + 3);
+  assert.ok(s.homewardNow.some((x) => x.who === who), 'on their way home from there, still drawn');
   const owed = s.owesHero(who, 9 * 60 + 3, true);
   assert.ok(owed && owed.coins >= 20 && owed.whom === who);
   assert.equal(s.owesHero(who, 9 * 60 + 4), null, 'repaid once');

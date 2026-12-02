@@ -224,7 +224,9 @@ function fromMiddle(s: Settlement, at: { readonly x: number; readonly z: number 
   return Math.hypot(s.town.plan.centre[0] - at.x, s.town.plan.centre[1] - at.z);
 }
 
-/** Is one of settlement `s`'s people held at a camp within `r` of `at`? */
+/** Is one of settlement `s`'s people held at a camp within `r` of `at`, or freed from one and on their way home? */
 function heldNear(s: Settlement, at: { readonly x: number; readonly z: number }, r: number): boolean {
-  return !!s.residents?.societyNow?.holding.some((h) => Math.hypot(h.x - at.x, h.z - at.z) <= r);
+  const soc = s.residents?.societyNow;
+  // (And those freed from there, on their way home: they are not lost from sight as they set off.)
+  return !!soc && [...soc.holding, ...soc.homewardNow].some((h) => Math.hypot(h.x - at.x, h.z - at.z) <= r);
 }

@@ -38,9 +38,9 @@ console.log('held at the start:', JSON.stringify(held));
 let ok = !!held?.length;
 if (ok) {
   const h = held[0];
-  // Six metres off them, on the town's side, facing them.
+  // Two and a half metres off them (within talking reach), on the town's side, facing them.
   const town = await page.evaluate(() => window.game.peopleNear.societyNow.town.plan.centre);
-  const d = Math.hypot(town[0] - h.x, town[1] - h.z) || 1, hx = h.x + ((town[0] - h.x) / d) * 6, hz = h.z + ((town[1] - h.z) / d) * 6;
+  const d = Math.hypot(town[0] - h.x, town[1] - h.z) || 1, hx = h.x + ((town[0] - h.x) / d) * 2.5, hz = h.z + ((town[1] - h.z) / d) * 2.5;
   const yaw = (Math.atan2(h.x - hx, -(h.z - hz)) * 180) / Math.PI;
   await page.goto(`${base}?title=0&seed=${seed}&hour=9&weather=fair&pos=${hx.toFixed(2)},${hz.toFixed(2)}&look=${yaw.toFixed(1)},-8${gl}`);
   await ready();
@@ -68,6 +68,9 @@ if (ok) {
   ok &&= free;
   await page.waitForTimeout(20000);
   await shot('5-going-home');
+  const going = await page.evaluate((who) => !!window.game.peopleNear.drawnAt(who), h.who);
+  console.log(`${h.name} drawn on the way home: ${going}`);
+  ok &&= going;
   console.log('chat:', JSON.stringify(await chat()));
 }
 for (const e of errors) console.log(`FAIL page error: ${e}`);

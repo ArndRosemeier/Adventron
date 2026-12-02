@@ -219,6 +219,8 @@ const HOME_AT = 21 * 60 + 30;
 const HELD_SHORT = 4;
 /** Searching a place, one held within this of it (m) is found. */
 const SEARCHED = 30;
+/** One freed is looked for on their way home this long at most (game minutes). */
+const HOMEWARD = 4 * 60;
 /** Of a settlement's people neither of the house nor close to them, the share who heard of a raid of the days before. */
 const WORD_GOT_ROUND = 0.4;
 /** A house repays the hero who freed one of theirs with this many coins, and up to `REWARD_MORE` more. */
@@ -270,6 +272,8 @@ export class Society implements World {
   /** Who asked the hero for help about whom (`id/who`: once each), and whom each is asking about now. */
   private readonly askedHero = new Set<string>();
   private readonly askingHero = new Map<string, { readonly who: string; readonly by: string }>();
+  /** Those freed lately (game minute), on their way home from where they were held (not saved: a few hours' walk). */
+  private readonly homeward = new Map<string, number>();
   /** The houses that have thanked the hero with coin for freeing one of theirs (`household/whom`). */
   private readonly repaid = new Set<string>();
   /** Who is by the hero they brought in, where, and until when (not saved: an hour's care). */
@@ -1447,6 +1451,18 @@ export class Society implements World {
     return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => { const p = this.placeOf(c.place); return { who, x: p.x, z: p.z }; });
   }
 
+  /** Those freed lately and still out on their way home, where they are now (for drawing them on the way). */
+  get homewardNow(): readonly { readonly who: string; readonly x: number; readonly z: number }[] {
+    const out: { who: string; x: number; z: number }[] = [];
+    for (const [who, since] of [...this.homeward].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      if (this.time - since > HOMEWARD || this.captives.has(who)) { this.homeward.delete(who); continue; }
+      const w = this.whereabouts(who);
+      if (!w.walking && !w.view.place.startsWith('at:')) { this.homeward.delete(who); continue; }
+      out.push({ who, x: w.x, z: w.z });
+    }
+    return out;
+  }
+
   /**
    * The hero gets `who` out of where they are held at game minute `t` (they stood by them there, the takers dealt with):
    * free, and they know who freed them; they go home and the word goes with them.
@@ -1592,6 +1608,7 @@ export class Society implements World {
   private freeCaptive(who: string, with_: readonly string[], t: number): void {
     const c = this.captives.get(who)!;
     this.captives.delete(who);
+    this.homeward.set(who, t);
     this.note(`freed:${who}:${Math.round(t * 60)}`, [{ predicate: 'taken', args: { who, by: c.by }, polarity: false }, { predicate: 'held_at', args: { who, place: c.place }, polarity: false }, { predicate: 'missing', args: { who }, polarity: false }], c.place, t, [...new Set([who, ...with_])]);
     this.people.get(who).settle(`held:${who}`, t);
   }

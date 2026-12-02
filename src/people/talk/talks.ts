@@ -531,6 +531,7 @@ export class HeroTalk {
     ];
     if (talk.claims.foes_at) out.push({ label: 'Any trouble about? Foes, beasts?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } });
     if (talk.claims.hands_wanted) out.push({ label: 'Is anyone looking for help?', act: { function: 'ask', query: { predicate: 'hands_wanted', args: { place: { $var: 'place' }, by: { $var: 'by' } } } } });
+    if (talk.claims.taken) out.push({ label: 'Has anyone been taken?', act: { function: 'ask', query: { predicate: 'taken', args: { who: { $var: 'who' }, by: { $var: 'by' } } } } });
     if (talk.claims.lost) out.push({ label: 'Has anyone lost anything?', act: { function: 'ask', query: { predicate: 'lost', args: { thing: { $var: 'thing' }, owner: { $var: 'owner' } } } } });
     if (talk.claims.weather_at) out.push({ label: 'How has the weather been?', act: { function: 'ask', query: { predicate: 'weather_at', args: { place: { $var: 'place' }, kind: { $var: 'kind' } } } } });
     // Their trouble, if it shows in what they are set on: offer to help, or try to talk them out of it.
