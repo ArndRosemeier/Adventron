@@ -678,9 +678,10 @@ export async function start(b: Boot): Promise<void> {
       };
     }
     // The land the camps' foes stand on.
+    const footing = drawn.footing.bind(drawn), campFooting = (x: number, z: number) => terrain.ground.standOn(x, z, footing);
     const campGround: Land = {
-      height: (x, z) => drawn.footing(x, z),
-      waterDepth: (x, z) => terrain.waterDepth(x, z),
+      height: campFooting,
+      underfoot: (x, z) => terrain.ground.underfoot(x, z),
       surface: (x, z) => sea.surfaceAt(x, z),
       // Trunks only near the hero (farther off they would be placed on the spot, a cell at a time).
       blocked: (x, z, r) => !!campSites?.standsIn(x, z, r) || !!settlements?.standsAgainst(x, z, r) || (Math.hypot(x - player.walker.pos.x, z - player.walker.pos.z) < 60 && trunks.blocks(x, z, r)),
@@ -815,8 +816,8 @@ export async function start(b: Boot): Promise<void> {
       paused,
       get bindings() { return settings.current.bindings; },
       height: (x, z) => terrain.height(x, z),
-      // The land's own water (rivers, lakes, the sea), everywhere.
-      water: (x, z) => terrain.waterDepth(x, z),
+      // The land's own water (rivers, lakes, brooks, the sea), everywhere.
+      water: (x, z) => terrain.ground.swimDepth(x, z),
       woods: woodsOf(terrain),
       heroAt: () => ({ x: player.walker.pos.x, z: player.walker.pos.z, yaw: player.walker.yaw }),
       signs: () => places,

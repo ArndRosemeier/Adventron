@@ -8,7 +8,7 @@ import { Den, type DenEvent, type Quarry } from '../src/sim/creatures';
 
 // R8: cutthroats are the sinister kind and live far out (D29); since D69 every hostile foe attacks within its aggro radius, with one cry.
 const guard = { defence: 20, armour: 1, open: false };
-const flat: Land = { height: () => 0, waterDepth: () => 0, blocked: () => false };
+const flat: Land = { height: () => 0, underfoot: () => 0, blocked: () => false };
 const hero = (x: number): Quarry => ({ x, y: 0, z: 0, noise: 0.5, light: 0, alive: true, guard });
 /** `n` of `kind` huddled at the origin, met by the hero at x for `secs`: the events in order. */
 function meet(kind: string, n: number, x: number, secs: number): { den: Den; events: DenEvent[] } {

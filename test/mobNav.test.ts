@@ -10,7 +10,7 @@ const hero = (x: number, z: number): Quarry => ({ x, y: 0, z, noise: 1, light: 0
 /** Flat land with a strip of deep water from x = a to x = b, and trunks (circles) where given. */
 const landWith = (a: number, b: number, trunks: [number, number, number][] = []): Land => ({
   height: () => 0,
-  waterDepth: (x) => (x > a && x < b ? 1.5 : 0),
+  underfoot: (x) => (x > a && x < b ? 1.5 : 0),
   blocked: (x, z, r) => trunks.some(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) < tr + r),
 });
 const denOn = (land: Land, x: number, z: number, n = 1, seed = 7) =>
@@ -19,7 +19,7 @@ const denOn = (land: Land, x: number, z: number, n = 1, seed = 7) =>
 const rouse = (den: Den, q: Quarry) => { for (const c of den.creatures) den.wound(c, { damage: 0, outcome: 'miss' }, q); };
 
 test('mob nav: walks round a trunk in its way, wades shallows and takes a small step in its stride', () => {
-  const g = new OpenGround({ ...landWith(100, 101, [[1, 0, 0.3]]), height: (x) => (x > 3 ? 0.25 : 0), waterDepth: (x) => (x > 5 && x < 6 ? 0.4 : 0) }, [{ x: 0, z: 0, r: 1 }]);
+  const g = new OpenGround({ ...landWith(100, 101, [[1, 0, 0.3]]), height: (x) => (x > 3 ? 0.25 : 0), underfoot: (x) => (x > 5 && x < 6 ? 0.4 : 0) }, [{ x: 0, z: 0, r: 1 }]);
   let x = 0, z = 0;
   for (let i = 0; i < 200; i++) { const to = g.slide(x, x > 3 ? 0.25 : 0, z, 0.05, 0, 0.35); assert.ok(to, `moves on at ${x.toFixed(2)}`); x = to.x; z = to.z; }
   assert.ok(x > 7, `got past the trunk, the step and the shallows (x ${x.toFixed(1)})`);
@@ -37,7 +37,7 @@ test('mob nav: stuck at a brook, it hops across in a seen leap, and only once a 
     if (c.hop) { air += 0.1; high = Math.max(high, c.y); }
     if (c.hop && !was) hops++;
     was = !!c.hop;
-    assert.ok(land.waterDepth(c.x, c.z) === 0 || c.hop, 'never walks into deep water');
+    assert.ok(land.underfoot(c.x, c.z) === 0 || c.hop, 'never walks into deep water');
   }
   assert.ok(c.x > 5, `over the brook (x ${c.x.toFixed(1)})`);
   assert.equal(hops, 1);
@@ -119,14 +119,14 @@ test('mob nav: crabs do not swim, they walk the sea bed down to a swimmer\'s rea
     return new Den(new OpenGround(land, [{ x, z: 0, r: 0.01 }], () => null, bed), [{ creature: 'giant crab', room: 0 }], classic.creatures, 5);
   };
   // A sea bed sloping from the strand (x 0) down to 4 m at x 20; the surface lies at 0.
-  const slope: Land = { height: (x) => -Math.min(4, Math.max(0, x / 5)), waterDepth: (x) => Math.min(4, Math.max(0, x / 5)) };
+  const slope: Land = { height: (x) => -Math.min(4, Math.max(0, x / 5)), underfoot: (x) => Math.min(4, Math.max(0, x / 5)) };
   const den = crabs(slope, 0), c = den.creatures[0];
   const q = hero(30, 0);
   rouse(den, q);
   let deepest = 0;
   for (let i = 0; i < 600; i++) {
     den.step(0.1, q);
-    deepest = Math.max(deepest, slope.waterDepth(c.x, c.z));
+    deepest = Math.max(deepest, slope.underfoot(c.x, c.z));
     assert.ok(Math.abs(c.y - slope.height(c.x, c.z)) < 0.05, `it keeps to the bed at x ${c.x.toFixed(1)} (y ${c.y.toFixed(2)})`);
   }
   assert.ok(deepest > 1.5, `it went down into the sea (deepest ${deepest.toFixed(2)} m)`);
@@ -135,5 +135,5 @@ test('mob nav: crabs do not swim, they walk the sea bed down to a swimmer\'s rea
   const wolf = new Den(new OpenGround(slope, [{ x: 0, z: 0, r: 0.01 }]), [{ creature: 'wolf', room: 0 }], classic.creatures, 5), w = wolf.creatures[0];
   rouse(wolf, q);
   for (let i = 0; i < 300; i++) wolf.step(0.1, q);
-  assert.ok(slope.waterDepth(w.x, w.z) <= 0.5 + 1e-6, 'a wolf only wades');
+  assert.ok(slope.underfoot(w.x, w.z) <= 0.5 + 1e-6, 'a wolf only wades');
 });

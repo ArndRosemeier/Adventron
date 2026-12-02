@@ -12,14 +12,15 @@ import type { CreatureDef } from '../setting/contract';
 import { Den, type Quarry, type DenEvent } from './creatures';
 import type { DenGround, P3 } from './dungeonNav';
 
-/** What the wild walks on: the land's height, where it is dry, and what stands in the way. */
+/** What the wild walks on: the land's height, where it is dry, and what stands in the way (the game's: world/ground.ts). */
 export interface Land {
+  /** What a body stands on there (a bridge's deck over the water: `Ground.standOn`). */
   height(x: number, z: number): number;
-  /** Open water deeper than paddling (m; 0 where dry). */
-  waterDepth(x: number, z: number): number;
+  /** The water one stands in there (m; 0 where dry and on a bridge's deck): `Ground.underfoot`, brooks and all. */
+  underfoot(x: number, z: number): number;
   /** A building's walls, a tree trunk (r: the body's radius). */
   blocked?(x: number, z: number, r: number): boolean;
-  /** The water's surface with its waves (null or none: still water over the bed by `waterDepth`). */
+  /** The water's surface with its waves (null or none: still water over the bed by `underfoot`). */
   surface?(x: number, z: number): number | null;
 }
 
@@ -88,7 +89,7 @@ export class OpenGround implements DenGround {
   /** Where a dead body at (x, z), now at `y`, floats next (it rises slowly to under the waves and rides them; null on land). */
   floatAt(x: number, z: number, y: number): number | null {
     if (!this.sea) return null;
-    const top = (this.land.surface?.(x, z) ?? this.land.height(x, z) + this.land.waterDepth(x, z)) - SEA.float;
+    const top = (this.land.surface?.(x, z) ?? this.land.height(x, z) + this.land.underfoot(x, z)) - SEA.float;
     // Come up, it rides the swell; deeper, it rises slowly.
     return y > top - SEA.riding ? top : Math.min(top, y + SEA.drift);
   }
@@ -100,12 +101,12 @@ export class OpenGround implements DenGround {
    */
   constructor(private readonly land: Land, private readonly homes: readonly { x: number; z: number; r: number }[], private readonly prey: () => number | null = () => null, private readonly bed = 0, private readonly gather = GATHER, private readonly rounds: readonly (readonly number[] | undefined)[] = []) {
     this.at = homes.map((h) => ({ x: h.x, z: h.z }));
-    this.sea = !bed && homes.length > 0 && land.waterDepth(homes[0].x, homes[0].z) >= SEA.home;
+    this.sea = !bed && homes.length > 0 && land.underfoot(homes[0].x, homes[0].z) >= SEA.home;
   }
 
   /** Where a swimmer at (x, z) keeps (y): the hero's depth, else cruising, between the surface and the bed; near `y` if given. */
   private swimAt(x: number, z: number, y?: number): number {
-    const bed = this.land.height(x, z), surface = this.land.surface?.(x, z) ?? bed + this.land.waterDepth(x, z), top = surface - SEA.top;
+    const bed = this.land.height(x, z), surface = this.land.surface?.(x, z) ?? bed + this.land.underfoot(x, z), top = surface - SEA.top;
     const prey = this.prey();
     const want = Math.max(bed + SEA.bed, Math.min(top, prey === null ? surface - SEA.cruise : prey + SEA.over));
     // Never out of a trough: the waves' fall is followed at once, only its own rising and sinking are slow.
@@ -173,7 +174,7 @@ export class OpenGround implements DenGround {
   private passes(x: number, y: number, z: number, dx: number, dz: number, r: number): boolean {
     const nx = x + dx, nz = z + dz, len = Math.hypot(dx, dz);
     if (len < 1e-6) return true;
-    const wet = this.land.waterDepth(nx, nz), here = this.land.waterDepth(x, z);
+    const wet = this.land.underfoot(nx, nz), here = this.land.underfoot(x, z);
     // At sea: the water deep enough to swim in, or any way deeper; nothing else in the way.
     if (this.sea) return wet >= SEA.shallow || wet > here;
     // Out of deep water: any way to shallower goes. A bed walker goes down along the bottom, as deep as its `bed`.
@@ -193,7 +194,7 @@ export class OpenGround implements DenGround {
    */
   hop(from: P3, toward: P3 | null, r: number): P3 | null {
     // No leaping about on the bottom: a bed walker stopped at its depth gives up and goes home.
-    if (this.sea || (this.bed && this.land.waterDepth(from.x, from.z) > WADE)) return null;
+    if (this.sea || (this.bed && this.land.underfoot(from.x, from.z) > WADE)) return null;
     const bad = !this.open(from.x, from.z, r) || !this.free(from.x, from.y, from.z, r);
     const goal = toward ? Math.hypot(toward.x - from.x, toward.z - from.z) : 0;
     const base = toward ? Math.atan2(toward.z - from.z, toward.x - from.x) : 0;
@@ -235,8 +236,8 @@ export class OpenGround implements DenGround {
   }
 
   private open(x: number, z: number, r: number): boolean {
-    if (this.sea) return this.land.waterDepth(x, z) >= SEA.shallow;
-    return this.land.waterDepth(x, z) < (this.bed ? this.bed - 0.2 : 0.25) && !this.land.blocked?.(x, z, r);
+    if (this.sea) return this.land.underfoot(x, z) >= SEA.shallow;
+    return this.land.underfoot(x, z) < (this.bed ? this.bed - 0.2 : 0.25) && !this.land.blocked?.(x, z, r);
   }
 }
 

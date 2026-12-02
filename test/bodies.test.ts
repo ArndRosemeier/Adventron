@@ -7,7 +7,7 @@ import { Den, HERO_R, blocksHero, keepApart, radiusOf, type Creature, type Quarr
 // Bodies have substance (Arnd 2026-10-30): foes, the hero and other bands block each other, never pass through.
 const guard = { defence: 20, armour: 1, open: false };
 const hero = (x: number, z: number): Quarry => ({ x, y: 0, z, noise: 1, light: 0, alive: true, guard });
-const flat: Land = { height: () => 0, waterDepth: () => 0, blocked: () => false };
+const flat: Land = { height: () => 0, underfoot: () => 0, blocked: () => false };
 const den = (kind: string, n: number, x: number, z: number, seed: number) =>
   new Den(new OpenGround(flat, [{ x, z, r: 0.01 }]), Array.from({ length: n }, () => ({ creature: kind, room: 0 })), classic.creatures, seed);
 const rouse = (d: Den, q: Quarry) => { for (const c of d.creatures) d.wound(c, { damage: 0, outcome: 'miss' }, q); };

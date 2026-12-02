@@ -88,6 +88,14 @@
       "why": "a bridge's deck and parapets are the ground's to answer (Ground.deck, Ground.side in src/world/ground.ts), so every walker stands on the same deck (docs/ARCHITECTURE.md)"
     },
     {
+      "id": "open water outside ground",
+      "pattern": "\\bterrain\\.waterDepth\\s*\\(",
+      "only": [
+        "src/world/"
+      ],
+      "why": "the game's movers and views ask Ground (terrain.ground.underfoot for what a walker stands in, .swimDepth for what swims), which knows the brooks and the bridges; the land's layout places things by the open water itself (docs/ARCHITECTURE.md)"
+    },
+    {
       "id": "localStorage",
       "pattern": "\\blocalStorage\\b",
       "only": [

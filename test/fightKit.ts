@@ -11,7 +11,7 @@ import { POST_R } from '../src/sim/camps';
 import { Den } from '../src/sim/creatures';
 import { OpenGround, type Land } from '../src/sim/wild';
 
-const FLAT: Land = { height: () => 10, waterDepth: () => 0 };
+const FLAT: Land = { height: () => 10, underfoot: () => 0 };
 
 export function campFight(seed: number, near = 2.5, gear: readonly Item[] = []) {
   const posts = [{ x: 0, z: 0, r: POST_R }, { x: 6, z: 2, r: POST_R }, { x: -4, z: 6, r: POST_R }];

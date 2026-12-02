@@ -10,7 +10,7 @@ import type { FightEvent } from '../src/game/fight';
 
 // R5 (D65): creatures fight creatures. Bodies of factions at feud attack each other on sight, the fight is loud, allies never fight.
 const guard = { defence: 20, armour: 1, open: false };
-const flat: Land = { height: () => 0, waterDepth: () => 0, blocked: () => false };
+const flat: Land = { height: () => 0, underfoot: () => 0, blocked: () => false };
 /** A hero far away: they play no part. */
 const far: Quarry = { x: 900, y: 0, z: 900, noise: 0, light: 0, alive: true, guard };
 /** A group of `kind` gathered at (x, 0), spread a little so they do not overlap. */

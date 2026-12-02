@@ -39,8 +39,19 @@ export class Ground {
     return this.land.bridges.sideAt(x, z, r, y);
   }
 
-  /** Depth of open water at (x, z) (sea, lake, river, pond; 0 on dry land): for what swims, and keeping out of it. */
-  depth(x: number, z: number): number {
-    return this.land.waterDepth(x, z);
+  /** Depth of the water at (x, z) (sea, lake, river, pond or brook; 0 on dry land), bridges or none: what swims there swims in. */
+  swimDepth(x: number, z: number): number {
+    const brook = crossedWater(this.land.hydro, x, z, this.probe).river ? this.probe.depth : 0;
+    return Math.max(this.land.waterDepth(x, z), brook);
+  }
+
+  /** The water a walker at (x, z) stands in (m; 0 on dry land and on a bridge's deck): what one keeps out of. */
+  underfoot(x: number, z: number): number {
+    return this.deck(x, z) === null ? this.swimDepth(x, z) : 0;
+  }
+
+  /** What a walker at (x, z) stands on: a bridge's deck where one is, else the land as `land` gives it. */
+  standOn(x: number, z: number, land: (x: number, z: number) => number): number {
+    return this.deck(x, z) ?? land(x, z);
   }
 }

@@ -11,7 +11,7 @@ import { Character } from '../src/game/character';
 // D69, phase Z1: simple aggro scaled by the level difference, linked pulls, the leash home, con colours; the D64 stances are retired.
 const A = classic.aggro, G = classic.growth;
 const def = (id: string) => classic.creatures.find((c) => c.id === id)!;
-const flat: Land = { height: () => 0, waterDepth: () => 0, blocked: () => false };
+const flat: Land = { height: () => 0, underfoot: () => 0, blocked: () => false };
 const guard = { defence: 20, armour: 1, open: false };
 /** A hero of `level` at (x, z), running and lit (aggro does not care how loud). */
 const hero = (x: number, z: number, level: number, regard?: Tier): Quarry => ({ x, y: 0, z, noise: 1, light: 9, alive: true, guard, level, ...(regard ? { regard: () => regard } : {}) });
