@@ -1,0 +1,25 @@
+# Architecture: the canonical seams
+
+One idea, one place (toolbox WAY-OF-WORKING rule 4). When a rule ("where can one walk", "what is random", "how is a
+material made") is needed in more than one place, it lives in ONE seam and every caller goes through it. The seam is
+enforced by construction where it can be (the primitives stay inside the module that owns them) and by a guard where it
+cannot: a banned pattern in [tools/guards/rules.json](../tools/guards/rules.json) (`only` lists the owners) or a test.
+Data that only one handler may change carries a one-line pointer to it ("Mutate only via ...").
+
+When you touch a rule that is already spread over several places, folding it into its seam is part of the change,
+unless that costs more than the defect it prevents; then say so here, in the row's last column.
+
+## Canonical spine
+
+| If you need to ... | use the ONE seam | guarded by | not yet folded |
+| --- | --- | --- | --- |
+| know where a body can walk: water one would wade in, a bridge's deck, open water's depth | `Ground` ([src/world/ground.ts](../src/world/ground.ts)), `terrain.ground`, `town.ground` | rules.json `water outside ground`, `deck outside ground`; [test/ground.test.ts](../test/ground.test.ts) | wild beasts and monsters ([src/sim/wild.ts](../src/sim/wild.ts), [src/sim/smallLife.ts](../src/sim/smallLife.ts)) still read `waterDepth` through their own land interface, which knows no brooks or bridges |
+| find a townsperson's way between two points in a settlement | `TownWays` ([src/world/townWays.ts](../src/world/townWays.ts)), asking `Ground` what is wet | [test/townWays.test.ts](../test/townWays.test.ts) | adventurers and monsters out on the land steer on their own (one shared route-finder is the next step) |
+| stand on something (a floor, a deck, a quay, steps) in the game | `Settlements.floorAt` ([src/app/settlements.ts](../src/app/settlements.ts)) over each town's `stand` and `Ground.deck` / `Ground.side` (a deck's parapets) | rules.json `deck outside ground`; test/bridges.test.ts | |
+| lay something out in the world | once, from the seed: [src/world/land.ts](../src/world/land.ts), [src/world/layout.ts](../src/world/layout.ts) (A2: nothing placed for the player while the game runs) | `npm run check:land` (tools/land/same.ts) | |
+| draw a random number | `Rng`, `deriveSeed` (`@futuremagic/core`) | rules.json `Math.random` | |
+| make a material or a shader | a kind in [src/render/materials.ts](../src/render/materials.ts), listed in [docs/SHADER_REGISTRY.md](SHADER_REGISTRY.md) | rules.json `new Material`; tools/guards/shaders.mjs | |
+| place a pattern, noise or mask in the world | `WORLD` / `ORIGIN` from [src/render/origin.ts](../src/render/origin.ts) (floating origin) | rules.json `positionWorld` | |
+| run work off the main thread | the worker pool ([src/workers/pool.ts](../src/workers/pool.ts)) | rules.json `new Worker` | |
+| keep something between sessions | [src/persist/](../src/persist/) | rules.json `localStorage` | |
+| build people (minds, talk, routines) | `@futuremagic/*` packages and Adventron's own src/people, never MasterWorld's | tools/guards/cleanCut.mjs | |

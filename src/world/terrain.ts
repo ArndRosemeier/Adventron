@@ -14,6 +14,7 @@ import { campPiece } from './sites';
 import { RUIN_OPEN, campRuin, onRuins, ruinReach, type CampRuin } from './campRuin';
 import { RoadNet } from './roads';
 import { Bridges, brookCuts, landBridges } from './bridges';
+import { Ground } from './ground';
 import type { Field, TownPlan } from '@futuremagic/settlement';
 import { Town, TownGround } from './town';
 import { Landforms, type Landform } from './landforms';
@@ -255,6 +256,9 @@ export class Terrain {
     }
     return this.bridgeSet.bridges;
   }
+
+  /** The ground under a body: where one can walk, wade, stand on a deck (world/ground.ts). Every mover asks this, never the water itself. */
+  readonly ground = new Ground(this);
 
   /** The biome at a point (an index into `biomes`; -1 under the sea). */
   biomeAt(x: number, z: number): number {

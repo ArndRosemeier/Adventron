@@ -63,6 +63,31 @@
       "why": "positionWorld and modelWorldMatrix are relative to the floating origin: patterns, noise and masks read WORLD (src/render/origin.ts); a file that needs the relative value for a distance or a ray is added here (docs/SHADERS.md)"
     },
     {
+      "id": "water outside ground",
+      "pattern": "\\b(crossedWater|brookAt|riverAt|brookFloor|lakeNear)\\s*\\(|\\bhydro\\.query\\s*\\(",
+      "only": [
+        "src/world/hydro.ts",
+        "src/world/ground.ts",
+        "src/world/terrain.ts",
+        "src/world/bridges.ts",
+        "src/world/town.ts",
+        "src/world/settle.ts",
+        "src/world/chunkMesh.ts",
+        "src/world/water.ts",
+        "src/app/soundDirector.ts"
+      ],
+      "why": "where one can walk is asked of the ground (src/world/ground.ts, terrain.ground), never of the water itself: the land's layout (terrain, bridges, towns, settling) lays it out, and the water's look and sound read its surface; every mover goes through Ground (docs/ARCHITECTURE.md)"
+    },
+    {
+      "id": "deck outside ground",
+      "pattern": "\\.(deckTop|sideAt)\\s*\\(",
+      "only": [
+        "src/world/bridges.ts",
+        "src/world/ground.ts"
+      ],
+      "why": "a bridge's deck and parapets are the ground's to answer (Ground.deck, Ground.side in src/world/ground.ts), so every walker stands on the same deck (docs/ARCHITECTURE.md)"
+    },
+    {
       "id": "localStorage",
       "pattern": "\\blocalStorage\\b",
       "only": [

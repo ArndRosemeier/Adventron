@@ -52,12 +52,12 @@ test('no way out of doors wades a brook or river: over the water only on a bridg
   const wrong: string[] = [];
   let wet = 0, asked = 0;
   for (const town of terrain.towns) {
-    const ways = new TownWays(town.plan, { wading: town.unbridged.bind(town), ways: town.crossingWays() }), rng = new Rng(5);
+    const ways = new TownWays(town.plan, { wading: town.ground.wading.bind(town.ground), ways: town.crossingWays() }), rng = new Rng(5);
     // Before the doors, and out on the fields (the farmland across a brook among them).
     const spots = [
       ...town.plan.buildings.map((b) => toWorldOf(b, 0, -b.hv - 1.4)),
       ...town.plan.furlongs.map((f) => polyCentroid(f)),
-    ].filter(([x, z]) => !town.solid(x, z, 0.4) && !town.unbridged(x, z));
+    ].filter(([x, z]) => !town.solid(x, z, 0.4) && !town.ground.wading(x, z));
     for (let k = 0; k < 40 && spots.length > 1; k++) {
       const [ax, az] = spots[rng.int(0, spots.length - 1)], [bx, bz] = spots[rng.int(0, spots.length - 1)];
       const way = ways.clear(ways.route(ax, az, bx, bz)), L = wayLength(way);
@@ -66,7 +66,7 @@ test('no way out of doors wades a brook or river: over the water only on a bridg
         const p = alongWay(way, d);
         // (In the water, not brushing its edge; and not on a street of the town's own plan that runs through it, the one
         // way there is: that is the layout's to mend, not the ways'.)
-        if (town.unbridged(p.x, p.z, -0.25) && !onStreet(town, p.x, p.z)) { wrong.push(`${town.decision.id} (${ax.toFixed(0)}, ${az.toFixed(0)}) -> (${bx.toFixed(0)}, ${bz.toFixed(0)}) wades at ${d.toFixed(1)} m`); break; }
+        if (town.ground.wading(p.x, p.z, -0.25) && !onStreet(town, p.x, p.z)) { wrong.push(`${town.decision.id} (${ax.toFixed(0)}, ${az.toFixed(0)}) -> (${bx.toFixed(0)}, ${bz.toFixed(0)}) wades at ${d.toFixed(1)} m`); break; }
       }
       if (ways.legWet(ax, az, bx, bz)) wet++;
     }

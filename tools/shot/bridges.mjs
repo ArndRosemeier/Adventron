@@ -46,8 +46,7 @@ const wading = await page.evaluate(() => new Promise((done) => {
     for (const [id, k] of P.known ?? []) {
       if (!Number.isFinite(k.x) || Math.hypot(k.x - h.x, k.z - h.z) > 400) continue;
       looks++;
-      const town = g.terrain.towns.find((t) => t.near(k.x, k.z, 0));
-      if (town?.unbridged(k.x, k.z, -0.25)) seen.set(id, `${id} at ${k.x.toFixed(1)}, ${k.z.toFixed(1)}`);
+      if (g.terrain.towns.some((t) => t.near(k.x, k.z, 0)) && g.terrain.ground.wading(k.x, k.z, -0.25)) seen.set(id, `${id} at ${k.x.toFixed(1)}, ${k.z.toFixed(1)}`);
     }
     if (performance.now() - t0 < 60000) setTimeout(tick, 500); else done({ looks, wading: [...seen.values()] });
   };

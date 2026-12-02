@@ -6,7 +6,8 @@
 import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, resample, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
-import { BRIDGE_REACH, crossedWater, quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
+import type { Ground } from './ground';
+import { BRIDGE_REACH, crossedWater, quayGaps, quayPieces, quayRings } from './bridges';
 import type { RoadNet } from './roads';
 import { emptyWater, type Hydrology } from './hydro';
 import { Things } from '@futuremagic/things';
@@ -71,7 +72,7 @@ const NO_BUILDINGS: readonly TownBuilding[] = [];
 export class Town {
   readonly plan: TownPlan;
   /** The ground raster over the town's bounds (TownGround per TOWN_RASTER). */
-  private readonly ground: Uint8Array;
+  private readonly cells: Uint8Array;
   /** The field per cell (its id + 1; 0 none). */
   private readonly fieldIds: Uint16Array;
   readonly x0: number;
@@ -92,8 +93,8 @@ export class Town {
   private readonly landHeight: (x: number, z: number) => number;
   /** The land's water (where it comes out under the quay). */
   private readonly hydro: Hydrology;
-  /** The land's bridges (its streets' among them): their decks are floors too. */
-  private readonly decks: () => Bridges;
+  /** The land's ground (world/ground.ts): where in and about the town one can walk. */
+  readonly ground: Ground;
   /** The land's roads (the tracks over the water from here among them). */
   private readonly net: () => RoadNet;
 
@@ -103,7 +104,7 @@ export class Town {
     this.inn = t.setting.inn;
     this.market = t.setting.market;
     this.landHeight = t.height.bind(t);
-    this.decks = () => t.bridges;
+    this.ground = t.ground;
     this.hydro = t.hydro;
     this.net = () => t.roads;
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
@@ -113,7 +114,7 @@ export class Town {
     }
     this.x0 = Math.floor(x0 - 4); this.z0 = Math.floor(z0 - 4);
     this.nx = Math.ceil((x1 + 4 - this.x0) / TOWN_RASTER); this.nz = Math.ceil((z1 + 4 - this.z0) / TOWN_RASTER);
-    this.ground = new Uint8Array(this.nx * this.nz);
+    this.cells = new Uint8Array(this.nx * this.nz);
     this.fieldIds = new Uint16Array(this.nx * this.nz);
     this.rasterise();
   }
@@ -122,7 +123,7 @@ export class Town {
   groundAt(x: number, z: number): TownGround {
     const i = Math.floor((x - this.x0) / TOWN_RASTER), j = Math.floor((z - this.z0) / TOWN_RASTER);
     if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return TownGround.None;
-    return this.ground[i + j * this.nx] as TownGround;
+    return this.cells[i + j * this.nx] as TownGround;
   }
 
   /** Inside the town wall, by WALLED_CELL square (made when first asked; null: not yet). */
@@ -331,10 +332,7 @@ export class Town {
     return this.rings.some((r) => pointInPoly(r, x, z));
   }
 
-  /** Whether (x, z) is in a brook or river (or within `margin` m of it) where no bridge carries one over: no one walks there. */
-  unbridged(x: number, z: number, margin = 0): boolean {
-    return crossedWater(this.hydro, x, z, WET, margin).river && this.decks().deckTop(x, z) === null;
-  }
+
 
   /** The tracks laid over the water from this settlement to its farmland across (world/settle.ts `crossingsOf`), x, z pairs. */
   crossingWays(): number[][] {
@@ -390,7 +388,7 @@ export class Town {
     // (The piers reach out past the town's raster.)
     const quay = this.harbourFloor(x, z);
     if (!this.near(x, z, 0)) return quay;
-    const deck = this.decks().deckTop(x, z, y);
+    const deck = this.ground.deck(x, z, y);
     let top: number | null = quay === null ? deck : deck === null ? quay : Math.max(quay, deck);
     for (const b of this.buildingsNear(x, z)) {
       const reach = Math.max(b.hu, b.hv) + 4;
@@ -584,7 +582,7 @@ export class Town {
       xs.sort((a, b) => a - b);
       for (let k = 0; k + 1 < xs.length; k += 2) {
         const i0 = Math.max(0, Math.ceil((xs[k] - this.x0) / TOWN_RASTER - 0.5)), i1 = Math.min(this.nx - 1, Math.floor((xs[k + 1] - this.x0) / TOWN_RASTER - 0.5));
-        for (let i = i0; i <= i1; i++) { this.ground[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = field; }
+        for (let i = i0; i <= i1; i++) { this.cells[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = field; }
       }
     }
   }
@@ -600,7 +598,7 @@ export class Town {
         const x = this.x0 + (i + 0.5) * TOWN_RASTER, z = this.z0 + (j + 0.5) * TOWN_RASTER;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
         const ex = ax + dx * t - x, ez = az + dz * t - z;
-        if (ex * ex + ez * ez <= half * half && (!over || over(this.ground[i + j * this.nx] as TownGround))) { this.ground[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = 0; }
+        if (ex * ex + ez * ez <= half * half && (!over || over(this.cells[i + j * this.nx] as TownGround))) { this.cells[i + j * this.nx] = v; this.fieldIds[i + j * this.nx] = 0; }
       }
     }
   }
@@ -777,8 +775,6 @@ function offDroppedQuay(plan: TownPlan, hydro: Hydrology): TownPlan {
 
 /** A street is looked at for brooks every this many m; one running along a brook keeps this far (m) from its water. */
 const BROOK_LOOK = 2, BROOK_CLEAR = 0.5;
-/** A street whose middle comes as near a brook's water as a bridge would be laid over it is in it: moved out, its whole width clear of the water by BROOK_CLEAR. */
-const BROOK_IN = BRIDGE_REACH;
 /** A street's point this near another street is where they meet (m): it is not moved. */
 const JOIN_KEEP = 4;
 const nearLine = (p: readonly number[], x: number, z: number, r: number): boolean => {
@@ -828,8 +824,10 @@ function offBrooks(plan: TownPlan, hydro: Hydrology, height: (x: number, z: numb
     const n = st.pts.length >> 1;
     if (n < 2) return st;
     const pts = resample(st.pts, BROOK_LOOK), m = pts.length >> 1, half = st.width / 2;
+    // In the water where its middle comes as near it as a bridge would be laid over it (BRIDGE_REACH: read here, not
+    // at load, as bridges.ts and this module import each other): moved out, its whole width clear by BROOK_CLEAR.
     const wet = Array.from({ length: m }, (_, k) => {
-      const w = crossedWater(hydro, pts[k * 2], pts[k * 2 + 1], WET, BROOK_IN);
+      const w = crossedWater(hydro, pts[k * 2], pts[k * 2 + 1], WET, BRIDGE_REACH);
       return w.river ? { ...w, out: w.half + half + BROOK_CLEAR + 0.1 } : null;
     });
     if (!wet.some((w) => w)) return st;

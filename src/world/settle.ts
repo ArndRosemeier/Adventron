@@ -368,7 +368,7 @@ function waterBetween(t: Terrain, ax: number, az: number, bx: number, bz: number
 function cutOff(town: Town, d: TownSite, laid: readonly (readonly number[])[], skip: ReadonlySet<number>): { k: number; at: [number, number]; ways: TownWays; from: { x: number; z: number } } | null {
   const nearLaid = (x: number, z: number) => laid.some((xz) => { for (let k = 0; k + 3 < xz.length; k += 2) if (pointToSeg(x, z, xz[k], xz[k + 1], xz[k + 2], xz[k + 3]) < 2.5) return true; return false; });
   // (A track laid here is to have its bridge: no one wades by it.)
-  const overLaid = (x: number, z: number, m: number) => town.unbridged(x, z, m) && !nearLaid(x, z);
+  const overLaid = (x: number, z: number, m: number) => town.ground.wading(x, z, m) && !nearLaid(x, z);
   const ways = new TownWays(town.plan, { wading: overLaid, ways: [...town.crossingWays(), ...laid] });
   const from = ways.streetPoint(d.x, d.z);
   if (!from) return null;
@@ -378,7 +378,7 @@ function cutOff(town: Town, d: TownSite, laid: readonly (readonly number[])[], s
   ];
   for (let k = 0; k < spots.length; k++) {
     const [x, z] = spots[k];
-    if (skip.has(k) || town.solid(x, z, 0.4) || town.unbridged(x, z)) continue;
+    if (skip.has(k) || town.solid(x, z, 0.4) || town.ground.wading(x, z)) continue;
     if (ways.wades(from.x, from.z, x, z)) return { k, at: [x, z], ways, from };
   }
   return null;

@@ -100,7 +100,7 @@ export class Settlements {
   /** Is a body of radius `r` at (x, z) against a building, a fixture out of doors, a paddock's fence or a bridge's parapet (its walls from below)? */
   standsAgainst(x: number, z: number, r: number, y?: number, height?: (x: number, z: number) => number): boolean {
     // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
-    if (this.terrain.bridges.sideAt(x, z, r, y)) return true;
+    if (this.terrain.ground.side(x, z, r, y)) return true;
     return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y) || !!t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r));
   }
 
@@ -138,7 +138,7 @@ export class Settlements {
       if (f !== null) return f;
     }
     // Out on the land: a road's bridge.
-    return this.terrain.bridges.deckTop(x, z, y);
+    return this.terrain.ground.deck(x, z, y);
   }
 
   /** The HUD's part: settlements drawn. */
