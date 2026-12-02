@@ -215,10 +215,14 @@ export class Town {
    * wall there). With its feet at `y` (world), inside an open building the walls of the storey it is on.
    */
   againstBuilding(x: number, z: number, r: number, y?: number): boolean {
+    return this.byBuilding(x, z, r) && this.solid(x, z, r, -1, y);
+  }
+
+  /** Whether a building's ground lies within `r` (and a cell's slack) of (x, z). */
+  private byBuilding(x: number, z: number, r: number): boolean {
     const k = r + BUILDING_CELL_SLACK;
-    let near = false;
-    for (const a of [-k, 0, k]) for (const c of [-k, 0, k]) if (this.groundAt(x + a, z + c) === TownGround.Building) near = true;
-    return near && this.solid(x, z, r, -1, y);
+    for (const a of [-k, 0, k]) for (const c of [-k, 0, k]) if (this.groundAt(x + a, z + c) === TownGround.Building) return true;
+    return false;
   }
 
   /**
@@ -229,6 +233,19 @@ export class Town {
     if (!this.near(x, z, r)) return false;
     if (this.fenced(x, z, r)) return true;
     if (this.plan.wall && wallBlocks(this.plan.wall, x, z, r)) return true;
+    return this.buildingsAt(x, z, r, skip, y, true);
+  }
+
+  /**
+   * Does a building's walls stand within `r` of (x, z), at the storey of `y`: what hides one from the eye. A fence, the
+   * furniture of an open building and a porch's columns are seen past (`solid` stops the feet at them).
+   */
+  hidesFromSight(x: number, z: number, r: number, y?: number): boolean {
+    return this.byBuilding(x, z, r) && this.buildingsAt(x, z, r, -1, y, false);
+  }
+
+  /** Whether a building (but `skip`) stands within `r` of (x, z): with `things`, what stands inside an open one, and porch columns. */
+  private buildingsAt(x: number, z: number, r: number, skip: number, y: number | undefined, things: boolean): boolean {
     for (const b of this.plan.buildings) {
       if (b.id === skip) continue;
       const s = b.sanctuary;
@@ -237,10 +254,10 @@ export class Town {
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
       if (pointInPoly(b.poly, x, z) || distToPoly(b.poly, x, z) < r) {
         const open = this.openHouse(b.id);
-        if (!open || this.openBlocks(open, x, z, r, y)) return true;
+        if (!open || this.openBlocks(open, x, z, r, y, things)) return true;
       }
       // The temple porch's columns.
-      const posts = this.entrance(b).posts;
+      const posts = things ? this.entrance(b).posts : [];
       if (posts.length) {
         const [u, v] = toLocalOf(b, x, z);
         for (const p of posts) if (Math.hypot(Math.max(p.u0 - u, 0, u - p.u1), Math.max(p.v0 - v, 0, v - p.v1)) < r) return true;
@@ -376,11 +393,13 @@ export class Town {
   }
 
   /**
-   * Does a body of radius `r` at (x, z), in or at the walls of an open building, touch them or what stands inside?
-   * Through the doorway one walks in.
+   * Does a body of radius `r` at (x, z), in or at the walls of an open building, touch them or what stands inside (only
+   * them, without `things`)? Through the doorway one walks in.
    */
-  private openBlocks(h: Furnished, x: number, z: number, r: number, y?: number): boolean {
+  private openBlocks(h: Furnished, x: number, z: number, r: number, y?: number, things = true): boolean {
     const [a, bb] = toLocalOf(h.building, x, z), k = storeyOf(h.plan, y === undefined ? undefined : y - h.building.floorY), S = h.plan.storeys[k];
+    // (Without its things, only the storey's own walls: the sides and the back.)
+    if (bb >= S.b0 && !things) return a < S.a0 + r || a > S.a1 - r || bb > S.b1 - r;
     if (bb >= S.b0) return interiorBlocked(h.plan, a, bb, r, k) || (y !== undefined && stairBlocks(h.plan, a, bb, r, y - h.building.floorY));
     // (Upstairs there is no door.)
     if (k > 0) return true;

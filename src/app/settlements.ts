@@ -97,9 +97,9 @@ export class Settlements {
     return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y) || !!t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r));
   }
 
-  /** Whether a building's walls stand within `r` of (x, z) (at the storey of `y`): what hides one from sight (fences, wells and stalls do not). */
+  /** Whether a building's walls stand within `r` of (x, z) (at the storey of `y`): what hides one from sight (fences, wells, stalls and furniture do not). */
   wallsAt(x: number, z: number, r: number, y?: number): boolean {
-    return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y));
+    return this.anyTown(x, z, r, (t) => t.hidesFromSight(x, z, r, y));
   }
 
   /** Whether `test` holds for any settlement whose ground reaches within `r` of (x, z). */
