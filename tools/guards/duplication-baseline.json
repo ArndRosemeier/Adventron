@@ -172,6 +172,14 @@
     "reason": "Building a three.js geometry (setAttribute, setIndex) for each one's own shape."
   },
   {
+    "key": "same name: adventron/world/ground.ts#toll + adventron/world/townWays.ts#toll",
+    "reason": "Two RouteBounds for the one way-finder (world/routes.ts routeRound): the open land's (water waded at a cost, deep water none) and a town's (its wet streets' cells shut); each says what a metre costs on its own ground."
+  },
+  {
+    "key": "same name: adventron/world/ground.ts#height + adventron/world/terrain.ts#height",
+    "reason": "The open land's RouteBounds.height is the ground one stands on there (a bridge's deck over the water, else Terrain.height): the way-finder's view of it, not a second height of the land."
+  },
+  {
     "key": "same name: adventron/app/abilityBook.ts#opened + adventron/app/journalBook.ts#opened",
     "reason": "Both fill a key window as it opens (KeyWindow.opened, app/window.ts, is abstract): the ability book draws the abilities, the journal its entries; the name is the window's hook, the bodies share nothing."
   },

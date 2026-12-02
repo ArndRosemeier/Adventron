@@ -2251,14 +2251,16 @@ export class Society implements World {
     // Out of doors round every house the way would cut through: the streets' ways onto and off them, and straight
     // across where no street is nearer (out to the fields), go round the houses' corners, not into their walls.
     // (Round the well and the stalls first, then the houses: a way round a stall never goes into a house's wall.)
-    // (Far out of the town, out to a camp on the land: the town's ways to its edge on that side, and straight on over
-    // the open land from there; the streets' grid searched that far out costs seconds and finds nothing better.)
+    // (Far out of the town, out to a camp on the land: the town's ways to its edge on that side, and on over the open
+    // land from there; the streets' grid searched that far out costs seconds and finds nothing better.)
     const [ox, oz] = this.inTown(out[out.length - 2], out[out.length - 1]), [ix, iz] = this.inTown(into[0], into[1]);
     let street = this.ways.route(ox, oz, ix, iz);
     for (const f of this.town.plan.fixtures) if (ROUNDED[f.kind]) street = this.roundFixture(f, ROUNDED[f.kind], street);
     const cleared = this.ways.clear(street);
-    const from = ox !== out[out.length - 2] || oz !== out[out.length - 1] ? out : out.slice(0, -2);
-    const to = ix !== into[0] || iz !== into[1] ? into : into.slice(2);
+    // (Out on the open land: round the water and over the bridges, by the land's ground: world/ground.ts.)
+    const ground = this.town.ground, n = out.length;
+    const from = ox !== out[n - 2] || oz !== out[n - 1] ? [...out, ...ground.way(out[n - 2], out[n - 1], ox, oz).slice(0, -2)] : out.slice(0, -2);
+    const to = ix !== into[0] || iz !== into[1] ? [...ground.way(ix, iz, into[0], into[1]), ...into.slice(2)] : into.slice(2);
     return [...from, ...cleared, ...to];
   }
 

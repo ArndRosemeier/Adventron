@@ -5,6 +5,7 @@
  */
 import { buildingEntrance, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
 import { MinHeap } from '@futuremagic/core';
+import { routeRound, type RouteBounds, type RouteGrid } from './routes';
 import { toLocalOf, toWorldOf } from './furnish';
 
 /** Street points this close are one crossing (m). */
@@ -23,9 +24,7 @@ const ROUND = 0.9;
 /** A street this much further off than the nearest (m) is taken to step onto it dry, not more. */
 const DRY_DETOUR = 60;
 /** A way round the water is looked for within this of its ends (m), over at most this many metre squares. */
-const DRY_REACH = 120, DRY_CELLS = 100000;
-/** The eight steps on the grid, each with its length. */
-const STEPS8: readonly (readonly [number, number, number])[] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+const DRY_GRID: RouteGrid = { cell: 1, reach: 120, most: 100000 };
 
 /** A metre of street through the water counts for this many on dry ground: walked only where there is no dry way round. */
 const WADE_COST = 25;
@@ -501,48 +500,18 @@ export class TownWays {
 
   /**
    * The shortest way from (ax, az) to (bx, bz) over dry ground and the bridges (A* on the metre grid, then pulled straight):
-   * the points after (ax, az), null where none is found within DRY_REACH m round them.
+   * the points after (ax, az), null where none is found within DRY_GRID's reach round them (world/routes.ts).
    */
   private dryRound(ax: number, az: number, bx: number, bz: number): number[] | null {
-    const x0 = Math.floor(Math.min(ax, bx) - DRY_REACH), z0 = Math.floor(Math.min(az, bz) - DRY_REACH);
-    const nx = Math.ceil(Math.max(ax, bx) + DRY_REACH) - x0, nz = Math.ceil(Math.max(az, bz) + DRY_REACH) - z0;
-    const cell = (x: number, z: number) => Math.floor(x - x0) + Math.floor(z - z0) * nx;
-    const s = cell(ax, az), g = cell(bx, bz), gi = g % nx, gj = Math.floor(g / nx);
-    const dist = new Float32Array(nx * nz).fill(Infinity), prev = new Int32Array(nx * nz).fill(-1), heap = new MinHeap();
-    const h = (c: number) => Math.hypot((c % nx) - gi, Math.floor(c / nx) - gj);
-    dist[s] = 0;
-    heap.push(h(s), s);
-    const done = new Uint8Array(nx * nz);
-    let seen = 0;
-    while (heap.size && seen < DRY_CELLS) {
-      const u = heap.pop();
-      if (u === g) break;
-      if (done[u]) continue;
-      done[u] = 1;
-      seen++;
-      const ui = u % nx, uj = Math.floor(u / nx);
-      for (const [di, dj, c] of STEPS8) {
-        const vi = ui + di, vj = uj + dj;
-        if (vi < 0 || vj < 0 || vi >= nx || vj >= nz) continue;
-        const v = vi + vj * nx, d = dist[u] + c;
-        // (The ends may stand at the water's edge.)
-        if (d >= dist[v] || (v !== g && this.wetCell(x0 + vi + 0.5, z0 + vj + 0.5))) continue;
-        dist[v] = d; prev[v] = u; heap.push(d + h(v), v);
-      }
-    }
-    if (prev[g] < 0) return null;
-    const cells: number[] = [];
-    for (let c = prev[g]; c !== s && c >= 0; c = prev[c]) cells.unshift(x0 + (c % nx) + 0.5, z0 + Math.floor(c / nx) + 0.5);
-    const pts = [ax, az, ...cells, bx, bz], out: number[] = [];
-    // Pulled straight: from each point on to the furthest it reaches dry.
-    for (let i = 0; i < pts.length / 2 - 1; ) {
-      let j = pts.length / 2 - 1;
-      while (j > i + 1 && this.legWet(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], 0)) j--;
-      out.push(pts[j * 2], pts[j * 2 + 1]);
-      i = j;
-    }
-    return out;
+    return routeRound(ax, az, bx, bz, this.dryBounds, DRY_GRID);
   }
+
+  /** The water as the way-finder sees it: cells wet, legs wet (WET_ENDS not spared: the ends are pulled to). */
+  private readonly dryBounds: RouteBounds = {
+    toll: (x, z) => (this.wetCell(x, z) ? Infinity : 0),
+    legBlocked: (ax, az, bx, bz) => this.legWet(ax, az, bx, bz, 0),
+  };
+
 
   private alongStreets(ax: number, az: number, bx: number, bz: number): number[] {
     const on = this.streetNear(ax, az), off = this.streetNear(bx, bz);

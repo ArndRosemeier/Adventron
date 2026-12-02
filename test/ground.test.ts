@@ -19,7 +19,7 @@ for (let k = -30; k <= 30; k += 6) across.push(0, 1, k);
 const bridges = new Bridges(bridgesOn({ kind: 'road', id: 'x', way: 'track', from: 'a', to: 'b', pts: across }, brook, 0, 0, Infinity, () => true));
 
 test('the ground: in the brook one wades, on its bridge one walks dry, on the bank too; open water is the land\'s', () => {
-  const ground = new Ground({ hydro: brook, bridges, waterDepth: (_x, z) => (z > 100 ? 2 : 0) });
+  const ground = new Ground({ hydro: brook, bridges, waterDepth: (_x, z) => (z > 100 ? 2 : 0), height: () => 1 });
   assert.ok(ground.wading(20, 0), 'in the brook');
   assert.ok(ground.wading(20, 2, 1) && !ground.wading(20, 2), 'beside it: only within the margin asked');
   assert.ok(!ground.wading(20, 4), 'on the bank');
@@ -32,7 +32,7 @@ test('the ground: in the brook one wades, on its bridge one walks dry, on the ba
 });
 
 test('the wild on the ground: a wolf after the hero over the brook takes the bridge in its stride and never stands in the water', () => {
-  const ground = new Ground({ hydro: brook, bridges, waterDepth: () => 0 });
+  const ground = new Ground({ hydro: brook, bridges, waterDepth: () => 0, height: () => 1 });
   const bank = (_x: number, z: number) => (Math.abs(z) < 1.5 ? 0.5 : 1);
   const land: Land = { height: (x, z) => ground.standOn(x, z, bank), underfoot: (x, z) => ground.underfoot(x, z) };
   const den = new Den(new OpenGround(land, [{ x: 0, z: -12, r: 0.01 }]), [{ creature: 'wolf', room: 0 }], classic.creatures, 7), c = den.creatures[0];
@@ -47,4 +47,21 @@ test('the wild on the ground: a wolf after the hero over the brook takes the bri
   }
   assert.ok(c.z >= 8, `over the brook (z ${c.z.toFixed(1)})`);
   assert.ok(!hopped, 'over the deck, no leap');
+});
+
+test('the way over the open land: round the brook by its bridge, straight where nothing is in the way', () => {
+  const ground = new Ground({ hydro: brook, bridges, waterDepth: () => 0, height: () => 1 });
+  assert.deepEqual(ground.way(30, 5, 60, 40), [60, 40], 'dry all the way: straight');
+  const w = [30, -20, ...ground.way(30, -20, 30, 20)];
+  assert.deepEqual(w.slice(-2), [30, 20], 'gets there');
+  let over = false;
+  for (let i = 2; i < w.length; i += 2) {
+    const L = Math.hypot(w[i] - w[i - 2], w[i + 1] - w[i - 1]);
+    for (let m = 0; m <= L; m += 0.25) {
+      const x = w[i - 2] + ((w[i] - w[i - 2]) * m) / L, z = w[i - 1] + ((w[i + 1] - w[i - 1]) * m) / L;
+      assert.ok(ground.underfoot(x, z) === 0, `never through the water (${x.toFixed(1)}, ${z.toFixed(1)})`);
+      over ||= ground.deck(x, z) !== null;
+    }
+  }
+  assert.ok(over, 'over the bridge');
 });
