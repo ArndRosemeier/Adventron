@@ -12,7 +12,7 @@ import { flameMesh } from '../materials/flame';
 
 /** Iron hot from the forge (a bright tint on the slate layer). */
 const HOT: Tint = [255, 132, 48];
-const STEEL: Tint = [236, 240, 246], DARK: Tint = [90, 92, 98], OAK: Tint = [130, 96, 64], LEATHER: Tint = [88, 60, 40], BRASS: Tint = [214, 170, 90];
+const STEEL: Tint = [236, 240, 246], DARK: Tint = [90, 92, 98], OAK: Tint = [130, 96, 64], LEATHER: Tint = [88, 60, 40], BRASS: Tint = [214, 170, 90], ROPE: Tint = [196, 172, 128];
 
 /** The shape family the humanoid package grips by (`gripClassOf`), by catalogue id. */
 export const ARM_SHAPES: Readonly<Record<string, string>> = {
@@ -24,6 +24,8 @@ export const ARM_SHAPES: Readonly<Record<string, string>> = {
   // What the land's people hold at their other work (src/people/body/tools.ts): a mug or a jug by its handle, a broom
   // and a scrubbing brush, a basket on the arm.
   mug: 'mug', jug: 'jug', broom: 'broom', brush: 'brush', basket: 'basket',
+  // Rope round the wrists of one bound.
+  bonds: 'bonds',
 };
 
 /**
@@ -96,6 +98,7 @@ export function buildArm(defId: string): Object3D {
     case 'brush': k.box(0, -0.06, 0.02, 0.06, 0.035, 0.15, 0, M.Oak, OAK); k.box(0, -0.09, 0.02, 0.055, 0.03, 0.14, 0, M.Thatch, [150, 120, 70]); break;
     // Hung from the fist by its bow, the basket below and a little forward, clear of the skirt or the leg.
     case 'basket': k.box(0, -0.1, 0, 0.012, 0.12, 0.012, 0, M.Oak, OAK); k.cylinder(0, -0.24, 0.08, 0.12, 0.14, 12, M.Thatch, [160, 126, 80]); break;
+    case 'bonds': k.cylinder(0, -0.09, 0, 0.048, 0.07, 10, M.Thatch, ROPE); k.box(0.03, -0.17, 0.0, 0.012, 0.1, 0.012, 0.3, M.Thatch, ROPE); break;
     case 'torch': haft(k, 0.38, 0.12); k.box(0, 0.24, 0, 0.06, 0.08, 0.06, 0, M.Thatch, [90, 70, 40]); break;
     default: break;
   }

@@ -31,6 +31,9 @@ export const THINGS: Readonly<Record<string, Held>> = Object.fromEntries(([
   { id: 'broom', model: 'broom', hand: 'right', upright: 0.4, swing: 0.35 },
   { id: 'brush', model: 'brush', hand: 'right', upright: 0 },
   { id: 'basket', model: 'basket', hand: 'left', upright: 0 },
+  // Rope bound round the wrists, one coil on each (anyone bound: held by raiders, a thief taken), the hands half closed.
+  { id: 'bonds', model: 'bonds', hand: 'right', close: 0.5 },
+  { id: 'bonds.left', model: 'bonds', hand: 'left', close: 0.5 },
 ] as Held[]).map((t) => [t.id, t]));
 
 /** How deep a forge's hearth is, from the smith's side to the wall (m; the setting's forge, homes.ts). */

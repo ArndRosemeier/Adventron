@@ -201,7 +201,7 @@ export class PeopleNear {
   }
 
   /** Everyone held at raiders' camps, of every settlement shown: who, where they kneel, which way they face. */
-  get held(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly yaw: number }[] {
+  get held(): Society['holding'] {
     return this.all.flatMap((s) => (s.ready ? s.residents?.societyNow?.holding ?? [] : []));
   }
 

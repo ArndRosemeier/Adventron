@@ -95,7 +95,7 @@ export const ACTS: ActLibrary = {
   // On the knees in the garden: down, the hands at work, up again.
   tend: { kneel: KNEELING() },
   // Held by raiders: down on the knees by their stake, and kept there, still (the hands low, tied).
-  bound: { kneel: { enter: KNEEL_IN, loop: [{ clip: 'repair (kneeling)', from: 0.75, to: 0.8, hold: true }], exit: KNEEL_OUT, mirror: false, hands: 'bound' } },
+  bound: { kneel: { enter: KNEEL_IN, loop: [{ clip: 'repair (kneeling)', from: 0.75, to: 0.8, hold: true }], exit: KNEEL_OUT, mirror: false, hands: 'bound', hold: { right: 'bonds', left: 'bonds.left' } } },
   // On the knees at a tub or the floor, a brush in hand.
   scrub: { kneel: KNEELING({ hold: { right: 'brush' }, mirror: false }) },
   fetch: { stand: { loop: [{ clip: 'harvest' }], mirror: true } },

@@ -1465,8 +1465,13 @@ export class Society implements World {
   }
 
   /** Who is held where by raiders (ground truth), as world positions: for drawing them there. */
-  get holding(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly yaw: number }[] {
-    return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => { const p = this.placeOf(c.place); return { who, x: p.x, z: p.z, yaw: this.heldYaw(who)! }; });
+  get holding(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly yaw: number; readonly midst: { readonly x: number; readonly z: number } }[] {
+    // (`midst`: the middle of the takers' camp, HELD_SHORT behind them, where its fire burns.)
+    const [cx, cz] = this.town.plan.centre;
+    return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => {
+      const p = this.placeOf(c.place), d = Math.hypot(cx - p.x, cz - p.z) || 1;
+      return { who, x: p.x, z: p.z, yaw: this.heldYaw(who)!, midst: { x: p.x - ((cx - p.x) / d) * HELD_SHORT, z: p.z - ((cz - p.z) / d) * HELD_SHORT } };
+    });
   }
 
   /** Those freed lately and still out on their way home, where they are now (for drawing them on the way). */
