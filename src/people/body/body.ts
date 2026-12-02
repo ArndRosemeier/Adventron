@@ -301,8 +301,9 @@ export class PersonBody {
    * crouched), and how far the foot lock has the hips down (m): for checks of what is seen.
    */
   stature(): { tall: number; lowered: number } {
-    const sk = this.rig.skeleton, p = this.pose, wr = this.fkRot2, wp = this.fkPos2, f = this.footIk;
-    forward(sk, p.rotations, 0, p.root, 0, wr, wp);
+    const t = this.turner, f = this.footIk;
+    t.fk(this.pose);
+    const wp = t.wp;
     return { tall: (wp[this.headB * 3 + 1] - Math.min(wp[f[0] * 3 + 1], wp[f[1] * 3 + 1])) / this.headStand, lowered: this.feet.lowered() };
   }
   private readonly ballIk: number[];
