@@ -55,3 +55,11 @@ export const ACTION_CLIPS: Readonly<Record<string, string>> = {
 
 /** The ground speed (m/s) each moving clip shows at its own pace. */
 export const PACE: Readonly<Record<string, number>> = { walk: 1.4, 'run loop': 3.96, swim: 1.6 };
+
+/**
+ * How much of a quicker pace than its own a moving clip takes up in quicker steps (the rest in the stride, the feet
+ * sliding a little): 1 all of it, so the feet stay where they come down. The hero runs well quicker than any captured run
+ * (5.2 m/s against 3.96), and played that much quicker its legs whirled like a sprinter's; a runner's cadence rises
+ * far less than its pace (Arnd chose natural steps over planted feet, 2026-12-02).
+ */
+export const CADENCE: Readonly<Record<string, number>> = { 'run loop': 0.5 };

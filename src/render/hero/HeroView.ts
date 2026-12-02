@@ -19,7 +19,7 @@ import HumanWorker from '../../workers/human.worker?worker';
 import type { Stage } from '@futuremagic/stage';
 import { ORIGIN } from '../origin';
 import { buildArm, torchFlame, TORCH_TIP } from './arms';
-import { ACTION_CLIPS, CLIMB_CUTS, HERO_CLIPS, HERO_RUNS_CUT, PACE, SIT_DOWN, STAND_UP } from './clips';
+import { ACTION_CLIPS, CLIMB_CUTS, HERO_CLIPS, HERO_RUNS_CUT, CADENCE, PACE, SIT_DOWN, STAND_UP } from './clips';
 import { gripHeld } from './grips';
 import { FADE, castShadows, handOf, playClip, preparePeople, seatOf } from './play';
 import { StruckBody } from '../people/struckBody';
@@ -346,7 +346,7 @@ export class HeroView {
     }
     const action = this.front.actor.currentAction;
     const pace = PACE[clip];
-    if (action && pace) action.timeScale = Math.min(1.8, Math.max(0.5, speed / pace));
+    if (action && pace) action.timeScale = Math.min(1.8, Math.max(0.5, (speed / pace) ** (CADENCE[clip] ?? 1)));
     // Climbing: the cycle is held at the phase of the limbs' paces on the rock (a foot on its hold stays on it).
     else if (action && p.puppet?.phase !== undefined) { action.timeScale = 0; action.time = (p.puppet.phase % 1) * action.getClip().duration; }
     // Wet skin: soaked in a swim or the rain, dry again slowly (Actors 0.31).
