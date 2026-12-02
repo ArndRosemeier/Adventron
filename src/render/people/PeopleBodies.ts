@@ -157,6 +157,8 @@ const turned = new Quaternion(), euler = new Euler(), gripTurn = new Euler();
 /** Thing `id` (`o`) in `hand` of `ch`, in its grip, and that hand closed on it as far as it closes. */
 function holdThing(o: Object3D, id: string, ch: Character, hand: 'hand_r' | 'hand_l', place: Object3D): void {
   grip(o, ch.actor.bones, hand, place);
+  // (Round the wrist: on the hand bone's head, which is the wrist, along the bone.)
+  if (THINGS[id]?.wrist) { o.position.set(0, 0, 0); o.quaternion.identity(); }
   const g = THINGS[id]?.grip;
   if (g?.at) o.position.add(new Vector3(...g.at));
   if (g?.turn) o.quaternion.multiply(turned.setFromEuler(gripTurn.set(...g.turn)));

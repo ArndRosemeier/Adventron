@@ -161,6 +161,8 @@ export interface Captive {
   readonly since: number;
   /** When they would get away by themselves, if nobody frees them first (src/people/raids.ts); none: held till freed. */
   readonly free?: number;
+  /** The middle of where they are held (a camp's), when it is not just behind them as seen from the town. */
+  readonly midst?: { readonly x: number; readonly z: number };
 }
 
 /**
@@ -217,6 +219,8 @@ const DAY = 1440;
 const HOME_AT = 21 * 60 + 30;
 /** Those taken are held this far short of their takers' camp's middle (m), on the side they came from. */
 const HELD_SHORT = 4;
+/** How far round the camp's middle from straight towards the town one held may kneel (rad, all told). */
+const HELD_ROUND = 1.6;
 /** Searching a place, one held within this of it (m) is found. */
 const SEARCHED = 30;
 /** One freed is looked for on their way home this long at most (game minutes). */
@@ -1423,13 +1427,15 @@ export class Society implements World {
     }));
     if (!who) return;
     const by = raid.camp.foe;
-    // Held a few steps short of the camp's middle, on the side they were brought in from.
-    const [cx, cz] = this.town.plan.centre, d = Math.hypot(cx - raid.camp.x, cz - raid.camp.z) || 1;
-    const hx = raid.camp.x + ((cx - raid.camp.x) / d) * HELD_SHORT, hz = raid.camp.z + ((cz - raid.camp.z) / d) * HELD_SHORT;
-    if (past === undefined) {
-      this.take(who, by, hx, hz, t);
-      this.captives.set(who, { ...this.captives.get(who)!, free: raid.free });
-    } else this.takenLongAgo(who, by, hx, hz, past, raid.free, t);
+    // Held a few steps short of the camp's middle, on the side they were brought in from (each raid's a little
+    // round from the last, so two held there do not kneel in one place).
+    const [cx, cz] = this.town.plan.centre;
+    const a = Math.atan2(cx - raid.camp.x, cz - raid.camp.z) + (hashToFloat(deriveSeed(this.seed, 'held round', raid.t)) - 0.5) * HELD_ROUND;
+    const hx = raid.camp.x + Math.sin(a) * HELD_SHORT, hz = raid.camp.z + Math.cos(a) * HELD_SHORT;
+    if (past === undefined) this.take(who, by, hx, hz, t);
+    else this.takenLongAgo(who, by, hx, hz, past, raid.free, t);
+    const c = this.captives.get(who);
+    if (c) this.captives.set(who, { ...c, free: raid.free, midst: { x: raid.camp.x, z: raid.camp.z } });
     // (Which camp they were taken to nobody saw in the dark: only the one held knows, until someone finds them.)
   }
 
@@ -1459,8 +1465,11 @@ export class Society implements World {
   private heldYaw(id: string): number | null {
     const c = this.captives.get(id);
     if (!c) return null;
-    const p = this.placeOf(c.place), [cx, cz] = this.town.plan.centre;
-    // (A body's yaw looks along (-sin, -cos): facing the town is turning from it.)
+    // (Facing out from the middle of where they are held, else towards the town. A body's yaw looks along
+    // (-sin, -cos): facing a way is turning from it.)
+    const p = this.placeOf(c.place);
+    if (c.midst) return Math.atan2(c.midst.x - p.x, c.midst.z - p.z);
+    const [cx, cz] = this.town.plan.centre;
     return Math.atan2(p.x - cx, p.z - cz);
   }
 
@@ -1470,7 +1479,7 @@ export class Society implements World {
     const [cx, cz] = this.town.plan.centre;
     return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => {
       const p = this.placeOf(c.place), d = Math.hypot(cx - p.x, cz - p.z) || 1;
-      return { who, x: p.x, z: p.z, yaw: this.heldYaw(who)!, midst: { x: p.x - ((cx - p.x) / d) * HELD_SHORT, z: p.z - ((cz - p.z) / d) * HELD_SHORT } };
+      return { who, x: p.x, z: p.z, yaw: this.heldYaw(who)!, midst: c.midst ?? { x: p.x - ((cx - p.x) / d) * HELD_SHORT, z: p.z - ((cz - p.z) / d) * HELD_SHORT } };
     });
   }
 
