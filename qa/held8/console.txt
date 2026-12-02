@@ -1,0 +1,16 @@
+
+> adventron@0.0.0 shot:held
+> node tools/shot/held.mjs shots/held8
+
+held at the start: [{"who":"col","x":-842.01,"z":8201.8,"yaw":-1.2585241615277927,"midst":{"x":-845.82,"z":8203.03},"name":"Col","by":"bandit"},{"who":"town:start/50/0","x":-601.09,"z":8030.43,"yaw":-1.9953577071593807,"midst":{"x":-604.74,"z":8028.78},"name":"Hild","by":"bandit"}]
+shots\held8\1-at-the-camp.jpg
+Col drawn there: true
+shots\held8\2-plea.jpg
+shots\held8\3-not-yet.jpg
+shots\held8\4-freed.jpg
+Col free: true
+shots\held8\5-going-home.jpg
+Col drawn on the way home: true
+chat: ["You: Good day.","Col: Please... Please get me out of here.","You: Come with me. I'll get you out of here.","Col: Not yet... Please, they're close.","You: Come with me. I'll get you out of here.","Col: I... Thank you. I'll run home."]
+held: ok
+EXIT 0

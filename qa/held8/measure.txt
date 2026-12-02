@@ -1,0 +1,447 @@
+HELD [{"who":"col","x":-842.01,"z":8201.8,"yaw":-1.2585241615277927,"midst":{"x":-845.82,"z":8203.03},"name":"Col"},{"who":"farm:1/0/4","x":-843.7,"z":8206.42,"yaw":-2.5827282269055982,"midst":{"x":-845.82,"z":8203.03},"name":"ermengard"}]
+MEASURE col {
+ "holding": "bonds",
+ "holdingLeft": "bonds.left",
+ "lod": 0,
+ "bones": "foot_l ball_l foot_r ball_r lowerarm_l hand_l lowerarm_r hand_r",
+ "stakePos": [
+  -842.581,
+  35.868,
+  8201.984
+ ],
+ "stakeExpected": [
+  -842.581,
+  35.868,
+  8201.984
+ ],
+ "ropeFrom": [
+  -842.533,
+  36.378,
+  8201.969
+ ],
+ "ropeEnd": [
+  -842.153,
+  36.378,
+  8201.846
+ ],
+ "bonds": {
+  "parent": "lowerarm_r",
+  "visible": true,
+  "ring": [
+   -842.123,
+   36.418,
+   8201.899
+  ],
+  "handHead": [
+   -842.139,
+   36.411,
+   8201.901
+  ],
+  "elbow": [
+   -841.912,
+   36.502,
+   8201.874
+  ],
+  "ringToHand": 0.017,
+  "drawnCentre": {
+   "c": [
+    -842.122,
+    36.418,
+    8201.899
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.018,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 98.859,
+  "ropeEndToWrist": 0.072,
+  "ropeEndToHandHead": 0.066,
+  "handInStakeFrame": {
+   "fwd": 0.447,
+   "up": 0.543,
+   "side": -0.057
+  },
+  "scale": 1
+ },
+ "bonds.left": {
+  "parent": "lowerarm_l",
+  "visible": true,
+  "ring": [
+   -842.175,
+   36.411,
+   8201.787
+  ],
+  "handHead": [
+   -842.188,
+   36.405,
+   8201.797
+  ],
+  "elbow": [
+   -842.004,
+   36.491,
+   8201.659
+  ],
+  "ringToHand": 0.017,
+  "drawnCentre": {
+   "c": [
+    -842.174,
+    36.411,
+    8201.787
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.018,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 125.013,
+  "ropeEndToWrist": 0.071,
+  "ropeEndToHandHead": 0.066,
+  "handInStakeFrame": {
+   "fwd": 0.432,
+   "up": 0.537,
+   "side": 0.058
+  },
+  "scale": 1
+ },
+ "feet": [
+  {
+   "b": "foot_l",
+   "fwd": 0.648,
+   "side": 0.187,
+   "up": 0.138
+  },
+  {
+   "b": "ball_l",
+   "fwd": 0.764,
+   "side": 0.177,
+   "up": 0.069
+  },
+  {
+   "b": "foot_r",
+   "fwd": 0.206,
+   "side": -0.179,
+   "up": 0.111
+  },
+  {
+   "b": "ball_r",
+   "fwd": 0.07,
+   "side": -0.177,
+   "up": 0.122
+  }
+ ],
+ "name": 1,
+ "mid": [
+  -842.163,
+  36.408,
+  8201.849
+ ]
+}
+MEASURE ermengard {
+ "holding": "bonds",
+ "holdingLeft": "bonds.left",
+ "lod": 0,
+ "bones": "foot_l ball_l foot_r ball_r lowerarm_l hand_l lowerarm_r hand_r",
+ "stakePos": [
+  -844.018,
+  35.84,
+  8205.911
+ ],
+ "stakeExpected": [
+  -844.018,
+  35.84,
+  8205.911
+ ],
+ "ropeFrom": [
+  -843.992,
+  36.35,
+  8205.954
+ ],
+ "ropeEnd": [
+  -843.78,
+  36.35,
+  8206.293
+ ],
+ "bonds": {
+  "parent": "lowerarm_r",
+  "visible": true,
+  "ring": [
+   -843.785,
+   36.243,
+   8206.38
+  ],
+  "handHead": [
+   -843.789,
+   36.237,
+   8206.37
+  ],
+  "elbow": [
+   -843.73,
+   36.321,
+   8206.516
+  ],
+  "ringToHand": 0.012,
+  "drawnCentre": {
+   "c": [
+    -843.785,
+    36.244,
+    8206.381
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.013,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 91.001,
+  "ropeEndToWrist": 0.138,
+  "ropeEndToHandHead": 0.137,
+  "handInStakeFrame": {
+   "fwd": 0.511,
+   "up": 0.397,
+   "side": -0.049
+  },
+  "scale": 1
+ },
+ "bonds.left": {
+  "parent": "lowerarm_l",
+  "visible": true,
+  "ring": [
+   -843.701,
+   36.236,
+   8206.312
+  ],
+  "handHead": [
+   -843.709,
+   36.23,
+   8206.305
+  ],
+  "elbow": [
+   -843.59,
+   36.313,
+   8206.408
+  ],
+  "ringToHand": 0.012,
+  "drawnCentre": {
+   "c": [
+    -843.7,
+    36.236,
+    8206.312
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.013,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 116.405,
+  "ropeEndToWrist": 0.14,
+  "ropeEndToHandHead": 0.14,
+  "handInStakeFrame": {
+   "fwd": 0.497,
+   "up": 0.39,
+   "side": 0.053
+  },
+  "scale": 1
+ },
+ "feet": [
+  {
+   "b": "foot_l",
+   "fwd": 0.642,
+   "side": 0.148,
+   "up": 0.046
+  },
+  {
+   "b": "ball_l",
+   "fwd": 0.732,
+   "side": 0.14,
+   "up": -0.008
+  },
+  {
+   "b": "foot_r",
+   "fwd": 0.293,
+   "side": -0.141,
+   "up": 0.023
+  },
+  {
+   "b": "ball_r",
+   "fwd": 0.188,
+   "side": -0.139,
+   "up": 0.032
+  }
+ ],
+ "name": 1,
+ "mid": [
+  -843.749,
+  36.234,
+  8206.337
+ ]
+}
+HELD [{"who":"town:start/50/0","x":-601.09,"z":8030.43,"yaw":-1.9953577071593807,"midst":{"x":-604.74,"z":8028.78},"name":"Hild"}]
+MEASURE hild {
+ "holding": "bonds",
+ "holdingLeft": "bonds.left",
+ "lod": 0,
+ "bones": "foot_l ball_l foot_r ball_r lowerarm_l hand_l lowerarm_r hand_r",
+ "stakePos": [
+  -601.637,
+  47.818,
+  8030.183
+ ],
+ "stakeExpected": [
+  -601.637,
+  47.818,
+  8030.183
+ ],
+ "ropeFrom": [
+  -601.591,
+  48.328,
+  8030.203
+ ],
+ "ropeEnd": [
+  -601.227,
+  48.328,
+  8030.368
+ ],
+ "bonds": {
+  "parent": "lowerarm_r",
+  "visible": true,
+  "ring": [
+   -601.199,
+   48.252,
+   8030.446
+  ],
+  "handHead": [
+   -601.209,
+   48.244,
+   8030.439
+  ],
+  "elbow": [
+   -601.07,
+   48.355,
+   8030.535
+  ],
+  "ringToHand": 0.014,
+  "drawnCentre": {
+   "c": [
+    -601.199,
+    48.253,
+    8030.446
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.015,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 90.145,
+  "ropeEndToWrist": 0.112,
+  "ropeEndToHandHead": 0.111,
+  "handInStakeFrame": {
+   "fwd": 0.495,
+   "up": 0.426,
+   "side": -0.057
+  },
+  "scale": 1
+ },
+ "bonds.left": {
+  "parent": "lowerarm_l",
+  "visible": true,
+  "ring": [
+   -601.161,
+   48.242,
+   8030.325
+  ],
+  "handHead": [
+   -601.173,
+   48.235,
+   8030.324
+  ],
+  "elbow": [
+   -601.005,
+   48.344,
+   8030.345
+  ],
+  "ringToHand": 0.014,
+  "drawnCentre": {
+   "c": [
+    -601.161,
+    48.243,
+    8030.326
+   ],
+   "size": [
+    0.094,
+    0.058,
+    0.089
+   ]
+  },
+  "drawnCentreToHand": 0.015,
+  "alongForearm": 0.93,
+  "offAxis": 0,
+  "angleToForearmDeg": 0,
+  "handBendDeg": 115.407,
+  "ropeEndToWrist": 0.116,
+  "ropeEndToHandHead": 0.117,
+  "handInStakeFrame": {
+   "fwd": 0.481,
+   "up": 0.416,
+   "side": 0.062
+  },
+  "scale": 1
+ },
+ "feet": [
+  {
+   "b": "foot_l",
+   "fwd": 0.663,
+   "side": 0.183,
+   "up": 0.032
+  },
+  {
+   "b": "ball_l",
+   "fwd": 0.766,
+   "side": 0.175,
+   "up": -0.029
+  },
+  {
+   "b": "foot_r",
+   "fwd": 0.257,
+   "side": -0.163,
+   "up": -0.021
+  },
+  {
+   "b": "ball_r",
+   "fwd": 0.137,
+   "side": -0.161,
+   "up": -0.011
+  }
+ ],
+ "name": 1,
+ "mid": [
+  -601.191,
+  48.239,
+  8030.382
+ ]
+}
+
