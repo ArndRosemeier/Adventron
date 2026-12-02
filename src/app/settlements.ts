@@ -2,7 +2,8 @@
  * The layout's settlements in the game (step 1d): each one's buildings meshed in a terrain worker once the hero comes
  * within a walk and drawn (render/town/TownView.ts), let go again far behind; the terrain's town masks (its streets,
  * market, yards and fields, materials/townGround.ts) moved to the settlement the camera is nearest. The walker cannot
- * go through a building, a fixture out of doors or a paddock's fence. Houses stay shut.
+ * go through a building, a fixture out of doors or a paddock's fence. Houses stay shut. The bridges where the ways cross
+ * the water are drawn near the camera (render/town/BridgeView.ts) and walked on.
  */
 import type { Vector3 } from 'three/webgpu';
 import type { Stage } from '@futuremagic/stage';
@@ -11,6 +12,7 @@ import { TOWN_RASTER, type Town } from '../world/town';
 import type { TownCellMesh } from '../world/townMesh';
 import { inWindow, maskWindow } from '../world/townMask';
 import { TownView } from '../render/town/TownView';
+import { BridgeView } from '../render/town/BridgeView';
 import { moveTownMasks, townMaskSize, useTownMasks } from '../render/materials/townGround';
 
 /** A settlement's buildings are drawn once the camera is this near its farmland's edge (m), and let go beyond `DROP`. */
@@ -36,12 +38,15 @@ export class Settlements {
   /** The settlement the masks show, and the cell of its raster they start at. */
   private masked: { place: Place; at: [number, number] } | null = null;
   private baking = false;
+  /** The bridges over the brooks and rivers the ways cross (laid out with the land: its first ask lays them out). */
+  private readonly bridges: BridgeView;
 
-  constructor(private readonly stage: Stage, terrain: Terrain, private readonly jobs: TownJobs) {
+  constructor(private readonly stage: Stage, private readonly terrain: Terrain, private readonly jobs: TownJobs) {
     this.places = terrain.towns.map((town) => {
       const w = town.nx * TOWN_RASTER, h = town.nz * TOWN_RASTER;
       return { town, reach: Math.hypot(w, h) / 2, cx: town.x0 + w / 2, cz: town.z0 + h / 2, view: null, meshing: false };
     });
+    this.bridges = new BridgeView(stage, terrain.bridges.list);
   }
 
   /**
@@ -66,6 +71,7 @@ export class Settlements {
       p.view?.update(cam);
     }
     if (nearest) this.moveMasks(nearest, cam);
+    this.bridges.showNear(cam);
   }
 
   private meshPlace(p: Place, cam: Vector3): void {
@@ -91,9 +97,10 @@ export class Settlements {
     }, (e: unknown) => console.warn(`masks of ${t.decision.id}:`, e)).finally(() => { this.baking = false; });
   }
 
-  /** Is a body of radius `r` at (x, z) against a building, a fixture out of doors or a paddock's fence? */
+  /** Is a body of radius `r` at (x, z) against a building, a fixture out of doors, a paddock's fence or a bridge's parapet (its walls from below)? */
   standsAgainst(x: number, z: number, r: number, y?: number, height?: (x: number, z: number) => number): boolean {
     // A building's ground: its walls (an open one's doorway and floor inside are walked through and on).
+    if (this.terrain.bridges.sideAt(x, z, r, y)) return true;
     return this.anyTown(x, z, r, (t) => t.againstBuilding(x, z, r, y) || !!t.fixtureAt(x, z, r, y, height) || t.fenced(x, z, r));
   }
 
@@ -122,19 +129,20 @@ export class Settlements {
   }
 
   /**
-   * The floor built at (x, z): steps before a door, an open building's floor and stairs inside, the quay (null: the
-   * land's). With the feet at `y`, upstairs the storey they have climbed to.
+   * The floor built at (x, z): steps before a door, an open building's floor and stairs inside, the quay, a bridge's
+   * deck (null: the land's). With the feet at `y`, upstairs the storey they have climbed to.
    */
   floorAt(x: number, z: number, y?: number): number | null {
     for (const p of this.places) {
       const f = p.town.stand(x, z, y);
       if (f !== null) return f;
     }
-    return null;
+    // Out on the land: a road's bridge.
+    return this.terrain.bridges.deckTop(x, z, y);
   }
 
   /** The HUD's part: settlements drawn. */
   get townsDrawn(): string {
-    return `towns ${this.places.filter((p) => p.view).length}/${this.places.length}`;
+    return `towns ${this.places.filter((p) => p.view).length}/${this.places.length} ${this.bridges.drawn}`;
   }
 }

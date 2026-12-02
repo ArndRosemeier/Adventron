@@ -1,19 +1,20 @@
 /**
- * Bridges where a road crosses a brook (D50), an inter-town road or a town's own street (its road out of a gate, a lane, a
- * farm track). The brook cuts its channel through the road's bed (terrain.ts,
- * as a river cuts its ford) and a stone bridge spans it: a deck at the road's height (a little humped where
- * the road runs low over the water), parapets, and one arch or more over the water, its feet in the bank.
- * The hero walks on the deck (`deckAt`, a floor). Rivers keep their fords. Pure.
+ * Bridges wherever a way crosses running water, a brook (D50) or a river: an inter-town road, a farm track or a town's
+ * own street (its road out of a gate, a lane, a path out to a farm). The water cuts its channel through the road's bed
+ * (terrain.ts: a brook its channel, a river its ford) and a stone bridge spans it: a deck at the road's height (a
+ * little humped where the road runs low over the water), parapets, and one arch or more over the water, its feet in
+ * the bank. Everyone walks on the deck (`Bridges.deckTop`, a floor), the hero and the people alike. Laid out from the
+ * land's ways once (`landBridges`), the same in every thread. Pure.
  */
 import { lerp, smoothstep } from '@futuremagic/core';
 import type { BuildingMesh } from '@futuremagic/settlement';
-import { emptyWater, inChannel, type Hydrology } from './hydro';
+import { emptyWater, inChannel, type Hydrology, type WaterHere } from './hydro';
 import { WAY_WIDTH, emptyRoad, type RoadNet } from './roads';
 import type { RoadSite } from './layout';
 import type { Town } from './town';
 import { BuildingMat as M, MeshKit, type Tint } from './dungeon/meshKit';
 
-/** A road's centre within this of a brook's edge is bridged, m. */
+/** A road's centre within this of a brook's or river's edge is bridged, m. */
 export const BRIDGE_REACH = 1;
 /** Sampling step along the road, m. */
 const STEP = 1;
@@ -27,7 +28,19 @@ const PARAPET = 0.75, PARAPET_T = 0.32, DECK_T = 0.45, ARCH_MAX = 7;
  */
 const LIP = 0.1, SUNK = 0.04, RAMP = 1.5;
 
-const here = emptyRoad(), centreWater = emptyWater();
+const here = emptyRoad(), centreWater = emptyWater(), riverProbe = emptyWater();
+
+/**
+ * The running water a way at (x, z) crosses, into `out`: the brook there, else the river (a lake is no crossing);
+ * `out.river` false where neither runs within `past` m of its edge.
+ */
+export function crossedWater(hydro: Hydrology, x: number, z: number, out: WaterHere, past = 0): WaterHere {
+  if (inChannel(hydro.brookAt(x, z, out), past)) return out;
+  hydro.riverAt(x, z, riverProbe);
+  if (inChannel(riverProbe, past) && Number.isNaN(riverProbe.lake)) return Object.assign(out, riverProbe);
+  out.river = false;
+  return out;
+}
 
 /**
  * Whether a brook's channel at (x, z) cuts the road's levelled ground: off the road's bed always (its
@@ -61,7 +74,7 @@ export interface Bridge {
   readonly hump: number;
   /** The arches: [from, to] as fractions of the deck's length. */
   readonly arches: readonly (readonly [number, number])[];
-  /** The brook's level (the arches spring from just over it) and the walls' foot (under its bed). */
+  /** The water's level (the arches spring from just over it) and the walls' foot (under its bed). */
   readonly level: number;
   readonly foot: number;
 }
@@ -181,7 +194,7 @@ export function bridgesOn(d: RoadSite, hydro: Hydrology, x: number, z: number, r
 }
 
 /**
- * The bridges on a town's streets where they cross a brook: its roads out (the road from a gate over the brook by
+ * The bridges on a town's streets where they cross a brook or a river: its roads out (the road from a gate over the brook by
  * its wall), lanes and farm tracks. Their heights are the land's (`height`: a town's streets lie on it, unlevelled).
  * A street that ends in a brook goes on over it (the road of `net` that continues a road out there has that bridge,
  * else the street runs on a little past its end). Null until the brooks are known (`ready`) over the whole town: then all
@@ -199,7 +212,7 @@ export function townBridges(town: Town, net: RoadNet, hydro: Hydrology, height: 
     if (!st.closed && s.length && n >= 4) {
       // On past an end in a brook (or too near one for the deck to land before it ends), straight on, over it.
       const on = (ex: number, ez: number, bx: number, bz: number, from: number[], dir: 1 | -1): number[][] => {
-        if (!(inChannel(hydro.brookAt(ex, ez, w), BRIDGE_REACH + PAD + 2) && w.brook) || roadJoins(net, ex, ez)) return [];
+        if (!crossedWater(hydro, ex, ez, w, BRIDGE_REACH + PAD + 2).river || roadJoins(net, ex, ez)) return [];
         const L = Math.hypot(ex - bx, ez - bz) || 1, ux = (ex - bx) / L, uz = (ez - bz) / L, out: number[][] = [];
         for (let k = 1; k <= JOIN_TAIL; k++) out.push([from[0] + ux * k * STEP, NaN, from[2] + uz * k * STEP, from[3] + dir * k * STEP]);
         return out;
@@ -215,6 +228,14 @@ export function townBridges(town: Town, net: RoadNet, hydro: Hydrology, height: 
 }
 /** A town's brooks are asked whether known every this many m over its bounds (under a brook tile's side). */
 const TOWN_ASK = 50;
+/** The arches' crowns stand this far over the water at least (m); a deck rises over the water by at most HUMP_RISE of its length, HUMP_MIN m whatever its length. */
+const CLEAR_OVER = 0.55, HUMP_RISE = 0.12, HUMP_MIN = 0.6;
+/** A deck's ends stand on dry land: the ground there at least this high (m; the sea stands at 0). */
+const SEA_FOOT = 0.3;
+/** A way whose course over the water runs this near its flow (the cosine between them) runs along it, not over it. */
+const ALONG = 0.9;
+/** Water samples over a crossing more than this above their middle one (m) are of another water, not this one's. */
+const LEVEL_SPREAD = 1.5;
 /** Samples a bridge's deck runs on past the water at either end (and needs before it is built). */
 const PAD_N = Math.ceil(PAD / STEP) + 1;
 
@@ -225,31 +246,44 @@ const PAD_N = Math.ceil(PAD / STEP) + 1;
 function bridgesAlong(id: string, half: number, s: number[][], hydro: Hydrology, x: number, z: number, reach: number, ready: (x: number, z: number) => boolean, height: ((x: number, z: number) => number) | null, keep: (a: number, b: number) => boolean = () => true): Bridge[] {
   const w = emptyWater();
   const near = s.map(([px, , pz]) => Math.hypot(px - x, pz - z) < reach && ready(px, pz));
-  const wet = (i: number): boolean => inChannel(hydro.brookAt(s[i][0], s[i][2], w), BRIDGE_REACH) && w.brook;
+  const wet = (i: number): boolean => crossedWater(hydro, s[i][0], s[i][2], w, BRIDGE_REACH).river;
   const pad = PAD_N;
   const out: Bridge[] = [];
   for (let i = 0; i < s.length; i++) {
     if (!near[i] || !wet(i)) continue;
-    let j = i, level = -Infinity, bed = Infinity;
+    let j = i, fx = 0, fz = 0;
+    const levels: [level: number, bed: number][] = [];
     for (; ; j++) {
-      hydro.brookAt(s[j][0], s[j][2], w);
-      level = Math.max(level, w.level);
-      bed = Math.min(bed, w.level - w.depth);
+      crossedWater(hydro, s[j][0], s[j][2], w, BRIDGE_REACH);
+      levels.push([w.level, w.level - w.depth]);
+      fx += w.fx; fz += w.fz;
       if (!(j + 1 < s.length && near[j + 1] && wet(j + 1))) break;
     }
     const a = i, b = j;
     i = j + 1;
     // Cut off by the edge of what is known (or the road's ends): asked again later.
     if (a - pad < 0 || b + pad >= s.length || !near[a - pad] || !near[b + pad] || !keep(a, b)) continue;
+    // A way that runs down the water's own course does not cross it: no bridge along a brook.
+    const rx = s[b][0] - s[a][0], rz = s[b][2] - s[a][2], rl = Math.hypot(rx, rz), fl = Math.hypot(fx, fz);
+    if (rl > 0 && fl > 0 && Math.abs(rx * fx + rz * fz) / (rl * fl) > ALONG) continue;
+    // The water's level and bed under the deck (a sample that found another water, further up its course, left out).
+    const med = [...levels].sort((p, q) => p[0] - q[0])[levels.length >> 1][0];
+    let level = -Infinity, bed = Infinity;
+    for (const [l, d] of levels) if (l <= med + LEVEL_SPREAD) { level = Math.max(level, l); bed = Math.min(bed, d); }
     const p0 = s[a - pad + 1], p1 = s[b + pad - 1], L = p1[3] - p0[3];
     for (const q of [p0, p1]) if (Number.isNaN(q[1]) && height) q[1] = height(q[0], q[2]);
+    // A way that runs into the sea there (a town's edge under its quay) has no bridge out over it.
+    if (p0[1] < SEA_FOOT || p1[1] < SEA_FOOT) continue;
     // The water's stretch (the channel, a little wide), in arches of up to ARCH_MAX m with piers between.
     const w0 = (s[a][3] - 0.6 - p0[3]) / L, w1 = (s[b][3] + 0.6 - p0[3]) / L;
     const n = Math.max(1, Math.ceil((w1 - w0) * L / ARCH_MAX)), pier = 0.8 / L, each = (w1 - w0 - pier * (n - 1)) / n;
     const arches: [number, number][] = [];
     for (let k = 0; k < n; k++) arches.push([w0 + k * (each + pier), w0 + k * (each + pier) + each]);
-    // Humped where the road would run too low over the water for an arch.
-    const mid = (p0[1] + p1[1]) / 2 + LIP, hump = Math.max(0, level + 0.55 + DECK_T - mid);
+    // Humped where the road would run too low over the water for an arch, but never steeper than a cart can take
+    // (where the water's line stands higher than that, the arches spring from what the deck leaves them).
+    const mid = (p0[1] + p1[1]) / 2 + LIP, hump = Math.min(Math.max(0, level + CLEAR_OVER + DECK_T - mid), Math.max(HUMP_MIN, L * HUMP_RISE));
+    level = Math.min(level, mid + hump - DECK_T - CLEAR_OVER);
+    bed = Math.min(bed, level - 0.3);
     out.push({
       id: `${id}@${Math.round(p0[3])}`, x: (p0[0] + p1[0]) / 2, z: (p0[2] + p1[2]) / 2,
       x0: p0[0], z0: p0[2], y0: p0[1], x1: p1[0], z1: p1[2], y1: p1[1], half, hump, arches, level, foot: bed - 0.5,
@@ -263,17 +297,87 @@ export function bridgesNear(net: RoadNet, hydro: Hydrology, x: number, z: number
   return net.roads.flatMap((d) => bridgesOn(d, hydro, x, z, reach, ready, joins));
 }
 
+/** The bridges are looked up by squares this wide (m). */
+const BRIDGE_CELL = 32;
+/** Feet this far or more under a deck are under the bridge (in the water, on the bank below), not on it, m. */
+const UNDER_DECK = 1;
+
+/** Every bridge of the land, looked up by where it stands: the decks one walks on and the sides one walks into. */
+export class Bridges {
+  private readonly cells = new Map<number, Bridge[]>();
+
+  constructor(readonly list: readonly Bridge[]) {
+    for (const b of list) {
+      const r = b.half + 1;
+      const i0 = Math.floor((Math.min(b.x0, b.x1) - r) / BRIDGE_CELL), i1 = Math.floor((Math.max(b.x0, b.x1) + r) / BRIDGE_CELL);
+      const j0 = Math.floor((Math.min(b.z0, b.z1) - r) / BRIDGE_CELL), j1 = Math.floor((Math.max(b.z0, b.z1) + r) / BRIDGE_CELL);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = bridgeKey(i, j);
+        (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(b);
+      }
+    }
+  }
+
+  /** The bridges whose squares hold (x, z) (each within a square of it). */
+  near(x: number, z: number): readonly Bridge[] {
+    return this.cells.get(bridgeKey(Math.floor(x / BRIDGE_CELL), Math.floor(z / BRIDGE_CELL))) ?? NO_BRIDGES;
+  }
+
+  /** The deck's top at (x, z), or null off every deck. With the feet at `y`: null where they are well under it (beneath the bridge). */
+  deckTop(x: number, z: number, y?: number): number | null {
+    let top: number | null = null;
+    for (const b of this.near(x, z)) {
+      const d = deckAt(b, x, z);
+      if (d !== null && (y === undefined || y > d - UNDER_DECK) && (top === null || d > top)) top = d;
+    }
+    return top;
+  }
+
+  /** Whether a body of radius `r` at (x, z), its feet at `feet`, runs into a bridge's parapets or walls (`bridgeSideAt`). */
+  sideAt(x: number, z: number, r: number, feet?: number): boolean {
+    for (const b of this.near(x, z)) if (bridgeSideAt(b, x, z, r, feet)) return true;
+    return false;
+  }
+}
+const NO_BRIDGES: readonly Bridge[] = [];
+const bridgeKey = (i: number, j: number): number => (i + 1048576) * 2097152 + (j + 1048576);
+
+/**
+ * Every bridge of a land (A2: laid out from its ways, never placed later): over the water each town's streets cross,
+ * and each road's and track's crossings. A crossing two ways share (a town's road out and the road going on from it)
+ * has one bridge.
+ */
+export function landBridges(net: RoadNet, hydro: Hydrology, towns: readonly Town[], height: (x: number, z: number) => number): Bridge[] {
+  const all = [
+    ...towns.flatMap((t) => townBridges(t, net, hydro, height, () => true) ?? []),
+    ...bridgesNear(net, hydro, 0, 0, Infinity, () => true, { towns, height }),
+  ];
+  const out: Bridge[] = [];
+  for (const b of all) if (!onQuay(b, towns) && !out.some((o) => deckAt(o, b.x, b.z) !== null || deckAt(b, o.x, o.z) !== null)) out.push(b);
+  return out;
+}
+
+/** Whether a harbour's quay or piers lie under any of bridge `b` (a town's street running on under its quay): no bridge there. */
+function onQuay(b: Bridge, towns: readonly Town[]): boolean {
+  const nx = -(b.z1 - b.z0), nz = b.x1 - b.x0, L = Math.hypot(nx, nz) || 1, r = b.half + 1.5;
+  for (let t = 0; t <= 1; t += 0.1) for (const u of [-r, 0, r]) {
+    const x = lerp(b.x0, b.x1, t) + (nx / L) * u, z = lerp(b.z0, b.z1, t) + (nz / L) * u;
+    if (towns.some((q) => q.harbourFloor(x, z) !== null)) return true;
+  }
+  return false;
+}
+
 const STONE: Tint = [136, 129, 118], DECK: Tint = [120, 112, 100], UNDER: Tint = [84, 82, 78];
 /** Pieces along the deck, m. */
 const PIECE = 0.5;
 
-/** Bridge `b` as a building mesh (the town's one building shader), around (b.x, 0, b.z). */
-export function bridgeMesh(b: Bridge): BuildingMesh {
+/** Bridge `b` as a building mesh (the town's one building shader), around (ox, 0, oz) (its own middle when left out). */
+export function bridgeMesh(b: Bridge, ox = b.x, oz = b.z): BuildingMesh {
   const k = new MeshKit();
   const dx = b.x1 - b.x0, dz = b.z1 - b.z0, L = Math.hypot(dx, dz), ax = dx / L, az = dz / L;
   // Across: to the left of the way along.
   const nx = -az, nz = ax;
-  const onDeck = (t: number, u: number, y: number) => [b.x0 - b.x + dx * t + nx * u, y, b.z0 - b.z + dz * t + nz * u];
+  const onDeck = (t: number, u: number, y: number) => [b.x0 - ox + dx * t + nx * u, y, b.z0 - oz + dz * t + nz * u];
   /** A quad facing `want` (x, y, z): the corners are turned round if they face the other way. */
   const face = (q: number[][], uv: number[][], want: number[], mat: number, tint: Tint) => {
     const [a, bb, c, d] = q;

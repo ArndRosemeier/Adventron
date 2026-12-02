@@ -13,7 +13,7 @@ import { clearingOf, type Clearing } from './dungeon/site';
 import { campPiece } from './sites';
 import { RUIN_OPEN, campRuin, onRuins, ruinReach, type CampRuin } from './campRuin';
 import { RoadNet } from './roads';
-import { brookCuts } from './bridges';
+import { Bridges, brookCuts, landBridges } from './bridges';
 import type { Field, TownPlan } from '@futuremagic/settlement';
 import { Town, TownGround } from './town';
 import { Landforms, type Landform } from './landforms';
@@ -244,6 +244,16 @@ export class Terrain {
   /** The roads on this land. */
   get roads(): RoadNet {
     return this.roadNet;
+  }
+
+  private bridgeSet: { version: number; bridges: Bridges } | null = null;
+
+  /** The bridges where the land's ways cross its brooks and rivers (world/bridges.ts), laid out when first asked. */
+  get bridges(): Bridges {
+    if (this.bridgeSet?.version !== this.version) {
+      this.bridgeSet = { version: this.version, bridges: new Bridges(landBridges(this.roadNet, this.hydro, this.towns, (x, z) => this.height(x, z))) };
+    }
+    return this.bridgeSet.bridges;
   }
 
   /** The biome at a point (an index into `biomes`; -1 under the sea). */

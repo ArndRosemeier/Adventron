@@ -5,11 +5,12 @@
  * same on the main thread and in every worker. Pure.
  */
 import { Rng, deriveSeed } from '@futuremagic/core';
-import { roadProfile, routeRoad, type SettlementSize } from '@futuremagic/settlement';
+import { distToPoly, pointInPoly, polyBounds, resample, roadProfile, routeRoad, type SettlementSize } from '@futuremagic/settlement';
 import type { Basin } from './basin';
 import { cm, type HarbourAt, type PassSite, type RoadSite, type RoadWay, type TownSite } from './layout';
 import type { Terrain } from './terrain';
 import { emptyWater } from './hydro';
+import { crossedWater } from './bridges';
 import { TownGround } from './town';
 
 /** The start town's size and outline radius (m); a village's; a farmstead's (a hamlet of a farm or two). */
@@ -215,19 +216,10 @@ export function withRoadsOut(towns: readonly TownSite[], joins: readonly Join[])
  */
 export function roadsOf(t: Terrain, towns: readonly TownSite[], joins: readonly Join[], seed: number): RoadSite[] {
   const out: RoadSite[] = [], byId = new Map(towns.map((d) => [d.id, d]));
-  const height = (x: number, z: number) => t.height(x, z), basin = t.skeleton.basin;
-  const site = {
-    seed: deriveSeed(seed, 'roads'), height,
-    water: (x: number, z: number) => fordable(t, x, z),
-    blocked: (x: number, z: number) => nearBuilding(t, x, z) || (!!basin && !basin.inside(x, z, 20)),
-  };
+  const layWay = wayLayer(t, seed);
   const lay = (id: string, way: RoadWay, from: string, to: string, a: readonly [number, number], b: readonly [number, number]): void => {
-    const r = routeRoad(site, a, b, { cell: ROUTE_CELL, spacing: 6, maxGrade: 0.3, margin: Math.max(300, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35), maxCells: 150_000 });
-    if (!r || r.pts.length < 4) return;
-    const ys = roadProfile(r.pts, height);
-    const pts: number[] = [];
-    for (let k = 0; k < ys.length; k++) pts.push(cm(r.pts[k * 2]), cm(ys[k]), cm(r.pts[k * 2 + 1]));
-    out.push({ kind: 'road', id, way, from, to, pts });
+    const r = layWay(id, way, from, to, a, b);
+    if (r) out.push(r);
   };
   // The roads between the towns and villages first; then each track from its farmstead or pass to the nearest of them.
   joins.forEach((j, i) => {
@@ -249,4 +241,88 @@ export function roadsOf(t: Terrain, towns: readonly TownSite[], joins: readonly 
     lay(`road:${i}:${j.to.id}`, j.way, j.to.id, near.id, town ? exitOf(t, town, near.x, near.z) : [j.to.x, j.to.z], [near.x, near.z]);
   });
   return out;
+}
+
+/**
+ * Lays a way from `a` to `b` over the land round the towns' buildings (@futuremagic/settlement routeRoad, so call it once
+ * the towns are settled), heights laid along it; null where none is found.
+ */
+function wayLayer(t: Terrain, seed: number): (id: string, way: RoadWay, from: string, to: string, a: readonly [number, number], b: readonly [number, number]) => RoadSite | null {
+  const height = (x: number, z: number) => t.height(x, z), basin = t.skeleton.basin;
+  const site = {
+    seed: deriveSeed(seed, 'roads'), height,
+    water: (x: number, z: number) => fordable(t, x, z),
+    blocked: (x: number, z: number) => nearBuilding(t, x, z) || (!!basin && !basin.inside(x, z, 20)),
+  };
+  return (id, way, from, to, a, b) => {
+    const r = routeRoad(site, a, b, { cell: ROUTE_CELL, spacing: 6, maxGrade: 0.3, margin: Math.max(300, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35), maxCells: 150_000 });
+    if (!r || r.pts.length < 4) return null;
+    const ys = roadProfile(r.pts, height);
+    const pts: number[] = [];
+    for (let k = 0; k < ys.length; k++) pts.push(cm(r.pts[k * 2]), cm(ys[k]), cm(r.pts[k * 2 + 1]));
+    return { kind: 'road', id, way, from, to, pts };
+  };
+}
+
+/** Running water this near a settlement's farmland (m) runs by it: it has a bridge over it. */
+const BY_WATER = 40;
+/** How far past the water's far edge (m) the path over it runs on (onto the far bank, past the bridge's end). */
+const FAR_BANK = 30;
+
+/**
+ * A bridge for every settlement by running water (Arnd: a town by a river has a bridge over it). Where none of the
+ * ways laid (`t` settled with the roads) crosses the brook or river that runs through or past a settlement's farmland,
+ * a path goes from its nearest street over the water where it comes nearest the market, onto the far bank: the
+ * path's crossing has its bridge like any way's (world/bridges.ts). Laid once with the layout (A2).
+ */
+export function crossingsOf(t: Terrain, towns: readonly TownSite[], seed: number): RoadSite[] {
+  const layWay = wayLayer(t, seed), w = emptyWater(), out: RoadSite[] = [];
+  for (const d of towns) {
+    const town = t.town(d.id);
+    if (!town) continue;
+    const edge = town.plan.farmEdge, [x0, z0, x1, z1] = polyBounds(edge);
+    const by = (x: number, z: number) => pointInPoly(edge, x, z) || distToPoly(edge, x, z) < BY_WATER;
+    if (t.bridges.list.some((b) => by(b.x, b.z))) continue;
+    // The water by it nearest its market.
+    let near: { x: number; z: number; d: number; fx: number; fz: number; half: number } | null = null;
+    for (let x = x0 - BY_WATER; x <= x1 + BY_WATER; x += 4) for (let z = z0 - BY_WATER; z <= z1 + BY_WATER; z += 4) {
+      const dist = Math.hypot(x - d.x, z - d.z);
+      if ((near && dist >= near.d) || !crossedWater(t.hydro, x, z, w).river || !by(x, z)) continue;
+      near = { x: w.cx, z: w.cz, d: dist, fx: w.fx, fz: w.fz, half: w.half };
+    }
+    if (!near) continue;
+    // Straight over it, away from the market, onto the far bank; from the street nearest the water.
+    let nx = -near.fz, nz = near.fx;
+    if (nx * (near.x - d.x) + nz * (near.z - d.z) < 0) { nx = -nx; nz = -nz; }
+    const bank: [number, number] = [near.x - nx * (near.half + NEAR_BANK), near.z - nz * (near.half + NEAR_BANK)];
+    const far: [number, number] = [near.x + nx * (near.half + FAR_BANK), near.z + nz * (near.half + FAR_BANK)];
+    const from = nearestStreet(town.plan.streets, bank[0], bank[1]);
+    if (!from) continue;
+    // Up to the bank by the way round the houses (straight where nothing stands in it), then straight over.
+    const id = `road:bridge:${d.id}`, line = (pts: readonly number[]) => pts.length >= 6 && !pts.some((v, k) => k % 2 === 0 && nearBuilding(t, v, pts[k + 1]));
+    const straight = resample([...from, ...bank], WAY_STEP);
+    const up = line(straight) ? straight : layWay(id, 'path', d.id, d.id, from, bank)?.pts.filter((_, k) => k % 3 !== 1) ?? null;
+    if (!up) continue;
+    const xz = [...up, ...resample([...bank, ...far], WAY_STEP).slice(2)], ys = roadProfile(xz, (x, z) => t.height(x, z));
+    const pts: number[] = [];
+    for (let k = 0; k < ys.length; k++) pts.push(cm(xz[k * 2]), cm(ys[k]), cm(xz[k * 2 + 1]));
+    out.push({ kind: 'road', id, way: 'path', from: d.id, to: d.id, pts });
+  }
+  return out;
+}
+
+/** A path's points are this far apart (m), as a routed way's. */
+const WAY_STEP = 6;
+/** The path over the water by a settlement starts this far (m) short of the water's near edge. */
+const NEAR_BANK = 10;
+
+
+/** The point of a town's streets nearest (x, z). */
+function nearestStreet(streets: readonly { readonly pts: readonly number[] }[], x: number, z: number): [number, number] | null {
+  let best: [number, number] | null = null, d = Infinity;
+  for (const st of streets) for (let k = 0; k + 1 < st.pts.length; k += 2) {
+    const e = Math.hypot(st.pts[k] - x, st.pts[k + 1] - z);
+    if (e < d) { d = e; best = [st.pts[k], st.pts[k + 1]]; }
+  }
+  return best;
 }

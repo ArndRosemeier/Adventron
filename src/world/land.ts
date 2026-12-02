@@ -15,7 +15,7 @@ import { BROOKS, type HydroOptions } from './hydro';
 import { Skeleton } from './skeleton';
 import { Basin } from './basin';
 import { spiralFind } from './spiral';
-import { joinsOf, roadsOf, settlementsOf, withRoadsOut } from './settle';
+import { crossingsOf, joinsOf, roadsOf, settlementsOf, withRoadsOut } from './settle';
 import { marketStart } from './town';
 import type { TownPlan } from '@futuremagic/settlement';
 
@@ -68,9 +68,13 @@ export function openLand(seed: number, setting: SettingModule, hydro?: HydroOpti
   const towns = withRoadsOut(unjoined, joins);
   land.settle([...passes, ...towns]);
   const plans = new Map(towns.map((d) => [d.id, land.town(d.id)!.plan] as const));
-  const roads = roadsOf(land, towns, joins, seed);
+  const ways = roadsOf(land, towns, joins, seed);
   const home = homeAt(land, plans.get(towns[0].id)!, start.biome);
-  land.settle([...passes, ...towns, ...roads], plans);
+  land.settle([...passes, ...towns, ...ways], plans);
+  // A path over the water by every settlement no way crosses yet: its bridge (world/bridges.ts).
+  const crossings = crossingsOf(land, towns, seed);
+  land.settleMore(crossings);
+  const roads = [...ways, ...crossings];
   // The camps last, clear of the settlements and the roads (step 1e): the first in sight of the start, the rest by distance and depth.
   const clear = campClear(land, towns, roads);
   const first = firstCamp(land, home, seed, clear);

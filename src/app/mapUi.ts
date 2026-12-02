@@ -22,6 +22,17 @@ export interface MapHost extends WindowHost {
   signs(): readonly MapSign[];
   /** The roads on the land (points as x, y, z triples). */
   roadLines(): readonly MapRoad[];
+  /** The bridges where the ways cross the water. */
+  bridges?(): readonly MapBridge[];
+}
+
+/** A bridge drawn on the map: its deck's ends and half its width (m). */
+export interface MapBridge {
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+  readonly half: number;
 }
 
 /** A road drawn on the map. */
@@ -236,6 +247,7 @@ export class MapUi extends KeyWindow {
         g.fill();
       }
     }
+    for (const b of this.map.bridges?.() ?? []) paintBridge(g, b, X, Z, s, u, cx, cz, half);
     const k = 6 * Math.max(1, u) * (small ? 1.6 : 1);
     // Names written so far: a house's name that would run into one is left out (the homes' come first and always stand).
     const written: [number, number, number, number][] = [];
@@ -313,4 +325,27 @@ function roadBox(r: MapRoad): readonly [number, number, number, number] {
     ROAD_BOXES.set(r, b = [x0, z0, x1, z1]);
   }
   return b;
+}
+
+/**
+ * A bridge as maps draw one: the way's ink carried over the water between two dark lines, their ends turned out
+ * (the parapets). Left out off the sheet (`half` m round (cx, cz)).
+ */
+function paintBridge(g: CanvasRenderingContext2D, b: MapBridge, X: (x: number) => number, Z: (z: number) => number, s: number, u: number, cx: number, cz: number, half: number): void {
+  if (Math.max(Math.abs(b.x0 - cx), Math.abs(b.x1 - cx)) > half + 20 || Math.max(Math.abs(b.z0 - cz), Math.abs(b.z1 - cz)) > half + 20) return;
+  const L = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) || 1, ax = (b.x1 - b.x0) / L, az = (b.z1 - b.z0) / L;
+  // Across, at least a little apart on a small sheet; the ends turned out by as much.
+  const w = Math.max(b.half * s, 2.2 * u), nx = -az * w, nz = ax * w, flare = w * 0.8;
+  const x0 = X(b.x0), z0 = Z(b.z0), x1 = X(b.x1), z1 = Z(b.z1);
+  g.fillStyle = '#c9b48a';
+  g.beginPath(); g.moveTo(x0 + nx, z0 + nz); g.lineTo(x1 + nx, z1 + nz); g.lineTo(x1 - nx, z1 - nz); g.lineTo(x0 - nx, z0 - nz); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = Math.max(1, 1.2 * u);
+  for (const side of [1, -1]) {
+    const ox = nx * side, oz = nz * side, fx = (ox / w) * flare, fz = (oz / w) * flare;
+    g.beginPath();
+    g.moveTo(x0 + ox + fx - ax * flare, z0 + oz + fz - az * flare);
+    g.lineTo(x0 + ox, z0 + oz); g.lineTo(x1 + ox, z1 + oz);
+    g.lineTo(x1 + ox + fx + ax * flare, z1 + oz + fz + az * flare);
+    g.stroke();
+  }
 }

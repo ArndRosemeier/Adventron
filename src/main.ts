@@ -335,7 +335,7 @@ export async function start(b: Boot): Promise<void> {
     const townAt = (x: number, z: number) => terrain.towns.find((t) => t.near(x, z, 0));
     // (Their feet on the town's floors and steps where there are any, else on the ground; never through a house's wall,
     // only in at its door.)
-    const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => townAt(x, z)?.stand(x, z) ?? terrain.height(x, z), (x, z, r) => !!townAt(x, z)?.solid(x, z, r));
+    const people = new PeopleBodies(view.stage, view.renderer, seed, (x, z) => townAt(x, z)?.stand(x, z) ?? terrain.bridges.deckTop(x, z) ?? terrain.height(x, z), (x, z, r) => !!townAt(x, z)?.solid(x, z, r));
     // Everyone who lives in each: the hand-made people and those made from the other houses, worked out only near the
     // hero (app/peopleNear.ts).
     const residents = setting.cast || setting.inhabitants?.length ? new PeopleNear(seed, terrain.towns, setting, {
@@ -694,6 +694,7 @@ export async function start(b: Boot): Promise<void> {
       heroAt: () => ({ x: player.walker.pos.x, z: player.walker.pos.z, yaw: player.walker.yaw }),
       signs: () => places,
       roadLines: () => terrain.roads.roads,
+      bridges: () => terrain.bridges.list,
     });
     // The minimap: the land round the hero on the map's own parchment, turning with the camera; the homes of the
     // people one can meet ride its rim as studs while they lie beyond it.

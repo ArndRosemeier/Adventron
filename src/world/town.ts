@@ -6,6 +6,7 @@
 import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
+import type { Bridges } from './bridges';
 import { Things } from '@futuremagic/things';
 import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef } from '../setting/contract';
@@ -84,12 +85,15 @@ export class Town {
   /** The setting's inn (its taproom laid out and dressed); none: the inn stays shut. */
   readonly inn: InnDef | undefined;
   private readonly landHeight: (x: number, z: number) => number;
+  /** The land's bridges (its streets' among them): their decks are floors too. */
+  private readonly decks: () => Bridges;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
     this.plan = plan ?? townPlanOf(decision, t);
     this.homes = t.setting.homes;
     this.inn = t.setting.inn;
     this.landHeight = t.height.bind(t);
+    this.decks = () => t.bridges;
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
     for (const s of this.plan.streets) {
       const b = polyBounds(s.pts);
@@ -333,15 +337,16 @@ export class Town {
   }
 
   /**
-   * The highest step or porch floor at (x, z) (world y), the quay and the piers too, an open building's floor and its
-   * stairs' treads, or null where there is none. With the feet at `y` (world), an upper storey's floor once they are up
+   * The highest step or porch floor at (x, z) (world y), the quay and the piers too, a bridge's deck, an open building's
+   * floor and its stairs' treads, or null where there is none. With the feet at `y` (world), an upper storey's floor once they are up
    * the stairs (`floorIn`).
    */
   stand(x: number, z: number, y?: number): number | null {
     // (The piers reach out past the town's raster.)
     const quay = this.harbourFloor(x, z);
     if (!this.near(x, z, 0)) return quay;
-    let top: number | null = quay;
+    const deck = this.decks().deckTop(x, z, y);
+    let top: number | null = quay === null ? deck : deck === null ? quay : Math.max(quay, deck);
     for (const b of this.buildingsNear(x, z)) {
       const reach = Math.max(b.hu, b.hv) + 4;
       if (Math.abs(x - b.cx) > reach || Math.abs(z - b.cz) > reach) continue;
