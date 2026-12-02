@@ -43,6 +43,13 @@ const ROOM_GLOW_TOP = new Color(0.7, 0.58, 0.45);
 const ROOM_GLOW_FLOOR = new Color(0.36, 0.31, 0.26);
 /** The light a room's inside faces get however far from its windows (materials/building.ts ROOM_LIGHT.fill), and how much more at night in a lamplit room. */
 const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 1.1;
+/**
+ * The sun's shadow's push along each face's normal (m), a texel or so, against acne. Under a low sun a face's push
+ * moves its sample along the light the more the lower it is (5 cm up from the floor is ~30 cm along a 10° sun): the
+ * shadow stood off the feet and a wall's foot was sunlit under it (the smithy's back wall at 9:00). So it eases off
+ * as the sun sinks, to a share of it at the horizon.
+ */
+const NORMAL_BIAS = 0.02 * SHADOW_EXTENT / 60, NORMAL_BIAS_LOW = 0.35;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
@@ -143,7 +150,7 @@ export class SkyView extends SkyRig {
     sc.left = -SHADOW_EXTENT; sc.right = SHADOW_EXTENT; sc.top = SHADOW_EXTENT; sc.bottom = -SHADOW_EXTENT;
     sc.near = 1; sc.far = SHADOW_EXTENT * 12;
     sc.updateProjectionMatrix();
-    sun.shadow.normalBias = 0.02 * SHADOW_EXTENT / 60;
+    sun.shadow.normalBias = NORMAL_BIAS;
     this.movers = opts.moverShadow === false ? null : new MoverShadow(sun);
     this.update(0, null);
   }
@@ -249,6 +256,7 @@ export class SkyView extends SkyRig {
   /** The game's own light on top of the open sky's: fog and mist, under water, windows, rooms, below ground. */
   protected override local(dt: number, L: SkyLight): void {
     const dark = this.dark, indoors = dark >= 0.5, wx = this.weather, sun = this.sunDir;
+    this.sun.shadow.normalBias = NORMAL_BIAS * (NORMAL_BIAS_LOW + (1 - NORMAL_BIAS_LOW) * smoothstep(0.1, 0.5, sun[1]));
     if (this.indoors || this.underwater) (this.stars.material as { opacity: number }).opacity = 0;
     const fog = FOG.color.value;
     fog.setRGB(...L.fogColor);
