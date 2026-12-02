@@ -100,8 +100,11 @@ export class Speech {
       // Only those seen: on the screen, and not behind a wall.
       if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && this.behindWall(p.x, p.y + OVER_HEAD * 0.75, p.z); }
       // (Their body too, not only the air over their head: one standing below the camera's view has their words nowhere.)
+      // (In front of the camera: projected from behind it, a point comes out mirrored onto the screen, and with the
+      // depth the renderer keeps its depth alone does not tell, so the words of one behind the camera showed in front.)
+      const front = this.at.set(p.x, p.y + BODY_MID, p.z).applyMatrix4(this.camera.matrixWorldInverse).z < 0;
       const body = this.at.set(p.x, p.y + BODY_MID, p.z).project(this.camera);
-      const seen = !b.hidden && body.z <= 1 && Math.abs(body.x) <= 1 && Math.abs(body.y) <= 1;
+      const seen = front && !b.hidden && body.z <= 1 && Math.abs(body.x) <= 1 && Math.abs(body.y) <= 1;
       const v = this.at.set(p.x, p.y + OVER_HEAD, p.z).project(this.camera);
       if (!seen || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
@@ -113,7 +116,7 @@ export class Speech {
     }
     // The hero's head on screen, and the chat's box: others' words keep off both.
     const hp = this.hero?.();
-    const head = hp ? this.at.set(hp.x, hp.y + OVER_HEAD * 0.8, hp.z).project(this.camera) : null;
+    const head = hp && this.at.set(hp.x, hp.y + OVER_HEAD * 0.8, hp.z).applyMatrix4(this.camera.matrixWorldInverse).z < 0 ? this.at.set(hp.x, hp.y + OVER_HEAD * 0.8, hp.z).project(this.camera) : null;
     const hx = head && head.z <= 1 ? ((head.x + 1) / 2) * innerWidth : NaN, hy = head ? ((1 - head.y) / 2) * innerHeight : NaN;
     const clear = KEEP_CLEAR.map((q) => document.querySelector(q)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r && r.width > 0)
       .map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
