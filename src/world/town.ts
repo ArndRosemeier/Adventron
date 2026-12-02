@@ -6,8 +6,9 @@
 import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
-import { quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
-import type { Hydrology } from './hydro';
+import { crossedWater, quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
+import type { RoadNet } from './roads';
+import { emptyWater, type Hydrology } from './hydro';
 import { Things } from '@futuremagic/things';
 import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layStalls, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
 import type { HomesDef, InnDef, MarketDef } from '../setting/contract';
@@ -53,6 +54,7 @@ export type TownGround = (typeof TownGround)[keyof typeof TownGround];
 const DOORSTEP = 3.5;
 /** Raster cell size, metres. */
 export const TOWN_RASTER = 1;
+const WET = emptyWater();
 /** How far beyond a body's reach a building's ground cell is looked for (m, `againstBuilding`). */
 const BUILDING_CELL_SLACK = 0.8;
 /** The cell (m) by which `walled` tells what lies within a town wall (its line is a few metres thick anyway). */
@@ -92,6 +94,8 @@ export class Town {
   private readonly hydro: Hydrology;
   /** The land's bridges (its streets' among them): their decks are floors too. */
   private readonly decks: () => Bridges;
+  /** The land's roads (the tracks over the water from here among them). */
+  private readonly net: () => RoadNet;
 
   constructor(readonly decision: TownSite, t: Terrain, plan?: TownPlan) {
     this.plan = offDroppedQuay(plan ?? townPlanOf(decision, t), t.hydro);
@@ -101,6 +105,7 @@ export class Town {
     this.landHeight = t.height.bind(t);
     this.decks = () => t.bridges;
     this.hydro = t.hydro;
+    this.net = () => t.roads;
     let [x0, z0, x1, z1] = polyBounds(this.plan.farmEdge);
     for (const s of this.plan.streets) {
       const b = polyBounds(s.pts);
@@ -324,6 +329,17 @@ export class Town {
     const h = this.plan.harbour!;
     this.rings ??= quayRings(h, this.quayGaps());
     return this.rings.some((r) => pointInPoly(r, x, z));
+  }
+
+  /** Whether (x, z) is in a brook or river (or within `margin` m of it) where no bridge carries one over: no one walks there. */
+  unbridged(x: number, z: number, margin = 0): boolean {
+    return crossedWater(this.hydro, x, z, WET, margin).river && this.decks().deckTop(x, z) === null;
+  }
+
+  /** The tracks laid over the water from this settlement to its farmland across (world/settle.ts `crossingsOf`), x, z pairs. */
+  crossingWays(): number[][] {
+    const id = `road:bridge:${this.decision.id}`;
+    return this.net().roads.filter((d) => d.id === id || d.id.startsWith(`${id}#`)).map((d) => d.pts.filter((_, i) => i % 3 !== 1));
   }
 
   /** A harbour town's quay paving and piers' decks at (x, z) (world y), null off them (S2). */

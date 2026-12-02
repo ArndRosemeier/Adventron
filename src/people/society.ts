@@ -309,7 +309,7 @@ export class Society implements World {
       }
     }
     this.square = this.things.find({ area: squareOf(town.decision.id) }).map((t) => t.id);
-    this.ways = new TownWays(town.plan);
+    this.ways = new TownWays(town.plan, { wading: town.unbridged.bind(town), ways: town.crossingWays() });
     const residents = new Map<string, Resident>();
     for (const d of inhabitants) {
       const b = d.home.town === town.decision.id ? homeBuilding(town.plan, d.home) : undefined;

@@ -106,6 +106,8 @@ const OFF_FACE = 0.35;
 const LEAN_MOST = 0.95, ROCK_REACH = 1.6;
 /** How far along a cave's face (m), either way, a climber under a roof or a shelf looks for where the way up is free. */
 const ASIDE_MOST = 1.2;
+/** A floor this little under the ground (a deck's end let into the road) is still the floor one walks on, m. */
+const FLUSH = 0.08;
 /** How far off a cave's face (m) a climber hangs by the hands from a ledge's lip that juts out over it. */
 const HANG_MOST = 1.6;
 /** In a cave the pull-up looks for the top up to this far in past the face (m). */
@@ -202,7 +204,7 @@ export class Walker {
   /** Whether a built floor at (x, z) stands over the height field there (one walks on it, not on the land below). */
   private onFloor(x: number, z: number): boolean {
     const f = this.world.floor?.(x, z) ?? null;
-    return f !== null && f >= this.world.height(x, z);
+    return f !== null && f >= this.world.height(x, z) - FLUSH;
   }
 
   /** How deep the body is in a wall at (x, z), feet at y (m; 0: clear): its radius less the widest that is clear there. */
@@ -314,7 +316,8 @@ export class Walker {
         // over it (a bridge's deck over a brook's steep bank).
         // Steep is steep whichever way one goes up it (no zigzag up a cliff): the ground's own slope there. Up a face
         // twice as steep as is walked, no slant at all (else a long traverse at a gentle slant still crept up a cliff).
-        const hf = this.world.height(nx, nz) - this.world.height(p.x, p.z);
+        // (From a deck over that bank: the rise from the deck, not from the bank under it.)
+        const hf = this.world.height(nx, nz) - Math.max(this.world.height(p.x, p.z), this.onFloor(p.x, p.z) ? p.y : -Infinity);
         if (run > 1e-6 && hf > 0 && (hf / run > this.spec.maxSlope || (hf / run > this.spec.maxSlope * 0.25 ? this.groundSlope(nx, nz) > this.spec.maxSlope : hf > run * 0.02 && this.groundSlope(nx, nz) > this.spec.maxSlope * 2)) && this.world.rockSurface(nx, p.y, nz) === null && !this.onFloor(nx, nz)) return false;
       }
       p.x = nx; p.z = nz;

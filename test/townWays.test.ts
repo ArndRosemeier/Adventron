@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rng } from '@futuremagic/core';
+import { polyCentroid } from '@futuremagic/settlement';
 import { startLand } from './startLand';
-import { TownWays, alongWay, wayLength } from '../src/world/townWays';
+import { TownWays, alongWay, pointToSeg, wayLength } from '../src/world/townWays';
 import { toLocalOf, toWorldOf } from '../src/world/furnish';
 
 const { terrain } = startLand();
@@ -37,4 +38,42 @@ test('the ways out of doors go round every house and paddock, from before a door
     }
     assert.deepEqual(wrong, []);
   }
+});
+
+/** Whether (x, z) lies on one of `town`'s streets. */
+function onStreet(town: NonNullable<ReturnType<typeof terrain.town>>, x: number, z: number): boolean {
+  return town.plan.streets.some((st) => {
+    for (let k = 0; k + 3 < st.pts.length; k += 2) if (pointToSeg(x, z, st.pts[k], st.pts[k + 1], st.pts[k + 2], st.pts[k + 3]) < st.width / 2) return true;
+    return false;
+  });
+}
+
+test('no way out of doors wades a brook or river: over the water only on a bridge', () => {
+  const wrong: string[] = [];
+  let wet = 0, asked = 0;
+  for (const town of terrain.towns) {
+    const ways = new TownWays(town.plan, { wading: town.unbridged.bind(town), ways: town.crossingWays() }), rng = new Rng(5);
+    // Before the doors, and out on the fields (the farmland across a brook among them).
+    const spots = [
+      ...town.plan.buildings.map((b) => toWorldOf(b, 0, -b.hv - 1.4)),
+      ...town.plan.furlongs.map((f) => polyCentroid(f)),
+    ].filter(([x, z]) => !town.solid(x, z, 0.4) && !town.unbridged(x, z));
+    for (let k = 0; k < 40 && spots.length > 1; k++) {
+      const [ax, az] = spots[rng.int(0, spots.length - 1)], [bx, bz] = spots[rng.int(0, spots.length - 1)];
+      const way = ways.clear(ways.route(ax, az, bx, bz)), L = wayLength(way);
+      asked++;
+      for (let d = 1; d < L - 1; d += 0.5) {
+        const p = alongWay(way, d);
+        // (In the water, not brushing its edge; and not on a street of the town's own plan that runs through it, the one
+        // way there is: that is the layout's to mend, not the ways'.)
+        if (town.unbridged(p.x, p.z, -0.25) && !onStreet(town, p.x, p.z)) { wrong.push(`${town.decision.id} (${ax.toFixed(0)}, ${az.toFixed(0)}) -> (${bx.toFixed(0)}, ${bz.toFixed(0)}) wades at ${d.toFixed(1)} m`); break; }
+      }
+      if (ways.legWet(ax, az, bx, bz)) wet++;
+    }
+  }
+  assert.ok(wet > 0, 'some of the ways asked for have water between their ends');
+  // The start town's not at all; elsewhere a house or field the water cuts off that no track over it could be laid to
+  // (none found a bridge) is still waded to: rare, and the layout's to mend.
+  assert.deepEqual(wrong.filter((w) => w.startsWith('town:start ')), []);
+  assert.ok(wrong.length <= asked * 0.03, `${wrong.length} of ${asked} ways wade:\n${wrong.join('\n')}`);
 });

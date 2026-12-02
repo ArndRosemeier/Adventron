@@ -20,6 +20,26 @@ const CELL = 8;
 /** Ways round a house go by points this far out from its corners (m), clear of the walls with room to turn. */
 const ROUND = 0.9;
 
+/** A way round the water is looked for within this of its ends (m), over at most this many metre squares. */
+const DRY_REACH = 120, DRY_CELLS = 100000;
+/** The eight steps on the grid, each with its length. */
+const STEPS8: readonly (readonly [number, number, number])[] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+
+/** A metre of street through the water counts for this many on dry ground: walked only where there is no dry way round. */
+const WADE_COST = 25;
+const pairKey = (a: number, b: number): number => Math.min(a, b) * 0x100000 + Math.max(a, b);
+
+/** A way is looked at for water every this many m, and not within this of its ends (a door, a spot by the bank). */
+const WET_STEP = 0.5, WET_ENDS = 0.6;
+
+/** The water a settlement's ways keep out of, and the ways over it besides its streets. */
+export interface WaysWater {
+  /** Whether (x, z) is in a brook or river where no bridge carries one over it. */
+  wading(x: number, z: number, margin: number): boolean;
+  /** Ways laid over the water from the settlement (x, z pairs), walked as its streets are. */
+  readonly ways?: readonly (readonly number[])[];
+}
+
 interface Seg {
   readonly a: number;
   readonly b: number;
@@ -34,7 +54,11 @@ export class TownWays {
   /** The houses as ways must go round them: each one's walls (and the posts before its door) in its own frame. */
   private readonly houses: readonly HouseBox[];
 
-  constructor(plan: TownPlan) {
+  /** Where no one walks: a brook or river with no bridge over it (none: no water to keep out of). */
+  private readonly wetAt: ((x: number, z: number, margin: number) => boolean) | null;
+
+  constructor(plan: TownPlan, water?: WaysWater) {
+    this.wetAt = water?.wading ?? null;
     this.houses = plan.buildings.map(houseBox);
     this.paddocks = plan.props.flatMap((p) => (p.kind === 'fence' ? [p.posts.flatMap((v, i) => (i % 3 === 1 ? [] : [v]))] : []));
     this.fences = paddockFences(plan);
@@ -53,12 +77,20 @@ export class TownWays {
     };
     const ends: { n: number; street: number; half: number }[] = [];
     const segOf: number[] = [];
-    plan.streets.forEach((s, si) => {
+    // The streets, and the tracks laid out over the water from the settlement (its farmland across a brook).
+    const ways = [...plan.streets, ...(water?.ways ?? []).map((pts) => ({ pts, width: 3, closed: false }))];
+    ways.forEach((s, si) => {
       const n = s.pts.length >> 1;
       if (n < 2) return;
       const ids = Array.from({ length: n }, (_, i) => node(s.pts[i * 2], s.pts[i * 2 + 1]));
-      for (let i = 0; i + 1 < n; i++) { this.link(ids[i], ids[i + 1]); segOf.push(si); }
-      if (s.closed) { this.link(ids[n - 1], ids[0]); segOf.push(si); }
+      // (A street through the water where no bridge carries it is walked only where there is no other way: a brook is not waded for a shorter way.)
+      const link = (a: number, b: number) => {
+        if (this.legWet(...this.pointAt(a), ...this.pointAt(b), 0)) this.wading.add(pairKey(a, b));
+        this.link(a, b);
+        segOf.push(si);
+      };
+      for (let i = 0; i + 1 < n; i++) link(ids[i], ids[i + 1]);
+      if (s.closed) link(ids[n - 1], ids[0]);
       else ends.push({ n: ids[0], street: si, half: s.width / 2 }, { n: ids[n - 1], street: si, half: s.width / 2 });
     });
     // A street that ends against another (a lane off a road) joins it where it meets it.
@@ -70,6 +102,13 @@ export class TownWays {
         this.link(e.n, m);
       }
     }
+  }
+
+  /** The street links through the water (`pairKey`), and what a metre of one counts for against a dry one. */
+  private readonly wading = new Set<number>();
+
+  private cost(a: number, b: number): number {
+    return this.wading.size && this.wading.has(pairKey(a, b)) ? WADE_COST : 1;
   }
 
   private pointAt(n: number): [number, number] {
@@ -125,6 +164,13 @@ export class TownWays {
     return way.slice();
   }
 
+  /** Whether the way from (ax, az) to (bx, bz) (`route`) still goes through the water somewhere: no dry way there. */
+  wades(ax: number, az: number, bx: number, bz: number): boolean {
+    const way = this.route(ax, az, bx, bz);
+    for (let i = 2; i < way.length; i += 2) if (this.legWet(way[i - 2], way[i - 1], way[i], way[i + 1])) return true;
+    return false;
+  }
+
   /** The nearest point on any street to (x, z), where a way from there steps onto it (null: no streets). */
   streetPoint(x: number, z: number): { x: number; z: number } | null {
     const on = this.streetNear(x, z);
@@ -137,7 +183,7 @@ export class TownWays {
    */
   routeLength(ax: number, az: number, bx: number, bz: number): number {
     const on = this.streetNear(ax, az), off = this.streetNear(bx, bz), straight = Math.hypot(bx - ax, bz - az);
-    if (!on || !off || straight <= on.d + off.d) return straight;
+    if (!on || !off || (straight <= on.d + off.d && !this.legWet(ax, az, bx, bz))) return straight;
     if (on.seg === off.seg) return on.d + Math.hypot(off.x - on.x, off.z - on.z) + off.d;
     const S = this.segs[on.seg], G = this.segs[off.seg];
     let best = Infinity;
@@ -160,7 +206,7 @@ export class TownWays {
       if (d0 !== dist[u]) continue;
       const [ux, uz] = this.pointAt(u);
       for (const v of this.adj[u]) {
-        const [vx, vz] = this.pointAt(v), d = d0 + Math.hypot(vx - ux, vz - uz);
+        const [vx, vz] = this.pointAt(v), d = d0 + Math.hypot(vx - ux, vz - uz) * this.cost(u, v);
         if (d < dist[v]) { dist[v] = d; heap.push(d, v); }
       }
     }
@@ -181,9 +227,45 @@ export class TownWays {
     const key = `${x},${z}`;
     if (this.onStreet.has(key)) return this.onStreet.get(key)!;
     const near = this.nearestSeg(x, z);
-    this.onStreet.set(key, near);
-    return near;
+    // Onto the street by dry ground: across the water, the nearest street on this side of it instead.
+    const dry = near && this.legWet(x, z, near.x, near.z) ? this.nearestDry(x, z) ?? near : near;
+    this.onStreet.set(key, dry);
+    return dry;
   }
+
+  /** The nearest point on any segment that (x, z) reaches without wading (null: none does). */
+  private nearestDry(x: number, z: number): ReturnType<TownWays['nearestSeg']> {
+    let best: ReturnType<TownWays['nearestSeg']> = null;
+    this.segs.forEach((_, i) => {
+      const n = this.nearestSeg(x, z, (k) => k === i);
+      if (n && (!best || n.d < best.d) && !this.legWet(x, z, n.x, n.z)) best = n;
+    });
+    return best;
+  }
+
+  /** Whether the way from (ax, az) to (bx, bz) goes through water no bridge carries it over (a body's breadth at its ends let off). */
+  legWet(ax: number, az: number, bx: number, bz: number, ends = WET_ENDS): boolean {
+    if (!this.wetAt) return false;
+    const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / WET_STEP);
+    if (L < 1e-6 || (L <= 2 * ends && ends > 0)) return false;
+    for (let k = 0; k <= n; k++) {
+      const s = (k / n) * L;
+      if (s < ends || s > L - ends) continue;
+      const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
+      if (this.wetCell(x, z)) return true;
+    }
+    return false;
+  }
+
+  /** `wetAt` by the quarter metre, each point asked once. */
+  private wetCell(x: number, z: number): boolean {
+    const i = Math.round(x * 4), j = Math.round(z * 4), key = (i + 0x1000000) * 0x2000000 + (j + 0x1000000);
+    let w = this.wetCells.get(key);
+    if (w === undefined) this.wetCells.set(key, (w = this.wetAt!(i / 4, j / 4, 0)));
+    return w;
+  }
+
+  private readonly wetCells = new Map<number, boolean>();
 
   /**
    * `way` (out of doors) with every leg that would cut through a house or a paddock's fence, or brush it, taken round
@@ -236,6 +318,12 @@ export class TownWays {
 
   /** Whether the leg from (ax, az) to (bx, bz) keeps clear of every house's walls and fence but those in `skip`. */
   private open(ax: number, az: number, bx: number, bz: number, skip: readonly number[] = []): boolean {
+    if (!this.dryOpen(ax, az, bx, bz, skip)) return false;
+    return !this.legWet(ax, az, bx, bz);
+  }
+
+  /** `open` as the houses and fences have it, the water left out. */
+  private dryOpen(ax: number, az: number, bx: number, bz: number, skip: readonly number[]): boolean {
     const g = this.grid(), stamp = ++this.stamp;
     const i0 = Math.floor((Math.min(ax, bx) - g.x0) / CELL), i1 = Math.floor((Math.max(ax, bx) - g.x0) / CELL);
     const j0 = Math.floor((Math.min(az, bz) - g.z0) / CELL), j1 = Math.floor((Math.max(az, bz) - g.z0) / CELL);
@@ -391,9 +479,70 @@ export class TownWays {
   }
 
   private find(ax: number, az: number, bx: number, bz: number): number[] {
+    return this.wetLegsRound(this.alongStreets(ax, az, bx, bz));
+  }
+
+  /** `way` with each leg that still goes through the water (no street reached dry, no way along them over it) taken round it by dry ground, where there is a way round. */
+  private wetLegsRound(way: number[]): number[] {
+    if (!this.wetAt) return way;
+    const out = [way[0], way[1]];
+    for (let i = 2; i < way.length; i += 2) {
+      const ax = out[out.length - 2], az = out[out.length - 1], bx = way[i], bz = way[i + 1];
+      const round = this.legWet(ax, az, bx, bz) ? this.dryRound(ax, az, bx, bz) : null;
+      out.push(...(round ?? [bx, bz]));
+    }
+    return dedupe(out);
+  }
+
+  /**
+   * The shortest way from (ax, az) to (bx, bz) over dry ground and the bridges (A* on the metre grid, then pulled straight):
+   * the points after (ax, az), null where none is found within DRY_REACH m round them.
+   */
+  private dryRound(ax: number, az: number, bx: number, bz: number): number[] | null {
+    const x0 = Math.floor(Math.min(ax, bx) - DRY_REACH), z0 = Math.floor(Math.min(az, bz) - DRY_REACH);
+    const nx = Math.ceil(Math.max(ax, bx) + DRY_REACH) - x0, nz = Math.ceil(Math.max(az, bz) + DRY_REACH) - z0;
+    const cell = (x: number, z: number) => Math.floor(x - x0) + Math.floor(z - z0) * nx;
+    const s = cell(ax, az), g = cell(bx, bz), gi = g % nx, gj = Math.floor(g / nx);
+    const dist = new Float32Array(nx * nz).fill(Infinity), prev = new Int32Array(nx * nz).fill(-1), heap = new MinHeap();
+    const h = (c: number) => Math.hypot((c % nx) - gi, Math.floor(c / nx) - gj);
+    dist[s] = 0;
+    heap.push(h(s), s);
+    const done = new Uint8Array(nx * nz);
+    let seen = 0;
+    while (heap.size && seen < DRY_CELLS) {
+      const u = heap.pop();
+      if (u === g) break;
+      if (done[u]) continue;
+      done[u] = 1;
+      seen++;
+      const ui = u % nx, uj = Math.floor(u / nx);
+      for (const [di, dj, c] of STEPS8) {
+        const vi = ui + di, vj = uj + dj;
+        if (vi < 0 || vj < 0 || vi >= nx || vj >= nz) continue;
+        const v = vi + vj * nx, d = dist[u] + c;
+        // (The ends may stand at the water's edge.)
+        if (d >= dist[v] || (v !== g && this.wetCell(x0 + vi + 0.5, z0 + vj + 0.5))) continue;
+        dist[v] = d; prev[v] = u; heap.push(d + h(v), v);
+      }
+    }
+    if (prev[g] < 0) return null;
+    const cells: number[] = [];
+    for (let c = prev[g]; c !== s && c >= 0; c = prev[c]) cells.unshift(x0 + (c % nx) + 0.5, z0 + Math.floor(c / nx) + 0.5);
+    const pts = [ax, az, ...cells, bx, bz], out: number[] = [];
+    // Pulled straight: from each point on to the furthest it reaches dry.
+    for (let i = 0; i < pts.length / 2 - 1; ) {
+      let j = pts.length / 2 - 1;
+      while (j > i + 1 && this.legWet(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], 0)) j--;
+      out.push(pts[j * 2], pts[j * 2 + 1]);
+      i = j;
+    }
+    return out;
+  }
+
+  private alongStreets(ax: number, az: number, bx: number, bz: number): number[] {
     const on = this.streetNear(ax, az), off = this.streetNear(bx, bz);
     const straight = Math.hypot(bx - ax, bz - az);
-    if (!on || !off || straight <= on.d + off.d) return [ax, az, bx, bz];
+    if (!on || !off || (straight <= on.d + off.d && !this.legWet(ax, az, bx, bz))) return [ax, az, bx, bz];
     const out = [ax, az, on.x, on.z];
     if (on.seg !== off.seg) {
       // Dijkstra from the two ends of the start's segment (entered where one steps onto it) to those of the goal's,
@@ -418,14 +567,28 @@ export class TownWays {
         done[u] = 1;
         const [ux, uz] = this.pointAt(u);
         for (const v of this.adj[u]) {
-          const [vx, vz] = this.pointAt(v), d = dist[u] + Math.hypot(vx - ux, vz - uz);
+          const [vx, vz] = this.pointAt(v), d = dist[u] + Math.hypot(vx - ux, vz - uz) * this.cost(u, v);
           if (d < dist[v]) { dist[v] = d; prev[v] = u; heap.push(d, v); }
         }
       }
       // The goal's segment entered from whichever end comes out shorter.
       const ends = [G.a, G.b].map((g) => { const [x, z] = this.pointAt(g); return { g, d: dist[g] + Math.hypot(x - off.x, z - off.z) }; });
       const last = ends[0].d <= ends[1].d ? ends[0].g : ends[1].g;
-      if (dist[last] === Infinity) return [ax, az, bx, bz];
+      if (dist[last] === Infinity) {
+        // The goal's street not reached from the start's (no street joins them): along the streets to the crossing nearest
+        // the goal, then over the open ground (round the water if there is any between).
+        if (!this.wetAt) return [ax, az, bx, bz];
+        let best = -1, bd = Infinity;
+        for (let v = 0; v < n; v++) {
+          if (dist[v] === Infinity) continue;
+          const [x, z] = this.pointAt(v), e = Math.hypot(x - bx, z - bz);
+          if (e < bd) { bd = e; best = v; }
+        }
+        if (best < 0 || bd >= straight) return [ax, az, bx, bz];
+        for (let v = best, chain: number[] = []; ; v = prev[v]) { chain.unshift(v); if (prev[v] < 0) { for (const c of chain) out.push(...this.pointAt(c)); break; } }
+        out.push(bx, bz);
+        return dedupe(out);
+      }
       const chain: number[] = [];
       for (let v = last; v >= 0; v = prev[v]) chain.unshift(v);
       for (const v of chain) out.push(...this.pointAt(v));
