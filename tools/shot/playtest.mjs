@@ -125,11 +125,29 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
         return { y: r(w.y), ground: r(g.terrain.height(w.x, w.z)), foot: Number.isFinite(foot) ? r(foot) : null, clip: g.player.hero.clip ?? '' };
       }).catch(() => null);
       // Each speech bubble on screen: whose (`speech-p:<id>`, `speech-hero`), its words and its box.
-      const bubbles = await page.evaluate(() => [...document.querySelectorAll('[id^="speech-"]')].map((e) => {
-        const r = e.getBoundingClientRect(), st = getComputedStyle(e);
-        if (r.width < 1 || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return null;
-        return { who: e.id.replace(/^speech-(p:)?/, ''), text: (e.textContent ?? '').trim().slice(0, 80), box: [r.x, r.y, r.width, r.height].map(Math.round) };
-      }).filter(Boolean)).catch(() => []);
+      // (With where Speech put its speaker, `at` and `ndc`, where the body is drawn, `where`, where the game has them,
+      // `drawnAt`, and `at` projected here, `atPx`: to tell a wrong place from a wrong camera.)
+      const bubbles = await page.evaluate(() => {
+        const g = window.game, cam = g?.player?.camera;
+        cam?.updateMatrixWorld();
+        const px = (x, y, z) => {
+          if (!cam) return null;
+          const m = cam.matrixWorldInverse.elements, pr = cam.projectionMatrix.elements;
+          const vx = m[0] * x + m[4] * y + m[8] * z + m[12], vy = m[1] * x + m[5] * y + m[9] * z + m[13], vz = m[2] * x + m[6] * y + m[10] * z + m[14];
+          const cx = pr[0] * vx + pr[4] * vy + pr[8] * vz + pr[12], cy = pr[1] * vx + pr[5] * vy + pr[9] * vz + pr[13], cw = pr[3] * vx + pr[7] * vy + pr[11] * vz + pr[15];
+          return cw <= 0 ? 'behind' : [Math.round((cx / cw * 0.5 + 0.5) * innerWidth), Math.round((1 - (cy / cw * 0.5 + 0.5)) * innerHeight)];
+        };
+        const r3 = (p) => p ? [p.x, p.y, p.z].map((v) => +v.toFixed(1)) : null;
+        return [...document.querySelectorAll('[id^="speech-"]')].map((e) => {
+          const r = e.getBoundingClientRect(), st = getComputedStyle(e);
+          if (r.width < 1 || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return null;
+          const who = e.id.replace(/^speech-(p:)?/, ''), at = e.dataset.at?.split(',').map(Number) ?? null;
+          let where = null, drawnAt = null;
+          try { where = r3(g.people?.where?.(who)); } catch { /* none */ }
+          try { drawnAt = r3(g.peopleNear?.drawnAt?.(who)); } catch { /* none */ }
+          return { who, text: (e.textContent ?? '').trim().slice(0, 80), box: [r.x, r.y, r.width, r.height].map(Math.round), opacity: +(+st.opacity).toFixed(2), at, ndc: e.dataset.ndc ?? null, atPx: at ? px(at[0], at[1] + 1, at[2]) : null, where, drawnAt };
+        }).filter(Boolean);
+      }).catch(() => []);
       // How the picture is lit, measured: mean brightness and colour (0..255), the share near black and near white,
       // and red over green (a red cast reads above ~1.5). For dark or tinted rooms without looking at the picture.
       const light = await page.screenshot({ type: 'png', timeout: TIMEOUT }).then((png) => page.evaluate(async (b64) => {
