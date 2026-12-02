@@ -142,13 +142,14 @@
   border: 7px solid transparent; border-top-color: rgba(239, 227, 204, .94); border-bottom: 0;
 }
 
-/* Names over heads (app/nameTags.ts): small, on a soft dark ground so they read on sand and awnings alike; a stranger's
-   title in italics, a creature's in its con. */
+/* Names over heads (app/nameTags.ts): small, on a soft dark ground so they read on sand and awnings alike; what one
+   does under the name, smaller; a creature's name in its con. */
 .name-tag {
   white-space: nowrap; font-family: 'EB Garamond', Georgia, serif; font-size: 15px; font-weight: 600; line-height: 1.15;
   padding: 0 6px 1px; border-radius: 4px; background: rgba(22, 15, 10, .5);
   color: #fbf4e6; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); letter-spacing: .02em;
   will-change: transform, opacity;
 }
-.name-tag.stranger { font-style: italic; color: #f1e6cf; }
+.name-tag { text-align: center; }
+.name-tag .what { font-size: 12px; font-weight: 400; font-style: italic; color: #e8cf8a; line-height: 1.1; }
 .name-tag.creature { font-variant: small-caps; }

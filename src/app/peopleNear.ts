@@ -189,7 +189,7 @@ export class PeopleNear {
   drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null { return this.nearest?.drawnAt(id) ?? null; }
 
   /** Each person drawn within `r` of (x, z), of every settlement shown: their settlement's people with them (see Residents.drawnNear). */
-  drawnNear(x: number, z: number, r: number, each: (of: Residents, def: InhabitantDef, knowsHero: boolean) => void): void {
+  drawnAround(x: number, z: number, r: number, each: (of: Residents, def: InhabitantDef, adventures: boolean) => void): void {
     for (const s of this.all) if (s.ready && s.residents) { const of = s.residents; of.drawnNear(x, z, r, (def, k) => each(of, def, k)); }
   }
 

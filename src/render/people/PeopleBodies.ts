@@ -41,6 +41,8 @@ export type PeopleState = Omit<BodyState, 'act'> & {
 
 interface Shown {
   readonly ch: Character;
+  /** The head's bone, found once (null: none). */
+  headBone?: Object3D | null;
   readonly place: Group;
   readonly body: PersonBody;
   readonly full: ActorsPose;
@@ -498,9 +500,12 @@ export class PeopleBodies {
    * its feet the top of its head is as posed (lower sitting, bent or lying; m).
    */
   where(id: string): { x: number; y: number; z: number; head?: number } | null {
-    const s = this.shown.get(id), p = s?.body.place;
-    if (!p || !s.place.visible) return null;
-    const bone = s.ch.object.getObjectByName('head');
+    const s = this.shown.get(id);
+    if (!s || !s.place.visible) return null;
+    // (Where it is drawn this frame, eased between the places worked out every few frames: what is put over the head,
+    // a name or words, follows it smoothly rather than in steps.)
+    const p = s.place.position;
+    const bone = (s.headBone ??= s.ch.object.getObjectByName('head') ?? null);
     const head = bone ? bone.getWorldPosition(this.headAt).y - s.place.getWorldPosition(this.feetAt).y + HEAD_TOP : undefined;
     return { x: p.x, y: p.y, z: p.z, ...(head !== undefined ? { head } : {}) };
   }

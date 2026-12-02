@@ -364,6 +364,7 @@ export const cast: CastDef = {
     ],
   },
   trades,
+  overHead: { trades: ['smith', 'innkeeper', 'merchant', 'priest', 'reeve', 'herbalist', 'guard'], adventurer: 'Adventurer' },
   buildings: {
     smithy: 'smith', inn: 'innkeeper', temple: 'keeper', 'hall:reeve': 'reeve', 'hall:harbourmaster': 'harbourmaster', bakery: 'baker', mill: 'miller',
     'stable:carter': 'carter', farmhouse: 'farmer', 'workshop:warehouse': 'porter', 'workshop:fisher': 'fisher', 'workshop:herbalist': 'herbalist',
