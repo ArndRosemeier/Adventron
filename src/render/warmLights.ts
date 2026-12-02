@@ -45,6 +45,8 @@ const FILL = 8;
 /** The fill's colour in a room: the eye, settled in the lamplight, sees it warm but not orange (the lamps' own colour,
  *  on brown wood, made a taproom read deep red: red 2.5 times green, measured over the picture); outside the lamps'. */
 const FILL_COLOR = 0xffd9b8, WARM = 0xffa860;
+/** A room's fires and lamps as that eye sees them: still warm, less orange than from the dark street. */
+const ROOM_FIRE_COLOR = 0xffc08c;
 const FILL_REACH = 9;
 const FILL_UP = 0.3;
 /** The shadow torch's cube map side (texels) and reach (m). */
@@ -166,12 +168,13 @@ export class WarmLights {
         const l = this.lights[i]!, n = ranked[i - 1];
         if (!n || n.score <= 0) { l.intensity = 0; continue; }
         l.position.set(n.s.x, n.s.y, n.s.z);
+        l.color.setHex(ROOM_FIRE_COLOR);
         l.intensity = (n.s.power ?? FIRE) * Math.min(1, (n.score - next) / (n.score * HAND_OVER_SHARE)) * this.flicker(n.s);
       }
       return;
     }
     this.lights[0]!.distance = LIGHT_REACH;
-    this.lights[0]!.color.setHex(WARM);
+    for (const l of this.lights) l.color.setHex(WARM);
     const near = closest([...(glow > 0 ? this.doors.filter((d) => d.roll < share) : []), ...this.fires], cam, WARM_LIGHTS + 1);
     this.setLights(this.lights, near, DOOR * glow, false);
   }

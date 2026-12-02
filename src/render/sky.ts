@@ -38,11 +38,11 @@ const SHELTER_EXPOSURE_CAP = 0.8;
 /** Seen from a lamplit room at night, the share of the moon's, the sky's and the haze's light left (the rest the eye, open to the lamps, does not take in). */
 const SHELTER_NIGHT = 0.35;
 /** A lamplit room's own glow at night: its strength (the hemisphere fill's) and colour from above and below, warm but not red. */
-const ROOM_GLOW = 0.9;
+const ROOM_GLOW = 1.1;
 const ROOM_GLOW_TOP = new Color(0.7, 0.58, 0.45);
 const ROOM_GLOW_FLOOR = new Color(0.36, 0.31, 0.26);
 /** The light a room's inside faces get however far from its windows (materials/building.ts ROOM_LIGHT.fill), and how much more at night in a lamplit room. */
-const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 0.75;
+const ROOM_FILL = 0.05, ROOM_GLOW_WALLS = 1.1;
 /** The world is large: fog thinner than Scale's city. */
 const FOG_SCALE = 0.28;
 /** Metres up to the clouds: they pass overhead as you travel, and their shadows fall where they are. */
