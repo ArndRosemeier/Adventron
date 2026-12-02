@@ -147,7 +147,7 @@ for (const scene of SCENES.filter((s) => !only || only.test(s.name))) {
           try { drawnAt = r3(g.peopleNear?.drawnAt?.(who)); } catch { /* none */ }
           return { who, text: (e.textContent ?? '').trim().slice(0, 80), box: [r.x, r.y, r.width, r.height].map(Math.round), opacity: +(+st.opacity).toFixed(2), at, ndc: e.dataset.ndc ?? null, atPx: at ? px(at[0], at[1] + 1, at[2]) : null, where, drawnAt };
         }).filter(Boolean);
-      }).catch(() => []);
+      }).catch((e) => [{ error: String(e?.message ?? e).slice(0, 200) }]);
       // How the picture is lit, measured: mean brightness and colour (0..255), the share near black and near white,
       // and red over green (a red cast reads above ~1.5). For dark or tinted rooms without looking at the picture.
       const light = await page.screenshot({ type: 'png', timeout: TIMEOUT }).then((png) => page.evaluate(async (b64) => {
