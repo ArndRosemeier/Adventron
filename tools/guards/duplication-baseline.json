@@ -506,5 +506,9 @@
   {
     "key": "same name: adventron/app/journalBook.ts#opened + adventron/app/stallWindow.ts#opened",
     "reason": "Both override BodyWindow's opened() hook (app/window.ts): each window fills its own body when it opens."
+  },
+  {
+    "key": "idiom: [.r .x .z] in adventron/app/campSites.ts + adventron/sim/camps.ts + adventron/world/layout.ts + adventron/world/terrain.ts",
+    "reason": "A round place (centre x, z and radius r) tested or widened where it is used: a camp's ground, a site's margin, the layout's clearings; each reads three fields of its own shape, nothing to fold."
   }
 ]
