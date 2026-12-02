@@ -261,6 +261,9 @@ export class Residents {
       if (spot && left < ONTO_SPOT) act = actAt(w.act, spot);
     } else if (spot) {
       act = actAt(w.act, spot);
+    } else if (w.activity === 'held') {
+      // (Held by raiders: on their knees where they are kept, bound; src/render/captives.ts the stake and the fire.)
+      act = { id: w.act, posture: w.posture, x: w.x, y: w.y, z: w.z, yaw: w.yaw };
     }
     // Seen: near enough the hero to be in view (a body this far off is never moved in one step while seen).
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
