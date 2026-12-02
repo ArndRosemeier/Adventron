@@ -52,9 +52,9 @@ export class LocalChat {
       }
       if (e.repeat || document.querySelector('.shade.open')) return;
       if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); this.input.focus(); return; }
-      // In a talk the number keys pick what to say.
-      if (this.root.classList.contains('talking') && /^Digit[1-9]$/.test(e.code)) {
-        const pick = this.picks[Number(e.code.slice(5)) - 1];
+      // In a talk the number keys pick what to say (0 the tenth).
+      if (this.root.classList.contains('talking') && /^Digit[0-9]$/.test(e.code)) {
+        const pick = this.picks[(Number(e.code.slice(5)) + 9) % 10];
         if (pick) { e.preventDefault(); e.stopImmediatePropagation(); pick(); }
       }
     }, true);
@@ -103,7 +103,7 @@ export class LocalChat {
   /** What the hero can say in a talk (null: not in one). Each is a click or its number key. */
   showChoices(options: readonly { readonly label: string; readonly pick: () => void }[] | null): void {
     this.choices.replaceChildren(...(options ?? []).map((o, i) => {
-      const b = el('button', { type: 'button' }, el('span', { textContent: `${i + 1}.` }), o.label);
+      const b = el('button', { type: 'button' }, el('span', { textContent: `${(i + 1) % 10}.` }), o.label);
       b.addEventListener('click', () => { o.pick(); b.blur(); });
       return b;
     }));

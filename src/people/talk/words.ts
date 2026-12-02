@@ -159,6 +159,7 @@ export function readings(predicates: readonly string[]): ((language: unknown, ra
   const rules: [RegExp, () => object | null][] = [
     [/\b(what (do|did) you do|what('?s| is) your (work|trade|craft)|keeps? you busy|for a living|what are you doing)\b/, () => ({ function: 'social', topic: 'activity' })],
     [/\b(who are you|your name|what are you called)\b/, () => ({ function: 'social', topic: 'identity' })],
+    [/\b(how are you|how do you (do|fare)|how('?s| is) (it going|life|things)|(are you|keeping) well|how have you been)\b/, () => ({ function: 'social', topic: 'wellbeing' })],
     [/\b(goblins?|wolf|wolves|bandits?|trolls?|undead|foes?|beasts?|monsters?|danger|trouble)\b/, () => (talked('foes_at') ? free('foes_at', ['foe', 'place']) : null)],
     [/\b(weather|rain(ing|ed|s)?|storms?|sunny|wet)\b/, () => (talked('weather_at') ? free('weather_at', ['place', 'kind']) : null)],
     [/\b(news|what'?s new|heard anything|anything happen|strangers?|newcomers?)\b/, () => (talked('stranger_at') ? free('stranger_at', ['who', 'place']) : null)],

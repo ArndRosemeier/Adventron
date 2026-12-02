@@ -579,6 +579,10 @@ export class HeroTalk {
   /** The hero types `text` at `t`: read by the bounded parser; what it cannot read, the person did not follow. */
   hear(text: string, t: number): Said {
     this.talks.at(t);
+    // Typed as one of the things on offer ("How are you keeping?"): that one.
+    const plain = (x: string) => x.toLowerCase().replace(/[^a-z ]+/g, '').replace(/\s+/g, ' ').trim();
+    const offered = this.topics(t).find((o) => plain(o.label) === plain(text));
+    if (offered) return this.choose(offered, t);
     const asked = errand(text, this.talks.talk.seek ?? [], this.talks.askable());
     if (asked) return this.errand(asked, t);
     let act: Act;

@@ -21,6 +21,8 @@ const TICK = 18;
 const PASS = 3.2;
 /** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */
 const TALK_NEAR = 4, TALK_FAR = 7;
+/** Someone this far above or below the hero is on another storey (m). */
+const STOREY = 2.2;
 /** The hero walking this far from where a talk began ends it (m). */
 const WALK_OFF = 1.5;
 /** The same words are not heard again within this many game minutes, from anyone. */
@@ -200,7 +202,8 @@ export class Voices {
     let best: string | null = null, bestD = TALK_NEAR;
     for (const id of s.residents.keys()) {
       const at = this.residents.standing(id);
-      if (!at || s.whereabouts(id, this.now).activity === 'sleep') continue;
+      // (Not through a floor: someone on the storey above or below is out of reach.)
+      if (!at || s.whereabouts(id, this.now).activity === 'sleep' || Math.abs(at.y - hero.y) > STOREY) continue;
       const d = Math.hypot(at.x - hero.x, at.z - hero.z);
       if (d < bestD) { best = id; bestD = d; }
     }
@@ -311,14 +314,14 @@ export class Voices {
    * For screenshots (`talk=<person>&topics=1,3`): the hero is put before `person` and talks with them, picking the
    * topics given (by their number) one after another. True once done (the person is drawn and the talk open).
    */
-  stage(person: string, topics: readonly string[], put: (x: number, z: number, yaw: number) => void): boolean {
+  stage(person: string, topics: readonly string[], put: (x: number, y: number, z: number, yaw: number) => void): boolean {
     const talks = this.current();
     const at = this.residents.standing(person);
     if (!talks || !at || !talks.society.residents.has(person)) return false;
     // Two metres before them, where they look (so in the same room or yard as they are), facing them.
     const yaw = talks.society.whereabouts(person, this.now).yaw;
     const x = at.x - Math.sin(yaw) * 2, z = at.z - Math.cos(yaw) * 2;
-    put(x, z, yawTowards(at.x - x, at.z - z));
+    put(x, at.y, z, yawTowards(at.x - x, at.z - z));
     this.heroAt = { x, y: at.y, z };
     if (this.hero) this.endTalk(false);
     this.openWith(talks, person);

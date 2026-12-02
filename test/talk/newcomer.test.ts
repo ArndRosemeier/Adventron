@@ -134,3 +134,15 @@ test('people do not say the same words one after another to the hero', () => {
     t += 2;
   }
 });
+
+test('typing one of the things on offer, or asking how they are, is understood', () => {
+  const s = society(), talks = new Talks(s, classic.talk!, 5);
+  const id = [...s.residents.keys()].find((x) => !('road' in s.residents.get(x)!.home))!;
+  const h = talks.withHero(id, T);
+  h.open(T);
+  const lost = new Set(Object.values(classic.talk!.lines).flatMap((l) => l.notFollowing ?? []));
+  for (const line of ['How are you keeping?', 'how are you', 'Are you well?']) {
+    const said = h.hear(line, T + 0.1);
+    assert.ok(said.moment !== 'notFollowing' && !lost.has(said.text), `${line}: "${said.text}"`);
+  }
+});
