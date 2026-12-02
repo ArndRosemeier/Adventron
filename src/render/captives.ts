@@ -16,7 +16,7 @@ import { flameMesh } from './materials/flame';
 /** Shown within this of the eye (m). */
 const NEAR = 140;
 /** The stake behind them (m). */
-const STAKE_BEHIND = 0.45;
+const STAKE_BEHIND = 0.6;
 /** Two held whose fires would be this near (m) share one. */
 const SHARED_FIRE = 8;
 /** The fire's flames, about its middle. */
@@ -66,6 +66,8 @@ export class CaptiveProps {
     stake.cylinder(0, -0.1, 0, 0.06, 1.45, 7, BuildingMat.Oak, WOOD);
     stake.box(0, 1.35, 0, 0.07, 0.1, 0.07, facing + 0.78, BuildingMat.Oak, CHAR);
     stake.cylinder(0, 0.5, 0, 0.08, 0.07, 9, BuildingMat.Thatch, ROPE);
+    // (And from it to their bound wrists.)
+    stake.box(fx * 0.25, 0.51, fz * 0.25, 0.025, 0.025, 0.4, facing, BuildingMat.Thatch, ROPE);
     // The fire: a ring of stones round three logs laid to a point, burning.
     const { x: cx, z: cz } = h.midst, cy = this.height(cx, cz);
     // (One fire to a camp: two held there share the one already burning.)
