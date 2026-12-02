@@ -227,7 +227,8 @@ export class Voices {
 
   /**
    * Who T would talk with now (their id), out of a talk: of those awake within reach and seen, the nearest in front of
-   * the hero (one beside or behind counts as if twice or three times as far: at a counter, its keeper before a passer-by).
+   * the hero (one beside or behind counts as if twice or three times as far), and a stall's keeper across its counter
+   * before a buyer at the hero's elbow.
    */
   talkable(): string | null {
     const s = this.talks?.society;
@@ -240,7 +241,9 @@ export class Voices {
       if (!at || s.whereabouts(id, this.now).activity === 'sleep' || Math.abs(at.y - hero.y) > STOREY) continue;
       const dx = at.x - hero.x, dz = at.z - hero.z, d = Math.hypot(dx, dz);
       if (d > TALK_NEAR) continue;
-      const ahead = d > 0.01 ? (dx * fx + dz * fz) / d : 1, score = d * (ahead > 0.6 ? 1 : ahead > 0 ? 2 : 3);
+      // (At a counter, its keeper before a buyer standing at it beside the hero.)
+      const ahead = d > 0.01 ? (dx * fx + dz * fz) / d : 1, keeper = ahead > 0.3 && s.dealsIn(id, this.now) ? 0.4 : 1;
+      const score = d * keeper * (ahead > 0.6 ? 1 : ahead > 0 ? 2 : 3);
       if (score < bestD && !this.walledOff(at)) { best = id; bestD = score; }
     }
     return best;
