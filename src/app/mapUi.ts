@@ -249,10 +249,10 @@ export class MapUi extends KeyWindow {
       const x = X(sg.x), z = Z(sg.z);
       if (x < -60 || z < -60 || x > size + 60 || z > size + 60) continue;
       if (sg.kind === 'home') {
-        // A ring of red ink and the name: where people one can meet live and work.
-        const r = 2 * k;
-        g.strokeStyle = '#a0281e'; g.lineWidth = (small ? 4 : 2.5) * Math.max(1, u);
-        g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.stroke();
+        // A small dot of red ink and the name: where people one can meet live and work.
+        const r = 0.8 * k;
+        g.fillStyle = '#a0281e';
+        g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.fill();
         if (!small) {
           g.font = `italic 600 ${Math.round(15 * Math.max(1, u))}px Georgia, serif`; g.fillStyle = '#7a1e16'; g.textAlign = 'left';
           write(sg.label, x + r + 4, z + 5, true);
