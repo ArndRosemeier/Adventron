@@ -407,8 +407,17 @@ export class Society implements World {
   dealsIn(id: string, t: number = this.time): WareDef | null {
     const stall = this.stalls.get(id), market = this.town.market;
     if (!stall || !market || !this.residents.has(id)) return null;
-    const v = this.people.get(id).now(t);
-    return v.activity === 'sell' && !v.walking ? wareOf(market, this.things.get(stall)) ?? null : null;
+    const v = this.people.get(id).now(t), x = this.things.get(stall);
+    if (v.walking) return null;
+    // At it keeping it, or turned from it a moment to greet or answer someone (the hero come to the counter).
+    const there = v.activity === 'sell' || (waresOut(t) && v.place.startsWith(`spot:${stall}|`)) || (waresOut(t) && this.nearStall(id, x, t));
+    return there ? wareOf(market, x) ?? null : null;
+  }
+
+  /** Is `id` standing at stall `x` (within a few steps of where its keeper stands) at `t`? */
+  private nearStall(id: string, x: Thing, t: number): boolean {
+    const w = this.whereabouts(id, t), s = this.placeOf(`spot:${x.id}|0|0`);
+    return Math.hypot(w.x - s.x, w.z - s.z) < 2.5;
   }
 
   /** The stall `id` keeps (its thing), if they keep one. */

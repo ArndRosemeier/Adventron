@@ -72,6 +72,8 @@ export class Voices {
   /** What travellers can have of the town's keepers (a room, mending): the game's, once it is up. */
   deals?: Dealings;
   private heroAt = { x: 0, y: 0, z: 0 };
+  /** Which way the hero faces (the walker's yaw: 0 faces −z). */
+  private heroYaw = 0;
 
   constructor(
     private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'>,
@@ -111,12 +113,13 @@ export class Voices {
   }
 
   /** Each frame, after the residents: who says what near the hero at game minute `t`. */
-  overhear(dt: number, t: number, hero: { x: number; y: number; z: number }): void {
+  overhear(dt: number, t: number, hero: { x: number; y: number; z: number }, yaw = this.heroYaw): void {
     this.chat.tick(dt);
     const talks = this.current();
     if (!talks) return;
     this.now = t;
     this.heroAt = hero;
+    this.heroYaw = yaw;
     const s = talks.society;
     const near: string[] = [];
     // In a talk, the one talked with is listened to: the rest of the town's chatter goes unheard.
@@ -222,18 +225,23 @@ export class Voices {
     if (talks && best) this.openWith(talks, best);
   }
 
-  /** Who T would talk with now (their id), out of a talk: the nearest awake within reach and seen. */
+  /**
+   * Who T would talk with now (their id), out of a talk: of those awake within reach and seen, the nearest in front of
+   * the hero (one beside or behind counts as if twice or three times as far: at a counter, its keeper before a passer-by).
+   */
   talkable(): string | null {
     const s = this.talks?.society;
     if (!s || this.hero) return null;
-    const hero = this.heroAt;
-    let best: string | null = null, bestD = TALK_NEAR;
+    const hero = this.heroAt, fx = -Math.sin(this.heroYaw), fz = -Math.cos(this.heroYaw);
+    let best: string | null = null, bestD = Infinity;
     for (const id of s.residents.keys()) {
       const at = this.residents.standing(id);
       // (Not through a floor: someone on the storey above or below is out of reach.)
       if (!at || s.whereabouts(id, this.now).activity === 'sleep' || Math.abs(at.y - hero.y) > STOREY) continue;
-      const d = Math.hypot(at.x - hero.x, at.z - hero.z);
-      if (d < bestD && !this.walledOff(at)) { best = id; bestD = d; }
+      const dx = at.x - hero.x, dz = at.z - hero.z, d = Math.hypot(dx, dz);
+      if (d > TALK_NEAR) continue;
+      const ahead = d > 0.01 ? (dx * fx + dz * fz) / d : 1, score = d * (ahead > 0.6 ? 1 : ahead > 0 ? 2 : 3);
+      if (score < bestD && !this.walledOff(at)) { best = id; bestD = score; }
     }
     return best;
   }

@@ -26,9 +26,9 @@ const SILVER: RGB[] = [[196, 202, 208], [170, 182, 192], [186, 190, 180]];
 const SMOKED: RGB[] = [[176, 120, 54], [160, 104, 44], [190, 136, 66]];
 const CRAB: RGB = [196, 70, 48];
 const DYES: RGB[] = [[64, 96, 150], [170, 52, 44], [70, 120, 74], [200, 166, 80], [126, 78, 120], [222, 214, 194], [110, 82, 60]];
-const LEATHER: RGB[] = [[110, 72, 44], [86, 58, 38], [132, 90, 56]];
+const LEATHER: RGB[] = [[110, 72, 44], [70, 48, 34], [150, 104, 62], [124, 60, 40], [60, 56, 50]];
 const HERB: RGB[] = [[84, 120, 60], [110, 134, 70], [128, 108, 74], [96, 140, 96]];
-const GLASS: RGB[] = [[110, 150, 120], [150, 110, 80], [120, 130, 160]];
+const GLASS: RGB[] = [[150, 196, 160], [206, 150, 96], [150, 170, 214], [196, 200, 170]];
 const CLAY: RGB[] = [[178, 96, 60], [160, 84, 52], [196, 120, 78], [140, 120, 100]];
 const LINEN: RGB = [230, 222, 200];
 const STEEL: RGB = [168, 176, 188];
@@ -39,35 +39,40 @@ type Point = Vec3;
 
 /**
  * A surface of revolution: `profile` (along its axis h, its radius r) turned round the axis, `n` sides; `point(h, r, θ)`
- * places a point. Closed at either end with a fan where the radius is not 0 there. Facing outwards.
+ * places a point. The profile is its outline in order, the outside on its left as h grows (up the outside of a bowl,
+ * over its rim and down its inside), so each face is drawn from the side it faces: a bowl's inside from within it.
+ * Closed at either end with a fan where the radius is not 0 there, unless the profile closes on itself (a coil).
  */
 function revolve(o: Out, point: (h: number, r: number, t: number) => Point, profile: readonly (readonly [number, number])[], n: number, mat: BuildingMat, c: RGB): void {
   const ring = (k: number) => Array.from({ length: n + 1 }, (_, j) => point(profile[k][0], profile[k][1], (j / n) * Math.PI * 2));
   const onAxis = (k: number) => point(profile[k][0], 0, 0);
   const rings = profile.map((_, k) => ring(k));
-  const mid = onAxis(Math.floor(profile.length / 2));
-  const panel = (p: Point[]) => {
-    // Its normal from the diagonals, turned away from the axis' middle.
+  const o0 = point(0, 0, 0), axis = v3norm(v3sub(point(1, 0, 0), o0));
+  const out = (t: number) => v3sub(point(0, 1, t), point(0, 0, t));
+  /** A face, its normal the one its corners make, turned to `want` (which way the outline says is out). */
+  const panel = (p: Point[], want: Point) => {
     let nn = v3cross(v3sub(p[2], p[0]), v3sub(p[p.length - 1], p[1]));
-    const m = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length, s[2] + q[2] / p.length] as Point, [0, 0, 0] as Point);
-    if (v3dot(nn, v3sub(m, mid)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+    if (v3dot(nn, want) < 0) nn = [-nn[0], -nn[1], -nn[2]];
     const nrm = v3norm(nn);
     const uv = p.map((q) => [q[0] + q[2], q[1]]);
     if (p.length === 4) o.quad(p.map((q) => [...q]), nrm, uv, mat, c);
     else o.tri(p.map((q) => [...q]), nrm, uv, mat, c);
   };
   for (let k = 0; k + 1 < rings.length; k++) {
+    const dh = profile[k + 1][0] - profile[k][0], dr = profile[k + 1][1] - profile[k][1];
     for (let j = 0; j < n; j++) {
       const a = rings[k][j], b = rings[k][j + 1], d = rings[k + 1][j + 1], e = rings[k + 1][j];
-      if (profile[k][1] === 0) panel([a, d, e]);
-      else if (profile[k + 1][1] === 0) panel([a, b, d]);
-      else panel([a, b, d, e]);
+      const r = out(((j + 0.5) / n) * Math.PI * 2), want: Point = [axis[0] * -dr + r[0] * dh, axis[1] * -dr + r[1] * dh, axis[2] * -dr + r[2] * dh];
+      if (profile[k][1] === 0) panel([a, d, e], want);
+      else if (profile[k + 1][1] === 0) panel([a, b, d], want);
+      else panel([a, b, d, e], want);
     }
   }
-  for (const k of [0, profile.length - 1]) {
+  const last = profile.length - 1, closed = profile[0][0] === profile[last][0] && profile[0][1] === profile[last][1];
+  for (const k of closed ? [] : [0, last]) {
     if (profile[k][1] === 0) continue;
-    const ctr = onAxis(k);
-    for (let j = 0; j < n; j++) panel([ctr, rings[k][j], rings[k][j + 1]]);
+    const ctr = onAxis(k), want: Point = k === 0 ? [-axis[0], -axis[1], -axis[2]] : axis;
+    for (let j = 0; j < n; j++) panel([ctr, rings[k][j], rings[k][j + 1]], want);
   }
 }
 
@@ -180,7 +185,7 @@ export function drawWares(o: Out, look: WareLook, left: number, seed: number): v
       for (let i = 0; i < n; i++) {
         const b = across(6, B0 + 0.3, B1 - 0.3)[i % 6], c = r.pick(HERB);
         if (i < 6) revolve(o, lying(-0.12, 0.09, b, 0.25 * ((i % 3) - 1)), [[-0.24, 0.015], [-0.1, 0.03], [0.1, 0.09], [0.24, 0.06], [0.27, 0]], 7, BuildingMat.Plaster, c);
-        else revolve(o, upright(0.17, 0, b + (i % 2 ? 0.07 : -0.07)), [[0, 0], [0, 0.055], [0.13, 0.055], [0.17, 0.02], [0.23, 0.02], [0.23, 0]], 8, BuildingMat.Glass, r.pick(GLASS));
+        else revolve(o, upright(0.17, 0, b + (i % 2 ? 0.07 : -0.07)), [[0, 0], [0, 0.055], [0.13, 0.055], [0.17, 0.02], [0.23, 0.02], [0.23, 0]], 8, BuildingMat.Plaster, r.pick(GLASS));
       }
       revolve(o, upright(-0.2, 0, B1 - 0.2), [[0, 0], [0, 0.07], [0.08, 0.11], [0.08, 0.09], [0.03, 0.06]], 10, BuildingMat.Plaster, CLAY[3]);
       break;
@@ -205,7 +210,7 @@ export function drawWares(o: Out, look: WareLook, left: number, seed: number): v
       const n = shown(left, 8);
       for (let i = 0; i < Math.min(3, n); i++) {
         // A coil: a flat ring of rope.
-        revolve(o, upright(0.12, i * 0.045, -0.85), [[0, 0.06], [0.045, 0.06], [0.045, 0.16], [0, 0.16]], 12, BuildingMat.Plaster, ROPE);
+        revolve(o, upright(0.12, i * 0.045, -0.85), [[0, 0.16], [0.045, 0.16], [0.045, 0.06], [0, 0.06], [0, 0.16]], 12, BuildingMat.Plaster, ROPE);
       }
       for (let i = 0; i < Math.min(4, Math.max(0, n - 2)); i++) {
         const b = -0.45 + i * 0.07;

@@ -1009,7 +1009,7 @@ export async function start(b: Boot): Promise<void> {
       if (residents && !params.bodies) { people.heroStands(w.pos.x, w.pos.y, w.pos.z); people.seenFrom(dt, view.camera.position.x, view.camera.position.z, view.camera); }
       // (Flying, the settlements under the camera live, as the hero's do on foot.)
       residents?.update(dt, hours() * 60, view.sky.dayMinutes > 0 ? 24 / view.sky.dayMinutes : 0, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, player.flying ? view.camera.position : w.pos);
-      voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z });
+      voices?.overhear(dt, hours() * 60, { x: w.pos.x, y: w.pos.y, z: w.pos.z }, w.yaw);
       if (staging && voices?.stage(staging, params.topics, (x, y, z, yaw) => player.teleport(x, y, z, yaw))) staging = null;
       drawThings(view.camera.position.x, view.camera.position.z, dt, w.pos);
       part('farm animals');

@@ -8,6 +8,7 @@ import { market } from '../src/setting/classic/market';
 import { homes } from '../src/setting/classic/homes';
 import { homeCatalogue, stallsOf } from '../src/world/furnish';
 import { dealStalls, leftShare, lotsOf, payOut, purseOf, sellOne, waresOut, type Stallholder } from '../src/people/stalls';
+import { Talks } from '../src/people/talk/talks';
 import { Society } from '../src/people/society';
 import { Character } from '../src/game/character';
 import { buy, offerFor, priceOf, sell } from '../src/game/deals';
@@ -124,6 +125,12 @@ test('a keeper of the start town stands at their stall in the market\'s hours an
   s.advance(1440 + 10.5 * 60);
   assert.equal(s.dealsIn('pip')?.id, 'bread');
   assert.equal(s.dealerFor('bread')?.id, 'pip');
+  // Spoken to at her counter, she turns to the hero: she is still at her stall, its wares hers to show.
+  const h = new Talks(s, classic.talk!, 5).withHero('pip', s.now);
+  h.open(s.now);
+  assert.equal(s.whereabouts('pip', s.now).activity, 'greet');
+  assert.equal(s.dealsIn('pip')?.id, 'bread', 'greeting the hero at her counter');
+  assert.ok(h.topics(s.now).length > 0);
   s.advance(1440 + 23 * 60);
   assert.equal(s.dealsIn('pip'), null, 'packed up at night');
 });
