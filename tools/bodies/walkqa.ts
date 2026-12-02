@@ -60,6 +60,9 @@ async function main(): Promise<void> {
     let frames = 0, skate = 0, skateFrames = 0, worstSkate = 0, under = 0, lagSum = 0, lagMax = 0, faceOff = 0, back = 0, moving = 0, ms = 0, snaps = 0, worstSnap = 0;
     const prevFoot: (number[] | null)[] = [null, null];
     let prevRot: Float32Array | null = null;
+    // Cadence: foot strikes (a foot coming down) while moving, the ground covered then, and the clip's own speed.
+    let strikes = 0, movingT = 0, covered = 0, dataSpeed = 0;
+    const down = [false, false];
     let prevRaw: Float32Array | null = null, rawSnaps = 0;
     let lastJumps = body.matcher.jumps;
     const snapWhere = new Map<string, number>();
@@ -91,6 +94,9 @@ async function main(): Promise<void> {
           worstSkate = Math.max(worstSkate, v);
         }
         prevFoot[k] = [...w, low ? 1 : 0];
+        const pl = body.matcher.planted(k);
+        if (pl && !down[k] && st.want) strikes++;
+        down[k] = pl;
       }
       // snaps (per update; scaled by dt)
       if (prevRot) {
@@ -111,6 +117,7 @@ async function main(): Promise<void> {
       prevRaw = Float32Array.from(body.matcher.pose.rotations);
       const lag = Math.hypot(p.x - st.x, p.z - st.z); lagSum += lag; lagMax = Math.max(lagMax, lag);
       const vx = (p.x - px) / dt, vz = (p.z - pz) / dt, sp = Math.hypot(vx, vz);
+      if (frames > 1 && st.want) { movingT += dt; covered += sp * dt; dataSpeed += body.matcher.speed() * body.size * dt; }
       if (frames > 1 && sp > 0.5) {
         moving++;
         const dir = Math.atan2(vx, vz), off = Math.abs(Math.atan2(Math.sin(dir - p.yaw), Math.cos(dir - p.yaw)));
@@ -137,7 +144,7 @@ async function main(): Promise<void> {
       for (let t = 0; t < leg.pause; t += DT) step({ x, y: 0, z, yaw, want: null, way, seen: true });
     }
     const top = [...clips.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `${n.replace('walk locomotion ', '')} ${(100 * c / frames).toFixed(0)}%`).join(', ');
-    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}  crouched ${low} (lowest ${(lowest * 100).toFixed(0)}% ${lowWhat})`); continue; }
+    if (process.env.SUM) { console.log(`${sc.name.padEnd(30)} jumps ${String(body.matcher.jumps - jumps0).padStart(3)}  skate ${(skate * 100).toFixed(1).padStart(5)} cm  lag ${(lagSum / frames).toFixed(2)}/${lagMax.toFixed(2)}  face ${(faceOff / Math.max(1, moving) * 57.3).toFixed(0)}deg back ${back}  snaps ${snaps}  crouched ${low} (lowest ${(lowest * 100).toFixed(0)}% ${lowWhat})  pace ${(covered / Math.max(1e-6, movingT)).toFixed(2)} m/s (clip ${(dataSpeed / Math.max(1e-6, movingT)).toFixed(2)})  steps ${(strikes / Math.max(1e-6, movingT)).toFixed(2)}/s`); continue; }
     console.log(`\n== ${sc.name}`);
     console.log(`  skate: ${skateFrames} foot-frames >0.25 m/s on the ground, ${(skate * 100).toFixed(1)} cm total, worst ${worstSkate.toFixed(2)} m/s; under ground ${(under * 100).toFixed(1)} cm`);
     console.log(`  snaps: ${snaps} bone-frames over data p99.9, worst ${worstSnap.toFixed(1)} rad/s; jumps ${(body.matcher.jumps - jumps0)} in ${(frames * DT * every).toFixed(1)} s`);
