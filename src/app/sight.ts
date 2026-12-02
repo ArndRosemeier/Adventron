@@ -28,6 +28,24 @@ export function behindWall(eye: { readonly x: number; readonly y: number; readon
   return false;
 }
 
+/** The step of `solidBetween`'s look along a line (m), each look half that wide. */
+const LINE_STEP = 0.2;
+const LINE_FROM = new Vector3();
+
+/**
+ * Whether `solid` stands anywhere between `a` and `b` but within `ends` (m) of either end (a talk's camera and the
+ * talkers' heads; the hero and whoever they would talk to): looked at every LINE_STEP right up to the ends, unlike
+ * `behindWall`, so a wall close to either is found. At `level` (world y) all along when given (the storey).
+ */
+export function solidBetween(a: { readonly x: number; readonly y: number; readonly z: number }, b: { readonly x: number; readonly y: number; readonly z: number }, solid: Solid, ends = 0.3, level?: number): boolean {
+  const d = LINE_FROM.set(a.x, a.y, a.z).distanceTo(b);
+  for (let s = ends; s <= d - ends; s += LINE_STEP) {
+    const k = s / d;
+    if (solid(a.x + (b.x - a.x) * k, level ?? a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, LINE_STEP / 2)) return true;
+  }
+  return false;
+}
+
 /** A box on the screen (px). */
 export interface ScreenBox { l: number; r: number; t: number; b: number }
 

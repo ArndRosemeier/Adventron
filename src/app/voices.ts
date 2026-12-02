@@ -10,6 +10,7 @@ import type { Residents } from './residents';
 import type { Society } from '../people/society';
 import { Talks, type Among, type Dealings, type HeroTalk, type Said, type Topic } from '../people/talk/talks';
 import type { Speech } from './speech';
+import { solidBetween } from './sight';
 import type { LocalChat } from './chat';
 import { yawTowards } from '../game/walker';
 
@@ -77,8 +78,8 @@ export class Voices {
     private readonly speech: Speech,
     private readonly chat: LocalChat,
     private readonly heroWhere: () => { x: number; y: number; z: number },
-    /** The camera holds a talk's view of the one at `at` past `others` (on), or trails the hero again (off). */
-    private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[]) => void = () => {},
+    /** The camera holds a talk's view of `who`, at `at`, past `others` (on), or trails the hero again (off). */
+    private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[], who?: string) => void = () => {},
     /** The world round a talk: foes still about (x, z), and coins handed to the hero. */
     private readonly around: { readonly guarded?: (x: number, z: number) => boolean; readonly given?: (coins: number, from: string) => void } = {},
   ) {
@@ -229,9 +230,15 @@ export class Voices {
       // (Not through a floor: someone on the storey above or below is out of reach.)
       if (!at || s.whereabouts(id, this.now).activity === 'sleep' || Math.abs(at.y - hero.y) > STOREY) continue;
       const d = Math.hypot(at.x - hero.x, at.z - hero.z);
-      if (d < bestD) { best = id; bestD = d; }
+      if (d < bestD && !this.walledOff(at)) { best = id; bestD = d; }
     }
     return best;
+  }
+
+  /** Whether a wall, a rock or a floor stands between the hero's head and someone at `at` (their feet): nobody is talked to through one. */
+  private walledOff(at: { x: number; y: number; z: number }): boolean {
+    const h = this.heroAt, s = this.speech, eye = { x: h.x, y: h.y + 1.5, z: h.z }, them = { x: at.x, y: at.y + 1.5, z: at.z };
+    return !!s.floors?.(eye.x, eye.y, eye.z, at.x, at.y + 1, at.z) || (!!s.solid && solidBetween(eye, them, s.solid, 0.3, h.y + 1.2));
   }
 
   /** The hero greets `id` and the talk with them is open. */
@@ -249,7 +256,7 @@ export class Voices {
         const p = o === id ? null : this.residents.standing(o);
         if (p && Math.hypot(p.x - at.x, p.z - at.z) < EARSHOT) others.push(p);
       }
-      this.frame(true, at, others);
+      this.frame(true, at, others, id);
     }
     this.noted?.({ kind: 'met', who: id });
     this.heroSays('Good day.');

@@ -10,6 +10,7 @@ import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { clamp, damp } from '@futuremagic/core';
 import type { WalkIntent, WalkWorld } from '../game/walker';
 import { Keys } from '../input/controls';
+import { onScreen, solidBetween, type Floors, type Solid } from './sight';
 
 /** Turn rate of the A and D keys, rad/s. */
 const TURN = 2.6;
@@ -34,13 +35,23 @@ const LIFT_MOST = 0.8, LIFT_STEP = 0.1, LIFT_ENOUGH = 1.8;
 const SOFT_TURNS = [-0.17, -0.12, -0.08, -0.04, 0.04, 0.08, 0.12, 0.17], SOFT = 5.5;
 /** A talk's view (m): this far above the aim (about eye height, under a room's wall tops), and at least this far above the hero's head. */
 const TALK_UP = 0.3, TALK_OVER_HEAD = 0.1;
-/** The top of a hood or helmet above the head point (m), and how far a talk's view may rise to leave it out of the shot. */
-const TALK_HEAD_TOP = 0.15, TALK_RISE = 0.8;
+/** The heights tried over that (m), the first the best. */
+const TALK_HEIGHTS = [0, -0.3, 0.4];
+/** The head of the one talked to over the aim (their chest, m). */
+const TALK_HEAD = 0.5;
+/** The view looks this share of the way from the head of the one talked to towards the hero's: both in the frame, the one talked to nearer its middle. */
+const TALK_LOOK = 0.3;
+/** The camera keeps this far (m) from walls and rock; and the heads in its frame keep within these bounds of it (-1..1). */
+const TALK_CLEAR = 0.3, TALK_FRAME_X = 0.85, TALK_FRAME_LOW = -0.8, TALK_FRAME_HIGH = 0.85;
 /**
- * The shots tried for a talk, best first: back and to the right (m). Never straight behind: there the hero's
- * head (a hood, a helmet) fills the bottom middle of the frame.
+ * The shots tried for a talk, best first: back and to the right of the hero's head (m). Never straight behind: there
+ * the hero's head (a hood, a helmet) fills the bottom middle of the frame.
  */
-const TALK_SHOTS: readonly (readonly [number, number])[] = [[1.3, 0.45], [1.3, -0.45], [1.6, 0.7], [1.6, -0.7], [1.0, 0.8], [1.0, -0.8], [0.8, 0.45], [0.8, -0.45]];
+const TALK_SHOTS: readonly (readonly [number, number])[] = [[1.3, 0.45], [1.3, -0.45], [1.6, 0.7], [1.6, -0.7], [1.0, 0.8], [1.0, -0.8], [2.2, 0.9], [2.2, -0.9], [0.8, 0.45], [0.8, -0.45]];
+/** Then wider ones from beside the two, where over the shoulder is walled in: this far aside of between them (m), a little to the hero's side. */
+const TALK_WIDE = [2.4, 3.2, 4], TALK_WIDE_BACK = 0.8;
+/** What spoils a talk's shot: a wall between the camera and a head, a head out of the frame, the hero's head hiding the other's, someone between, a post or a counter on the way. */
+const TALK_HIDDEN = 100, TALK_OUT = 20, TALK_COVERED = 15, TALK_CROWDED = 10, TALK_GRAZED = 2;
 
 /** A held shot's distances from what it shows (m; the first the best), and its heights over its floor. */
 const SHOT_OFF = [2.2, 1.8, 2.7, 1.4], SHOT_UP = [1.9, 1.6, 2.2];
@@ -148,66 +159,71 @@ export class HeroCamera {
     };
   }
 
-  /** The cosine of half the frame's width, as an angle seen from the camera (a little beyond its edge). */
-  private get frameCos(): number {
-    const half = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
-    return Math.cos(Math.min(1.5, half + 0.1));
-  }
-
   /** In a talk: the camera holds the talk's view (`frameTalk`) instead of trailing. */
   private talking = false;
-  /** The talk's shot as chosen (back, side, how much is in the way), for checks. */
-  talkShot: { back: number; side: number; hits: number } | null = null;
+  /** The talk's shot as chosen (where the camera stands, what spoils it), for checks. */
+  talkShot: { eye: Vector3; cost: number } | null = null;
+  /** What hides one from sight (a house's wall, a rock, a trunk) and whether a floor lies between: a talk's view sees both talkers past them. */
+  solid: Solid | null = null;
+  floors: Floors | null = null;
 
   /**
-   * A talk's view (`on`): close over the hero's right shoulder and above the heads, looking at `at` (the
-   * one talked to, about chest high), so that neither people behind the hero (a room's drinkers), nor a
-   * counter in front, nor the posts of an open front hide them, and as few of `others` (the people about)
-   * as can be stand between. Off: trailing again as before.
+   * A talk's view (`on`): over the hero's shoulder at the one talked to (`at`, about chest high), else from beside
+   * the two, so that both heads are in the frame, the hero's not over the other's, with no wall, rock or floor
+   * between the camera and either head (never from inside a house or behind the speaker's), the camera itself clear of
+   * walls, and as few of `others` (the people about) as can be in between. No such place: trailing as before.
+   * Off: trailing again.
    */
   frameTalk(on: boolean, head: Vector3, at?: Vector3, others: readonly { x: number; z: number }[] = []): void {
-    this.talking = on && !!at;
-    if (!this.talking || !at) { this.trail(head, 0); return; }
+    this.talking = false;
+    this.talkShot = null;
+    if (!on || !at) { this.trail(head, 0); return; }
     const dx = at.x - head.x, dz = at.z - head.z, len = Math.hypot(dx, dz) || 1;
     const fx = dx / len, fz = dz / len;
-    // Over the right shoulder, else the shot least in the way of walls and posts: the fewest touched at
-    // the camera, on the way to the hero's head (short of it: the hero may stand against a wall), and on
-    // the near half of the way to the one talked to (a counter may stand in the far half).
-    const hits = (x: number, z: number): number => {
-      const wallHit = (px: number, pz: number, r: number) => (this.world.wall?.(px, pz, r) ? 1 : 0);
-      let n = wallHit(x, z, 0.3) * 3;
-      for (let t = 0.1; t < 0.75; t += 0.1) n += wallHit(x + (head.x - x) * t, z + (head.z - z) * t, 0.08) + wallHit(x + (at.x - x) * t * 0.6, z + (at.z - z) * t * 0.6, 0.08);
-      // Others between the camera and the one talked to, in the frame (some way in from its edge).
-      const ax = at.x - x, az = at.z - z, far = Math.hypot(ax, az);
-      for (const o of others) {
-        const ox = o.x - x, oz = o.z - z, d = Math.hypot(ox, oz);
-        if (d > 0.3 && d < far && (ax * ox + az * oz) / (far * d) > this.frameCos) n += 10;
-      }
-      return n;
-    };
-    let back = 0, side = 0, least = Infinity;
-    for (const [b, sd] of TALK_SHOTS) {
-      const n = hits(head.x - fx * b - fz * sd, head.z - fz * b + fx * sd);
-      if (n < least) { least = n; back = b; side = sd; }
-      if (!n) break;
-    }
-    this.talkShot = { back, side, hits: least };
-    const eye = new Vector3(head.x - fx * back - fz * side, Math.max(head.y + TALK_OVER_HEAD, at.y + TALK_UP), head.z - fz * back + fx * side);
+    const feet = head.y - HERO_EYE, level = feet + 1.2;
+    const theirHead = new Vector3(at.x, at.y + TALK_HEAD, at.z);
+    const look = theirHead.clone().lerp(head, TALK_LOOK);
+    look.y -= 0.15;
     const sight = this.world.sightSurface ?? this.world.rockSurface;
-    const clear = () => { const rock = sight(eye.x, eye.y, eye.z); return rock === null || rock >= 0.3; };
-    // Under a ceiling: down until clear of it.
-    for (let i = 0; i < 8 && !clear(); i++) eye.y -= 0.1;
-    // Up while the top of the hero's head (a hood, a helmet) is in the shot, as far as the room allows: from
-    // close behind, the head would fill the bottom of the frame.
-    const top = new Vector3(head.x, head.y + TALK_HEAD_TOP, head.z);
-    for (let i = 0; i < TALK_RISE / 0.1; i++) {
-      this.aimTalk(eye, at);
-      const p = top.clone().project(this.camera);
-      if (p.y < -1.05 || Math.abs(p.x) > 1.05) break;
-      eye.y += 0.1;
-      if (!clear()) { eye.y -= 0.1; break; }
+    const solid: Solid = this.solid ?? ((x, _y, z, r) => !!this.world.wall?.(x, z, r, feet));
+    const p = new Vector3();
+    const base = Math.max(head.y + TALK_OVER_HEAD, at.y + TALK_UP);
+    const spots: Vector3[] = [];
+    for (const [b, sd] of TALK_SHOTS) spots.push(new Vector3(head.x - fx * b - fz * sd, 0, head.z - fz * b + fx * sd));
+    const mx = (head.x + at.x) / 2 - fx * TALK_WIDE_BACK, mz = (head.z + at.z) / 2 - fz * TALK_WIDE_BACK;
+    for (const w of TALK_WIDE) for (const sd of [w, -w]) spots.push(new Vector3(mx - fz * sd, 0, mz + fx * sd));
+    let best: Vector3 | null = null, least = Infinity;
+    for (let i = 0; i < spots.length && least >= 1; i++) for (let j = 0; j < TALK_HEIGHTS.length; j++) {
+      const spot = spots[i], up = TALK_HEIGHTS[j];
+      const eye = new Vector3(spot.x, base + up, spot.z);
+      // The camera itself out of walls, rock and ground.
+      const rock = sight(eye.x, eye.y, eye.z);
+      if ((rock !== null && rock < TALK_CLEAR) || this.world.wall?.(eye.x, eye.z, TALK_CLEAR, feet) || eye.y < this.world.height(eye.x, eye.z) + 0.5) continue;
+      let cost = i * 0.3 + j * 0.2;
+      // Nothing that hides between it and either head.
+      if (solidBetween(eye, head, solid, 0.3, level) || this.floors?.(eye.x, eye.y, eye.z, head.x, feet, head.z)) cost += TALK_HIDDEN;
+      if (solidBetween(eye, theirHead, solid, 0.3, level) || this.floors?.(eye.x, eye.y, eye.z, at.x, feet, at.z)) cost += TALK_HIDDEN;
+      // Posts, counters and the like on the near half of the way (a counter may stand in the far half).
+      for (let t = 0.15; t < 0.6; t += 0.15) if (this.world.wall?.(eye.x + (at.x - eye.x) * t, eye.z + (at.z - eye.z) * t, 0.08, feet)) cost += TALK_GRAZED;
+      // Both heads in the frame, the hero's not over the other's.
+      this.aimTalk(eye, look);
+      const hero = onScreen(this.camera, p, head.x, head.y, head.z) ? p.clone() : null;
+      const them = onScreen(this.camera, p, theirHead.x, theirHead.y, theirHead.z) ? p.clone() : null;
+      const framed = (q: Vector3 | null) => !!q && Math.abs(q.x) <= TALK_FRAME_X && q.y >= TALK_FRAME_LOW && q.y <= TALK_FRAME_HIGH;
+      if (!framed(hero)) cost += TALK_OUT;
+      if (!framed(them)) cost += TALK_OUT;
+      if (hero && them && Math.abs(hero.x - them.x) < 0.2) cost += TALK_COVERED;
+      // Others between the camera and either talker, in the frame.
+      for (const o of others) for (const to of [at, head]) {
+        const ax = to.x - eye.x, az = to.z - eye.z, far = Math.hypot(ax, az), ox = o.x - eye.x, oz = o.z - eye.z, d = Math.hypot(ox, oz);
+        if (d > 0.3 && d < far - 0.3 && (ax * ox + az * oz) / (far * d) > Math.cos(0.12)) { cost += TALK_CROWDED; break; }
+      }
+      if (cost < least) { least = cost; best = eye; }
     }
-    this.aimTalk(eye, at);
+    if (!best) { this.trail(head, 0); return; }
+    this.talking = true;
+    this.talkShot = { eye: best, cost: least };
+    this.aimTalk(best, look);
   }
 
   private aimTalk(eye: Vector3, at: Vector3): void {

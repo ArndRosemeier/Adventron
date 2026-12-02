@@ -52,6 +52,7 @@
     "shot:fly": "node tools/shot/fly.mjs",
     "shot:freeze": "node tools/shot/freeze.mjs",
     "shot:rooms": "node tools/shot/rooms.mjs",
+    "shot:talkcam": "node tools/shot/talkcam.mjs",
     "shot:crowd": "node tools/shot/crowd.mjs",
     "shot:held": "node tools/shot/held.mjs",
     "shot:farm": "node tools/shot/farm.mjs"

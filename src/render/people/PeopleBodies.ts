@@ -209,6 +209,17 @@ function layFromHand(tool: Object3D, bone: Object3D, hand: 'hand_r' | 'hand_l', 
  * the nearer CUT_SHARE of it, while the camera is within CUT_REACH of the hero (the third-person view).
  */
 const CUT_NEAR = 1.25, CUT_SIDE = 0.45, CUT_SHARE = 0.8, CUT_REACH = 12;
+/** In a talk, nor one within CUT_SIDE of the line from the camera to the one talked to, over this share of it. */
+const CUT_TALK_SHARE = 0.85;
+
+/** Whether (x, z) is within CUT_SIDE of the line from the camera `v` to `to` over the nearer `share` of it (`to` within CUT_REACH). */
+function nearSightLine(v: { x: number; z: number }, to: { x: number; z: number }, x: number, z: number, share: number): boolean {
+  const dx = to.x - v.x, dz = to.z - v.z, L2 = dx * dx + dz * dz;
+  if (L2 < 1e-6 || L2 > CUT_REACH * CUT_REACH) return false;
+  const t = ((x - v.x) * dx + (z - v.z) * dz) / L2;
+  if (t <= 0 || t >= share) return false;
+  return Math.hypot(v.x + dx * t - x, v.z + dz * t - z) < CUT_SIDE;
+}
 
 export class PeopleBodies {
   readonly group = new Group();
@@ -477,17 +488,17 @@ export class PeopleBodies {
    * line from it to the hero over the nearer CUT_SHARE of the way (a drinker passing behind the hero's chair, or
    * one standing at the camera's place in a full taproom, hid the room).
    */
-  private inTheWay(x: number, z: number): boolean {
-    const v = this.viewer, h = this.hero;
+  private inTheWay(id: string, x: number, z: number): boolean {
+    const v = this.viewer, h = this.hero, tw = this.talkWith;
     if (!v) return false;
+    // In a talk, the one talked to is always seen, and anyone between the camera and them is not (a passer-by).
+    if (tw?.id === id) return false;
     if (Math.hypot(x - v.x, z - v.z) < CUT_NEAR) return true;
-    if (!h) return false;
-    const dx = h.x - v.x, dz = h.z - v.z, L2 = dx * dx + dz * dz;
-    if (L2 < 1e-6 || L2 > CUT_REACH * CUT_REACH) return false;
-    const t = ((x - v.x) * dx + (z - v.z) * dz) / L2;
-    if (t <= 0 || t >= CUT_SHARE) return false;
-    return Math.hypot(v.x + dx * t - x, v.z + dz * t - z) < CUT_SIDE;
+    return (!!h && nearSightLine(v, h, x, z, CUT_SHARE)) || (!!tw && nearSightLine(v, tw, x, z, CUT_TALK_SHARE));
   }
+
+  /** The one the hero talks with and where they stand (world), or null: they are always drawn, and nobody between them and the camera. */
+  talkWith: { id: string; x: number; z: number } | null = null;
 
   /** Whether a body standing at (x, y, z) (world) is in the camera's view. */
   private inView(x: number, y: number, z: number): boolean {
@@ -527,7 +538,7 @@ export class PeopleBodies {
     s.owed += dt;
     const first = !s.place.visible;
     if (first || !((++s.tick + s.phase) % every)) this.workOut(id, s, state, every, dt, first);
-    this.showBody(s, state, d, dt);
+    this.showBody(id, s, state, d, dt);
   }
 
   /** Works out person `id`'s body by all the time owed: where its pose and place go over the next `every` frames. */
@@ -562,7 +573,7 @@ export class PeopleBodies {
   }
 
   /** Person `id`'s body as shown this frame: eased toward what was last worked out, at the detail level its distance `d` asks. */
-  private showBody(s: Shown, state: PeopleState, d: number, dt: number): void {
+  private showBody(id: string, s: Shown, state: PeopleState, d: number, dt: number): void {
     s.since += dt;
     // (Worked out later than foreseen, as the budget allows: the place goes on the way it went rather than stand, up to
     // as far again; the pose holds.)
@@ -580,7 +591,7 @@ export class PeopleBodies {
     const cast = d < SHADOW_FAR + (s.shadow ? SHADOW_KEEP : 0);
     if (cast !== s.shadow) { s.shadow = cast; for (const m of s.casts) m.castShadow = cast; }
     // A body standing at the camera or in the line from it to the hero is not drawn: the view looks past it.
-    s.ch.object.visible = !this.inTheWay(x, z);
+    s.ch.object.visible = !this.inTheWay(id, x, z);
     // The eyes on what the head turned to (scene space: the world less the floating origin).
     const b = s.body;
     s.ch.lookAt(b.eyes ? s.eye.set(b.eyes.x - ORIGIN.at.x, b.eyes.y, b.eyes.z - ORIGIN.at.z) : null);

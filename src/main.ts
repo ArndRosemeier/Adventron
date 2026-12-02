@@ -567,7 +567,10 @@ export async function start(b: Boot): Promise<void> {
     // The local chat (A8) and the town heard in it (plan 3d): barks, people's talk, the hero's talks.
     let voices: Voices | null = null;
     const chat = new LocalChat({ paused: (on) => paused(on), typed: (text) => voices?.typed(text) });
-    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos, (on, at, others) => player.frameTalk(on, at?.x, at?.z, others), {
+    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos, (on, at, others, who) => {
+      player.frameTalk(on, at?.x, at?.z, others);
+      people.talkWith = on && at && who ? { id: who, x: at.x, z: at.z } : null;
+    }, {
       // One held at a camp is got out only once its takers there are dealt with (plan 5a).
       guarded: (x, z) => campLand.foesNear(x, z, GUARDED),
       // A house repaying the hero with coin: into the purse, with the coins' sound and a note of how much.
@@ -594,6 +597,8 @@ export async function start(b: Boot): Promise<void> {
       else if (n.kind === 'heard') noteDown({ kind: 'heard', who, text: n.text, ...(n.asked ? { about: n.asked } : {}), t });
       else noteDown({ kind: 'promised', who, about: n.said, text: n.text, t });
     };
+    // The talk's view sees both talkers past what hides one from sight, as the words do.
+    player.heroCam.solid = speech.solid;
     // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
     let staging = params.talk;
     // What the fights ask of the game.
@@ -704,7 +709,7 @@ export async function start(b: Boot): Promise<void> {
     const nameTags = new NameTags(view.camera, speech);
     nameTags.solid = speech.solid;
     // (The storey the eye is on is the hero's: a camera up under the taproom's beams is not upstairs. Flying, the camera's own.)
-    nameTags.floors = speech.floors = (ax, ay, az, bx, by, bz) => {
+    player.heroCam.floors = nameTags.floors = speech.floors = (ax, ay, az, bx, by, bz) => {
       const h = player.walker.pos;
       return !!settlements?.floorBetween(...(player.flying ? [ax, ay, az] as const : [h.x, h.y + 1, h.z] as const), bx, by, bz);
     };
