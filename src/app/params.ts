@@ -145,7 +145,7 @@ export const params = {
   /** Start just inside a building of the start town, facing in from its door: `room=inn` (the first of that kind: `smithy`, `inn`, ...), `room=12` (building 12). */
   room: q.get('room'),
   /** `shelter=0.35`: the share of the night sky's light seen from a lamplit room (render/sky.ts); `shelter=off` never shelters. */
-  /** `roomday=0.09,0.5,0.55`: the day's light thrown about a room, as shares of the sun's and the sky's and the people's fill (render/sky.ts ROOM_DAY). */
+  /** `roomday=0.18,1,1.1`: the day's light thrown about a room, as shares of the sun's and the sky's and the people's fill (render/sky.ts ROOM_DAY). */
   roomDay: q.get('roomday')?.split(',').map(Number) ?? null,
   shelter: q.get('shelter') === 'off' ? -1 : q.has('shelter') ? Number(q.get('shelter')) : null,
   /** Start in a talk (for screenshots): `talk=brannoc` before that person, talking; `topics=1,3` picked first (by their number). */

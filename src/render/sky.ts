@@ -45,9 +45,9 @@ const ROOM_GLOW_FLOOR = new Color(0.36, 0.31, 0.26);
  * By day, the light that comes in at a room's windows and door and is thrown about it (off the floor, the walls, the
  * tables): what its inside faces get from it, as a share of the sun's light and of the sky's (ROOM_LIGHT.bounce), and
  * the fill it gives the people and furniture in it (the hemisphere's). Without it the inn's taproom stood nearly black
- * at 9 in the morning with the sun outside (2026-12-02 review). `?roomday=sun,sky,fill` tunes them.
+ * at 9 in the morning with the sun outside (2026-12-02 review). `?roomday=sun,sky,fill` tunes them (0.09, 0.5, 0.55 read dim but brown on Arnd's PC; these, an ordinary day room).
  */
-export const ROOM_DAY = { sun: 0.09, sky: 0.5, fill: 0.55 };
+export const ROOM_DAY = { sun: 0.18, sky: 1, fill: 1.1 };
 const ROOM_DAY_TOP = new Color(0.85, 0.8, 0.72);
 const ROOM_DAY_FLOOR = new Color(0.45, 0.36, 0.28);
 /** The light a room's inside faces get however far from its windows (materials/building.ts ROOM_LIGHT.fill), and how much more at night in a lamplit room. */

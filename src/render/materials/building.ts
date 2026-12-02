@@ -6,14 +6,13 @@
  * coordinates are in metres and scaled per layer. Rain darkens and wets the walls and roofs.
  */
 import { BufferAttribute, BufferGeometry, Color, MeshPhysicalNodeMaterial, Sphere, Vector3, type Mesh } from 'three/webgpu';
-import { abs, attribute, dot, float, floor, fract, int, mix, normalMap, pow, round, sin, smoothstep, step, uniform, uniformArray, varying, vec2, vec3 } from 'three/tsl';
-import { WORLD } from '../origin';
+import { abs, attribute, fwidth, dot, float, floor, fract, int, mix, normalMap, pow, round, sin, smoothstep, step, uniform, uniformArray, varying, vec2, vec3 } from 'three/tsl';
 import { BuildingMat, INSIDE_LEVELS, INSIDE_LIGHT, type BuildingMesh } from '@futuremagic/settlement';
 import { CAVE_ROCK, defineKind, kindMesh } from '../materials';
 import { TOWN_TILE_METERS } from '../terrain/groundTextures';
 import { townTextureNodes } from './townGround';
 import { WEATHER, fogFactor } from './weather';
-import { floatsOf, sphereOf, type ReadyMesh } from '../../world/townMesh';
+import { floatsOf, sphereOf, windowRolls, type ReadyMesh } from '../../world/townMesh';
 import { inRenderGroup } from '../renderGroup';
 
 /**
@@ -73,7 +72,12 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   const dia = vec2(uvm.x.add(uvm.y), uvm.x.sub(uvm.y)).div(DIAMOND);
   const cell = floor(dia), f = fract(dia);
   const edge = abs(f.sub(0.5));
-  const leaded = smoothstep(0.5 - LEAD / DIAMOND, 0.5 - LEAD / DIAMOND / 3, edge.x.max(edge.y));
+  // Antialiased: the lead's edge softens by the panes' size on screen, and far off, where a pane is a few pixels,
+  // the lead goes over to its share of the window (it broke into dots and moire across a room).
+  const px = fwidth(dia).length();
+  const half = LEAD / DIAMOND;
+  const sharp = smoothstep(float(0.5 - half).sub(px), float(0.5 - half).add(px), edge.x.max(edge.y));
+  const leaded = mix(sharp, float(half * 4), smoothstep(0.12, 0.35, px));
   const lead = glass.mul(leaded);
   const paneRnd = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453));
   const paneRnd2 = fract(paneRnd.mul(17.31));
@@ -86,10 +90,10 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   const xy = nxy.mul(2).sub(1);
   const z = float(1).sub(xy.dot(xy)).max(0).sqrt();
   m.normalNode = normalMap(vec3(nxy, z.mul(0.5).add(0.5)));
-  // Candle and hearth light behind the glass: room by room (cells of about a room), some rooms dark. Not bright:
-  // the night exposure is high, and brighter glows go white under AgX (0.12 was lost in the dark of 3 a.m.).
-  const room = floor(WORLD.div(vec3(3.5, 3, 3.5)));
-  const roll = fract(sin(dot(room, vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
+  // Candle and hearth light behind the glass: window by window (each street-side window's own roll, in its tint's
+  // red: world/townMesh.ts windowRolls), some dark. Not bright: the night exposure is high, and brighter glows go
+  // white under AgX (0.12 was lost in the dark of 3 a.m.). Each small pane a little brighter or dimmer.
+  const roll = attribute('tint', 'vec3').x;
   const warm = mix(vec3(1.0, 0.42, 0.13), vec3(1.0, 0.55, 0.22), fract(roll.mul(7.3)));
   // The sun thrown about the room, on its inside faces (Lambert: albedo x irradiance / pi).
   const bounce = m.colorNode.mul(ROOM_LIGHT.bounce).mul(n.a).mul(inside).mul(1 / Math.PI);
@@ -97,7 +101,7 @@ export const BUILDING = defineKind('building', ['position', 'normal', 'uv', 'mat
   // street, lit as bright as the room's eye made it); a lit room's warm glow is for the street.
   const pane = paneOn.mul(inside);
   const through = pow(float(1).sub(fogFactor()).max(0.08), THROUGH_HAZE - 1);
-  m.emissiveNode = warm.mul(paneOn.sub(pane)).mul(through).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(WINDOW_GLOW).add(bounce).add(tint.mul(pane).mul(float(1).sub(WINDOWS.glow)).mul(PANE_DAY));
+  m.emissiveNode = warm.mul(paneOn.sub(pane)).mul(through).mul(step(roll, WINDOWS.share)).mul(WINDOWS.glow).mul(mix(float(0.7), float(1.15), paneRnd)).mul(WINDOW_GLOW).add(bounce).add(tint.mul(pane).mul(float(1).sub(WINDOWS.glow)).mul(PANE_DAY));
   return m;
 });
 
@@ -112,7 +116,7 @@ function buildingGeometry(m: BuildingMesh | ReadyMesh, full: boolean): BufferGeo
     // Floats: WebGPU has no 1- or 3-byte vertex formats.
     g.setAttribute('mat', new BufferAttribute(ready?.matF ?? floatsOf(m.mat, 1), 1));
   }
-  g.setAttribute('tint', new BufferAttribute(ready?.tintF ?? floatsOf(m.tint, 1 / 255), 3));
+  g.setAttribute('tint', new BufferAttribute(ready?.tintF ?? windowRolls(m.mat, m.position, floatsOf(m.tint, 1 / 255)), 3));
   g.setIndex(new BufferAttribute(m.index, 1));
   const [x, y, z, r] = ready?.sphere ?? sphereOf(m.position);
   g.boundingSphere = new Sphere(new Vector3(x, y, z), r);

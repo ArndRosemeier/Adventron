@@ -349,7 +349,7 @@ export async function start(b: Boot): Promise<void> {
       camps: wildsNear(layout, setting.camps),
     }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
     // The day so far of those near the hero laid out while loading, not over the first frames.
-    residents?.settle(player.walker.pos.x, player.walker.pos.z, hours() * 60);
+    await residents?.settleSoon(player.walker.pos.x, player.walker.pos.z, hours() * 60);
     // The inn's taproom (plan 3a): each of its things drawn by its own model, as the people's day leaves them.
     const things = setting.inn ? new ThingsView(view.stage, setting.inn) : null;
     void things?.load().catch((e: unknown) => console.error('[load] the props failed', e));

@@ -51,6 +51,7 @@
     "shot:fly": "node tools/shot/fly.mjs",
     "shot:freeze": "node tools/shot/freeze.mjs",
     "shot:firstlook": "node tools/shot/firstlook.mjs",
+    "shot:envflip": "node tools/shot/envflip.mjs",
     "shot:rooms": "node tools/shot/rooms.mjs",
     "shot:crowd": "node tools/shot/crowd.mjs",
     "shot:farm": "node tools/shot/farm.mjs"
