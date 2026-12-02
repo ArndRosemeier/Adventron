@@ -55,7 +55,7 @@ if (!cuts.some((c) => c.from !== undefined)) throw new Error('no PEOPLE_CUTS in 
 // The people's walking loops (src/people/body/clips.ts PEOPLE_WALKS_CUT), one `{ clip, take, pace }` a line: a gait cycle cut
 // out of a straight walk, walking on (its travel kept), so a long walk is matched from a steady stride, not from the
 // first second of one take after another.
-for (const m of peopleClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', pace: ([\d.]+) \}/g)) cuts.push({ clip: m[1], take: m[2], pace: Number(m[3]), travel: true });
+for (const m of peopleClips.matchAll(/\{ clip: '([^']+)', take: '([^']+)', pace: ([\d.]+)(?:, rate: ([\d.]+))? \}/g)) cuts.push({ clip: m[1], take: m[2], pace: Number(m[3]), travel: true, ...(m[4] ? { rate: Number(m[4]) } : {}) });
 if (!cuts.some((c) => c.travel)) throw new Error('no PEOPLE_WALKS_CUT in src/people/body/clips.ts');
 // The pack's walk at its own speed (m/s): the cuts' paces are measured against it.
 const walkPace = Number(heroClips.match(/PACE[^=]*=\s*\{[^}]*\bwalk: ([\d.]+)/)?.[1]);
@@ -182,6 +182,8 @@ function cutTakes(src, manifest) {
     const loop = c.climb ? { start: 0, len: cycle.length - 1, score: step.score } : c.still ? findStill(def, frames, still) : findLoop(def, frames, c.run ? { cycle: [0.5, 1.5] } : undefined);
     if (!loop || (!c.still && !c.climb && loop.score > MAX_SEAM)) throw new Error(`${c.take}: no clean loop (${loop ? `seam ${loop.score.toFixed(3)}` : 'no fitting stretch'})`);
     const out = { ...def, loop: true, frameCount: loop.len + 1 };
+    // (Played quicker than captured, `rate` times: steps that much quicker, the stride the same.)
+    const fps = def.fps * (c.rate ?? 1);
     let data = cutLoop(def, cycle, loop, 0, !!c.travel);
     data = cutLoop(def, cycle, loop, (ground.lo - lowest({ def: out, data }).lo) / ground.hip, !!c.travel);
     // A run's arms swung as the reference runner's (src/render/hero/clips.ts RUN_ARMS).
@@ -190,14 +192,14 @@ function cutTakes(src, manifest) {
       console.log(`  ${c.clip}: arms fitted, swing ${fit.l.flex.map((v) => v.toFixed(0)).join('..')} -> ${fit.l.fitted.flex.map((v) => v.toFixed(0)).join('..')} deg, elbow ${fit.l.elbow.map((v) => v.toFixed(0)).join('..')} -> ${fit.l.fitted.elbow.map((v) => v.toFixed(0)).join('..')} deg`);
     }
     // (A loop walking on: its own travel, hip heights a second.)
-    const pace = c.still || c.climb ? 0 : c.travel || c.run ? loop.pace * ground.hip : (walkPace * measureGait(skeleton, { def: out, data }).speed) / walkFeet;
+    const pace = c.still || c.climb ? 0 : c.travel || c.run ? loop.pace * ground.hip * (c.rate ?? 1) : (walkPace * measureGait(skeleton, { def: out, data }).speed) / walkFeet;
     if (!c.still && !c.climb && Math.abs(pace - c.pace) > 0.05 * c.pace) console.warn(`${c.clip}: paces ${pace.toFixed(2)} m/s, the cut says ${c.pace}`);
     if (c.climb && Math.abs(2 * step.rise - c.rise) > 0.03 * c.rise) console.warn(`${c.clip}: the body rises ${(2 * step.rise).toFixed(3)} hip heights a cycle, src/render/hero/clips.ts CLIMB_CUTS says ${c.rise}`);
     const file = `clips/cut/${c.clip.replace(/[^a-z0-9]+/g, '-')}.bin`;
     writeFileSync(join(dest, file), new Uint8Array(encodeClipI16(def.bones.length, out.frameCount, data)));
-    console.log(`  ${c.clip}: ${c.take} frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} (${(loop.len / def.fps).toFixed(2)} s), seam ${loop.score.toFixed(3)}, ${c.still ? 'on the spot' : c.climb ? `rises ${(2 * step.rise).toFixed(3)} hip heights` : `${pace.toFixed(2)} m/s`}`);
-    return { name: c.clip, file, fps: def.fps, frameCount: out.frameCount, loop: true, bones: def.bones, refDirs: def.refDirs, rootBone: def.rootBone,
-      source: `${def.source}, frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} cut into a loop`, category: c.still ? 'Actions' : c.travel ? 'Motion matching' : 'Locomotion', description: def.description, encoding: 'i16' };
+    console.log(`  ${c.clip}: ${c.take} frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} (${(loop.len / fps).toFixed(2)} s), seam ${loop.score.toFixed(3)}, ${c.still ? 'on the spot' : c.climb ? `rises ${(2 * step.rise).toFixed(3)} hip heights` : `${pace.toFixed(2)} m/s`}`);
+    return { name: c.clip, file, fps, frameCount: out.frameCount, loop: true, bones: def.bones, refDirs: def.refDirs, rootBone: def.rootBone,
+      source: `${def.source}, frames ${(c.from ?? 0) + (c.climb ? step.start : loop.start)}-${(c.from ?? 0) + (c.climb ? step.start : loop.start) + (c.climb ? step.len : loop.len)} cut into a loop${c.rate ? `, played ${c.rate} times as quick` : ''}`, category: c.still ? 'Actions' : c.travel ? 'Motion matching' : 'Locomotion', description: def.description, encoding: 'i16' };
   });
 }
 

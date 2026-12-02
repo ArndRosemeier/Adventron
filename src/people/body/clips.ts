@@ -36,7 +36,8 @@ export const PEOPLE_CUTS = [
 
 /**
  * Walking loops cut by `npm run packs` out of straight CMU walks (tools/packs/actors.mjs): one gait cycle each, its seam
- * closed, walking on (the travel kept), at a slow, an ordinary and a brisk pace (m/s, for the reference body). The
+ * closed, walking on (the travel kept), at a slow, an ordinary and a brisk pace (m/s, for the reference body); `rate` plays a cut quicker than captured
+ * (the hasty walk of someone in a hurry: no capture walks that fast). The
  * takes above walk straight for a second or two at most, so without these a long walk was matched from the first half
  * second of one take, then of its mirror image, over and over (a jump every half second). One cut a line.
  */
@@ -48,5 +49,6 @@ export const PEOPLE_WALKS_CUT = [
   { clip: 'walk loop firm', take: 'cmu 38_01', pace: 1.34 },
   { clip: 'walk loop brisk', take: 'cmu 43_01', pace: 1.37 },
   { clip: 'walk loop quick', take: 'cmu 39_01', pace: 1.55 },
+  { clip: 'walk loop hasty', take: 'cmu 39_01', pace: 1.86, rate: 1.2 },
 ] as const;
 
