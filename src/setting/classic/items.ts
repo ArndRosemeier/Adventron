@@ -159,7 +159,8 @@ export const items: ItemCatalog = {
 
 /** Rooms and mending (plan 11.5): a night at the inn with supper costs about a day's wage, mending a third of the price as new. */
 export const upkeep: UpkeepDef = {
-  room: 16,
+  // (Every newcomer can pay for a first night: the poorest past starts with 10 copper.)
+  room: 8,
   repair: 0.35,
   rise: 7,
   words: {
