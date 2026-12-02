@@ -26,6 +26,8 @@ const TALK_NEAR = 4, TALK_FAR = 7;
 const STOREY = 2.2;
 /** The hero walking this far from where a talk began ends it (m). */
 const WALK_OFF = 1.5;
+/** The one talked to moved on this far (m) from where they stood when the talk's view was chosen: it is chosen again. */
+const REFRAME = 0.6;
 /** The same words are not heard again within this many game minutes, from anyone. */
 const NOT_AGAIN = 20;
 /** Barks of a moment everyone shares (the rain, the hour) are heard from one person, not from each in turn, within this (game minutes). */
@@ -150,6 +152,7 @@ export class Voices {
       this.hero.hold(t);
       const at = this.residents.standing(this.hero.person);
       if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR || Math.hypot(this.talkFrom.x - hero.x, this.talkFrom.z - hero.z) > WALK_OFF) this.endTalk(false);
+      else if (Math.hypot(at.x - this.framedAt.x, at.z - this.framedAt.z) > REFRAME && talks) this.frameTalk(talks, this.hero.person, at);
     }
   }
 
@@ -241,6 +244,20 @@ export class Voices {
     return !!s.floors?.(eye.x, eye.y, eye.z, at.x, at.y + 1, at.z) || (!!s.solid && solidBetween(eye, them, s.solid, 0.3, h.y + 1.2));
   }
 
+  /** Where the one talked to stood when the talk's view was chosen: once they have moved on from there (still stopping, turning to the hero), it is chosen again. */
+  private framedAt = { x: 0, z: 0 };
+
+  /** The talk's view of `id`, standing `at`, past the others about. */
+  private frameTalk(talks: Talks, id: string, at: { x: number; z: number }): void {
+    const others: { x: number; z: number }[] = [];
+    for (const o of talks.society.residents.keys()) {
+      const p = o === id ? null : this.residents.standing(o);
+      if (p && Math.hypot(p.x - at.x, p.z - at.z) < EARSHOT) others.push(p);
+    }
+    this.framedAt = { x: at.x, z: at.z };
+    this.frame(true, at, others, id);
+  }
+
   /** The hero greets `id` and the talk with them is open. */
   private openWith(talks: Talks, id: string): void {
     if (this.gathering && (this.gathering.a === id || this.gathering.b === id)) this.part(this.gathering, this.now);
@@ -250,14 +267,7 @@ export class Voices {
     this.hero.guarded = () => { const at = this.residents.standing(id); return !!at && !!this.around.guarded?.(at.x, at.z); };
     this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
     const at = this.residents.standing(id);
-    if (at) {
-      const others: { x: number; z: number }[] = [];
-      for (const o of talks.society.residents.keys()) {
-        const p = o === id ? null : this.residents.standing(o);
-        if (p && Math.hypot(p.x - at.x, p.z - at.z) < EARSHOT) others.push(p);
-      }
-      this.frame(true, at, others, id);
-    }
+    if (at) this.frameTalk(talks, id, at);
     this.noted?.({ kind: 'met', who: id });
     this.heroSays('Good day.');
     this.show(this.hero.open(this.now));
