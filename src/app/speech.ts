@@ -9,8 +9,11 @@ import './hud.css';
 
 /** How long a line stays when not told (s), and how far over the ground it floats (m). */
 const SHOWN = 5;
-/** `hover` floats this far over the point it is given (the speaker's feet). */
-export const OVER_HEAD = 2;
+/**
+ * `hover` puts a bubble's tail this far over the point it is given (the speaker's feet: about the top of their head),
+ * the bubble's own few pixels of lift (hud.css) clear of it: the same small gap on the screen near or far.
+ */
+export const OVER_HEAD = 1.8;
 /** A speaker's middle over their feet (m): their body is seen when it is on the screen. */
 const BODY_MID = 1;
 /** Beyond this from the camera a bubble is not drawn (m): too far to make out. */
