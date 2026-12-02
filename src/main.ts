@@ -61,6 +61,8 @@ import { bodiesScene } from './app/bodiesScene';
 import { SAVE_SLOT, newGameId, saveLabel, savedGame, writeSave } from './app/gameSave';
 import { PeopleKeeper, readPeople } from './app/peopleSave';
 
+/** Living foes this near one held at a camp (m) keep the hero from getting them out. */
+const GUARDED = 16;
 /** How clear of tables, benches and walls a `room=` start stands (m). */
 const ROOM_START_CLEAR = 0.45;
 /** Seconds of play between saves. */
@@ -534,7 +536,12 @@ export async function start(b: Boot): Promise<void> {
     // The local chat (A8) and the town heard in it (plan 3d): barks, people's talk, the hero's talks.
     let voices: Voices | null = null;
     const chat = new LocalChat({ paused: (on) => paused(on), typed: (text) => voices?.typed(text) });
-    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos, (on, at, others) => player.frameTalk(on, at?.x, at?.z, others)) : null;
+    voices = residents && setting.talk ? new Voices(residents, setting.talk, seed, speech, chat, () => player.walker.pos, (on, at, others) => player.frameTalk(on, at?.x, at?.z, others), {
+      // One held at a camp is got out only once its takers there are dealt with (plan 5a).
+      guarded: (x, z) => campLand.foesNear(x, z, GUARDED),
+      // A house repaying the hero with coin: into the purse, with the coins' sound and a note of how much.
+      given: (coins, from) => { character.coins += coins; fightCue({ kind: 'paid', coins }); notes.say(`${from} gave you ${coinText(coins)}.`, 4); },
+    }) : null;
     // `talk=brannoc&topics=1,3`: start in a talk with that person (for screenshots).
     let staging = params.talk;
     // What the fights ask of the game.
@@ -827,7 +834,7 @@ export async function start(b: Boot): Promise<void> {
       game: {
         peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
         player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people, farmAnimals, stock, henView, nameTags,
-        get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; },
+        get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; }, get voices() { return voices; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
         get undrawn() { return campLand.warming ? [`${campLand.warming} camps`] : []; },

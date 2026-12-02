@@ -1,0 +1,79 @@
+/**
+ * Raids (plan 5a, src/people/raids.ts): raiders carry someone off by night and hold them at their camp; a raid of the
+ * days before the game is long known; the hero can get one held out once their takers are dealt with, and their
+ * house repays it once.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSeed } from '@futuremagic/core';
+import { openLand } from '../src/world/land';
+import { wildsNear } from '../src/world/wilds';
+import { classic } from '../src/setting/classic/index';
+import { Society, type SocietyWorld } from '../src/people/society';
+import { Talks } from '../src/people/talk/talks';
+import { RAIDERS, raidsBetween } from '../src/people/raids';
+import { SMALL } from './small';
+
+const { terrain, layout } = openLand(parseSeed('adventron'), classic, SMALL);
+const town = terrain.town('town:start')!;
+const camps = wildsNear(layout, classic.camps);
+const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps };
+const [cx, cz] = town.plan.centre;
+const DAY = 1440;
+
+test('raids fall on seeded nights, from raiders\' camps within reach, the same however the span is cut', () => {
+  const near = camps(cx, cz, 1200);
+  const all = raidsBetween(77, 'town:start', near, 0, 30 * DAY);
+  assert.ok(all.length >= 2 && all.length <= 12, `${all.length} raids in 30 days`);
+  for (const r of all) {
+    assert.ok(RAIDERS.has(r.camp.foe));
+    const h = (r.t % DAY) / 60;
+    assert.ok(h >= 20.5 && h <= 23.5, `by night (${h})`);
+    assert.ok(r.free > r.t + 4 * DAY);
+  }
+  const cut = [...raidsBetween(77, 'town:start', near, 0, 11 * DAY), ...raidsBetween(77, 'town:start', near, 11 * DAY, 30 * DAY)];
+  assert.deepEqual(cut.map((r) => r.t), all.map((r) => r.t));
+});
+
+// Seed 77: a raid at day -4.03 (held till day 1.5), and one at day 3.93 from the goblins 365 m off.
+test('one taken in the days before the game is held still, their house and the inn know it, and the hero can get them out', () => {
+  const s = new Society(77, town, classic.inhabitants!, world, 9 * 60);
+  const held = s.holding;
+  assert.equal(held.length, 1, 'one held at the start');
+  const who = held[0].who, c = s.captive(who)!;
+  assert.ok(c.since < 0 && c.free! > 9 * 60);
+  const house = [...s.residents.values()].filter((r) => r.def.id !== who && r.home.household === s.residents.get(who)!.home.household).map((r) => r.def.id);
+  for (const id of house) {
+    assert.ok(s.community.beliefs(id, { predicate: 'taken', args: { who } }, 9 * 60).length, `${id} knows ${who} was taken`);
+    assert.equal(s.community.beliefs(id, { predicate: 'held_at', args: { who } }, 9 * 60).length, 0, 'but not where: nobody saw in the dark');
+  }
+  const keeper = [...s.residents.values()].find((r) => r.def.tags.includes('innkeeper'))!.def.id;
+  assert.ok(s.community.beliefs(keeper, { predicate: 'taken', args: { who } }, 9 * 60).length, 'the innkeeper heard');
+  // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
+  const talks = new Talks(s, classic.talk!, 5);
+  const h = talks.withHero(who, 9 * 60);
+  assert.equal(h.open(9 * 60).moment, 'heldPlea');
+  const [free] = h.topics(9 * 60);
+  assert.equal(free.deed?.kind, 'free');
+  h.guarded = () => true;
+  assert.equal(h.choose(free, 9 * 60 + 1).moment, 'notYet');
+  assert.ok(s.captive(who));
+  h.guarded = () => false;
+  assert.equal(h.choose(free, 9 * 60 + 2).moment, 'freedThanks');
+  assert.equal(s.captive(who), null);
+  const owed = s.owesHero(who, 9 * 60 + 3, true);
+  assert.ok(owed && owed.coins >= 20 && owed.whom === who);
+  assert.equal(s.owesHero(who, 9 * 60 + 4), null, 'repaid once');
+});
+
+test('raiders by night carry someone off from near their camp, and those held get away in time', () => {
+  const s = new Society(77, town, classic.inhabitants!, world, 9 * 60);
+  const first = s.holding[0].who;
+  s.advance(2 * DAY);
+  assert.equal(s.captive(first), null, 'got away by day 1.5');
+  s.advance(4.2 * DAY);
+  const held = s.holding;
+  assert.equal(held.length, 1, 'taken in the raid of day 3.93');
+  const near = camps(cx, cz, 1200).find((c) => Math.round(c.far) === 365)!;
+  assert.ok(Math.hypot(held[0].x - near.x, held[0].z - near.z) < 10, 'held at the goblins\' camp');
+});

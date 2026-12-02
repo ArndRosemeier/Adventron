@@ -29,6 +29,8 @@ import { Residents, type Hero, type ResidentBodies } from './residents';
  * a day of the start town's size a few milliseconds a frame.
  */
 const WAKE = 600, SLEEP = 900;
+/** Within this of one of a settlement's people held at a raiders' camp (m), its day is brought on too (and kept past it, `HELD_SLEEP`); within `HELD_TALK` its people are the ones the hero is among. */
+const HELD_WAKE = 220, HELD_SLEEP = 320, HELD_TALK = 60;
 /** Real ms a frame spent bringing a settlement's day on; more while the hero is already in its streets. */
 const BUDGET = 4, BUDGET_INSIDE = 24;
 /**
@@ -116,9 +118,10 @@ export class PeopleNear {
    */
   update(dt: number, t: number, rate: number, hero: Hero, eye: { readonly x: number; readonly z: number } = hero): void {
     for (const s of this.all) {
-      if (!s.awake && s.town.near(eye.x, eye.z, WAKE)) s.awake = true;
+      // (Near one of its people held out at a raiders' camp too: they are drawn there.)
+      if (!s.awake && (s.town.near(eye.x, eye.z, WAKE) || heldNear(s, eye, HELD_WAKE))) s.awake = true;
       // (Not while some of its people are out with the hero, however far: they go where the hero goes.)
-      else if (s.awake && !s.town.near(eye.x, eye.z, SLEEP) && !s.residents?.societyNow?.followers.length) { s.awake = s.ready = false; s.residents?.hide(); }
+      else if (s.awake && !s.town.near(eye.x, eye.z, SLEEP) && !s.residents?.societyNow?.followers.length && !heldNear(s, eye, HELD_SLEEP)) { s.awake = s.ready = false; s.residents?.hide(); }
     }
     // The nearest first: of two brought on in one frame, the one the eye goes into.
     const near = this.all.filter((s) => s.awake).sort((a, b) => fromMiddle(a, eye) - fromMiddle(b, eye));
@@ -149,6 +152,9 @@ export class PeopleNear {
     // With someone come along with the hero, theirs is the society the hero is among (they talk, are heard, are let go).
     const withThem = this.all.find((s) => s.ready && s.residents?.societyNow?.followers.length);
     if (withThem) return withThem;
+    // By one of theirs held at a camp: theirs (the one held is talked with, and got out).
+    const byHeld = this.all.find((s) => s.ready && heldNear(s, { x, z }, HELD_TALK));
+    if (byHeld) return byHeld;
     let best: Settlement | null = null;
     for (const s of this.all) if (s.ready && (!best || fromMiddle(s, { x, z }) < fromMiddle(best, { x, z }))) best = s;
     return best;
@@ -216,4 +222,9 @@ export class PeopleNear {
 /** How far (x, z) is from the settlement's middle (m). */
 function fromMiddle(s: Settlement, at: { readonly x: number; readonly z: number }): number {
   return Math.hypot(s.town.plan.centre[0] - at.x, s.town.plan.centre[1] - at.z);
+}
+
+/** Is one of settlement `s`'s people held at a camp within `r` of `at`? */
+function heldNear(s: Settlement, at: { readonly x: number; readonly z: number }, r: number): boolean {
+  return !!s.residents?.societyNow?.holding.some((h) => Math.hypot(h.x - at.x, h.z - at.z) <= r);
 }

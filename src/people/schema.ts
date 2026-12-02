@@ -61,6 +61,8 @@ export const PEOPLE_SCHEMA: Schema = {
     roles: { who: 'entity', by: 'string' }, keyRoles: ['who'], salience: 0.9, staleness: 30 * 24 * 60,
     appraisal: { valence: -0.6, threat: (a) => FOE_THREAT[String(a.by)] ?? 0.4 },
   },
+  /** Someone freed one who was held (the hero, or anyone): good to hear for those who love them. */
+  freed: { roles: { who: 'entity', whom: 'entity' }, keyRoles: ['whom'], salience: 0.7, staleness: 30 * 24 * 60, appraisal: { valence: 0.3 } },
   /** Where someone taken is held (false: not there). */
   held_at: { roles: { who: 'entity', place: 'entity' }, keyRoles: ['who'], salience: 0.8, staleness: 10 * 24 * 60 },
   /** Someone asked for help with someone taken. */
@@ -121,6 +123,6 @@ export const PEOPLE_SCHEMA: Schema = {
  * they come. Not where a town's things stand, its stores, its notices or who works where: those are its own.
  */
 export const TRAVELS: ReadonlySet<string> = new Set([
-  'fight_at', 'foes_at', 'camp_at', 'stranger_at', 'lost', 'found', 'taken', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
+  'fight_at', 'foes_at', 'camp_at', 'stranger_at', 'lost', 'found', 'taken', 'freed', 'held_at', 'asked_help', 'going_after', 'talked_out', 'missing', 'refused', 'quarrel', 'spoke_of',
   'took_up', 'gave_up', 'beat', 'wounded', 'joined', 'left', 'brought_in',
 ]);

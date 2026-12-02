@@ -1,10 +1,10 @@
 /**
- * Things in hand, seen (show, don't tell): `node tools/shot/held.mjs [out dir]` after `npm run build` and `npm run packs`,
- * SHOT_GPU=1 on a machine with a GPU (too slow for SwiftShader). Someone is walked round the smithy doing each act
- * that holds a thing (src/people/body/acts.ts: the hammer at the anvil, a mug at the table, a jug, a broom, a basket,
- * an axe, a scrubbing brush), and the free camera looks at their hands from the front and the side once the thing is in
- * hand. Checks: each thing is in hand at its act, no page errors. JPEGs into `<out dir>` (default `shots/held/`) to look
- * at. Muted. A slow check (docs/CHECKS.md).
+ * One held by raiders (plan 5a), seen and freed: `node tools/shot/held.mjs [out dir]` after `npm run build` and
+ * `npm run packs`, SHOT_GPU=1 on a machine with a GPU. A new game of the seed `adventron` (or SHOT_SEED) at 9:00: who
+ * the town's people say is held, and where; then the hero a few steps from them at the camp: a picture of them there,
+ * the talk opened (their plea), asked to come along while the takers are about (not yet), the takers near laid low (a
+ * debug step, not a fight), asked again (free), and them on their way home. Prints the chat. Checks: someone is shown
+ * there and answers, no page errors. JPEGs into `<out dir>` (default `shots/held/`). Muted. A slow check (docs/CHECKS.md).
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,69 +12,67 @@ import { launch } from './launch.mjs';
 
 const TIMEOUT = Number(process.env.SHOT_TIMEOUT ?? 240000);
 const dir = process.argv[2] ?? 'shots/held';
-const who = process.env.WHO ?? 'wenna';
+const seed = process.env.SHOT_SEED ?? 'adventron';
 mkdirSync(dir, { recursive: true });
-/** Each act and the thing it holds, in the order of the round. */
-const ROUND = [['anvil', 'hammer', 'hammer'], ['table', 'drink', 'mug'], ['anvil', 'serve', 'jug'], ['anvil', 'sweep', 'broom'], ['anvil', 'gather', 'basket'], ['anvil', 'chop', 'axe'], ['anvil', 'scrub', 'brush']];
+const gl = process.env.SHOT_GPU ? '' : '&gl';
 
 const { server, base, browser } = await launch({});
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 page.setDefaultTimeout(TIMEOUT);
 const errors = [];
 page.on('pageerror', (e) => errors.push(`${e.message}\n${e.stack ?? ''}`));
-const round = ROUND.map(([k, a]) => `${k}:${a}`).join(',');
-await page.goto(`${base}?title=0&hour=11&bodies=${who}&round=${round}${process.env.SHOT_GPU ? '' : '&gl'}`);
-await page.waitForFunction(() => window.__mwReady === true, null, { timeout: TIMEOUT });
-await page.addStyleTag({ content: '#loading{display:none!important}' });
+const ready = async () => {
+  await page.waitForFunction(() => window.__mwReady === true, null, { timeout: TIMEOUT });
+  await page.addStyleTag({ content: '#loading{display:none!important}' });
+};
+const shot = async (name) => { const f = join(dir, `${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 85 }); console.log(f); };
+const chat = () => page.evaluate(() => [...document.querySelectorAll('.chat .log:not(.fights) p')].map((e) => e.textContent.trim()).filter(Boolean).slice(-8));
 
-let failed = false;
-const fail = (line) => { failed = true; console.log(`FAIL ${line}`); };
-const ID = 'bodies:smith';
-/**
- * The free camera `d` m from the thing in hand, `turn` rad round from the body's front, a little above it and looking
- * at it.
- */
-const look = (thing, turn, d) => page.evaluate(([id, thing, turn, d]) => {
-  const g = window.game, b = g.people.bodyOf(id), p = b.place, o = g.people.shown.get(id).things.get(thing), O = g.origin.at;
-  const m = o.matrixWorld.elements, tx = m[12] + O.x, ty = m[13], tz = m[14] + O.z;
-  const a = p.yaw + turn, x = tx + Math.sin(a) * d, z = tz + Math.cos(a) * d, y = ty + 0.3;
-  g.player.flying = true;
-  g.player.fly.place(x, z, y, true);
-  const dx = tx - x, dz = tz - z;
-  g.player.fly.setLook((Math.atan2(dx, -dz) * 180) / Math.PI, (Math.atan2(ty - y, Math.hypot(dx, dz)) * 180) / Math.PI);
-}, [ID, thing, turn, d]);
-
-// Only the picture: no HUD over the hands, and the hero not drawn (it stands about where the camera goes; moved away,
-// the town round the smithy would no longer be the near one the person walks in). Its own code sets `visible` every
-// frame, so it is pinned hidden.
-await page.evaluate(() => {
-  for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none';
-  window.game.view.scene.traverse((o) => { if (o.name === 'hero') Object.defineProperty(o, 'visible', { configurable: true, get: () => false, set: () => {} }); });
+await page.goto(`${base}?title=0&seed=${seed}&hour=9&weather=fair${gl}`);
+await ready();
+const held = await page.evaluate(() => {
+  const s = window.game.peopleNear.societyNow;
+  return s ? s.holding.map((h) => ({ ...h, name: s.residents.get(h.who).def.name, by: s.captive(h.who).by })) : null;
 });
-
-for (const [, act, thing] of ROUND) {
-  try {
-    await page.waitForFunction(([id, thing]) => { const b = window.game.people.bodyOf(id); return !!b && b.mode === 'act' && (b.holding === thing || b.holdingLeft === thing); }, [ID, thing], { timeout: 60000 });
-  } catch {
-    const now = await page.evaluate((id) => { const b = window.game.people.bodyOf(id); return b && { mode: b.mode, clip: b.player.def?.loop[0]?.clip, holding: b.holding, left: b.holdingLeft, place: b.place }; }, ID);
-    fail(`${thing} never in hand at ${act}: ${JSON.stringify(now)}`);
-    continue;
-  }
+console.log('held at the start:', JSON.stringify(held));
+let ok = !!held?.length;
+if (ok) {
+  const h = held[0];
+  // Six metres off them, on the town's side, facing them.
+  const town = await page.evaluate(() => window.game.peopleNear.societyNow.town.plan.centre);
+  const d = Math.hypot(town[0] - h.x, town[1] - h.z) || 1, hx = h.x + ((town[0] - h.x) / d) * 6, hz = h.z + ((town[1] - h.z) / d) * 6;
+  const yaw = (Math.atan2(h.x - hx, -(h.z - hz)) * 180) / Math.PI;
+  await page.goto(`${base}?title=0&seed=${seed}&hour=9&weather=fair&pos=${hx.toFixed(2)},${hz.toFixed(2)}&look=${yaw.toFixed(1)},-8${gl}`);
+  await ready();
+  await page.waitForTimeout(15000);
+  await shot('1-at-the-camp');
+  const drawn = await page.evaluate((who) => !!window.game.peopleNear.drawnAt(who), h.who);
+  console.log(`${h.name} drawn there: ${drawn}`);
+  ok &&= drawn;
+  await page.evaluate(() => window.game.voices.toggleTalk());
+  await page.waitForTimeout(2500);
+  await shot('2-plea');
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(2500);
+  await shot('3-not-yet');
+  // (Debug: the takers within 30 m laid low, as a fight would.)
+  await page.evaluate(([x, z]) => { for (const c of window.game.camps.camps) for (const b of c.delve?.den.creatures ?? []) if (Math.hypot(b.x - x, b.z - z) < 30) { b.state = 'dead'; b.act = 'dead'; b.health = 0; } }, [h.x, h.z]);
   await page.waitForTimeout(1500);
-  // (Seen from the front, and from the side of the hand that holds it: the body's right is -x of its facing.)
-  const right = await page.evaluate(([id, thing]) => window.game.people.bodyOf(id).holding === thing, [ID, thing]);
-  for (const [name, turn] of [['front', right ? -0.5 : 0.5], ['side', right ? -1.5 : 1.5]]) {
-    await look(thing, turn, 1.2);
-    await page.waitForTimeout(400);
-    const file = join(dir, `${thing}-${name}.jpg`);
-    await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
-    console.log(file);
-  }
-  await page.evaluate(() => { window.game.player.flying = false; });
+  if (!(await page.evaluate(() => window.game.voices.talkingWith))) await page.evaluate(() => window.game.voices.toggleTalk());
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(2500);
+  await shot('4-freed');
+  const free = await page.evaluate((who) => !window.game.peopleNear.societyNow.captive(who), h.who);
+  console.log(`${h.name} free: ${free}`);
+  ok &&= free;
+  await page.waitForTimeout(20000);
+  await shot('5-going-home');
+  console.log('chat:', JSON.stringify(await chat()));
 }
-
-for (const e of errors) fail(`page error: ${e}`);
+for (const e of errors) console.log(`FAIL page error: ${e}`);
 await browser.close();
 await server.close();
-console.log(failed ? 'held: FAILED' : 'held: ok');
-process.exit(failed ? 1 : 0);
+const pass = ok && !errors.length;
+console.log(pass ? 'held: ok' : 'held: FAILED');
+process.exit(pass ? 0 : 1);

@@ -25,6 +25,7 @@ import { perceivers, type SenseWorld, type Source } from './senses';
 import { Troubles, type TroubleWorld, type TroublesSnapshot } from './troubles';
 import { wordKey, type TravelWorld, type Trip } from './travel';
 import { campsTalkedOf, knowsCamp } from './lore';
+import { RAID_PAST, RAID_REACH, raidsBetween, takenBy, type Raid } from './raids';
 import { CALLING_AT, MENDING, REACH, chooseOuting, givesItUp, outing, roomFor, settled, takesItUp, type Calling, type CallingSnapshot, type Nature, type Outing, type Retired } from './calling';
 import type { Wild } from '../world/wilds';
 import { PARTY_MOST, fallOut, throwsIn, type Leaving, type Party } from './party';
@@ -143,7 +144,7 @@ export interface SocietySnapshot {
   readonly hires?: Record<string, readonly string[]>;
   readonly troubles?: TroublesSnapshot;
   /** Who is held where by whom (ground truth), and whether anyone was ever taken (src/people/goals.ts). */
-  readonly goals?: { readonly held: Readonly<Record<string, Captive>>; readonly troubled: boolean; readonly minded?: readonly string[] };
+  readonly goals?: { readonly held: Readonly<Record<string, Captive>>; readonly troubled: boolean; readonly minded?: readonly string[]; readonly repaid?: readonly string[] };
   /** What travellers took with them from here, by trip and leg (`wordKey`), for the settlement they go to (plan 3e). */
   readonly word?: Readonly<Record<string, CarriedWord>>;
   /** Who adventures, who gave it up, and where they go out to (plan 4b). */
@@ -157,6 +158,8 @@ export interface Captive {
   readonly by: string;
   readonly place: string;
   readonly since: number;
+  /** When they would get away by themselves, if nobody frees them first (src/people/raids.ts); none: held till freed. */
+  readonly free?: number;
 }
 
 /**
@@ -211,6 +214,14 @@ const WORD_KEPT = 20 * 1440;
 const DAY = 1440;
 /** Those out with the hero go home at this minute of the day (21:30). */
 const HOME_AT = 21 * 60 + 30;
+/** Those taken are held this far short of their takers' camp's middle (m), on the side they came from. */
+const HELD_SHORT = 4;
+/** Searching a place, one held within this of it (m) is found. */
+const SEARCHED = 30;
+/** Of a settlement's people neither of the house nor close to them, the share who heard of a raid of the days before. */
+const WORD_GOT_ROUND = 0.4;
+/** A house repays the hero who freed one of theirs with this many coins, and up to `REWARD_MORE` more. */
+const REWARD_FROM = 20, REWARD_MORE = 25;
 /** Whoever brought the hero in is home with them this long (game minutes; the hero comes to half an hour in). */
 const NURSE_FOR = 75;
 
@@ -256,6 +267,8 @@ export class Society implements World {
   /** Who asked the hero for help about whom (`id/who`: once each), and whom each is asking about now. */
   private readonly askedHero = new Set<string>();
   private readonly askingHero = new Map<string, { readonly who: string; readonly by: string }>();
+  /** The houses that have thanked the hero with coin for freeing one of theirs (`household/whom`). */
+  private readonly repaid = new Set<string>();
   /** Who is by the hero they brought in, where, and until when (not saved: an hour's care). */
   private readonly nursing = new Map<string, { readonly place: string; readonly until: number }>();
 
@@ -337,6 +350,7 @@ export class Society implements World {
       for (const id in saved.goals.held) this.captives.set(id, { ...saved.goals.held[id] });
       this.troubled = saved.goals.troubled;
       for (const id of saved.goals.minded ?? []) this.minded.add(id);
+      for (const k of saved.goals.repaid ?? []) this.repaid.add(k);
     }
     if (saved?.hires) for (const id in saved.hires) this.hires.set(id, [...saved.hires[id]]);
     if (saved?.word) for (const k in saved.word) this.outbox.set(k, saved.word[k]);
@@ -351,6 +365,8 @@ export class Society implements World {
     if (!saved) for (const trip of world.travel?.tripsAt(town.decision.id, start - 1, start) ?? []) if (trip.home === town.decision.id ? trip.leave < start : trip.arrive < start) this.onTheRoad(trip, start);
     const notices = town.inn?.notices;
     this.troubles = notices ? new Troubles(this.troubleWorld(), notices.lose, notices.notice, notices.chance, saved?.troubles) : null;
+    // The raids of the days before (plan 5a): those taken then and not yet got away are held still, and it is known.
+    if (!saved) for (const raid of this.raidsBetween(start - RAID_PAST * DAY, start)) if (raid.free > start) this.raidAt(raid, start, raid.t);
   }
 
   /**
@@ -844,9 +860,9 @@ export class Society implements World {
         return true;
       }
       case 'search': {
-        const c = this.captives.get(who);
-        if (c && c.place === step.place) {
-          this.note(`found_held:${tag}`, [{ predicate: 'held_at', args: { who, place: step.place } }], step.place, t, [id]);
+        const c = this.captives.get(who), a = c && this.placeOf(c.place), b = this.placeOf(step.place);
+        if (c && a && Math.hypot(a.x - b.x, a.z - b.z) <= SEARCHED) {
+          this.note(`found_held:${tag}`, [{ predicate: 'held_at', args: { who, place: c.place } }], step.place, t, [id]);
           return true;
         }
         // Not here: their takers are not where they were seen.
@@ -940,6 +956,11 @@ export class Society implements World {
     if (this.withHero.size) for (let t = Math.floor((this.time - HOME_AT) / DAY + 1) * DAY + HOME_AT; t <= to; t += DAY) if (t > this.time) { nights.add(t); times.add(t); }
     // A talk with the hero over: no word for a few minutes.
     for (const v of this.talking.values()) if (v.until > this.time && v.until <= to) times.add(v.until);
+    // Raiders by night (plan 5a), and those they hold getting away by themselves.
+    const raids = new Map(this.raidsBetween(this.time, to).map((r) => [r.t, r]));
+    for (const t of raids.keys()) if (t > this.time) times.add(t);
+    const gets = new Map<number, string[]>();
+    for (const [who, c] of [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (c.free !== undefined && c.free > this.time && c.free <= to) { gets.set(c.free, [...(gets.get(c.free) ?? []), who]); times.add(c.free); }
     this.advancing = true;
     try {
       for (const t of [...times].sort((a, b) => a - b)) {
@@ -950,6 +971,9 @@ export class Society implements World {
         for (const trip of trips) this.tripAt(trip, t);
         if (callings.has(t)) this.callingAt(t);
         if (nights.has(t)) for (const id of [...this.withHero].sort()) this.leaveHero(id, 'night', t);
+        const raid = raids.get(t);
+        if (raid) this.raidAt(raid, t);
+        for (const who of gets.get(t) ?? []) if (this.captives.get(who)?.free === t) this.freeCaptive(who, [who], t);
         // (Done up to here: another settlement asking for what a traveller took from here finds it.)
         this.time = t;
       }
@@ -1307,6 +1331,98 @@ export class Society implements World {
   lose(id: string, kind: string, owner: string, x: number, z: number, t: number): void {
     if (!this.troubles) throw new Error('no troubles here: this town loses nothing');
     this.troubles.drop(id, kind, owner, { x, y: this.world.height(x, z), z }, 0, t);
+  }
+
+  /** The raids on this settlement from game minute `from` to `to` (src/people/raids.ts). */
+  private raidsBetween(from: number, to: number): Raid[] {
+    if (!this.world.camps || to <= from) return [];
+    const [cx, cz] = this.town.plan.centre;
+    return raidsBetween(this.seed, this.town.decision.id, this.world.camps(cx, cz, RAID_REACH), from, to);
+  }
+
+  /**
+   * Raiders come by night (plan 5a): they carry off someone of the houses nearest their camp and take them back there.
+   * `past`: a raid of the days before the settlement was first laid out, applied at `t` as long known.
+   */
+  private raidAt(raid: Raid, t: number, past?: number): void {
+    const locals = [...this.residents.values()].filter((r) => !this.visitors.has(r.def.id) && !this.captives.has(r.def.id) && !this.withHero.has(r.def.id) && (past !== undefined || !this.absent(r.def.id, t)));
+    const who = takenBy(this.seed, this.town.decision.id, raid, locals.map((r) => {
+      const at = this.placeOf(this.homePlace(r));
+      return { id: r.def.id, household: r.home.household, x: at.x, z: at.z };
+    }));
+    if (!who) return;
+    const by = raid.camp.foe;
+    // Held a few steps short of the camp's middle, on the side they were brought in from.
+    const [cx, cz] = this.town.plan.centre, d = Math.hypot(cx - raid.camp.x, cz - raid.camp.z) || 1;
+    const hx = raid.camp.x + ((cx - raid.camp.x) / d) * HELD_SHORT, hz = raid.camp.z + ((cz - raid.camp.z) / d) * HELD_SHORT;
+    if (past === undefined) {
+      this.take(who, by, hx, hz, t);
+      this.captives.set(who, { ...this.captives.get(who)!, free: raid.free });
+    } else this.takenLongAgo(who, by, hx, hz, past, raid.free, t);
+    // (Which camp they were taken to nobody saw in the dark: only the one held knows, until someone finds them.)
+  }
+
+  /**
+   * `who` was taken by `by` at game minute `since`, before the settlement was first laid out (`t`), and is held at
+   * (x, z) still: their house knows it, and the word has got round as it would have in the days since.
+   */
+  private takenLongAgo(who: string, by: string, x: number, z: number, since: number, free: number, t: number): void {
+    const place = `at:${x.toFixed(2)},${z.toFixed(2)}`, r = this.residents.get(who)!;
+    this.troubled = true;
+    this.captives.set(who, { by, place, since, free });
+    const hid = `taken:${who}:${Math.round(since * 60)}`;
+    this.community.record({ id: hid, time: since, atoms: [{ predicate: 'taken', args: { who, by } }], kind: 'taken', place: r.def.home.town, salience: 0.9 });
+    for (const o of [...this.residents.values()].sort((a, b) => (a.def.id < b.def.id ? -1 : 1))) {
+      const id = o.def.id;
+      if (id === who || this.visitors.has(id)) continue;
+      const home = o.home.household === r.home.household, close = (this.community.relation(id, who, t)?.familiarity ?? 0) >= 0.3;
+      const heard = home || close || o.def.tags.some((x) => ['innkeeper', 'reeve', 'elder', 'guard'].includes(x)) || hashToFloat(deriveSeed(this.seed, 'heard of it', id, hid)) < WORD_GOT_ROUND;
+      if (heard) this.community.witness(id, hid, { sense: home ? 'sight' : 'hearing', time: t });
+    }
+    this.note(`held:${who}:${Math.round(since * 60)}`, [{ predicate: 'held_at', args: { who, place } }], place, t, [who]);
+    this.people.get(who).notice({ id: `held:${who}`, kind: 'held', t, lasting: true, place });
+    this.people.get(who).advance(t);
+  }
+
+  /** Who is held where by raiders (ground truth), as world positions: for drawing them there. */
+  get holding(): readonly { readonly who: string; readonly x: number; readonly z: number }[] {
+    return [...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([who, c]) => { const p = this.placeOf(c.place); return { who, x: p.x, z: p.z }; });
+  }
+
+  /**
+   * The hero gets `who` out of where they are held at game minute `t` (they stood by them there, the takers dealt with):
+   * free, and they know who freed them; they go home and the word goes with them.
+   */
+  freedByHero(who: string, t: number): boolean {
+    if (!this.captives.has(who)) return false;
+    t = Math.max(t, this.time);
+    this.advance(t);
+    const c = this.captives.get(who)!;
+    this.freeCaptive(who, [who], t);
+    this.note(`freed:hero:${who}:${Math.round(t * 60)}`, [{ predicate: 'freed', args: { who: 'hero', whom: who } }], c.place, t, [who]);
+    this.community.impress(who, 'hero', { liking: 0.5, trust: 0.4, respect: 0.4 }, t);
+    return true;
+  }
+
+  /**
+   * What `id` owes the hero for freeing one of their house, if they have not repaid it yet (coins), else 0. Once
+   * asked (`pay`), it is paid.
+   */
+  owesHero(id: string, t: number, pay = false): { readonly whom: string; readonly coins: number } | null {
+    const r = this.residents.get(id);
+    if (!r || this.visitors.has(id)) return null;
+    for (const b of this.community.beliefs(id, { predicate: 'freed', args: { who: 'hero' } }, t)) {
+      if (b.atom.polarity === false || b.confidence < 0.5) continue;
+      const whom = String(b.atom.args.whom), o = this.residents.get(whom);
+      if (!o || o.home.household !== r.home.household || this.repaid.has(`${r.home.household}/${whom}`)) continue;
+      const coins = REWARD_FROM + Math.floor(hashToFloat(deriveSeed(this.seed, 'reward', id, whom)) * REWARD_MORE);
+      if (pay) {
+        this.repaid.add(`${r.home.household}/${whom}`);
+        this.community.impress(id, 'hero', { liking: 0.3, trust: 0.3 }, t);
+      }
+      return { whom, coins };
+    }
+    return null;
   }
 
   /**
@@ -1706,7 +1822,7 @@ export class Society implements World {
         parties: Object.fromEntries([...this.parties].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => [k, { ...v, members: [...v.members] }])),
       } } : {}),
       ...(this.outbox.size ? { word: Object.fromEntries([...this.outbox].sort((a, b) => (a[0] < b[0] ? -1 : 1))) } : {}),
-      ...(this.troubled || this.minded.size ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: this.troubled, minded: [...this.minded].sort() } } : {}),
+      ...(this.troubled || this.minded.size ? { goals: { held: Object.fromEntries([...this.captives].sort((a, b) => (a[0] < b[0] ? -1 : 1))), troubled: this.troubled, minded: [...this.minded].sort(), ...(this.repaid.size ? { repaid: [...this.repaid].sort() } : {}) } } : {}),
     };
   }
 

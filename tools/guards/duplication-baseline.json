@@ -432,10 +432,6 @@
     "reason": "Per-frame update methods of unrelated systems (which settlements live near the hero vs this one); only the name matches."
   },
   {
-    "key": "same name: adventron/game/fight.ts#advance + adventron/people/society.ts#advance",
-    "reason": "Both step their own simulation to a time over event times (a fight's blows vs the people's day with its rain, troubles and travellers); only the shape of an event loop matches."
-  },
-  {
     "key": "idiom: [.atan2 .cos .sin Math] in adventron/app/encounter.ts + adventron/sim/livestock.ts + adventron/sim/poultry.ts",
     "reason": "The farms' animals (sim/livestock.ts, render/livestock, from MasterWorld like sim/poultry.ts): the same steering and pose arithmetic as the land's other movers; fold into one seam when the movers are next touched."
   },

@@ -61,6 +61,8 @@ export class Voices {
     private readonly heroWhere: () => { x: number; y: number; z: number },
     /** The camera holds a talk's view of the one at `at` past `others` (on), or trails the hero again (off). */
     private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[]) => void = () => {},
+    /** The world round a talk: foes still about (x, z), and coins handed to the hero. */
+    private readonly around: { readonly guarded?: (x: number, z: number) => boolean; readonly given?: (coins: number, from: string) => void } = {},
   ) {
     speech.hero = heroWhere;
   }
@@ -211,6 +213,7 @@ export class Voices {
     this.hero = talks.withHero(id, this.now);
     this.hero.deals = this.deals;
     this.hero.from = { x: this.heroAt.x, z: this.heroAt.z };
+    this.hero.guarded = () => { const at = this.residents.standing(id); return !!at && !!this.around.guarded?.(at.x, at.z); };
     this.talkFrom = { x: this.heroAt.x, z: this.heroAt.z };
     const at = this.residents.standing(id);
     if (at) {
@@ -289,6 +292,7 @@ export class Voices {
     }
     this.lately.set(said.text, this.now);
     const def = this.talks?.society.residents.get(said.speaker)?.def;
+    if (said.coins) this.around.given?.(said.coins, def?.name ?? said.speaker);
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
     // Only those seen are heard: nobody speaks from where no body is, or through a house's walls.
     const at = this.seen(said.speaker);

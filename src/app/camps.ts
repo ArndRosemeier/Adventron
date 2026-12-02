@@ -169,6 +169,12 @@ export class Camps {
     return out;
   }
 
+  /** Is any living foe of a camp shown within `r` m of (x, z)? (One held there cannot be got out under their eyes.) */
+  foesNear(x: number, z: number, r: number): boolean {
+    for (const c of this.camps) for (const b of c.delve?.den.creatures ?? []) if (b.state !== 'dead' && Math.hypot(b.x - x, b.z - z) <= r) return true;
+    return false;
+  }
+
   /** Camps near enough to be shown (awake) whose bodies are not drawn yet. */
   get warming(): number { return this.camps.filter((c) => c.awake && c.built && !c.encounter).length; }
 

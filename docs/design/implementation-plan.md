@@ -104,6 +104,8 @@ their own.
 | Step | What | Done when |
 | --- | --- | --- |
 | 5a | The active layer: raids, captives, stolen herds, ambushes on roads, new camps | Each is a real state of the world, made by the monsters' own rules |
+
+Started 2026-12-02 for the first minutes of play: raids and captives (src/people/raids.ts: goblins and bandits carry someone off by night from the houses nearest their camp and hold them there until freed or, days later, they get away; raids of the days before the game are its past), what the town knows of the land (src/people/lore.ts: where foes keep), and the hero getting one held out and their house repaying it. Stolen herds, ambushes and new camps are still to come.
 | 5b | NPCs seeing, reporting and reacting; permanent death and its aftermath (mourning, inheritance, an empty smithy) | A raid happens without the player, and the town hears of it, mourns, and someone sets out |
 
 **Gate 5:** a raid happens without the player, and the town hears of it, mourns, and someone sets out.

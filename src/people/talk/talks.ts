@@ -52,6 +52,8 @@ export interface Said {
   readonly moment?: SayWhen;
   /** What follows once it is said (a night's sleep after a room is taken): the talk is over. */
   readonly then?: () => void;
+  /** Coins they hand the hero with it (a house repaying one of theirs freed). */
+  readonly coins?: number;
 }
 
 /**
@@ -80,7 +82,7 @@ export interface Topic {
    * A deed in words, not a question: the hero offers to go after `about` (one taken or missing) or tries to talk them
    * out of going after `about` (their takers, one who wronged them). The answer is what they make of it.
    */
-  readonly deed?: { readonly kind: 'help' | 'dissuade' | 'join' | 'part' | 'room' | 'mend'; readonly about: string };
+  readonly deed?: { readonly kind: 'help' | 'dissuade' | 'join' | 'part' | 'room' | 'mend' | 'free'; readonly about: string };
 }
 
 export class Talks {
@@ -476,6 +478,8 @@ export class HeroTalk {
   deals?: Dealings;
   /** The hero asked to deal with one who keeps wares (the game opens their wares, then clears it). */
   tradeAsked = false;
+  /** Are the takers of one held still about them (the game says: living foes near)? Then the hero cannot free them yet. */
+  guarded: () => boolean = () => false;
 
   constructor(private readonly talks: Talks, private readonly session: PartySession, readonly person: string) {}
 
@@ -491,19 +495,33 @@ export class HeroTalk {
     this.talks.at(t);
     this.held = t;
     this.talks.society.addressed(this.person, t, this.from);
+    const s = this.talks.society;
+    // Held by raiders: a plea to be got out.
+    if (s.captive(this.person)) {
+      s.community.acquaint(this.person, { other: 'hero', familiarity: 0.2 }, t);
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'heldPlea', { to: 'hero', foe: this.talks.speaking.name(s.captive(this.person)!.by) }), moment: 'heldPlea' };
+    }
     // Set on something that cannot wait (a fight, fleeing): they say so and go on.
-    if (this.talks.society.whereabouts(this.person, t).activity !== 'greet') {
+    if (s.whereabouts(this.person, t).activity !== 'greet') {
       this.ended = true;
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'busy', { to: 'hero' }), moment: 'busy' };
     }
+    // The hero freed one of their house: thanks, and what they can give.
+    const owes = s.owesHero(this.person, t, true);
+    if (owes) {
+      s.community.acquaint(this.person, { other: 'hero', familiarity: 0.4 }, t);
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'repay', { to: 'hero', who: this.talks.speaking.name(owes.whom) }), moment: 'repay', coins: owes.coins };
+    }
     const moment: SayWhen = this.talks.knowsHero(this.person, t) ? 'greet' : 'greetStranger';
     const text = this.talks.lineOf(this.person, moment, { to: 'hero' });
-    this.talks.society.community.acquaint(this.person, { other: 'hero', familiarity: 0.2 }, t);
+    s.community.acquaint(this.person, { other: 'hero', familiarity: 0.2 }, t);
     return { speaker: this.person, to: 'hero', text, moment };
   }
 
   /** What the hero can say now. */
   topics(t: number): Topic[] {
+    // Held: only getting them out.
+    if (this.talks.society.captive(this.person)) return [{ label: 'Come with me. I\'ll get you out of here.', act: { function: 'social', topic: 'wellbeing' }, deed: { kind: 'free', about: this.person } }];
     const c = this.talks.society.community, talk = this.talks.talk;
     const out: Topic[] = [
       { label: 'How are you keeping?', act: { function: 'social', topic: 'wellbeing' } },
@@ -592,6 +610,10 @@ export class HeroTalk {
     if (d.kind === 'help') { s.offerHelp(this.person, d.about, 'hero', t); moment = 'helpThanks'; }
     else if (d.kind === 'join') moment = s.askAlong(this.person, t) ? 'joinYes' : 'joinNo';
     else if (d.kind === 'part') { s.partFromHero(this.person, t); moment = 'parted'; }
+    else if (d.kind === 'free') {
+      if (this.guarded()) moment = 'notYet';
+      else { moment = s.freedByHero(this.person, t) ? 'freedThanks' : 'notYet'; this.ended = moment === 'freedThanks'; }
+    }
     else moment = s.dissuade(this.person, d.about, 'hero', t) ? 'talkedOut' : 'notTalkedOut';
     this.lastWasClaim = false;
     return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who: this.talks.speaking.name(d.about) }), moment };
