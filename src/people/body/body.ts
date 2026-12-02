@@ -146,6 +146,8 @@ const TRACK_SECS = 1, TRACK_RATE = 30;
 const AT_ONCE = 0.5;
 /** A step into something solid is tried turned this much along its edge, the least first (rad). */
 const SLIDE_TURNS = [0.5, -0.5, 1, -1, 1.5, -1.5];
+/** A step slid along one way alone keeps at least this share of its larger part, else it is turned instead. */
+const SLIDE_SHARE = 0.3;
 /** How far the body may get from a planted foot before the foot lock lets it go (m, at the database's size). */
 const UNLOCK = 0.3;
 /** The most the hips sink for a held foot (m): one that would need more is let go (a body hurrying after its place sank into a crouch at every step). */
@@ -682,8 +684,11 @@ export class PersonBody {
       if (this.depthIn(mm.x * s, mm.z * s) > this.depthIn(x0 * s, z0 * s) + DEEPER) { mm.x = x0; mm.z = z0; m.x = x0; m.z = z0; m.vx = 0; m.vz = 0; }
       return;
     }
-    if (!b(mm.x * s, z0 * s, BODY_R)) mm.z = z0;
-    else if (!b(x0 * s, mm.z * s, BODY_R)) mm.x = x0;
+    // (Along one way alone where that keeps a fair share of the step; head on into something round, a person, the
+    // share left is next to none and the body stood stuck against it: the step turned round it then.)
+    const dx0 = mm.x - x0, dz0 = mm.z - z0, most = Math.max(Math.abs(dx0), Math.abs(dz0)) * SLIDE_SHARE;
+    if (Math.abs(dx0) >= most && !b(mm.x * s, z0 * s, BODY_R)) mm.z = z0;
+    else if (Math.abs(dz0) >= most && !b(x0 * s, mm.z * s, BODY_R)) mm.x = x0;
     else {
       // (Into a round thing's side, where neither axis alone is open: the same step turned along its edge, the least
       // turn that is open; else no step.)

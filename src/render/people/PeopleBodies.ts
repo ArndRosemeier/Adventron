@@ -80,6 +80,8 @@ const POSE_BUDGET = 3, POSED_ALWAYS = 6, POSED_RARELY = 4;
 const REWEIGH = 0.5;
 /** How far round a body (m) another keeps clear of it, and of the hero. */
 const PERSON_ROOM = 0.2, HERO_ROOM = 0.3;
+/** How far round the hero (m: shoulders brushing) one in a hurry keeps. */
+const HERO_BRUSH = 0.12;
 /** A body this far behind its place in the day (m) squeezes past the others instead of waiting on them. */
 const SQUEEZE_BY = 2.5;
 /** A body's bounds for whether it is in view (m, round its middle). */
@@ -353,13 +355,15 @@ export class PeopleBodies {
   /** Whether a body `r` round at (x, z) would stand in another drawn whole (not `id`'s own) or in the hero. */
   private crowdAt(id: string, x: number, z: number, r: number): boolean {
     const h = this.hero, own = this.shown.get(id)?.body.place, k = this.known.get(id);
-    // (Never into the hero, even in a hurry: they go round. One already too near may only step away.)
+    // (Held up well behind where their day has them, by someone in a narrow way: they squeeze by rather than jam.)
+    const hurried = !!(own && k && Math.hypot(k.x - own.x, k.z - own.z) > SQUEEZE_BY);
+    // (Never through the hero: in a hurry they brush past shoulder to shoulder, else they keep a little room. One
+    // already too near may only step away. Kept wholly clear, those whose way the hero stood in jammed against him.)
     if (h && (!own || Math.abs(own.y - h.y) < 1.5)) {
       const d = Math.hypot(h.x - x, h.z - z);
-      if (d < r + HERO_ROOM && (!own || d < Math.hypot(h.x - own.x, h.z - own.z))) return true;
+      if (d < r + (hurried ? HERO_BRUSH : HERO_ROOM) && (!own || d < Math.hypot(h.x - own.x, h.z - own.z))) return true;
     }
-    // (Held up well behind where their day has them, by someone in a narrow way: they squeeze by rather than jam.)
-    if (own && k && Math.hypot(k.x - own.x, k.z - own.z) > SQUEEZE_BY) return false;
+    if (hurried) return false;
     for (const [other, s] of this.shown) {
       // (Only those on their feet and going: one sat at a table or at their work is walked past close, as in a full
       // taproom, else the aisles jam.)
