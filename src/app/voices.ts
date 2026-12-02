@@ -182,7 +182,7 @@ export class Voices {
    * Where person `id` is drawn, when the hero could see them there: under the same roof, or both out of doors (null:
    * not drawn, or in a room the hero is not in, or out while the hero is in one). Nobody's words come through a house.
    */
-  private seen(id: string): { x: number; y: number; z: number } | null {
+  private seen(id: string): { x: number; y: number; z: number; head?: number } | null {
     const at = this.residents.drawnAt(id), s = this.residents.societyNow;
     if (!at || !s) return at;
     const hero = this.heroWhere();

@@ -30,6 +30,8 @@ import { figureAt, weighCrowd } from './tiers';
 import { lookPatch } from './looks';
 
 /** The pack's folder (the motion worker reads its clips). */
+/** The top of the head over its bone (the bone sits at the skull's base), m. */
+const HEAD_TOP = 0.22;
 const PACK_DIR = HUMAN_PACK.replace(/manifest\.json$/, '');
 
 /** What the game tells a body each frame (src/app/residents.ts sends it; postures and ids as plain strings). */
@@ -455,8 +457,19 @@ export class PeopleBodies {
     return this.frustum.intersectsSphere(this.sphere);
   }
 
-  /** Where person `id`'s body stands, while it is drawn (null: not drawn, or loaded but not yet shown). */
-  where(id: string): { x: number; y: number; z: number } | null { const s = this.shown.get(id), p = s?.body.place; return p && s.place.visible ? { x: p.x, y: p.y, z: p.z } : null; }
+  /**
+   * Where person `id`'s body stands, while it is drawn (null: not drawn, or loaded but not yet shown), and how high over
+   * its feet the top of its head is as posed (lower sitting, bent or lying; m).
+   */
+  where(id: string): { x: number; y: number; z: number; head?: number } | null {
+    const s = this.shown.get(id), p = s?.body.place;
+    if (!p || !s.place.visible) return null;
+    const bone = s.ch.object.getObjectByName('head');
+    const head = bone ? bone.getWorldPosition(this.headAt).y - s.place.getWorldPosition(this.feetAt).y + HEAD_TOP : undefined;
+    return { x: p.x, y: p.y, z: p.z, ...(head !== undefined ? { head } : {}) };
+  }
+  private readonly headAt = new Vector3();
+  private readonly feetAt = new Vector3();
 
   /** One frame of person `id`: what the game says they do now. */
   frame(dt: number, id: string, state: PeopleState): void {

@@ -14,7 +14,7 @@ const SHOWN = 5;
  * the bubble's own few pixels of lift (hud.css) clear of it: the same small gap on the screen near or far.
  */
 export const OVER_HEAD = 1.8;
-/** A speaker's middle over their feet (m): their body is seen when it is on the screen. */
+/** A speaker's middle over their feet (m, at most half and a bit of their height as drawn): seen when it is on the screen. */
 const BODY_MID = 1;
 /** Beyond this from the camera a bubble is not drawn (m): too far to make out. */
 const FAR = 40;
@@ -32,7 +32,8 @@ const SIGHT_EVERY = 0.25, SIGHT_STEP = 0.5;
 /** What on the screen bubbles keep clear of: the chat and the minimap. */
 const KEEP_CLEAR = ['.chat', '#compass'];
 
-type Where = () => { x: number; y: number; z: number } | null;
+/** Where a speaker stands (their feet), and how high over them the top of their head is as drawn, when known (m). */
+type Where = () => { x: number; y: number; z: number; head?: number } | null;
 
 interface Bubble {
   readonly el: HTMLDivElement;
@@ -100,15 +101,18 @@ export class Speech {
       const p = b.left > 0 ? b.who() : null;
       const far = p ? this.camera.position.distanceTo(this.at.set(p.x, p.y, p.z)) : Infinity;
       if (!p || far > FAR) { b.el.style.display = 'none'; continue; }
+      // (Over the top of their head as drawn: lower for one sitting or bent over; else as tall as one standing.)
+      const over = p.head ?? OVER_HEAD;
       // Only those seen: on the screen, and not behind a wall.
-      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && this.behindWall(p.x, p.y + OVER_HEAD * 0.75, p.z); }
+      if ((b.look -= dt) <= 0) { b.look = SIGHT_EVERY; b.hidden = key !== 'hero' && this.behindWall(p.x, p.y + over * 0.9, p.z); }
       // (Their body too, not only the air over their head: one standing below the camera's view has their words nowhere.)
       // (In front of the camera: projected from behind it, a point comes out mirrored onto the screen, and with the
       // depth the renderer keeps its depth alone does not tell, so the words of one behind the camera showed in front.)
-      const front = this.at.set(p.x, p.y + BODY_MID, p.z).applyMatrix4(this.camera.matrixWorldInverse).z < 0;
-      const body = this.at.set(p.x, p.y + BODY_MID, p.z).project(this.camera);
+      const mid = Math.min(BODY_MID, over * 0.55);
+      const front = this.at.set(p.x, p.y + mid, p.z).applyMatrix4(this.camera.matrixWorldInverse).z < 0;
+      const body = this.at.set(p.x, p.y + mid, p.z).project(this.camera);
       const seen = front && !b.hidden && body.z <= 1 && Math.abs(body.x) <= 1 && Math.abs(body.y) <= 1;
-      const v = this.at.set(p.x, p.y + OVER_HEAD, p.z).project(this.camera);
+      const v = this.at.set(p.x, p.y + over, p.z).project(this.camera);
       if (!seen || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { b.el.style.display = 'none'; continue; }
       b.el.style.display = 'block';
       // (Where it was put, for the play-through check: the speaker's feet and the bubble's anchor on the screen, -1..1.)

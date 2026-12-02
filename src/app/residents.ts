@@ -75,7 +75,7 @@ export interface ResidentBodies {
   frame(dt: number, id: string, state: ResidentBody): void;
   remove(id: string): void;
   /** Where person `id`'s body stands now (world x, z, and its feet's y when known), if drawn. */
-  where?(id: string): { readonly x: number; readonly y?: number; readonly z: number } | null;
+  where?(id: string): { readonly x: number; readonly y?: number; readonly z: number; readonly head?: number } | null;
   /**
    * Whether person `id` is drawn whole (or being made so): only then is all of what their body does worked out each
    * frame (their bearing, the pace of their walk); anyone else is told only where they stand (review P11).
@@ -353,17 +353,17 @@ export class Residents {
   get societyNow(): Society | null { return this.society; }
 
   /** Where person `id` stands as drawn (their feet), else where their day has them; null when out of sight. */
-  standing(id: string): { x: number; y: number; z: number } | null {
+  standing(id: string): { x: number; y: number; z: number; head?: number } | null {
     const s = this.society;
     if (!s || !s.residents.has(id)) return null;
     const w = s.whereabouts(id);
     if (w.hidden) return null;
     const b = this.bodies?.where?.(id);
-    return b ? { x: b.x, y: b.y ?? w.y, z: b.z } : { x: w.x, y: w.y, z: w.z };
+    return b ? { x: b.x, y: b.y ?? w.y, z: b.z, ...(b.head !== undefined ? { head: b.head } : {}) } : { x: w.x, y: w.y, z: w.z };
   }
 
   /** Where person `id` is drawn (their feet), or null when their body is not drawn (out of sight, past the draw cap). */
-  drawnAt(id: string): { x: number; y: number; z: number } | null {
+  drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null {
     if (!this.bodies) return this.standing(id);
     return this.bodies.where?.(id) ? this.standing(id) : null;
   }

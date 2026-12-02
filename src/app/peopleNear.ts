@@ -186,7 +186,7 @@ export class PeopleNear {
   standing(id: string): { x: number; y: number; z: number } | null { return this.nearest?.standing(id) ?? null; }
 
   /** Where person `id` of the nearest settlement is drawn (see Residents.drawnAt). */
-  drawnAt(id: string): { x: number; y: number; z: number } | null { return this.nearest?.drawnAt(id) ?? null; }
+  drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null { return this.nearest?.drawnAt(id) ?? null; }
 
   /**
    * Every settlement's people to save, by its id: those met this time as they stand, the others as they were saved
