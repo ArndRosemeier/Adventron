@@ -12,4 +12,5 @@ test('release: one commit on main is 0.001 more', () => {
     { version: '0.001', date: '2026-10-25', text: 'Settings dialog' },
   ]);
   assert.equal(changeText('Trees (#7) and more'), 'Trees (#7) and more');
+  assert.equal(changeText('Cows graze PLAN: fix COPIES: 1 — checked'), 'Cows graze');
 });

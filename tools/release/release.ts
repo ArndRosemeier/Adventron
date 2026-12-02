@@ -30,8 +30,8 @@ export interface Release {
 
 export const versionName = (n: number): string => (n / 1000).toFixed(3);
 
-/** A commit subject as a player reads it: without the pull request number at the end. */
-export const changeText = (subject: string): string => subject.replace(/\s*\(#\d+\)\s*$/, '').trim();
+/** A commit subject as a player reads it: without the pull request number at the end, nor a PLAN:/COPIES: line run into it (a message without its blank line). */
+export const changeText = (subject: string): string => subject.replace(/\s+PLAN:.*$/, '').replace(/\s*\(#\d+\)\s*$/, '').trim();
 
 /** Lines of `git log --format=%cs%x09%s`, oldest first, into numbered changes, newest first. */
 export function numberChanges(lines: string[], numbered: boolean): Change[] {
