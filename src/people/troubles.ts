@@ -68,7 +68,7 @@ export interface TroubleWorld {
   hired(): ReadonlyMap<string, readonly string[]>;
   /** `id` takes on a group's work (`tag`) for a household (and is one of its hands at its things from now on). */
   hire(id: string, tag: string, household: string): void;
-  /** What a household's new hand is shown when taken on: what stands in its open house and lies about there (sight atoms). */
+  /** What a household's new hand is shown when taken on: what stands in its open house (sight atoms; not what lies on its tables). */
   shown(household: string): readonly Happening['atoms'][number][];
   /** Who belongs to which household. */
   householdOf(id: string): string;

@@ -338,3 +338,39 @@ const STAIR_SIDE = 0.45;
 
 /** The storey a body with its feet at `ly` (over the building's floor) is walled in on; without `ly`, the ground floor. */
 export const storeyOf = (P: InteriorPlan, ly?: number): number => (ly === undefined ? 0 : storeyAt(P, ly));
+
+/** Is fixture `f` a stall (the market's or the quay's fish stall)? */
+export const isStall = (f: { readonly kind: string }): boolean => f.kind === 'stall' || f.kind === 'fishstall';
+
+/** The town's market stalls as an area of the store (`stalls:<town>`). */
+export const stallsOf = (town: string): string => `stalls:${town}`;
+
+/** The id of the thing that is the stall of the plan's fixture `fixture` (`market-stall`). */
+export const stallId = (town: string, fixture: number): string => `stall:${town}#${fixture}`;
+
+/**
+ * The town's market stalls and the quay's fish stalls as things (`market-stall`, laid where the plan put each): what
+ * their keepers and buyers do at them. The stall is the plan's fixture, drawn with the town; its thing stands at its
+ * middle, its front to its buyers (+z), and knows which fixture it is (`state.fixture`) and what kind (`state.on`). Who
+ * keeps it and what it sells are dealt out with the town's people (people/stalls.ts). A stall whose keeper or every
+ * buyer would stand in a wall is only drawn. Laid only when the setting has `market-stall`.
+ */
+export function layStalls(things: Things, town: string, fixtures: readonly Fixture[], height: (x: number, z: number) => number, clear: (x: number, z: number) => boolean): void {
+  if (!things.catalogue.has('market-stall')) return;
+  const stalls = fixtures.filter(isStall);
+  if (!stalls.length) return;
+  const xs = stalls.map((f) => f.x), zs = stalls.map((f) => f.z), area = stallsOf(town);
+  const [x0, x1, z0, z1] = [Math.min(...xs) - 4, Math.max(...xs) + 4, Math.min(...zs) - 4, Math.max(...zs) + 4];
+  things.addArea({
+    id: area, outline: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], floor: Math.min(...stalls.map((f) => height(f.x, f.z))), height: Infinity,
+    noun: 'market', tags: ['stalls', 'market', 'outdoors'], doors: [],
+  });
+  for (const f of stalls) {
+    // A fixture's yaw is where its keeper looks (cos, sin): to its buyers, the thing's front.
+    const t = things.create('market-stall', {
+      id: stallId(town, f.id), x: f.x, y: height(f.x, f.z), z: f.z, yaw: Math.atan2(Math.cos(f.yaw), Math.sin(f.yaw)), area, state: { fixture: f.id, on: f.kind },
+    });
+    const k = things.kindOf(t), spots = (i: number) => offerSpots(k, k.offers[i]).map((_, j) => spotPose(t, k, k.offers[i], j));
+    if (!spots(0).every((p) => clear(p.x, p.z)) || !spots(1).some((p) => clear(p.x, p.z))) things.remove(t.id);
+  }
+}

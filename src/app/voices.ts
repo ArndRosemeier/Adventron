@@ -60,6 +60,11 @@ export class Voices {
   private hero: HeroTalk | null = null;
   /** Told of what the hero comes to know (the journal). */
   noted: ((n: VoiceNote) => void) | null = null;
+  /**
+   * Dealing at a stall (app/stallWindow.ts): what the hero says to see a keeper's wares, offered while the one talked
+   * with keeps their stall (Society.dealsIn), and what opens its counter.
+   */
+  dealing: { readonly ask: string; open(person: string, society: Society): void } | null = null;
   private now = 0;
   /** What travellers can have of the town's keepers (a room, mending): the game's, once it is up. */
   deals?: Dealings;
@@ -273,15 +278,26 @@ export class Voices {
     this.show(said);
     if (deed && (deed.kind === 'help' || deed.kind === 'dissuade' || deed.kind === 'join')) this.noted?.({ kind: 'promised', who: h.person, said: asked, text: said.text });
     else if (said.told) this.noted?.({ kind: 'heard', who: h.person, text: said.text, asked });
+    // (Asked in so many words to buy or sell, one keeping their stall opens its counter.)
+    if (h.tradeAsked) { h.tradeAsked = false; this.openCounter(h.person); }
     if (h.ended) this.endTalk(false); else this.offerTopics();
     said.then?.();
+  }
+
+  /** The counter of the stall `person` keeps, if they keep it now. */
+  private openCounter(person: string): void {
+    const s = this.talks?.society;
+    if (this.dealing && s?.dealsIn(person, this.now)) this.dealing.open(person, s);
   }
 
   /** In a talk: what the hero can say now, offered in the chat. */
   private offerTopics(): void {
     const h = this.hero;
     if (!h) { this.chat.showChoices(null); return; }
-    this.chat.showChoices(h.topics(this.now).map((topic) => ({
+    // One keeping their stall: first of all, their wares.
+    const deal = this.dealing, sells = deal && this.talks?.society.dealsIn(h.person, this.now);
+    const wares = deal && sells ? [{ label: deal.ask, pick: () => { if (this.hero !== h) return; this.heroSays(deal.ask); this.openCounter(h.person); } }] : [];
+    this.chat.showChoices([...wares, ...h.topics(this.now).map((topic) => ({
       label: topic.label,
       farewell: !!topic.ends,
       pick: () => {
@@ -289,7 +305,7 @@ export class Voices {
         this.heroSays(topic.label);
         this.answered(h, h.choose(topic, this.now), topic.label, topic.deed);
       },
-    })));
+    }))]);
   }
 
   private endTalk(sayFarewell: boolean): void {
@@ -301,6 +317,11 @@ export class Voices {
       this.heroSays('Farewell.');
       this.show(h.choose({ label: 'Farewell.', act: { function: 'farewell' }, ends: true }, this.now));
     }
+  }
+
+  /** `person` says `text` to the hero (over their head, in the chat), as in a talk. */
+  keeperSays(person: string, text: string): void {
+    this.show({ speaker: person, to: 'hero', text });
   }
 
   private heroSays(text: string): void {

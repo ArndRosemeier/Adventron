@@ -57,6 +57,12 @@ const MARKET_CIRCLES = (() => {
   }));
 })();
 
+/**
+ * A stall's keeper stands this far behind its middle, between the counter and the back posts (the plan's stall: a
+ * counter 0.8 m deep, posts 1.55 m back); its buyers this far before it (where the plan's own stand is, fixtureStand).
+ */
+export const STALL_BACK = 0.95, STALL_FRONT = 1.4;
+
 /** Just inside the doorway (the thing's front is the door), looking out: three abreast, two behind. */
 const DOORWAY_SPOTS = [[0, -0.35], [-0.6, -0.35], [0.6, -0.35], [-0.3, -1], [0.3, -1]].map(([x, z]) => facingTo(x, z, 0, 1));
 
@@ -85,6 +91,19 @@ export const homes: HomesDef = {
         id: 'market-square', tags: ['market', 'ground', 'outdoors'], size: { w: 0.2, d: 0.2, h: 0.01 }, solid: false, place: LAID,
         offers: MARKET_CIRCLES.map((spots) => ({ activity: 'meet at the market', open: true, minutes: 45, satisfies: { company: 0.3 }, spots })),
         words: { noun: 'market', also: ['square'] },
+      },
+    },
+    {
+      // A market stall (people/stalls.ts): its keeper behind the counter selling, three buyers before it at a time. The
+      // stall itself is the town plan's fixture (drawn with the town); this is what people do at it. Its keeper is the one
+      // who owns it; its wares are in its state.
+      kind: {
+        id: 'market-stall', tags: ['stall', 'market', 'outdoors', 'work-place'], size: { w: 2.5, d: 0.8, h: 0.92 }, solid: false, place: LAID,
+        offers: [
+          { activity: 'keep the stall', minutes: 60, satisfies: { work: 0.3 }, spots: [facingTo(0, -STALL_BACK, 0, 1)] },
+          { activity: 'buy at the stall', open: true, minutes: 8, satisfies: { chores: 0.05 }, spots: [before(STALL_FRONT), before(STALL_FRONT, -0.8), before(STALL_FRONT, 0.8)] },
+        ],
+        words: { noun: 'stall', also: ['market stall', 'booth'] },
       },
     },
     {

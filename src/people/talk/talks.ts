@@ -473,13 +473,13 @@ export class HeroTalk {
   /** What the hero has asked already (by its words; not offered twice). */
   private readonly asked = new Set<string>();
   ended = false;
+  /** The hero asked, in so many words, to buy or sell from one keeping their stall: the game opens its counter (app/voices.ts). */
+  tradeAsked = false;
   /** Where the hero stands (world x, z): the one spoken to turns to them. */
   from?: { readonly x: number; readonly z: number };
   private held = -Infinity;
   /** What travellers can have of those who keep a trade for them (the game's), when the game offers it. */
   deals?: Dealings;
-  /** The hero asked to deal with one who keeps wares (the game opens their wares, then clears it). */
-  tradeAsked = false;
   /** Are the takers of one held still about them (the game says: living foes near)? Then the hero cannot free them yet. */
   guarded: () => boolean = () => false;
 
@@ -662,8 +662,7 @@ export class HeroTalk {
       return this.deed({ kind: 'room', about: String(house.id) }, t);
     }
     if (this.deals && e.wants === 'mend' && talks.keeps(me, 'smithy')) return this.deed({ kind: 'mend', about: me }, t);
-    const deals = (s as unknown as { dealsIn?: (id: string, t: number) => string | null }).dealsIn;
-    if (e.wants === 'trade' && deals?.call(s, me, t)) { this.tradeAsked = true; return say('showWares'); }
+    if (e.wants === 'trade' && s.dealsIn(me, t)) { this.tradeAsked = true; return say('showWares'); }
     // Else the way there, from where they stand.
     const w = s.whereabouts(me, t), at = talks.placeNear(e.place, w.x, w.z);
     const name = talks.placeWords(e.place) ?? talks.talk.names[e.place] ?? `the ${e.place.split(':').pop()}`;

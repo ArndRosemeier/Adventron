@@ -9,8 +9,8 @@ import type { Terrain } from './terrain';
 import { quayGaps, quayPieces, quayRings, type Bridges } from './bridges';
 import type { Hydrology } from './hydro';
 import { Things } from '@futuremagic/things';
-import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
-import type { HomesDef, InnDef } from '../setting/contract';
+import { floorIn, furnish, homeCatalogue, layDoorway, laySquare, layStalls, layYard, stairBlocks, storeyOf, toLocalOf, type Furnished } from './furnish';
+import type { HomesDef, InnDef, MarketDef } from '../setting/contract';
 import { furnishInn } from './inn';
 import { paddockFences } from './townWays';
 
@@ -85,6 +85,8 @@ export class Town {
   private readonly homes: HomesDef | undefined;
   /** The setting's inn (its taproom laid out and dressed); none: the inn stays shut. */
   readonly inn: InnDef | undefined;
+  /** The market's wares (who keeps its stalls and what they sell: people/stalls.ts); none: its stalls stand empty. */
+  readonly market: MarketDef | undefined;
   private readonly landHeight: (x: number, z: number) => number;
   /** The land's water (where it comes out under the quay). */
   private readonly hydro: Hydrology;
@@ -95,6 +97,7 @@ export class Town {
     this.plan = offDroppedQuay(plan ?? townPlanOf(decision, t), t.hydro);
     this.homes = t.setting.homes;
     this.inn = t.setting.inn;
+    this.market = t.setting.market;
     this.landHeight = t.height.bind(t);
     this.decks = () => t.bridges;
     this.hydro = t.hydro;
@@ -415,6 +418,8 @@ export class Town {
       // (After all else, so that nothing laid by the rules moves for them.) Each open house's doorway, and the square.
       for (const h of open.values()) layDoorway(things, h);
       laySquare(things, this.decision.id, this.plan.centre, this.plan.fixtures, this.landHeight, this.decision.seed ?? 0);
+      // The market's stalls and the quay's fish stalls (last: nothing laid before moves for them).
+      layStalls(things, this.decision.id, this.plan.fixtures, (x, z) => this.fixtureGround(x, z, this.landHeight), (x, z) => this.clearOfWalls(x, z));
     }
     return (this.houses = { things, open });
   }

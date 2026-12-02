@@ -1489,6 +1489,8 @@ export interface SettingModule {
   readonly talk?: TalkDef;
   /** The inn's taproom (plan 3a; classic/inn.ts): laid out by hand and dressed. None: the inn stays shut. */
   readonly inn?: InnDef;
+  /** The market's stalls (classic/market.ts): what each kind sells and buys, who keeps it. None: the stalls stand empty. */
+  readonly market?: MarketDef;
 }
 
 /**
@@ -1805,6 +1807,61 @@ export interface HomesDef {
     readonly yard?: Readonly<Record<string, string>>;
   };
   readonly furnish: Partial<Record<BuildingKind, readonly DressItem[]>>;
+}
+
+/** How a kind of wares lies out on a stall's counter (render/things/WaresView.ts draws each). */
+export const WARE_LOOKS = ['loaves', 'produce', 'fish', 'cloth', 'shoes', 'pots', 'herbs', 'goods'] as const;
+export type WareLook = (typeof WARE_LOOKS)[number];
+
+/**
+ * A kind of wares sold at a market stall: whose household keeps such a stall (by their trade), what is sold there each
+ * day and what its keeper will buy, how it lies out and what its keeper calls to those passing. All in the world's own
+ * words: a keeper sells bread, never "items".
+ */
+export interface WareDef {
+  readonly id: string;
+  /** What people call the stall ("the bread stall"). */
+  readonly noun: string;
+  /** The trades (a person's tags) whose household keeps such a stall, the likeliest first. */
+  readonly trades: readonly string[];
+  /** Kept by some other household where none of `trades` lives (the trader's: every market has one, for what is brought). */
+  readonly anyone?: boolean;
+  /** The kind of stall it is laid out on (a fish stall on the quay); default a market stall. */
+  readonly on?: 'stall' | 'fishstall';
+  /** What is sold, and how many of each are set out each morning. */
+  readonly sells: readonly { readonly item: string; readonly count: number }[];
+  /** What the keeper buys from those who bring it: whole kinds of things, and single things by id. None: buys nothing. */
+  readonly buys?: { readonly kinds?: readonly ItemDef['kind'][]; readonly items?: readonly string[] };
+  /** The copper the keeper has to buy with each day. */
+  readonly purse: number;
+  readonly look: WareLook;
+  /** What the keeper calls out to those passing. */
+  readonly cries: readonly string[];
+}
+
+/** The words of a deal at a stall: `{item}`, `{price}` (as people say coins), `{noun}`. */
+export interface DealWords {
+  /** The hero asks to see what is sold (a talk topic). */
+  readonly ask: string;
+  readonly open: readonly string[];
+  readonly bought: readonly string[];
+  readonly sold: readonly string[];
+  readonly tooDear: readonly string[];
+  readonly notWanted: readonly string[];
+  readonly purseEmpty: readonly string[];
+  readonly soldOut: readonly string[];
+  readonly farewell: readonly string[];
+}
+
+/** The market (the town's stalls): the kinds of wares, the share of its worth a keeper pays, the words of a deal. */
+export interface MarketDef {
+  /** The kinds of wares; a town's first stall goes to the first that anyone may keep (its trader, who buys what is brought). */
+  readonly wares: readonly WareDef[];
+  /** The share of a thing's worth a keeper pays for it, at the price it is sold at. */
+  readonly buyShare: number;
+  /** How much a smooth tongue (speech 100) takes off what one pays and adds to what one is paid. */
+  readonly speechShare: number;
+  readonly words: DealWords;
 }
 
 /** How big a camp is (Z5: about six in ten small, three in ten middle, one in ten big). */
@@ -2242,6 +2299,13 @@ function validateFight(m: SettingModule, where: string): string[] {
     for (const k of b.known) if (!k.line.includes('{hero}')) out.push(`${where}: background "${b.id}": the ${k.trade}'s greeting must name {hero}`);
   }
   for (const t of m.items.treasure) for (const [id] of t.items) if (!items.has(id)) out.push(`${where}: treasure "${t.id}" holds unknown item "${id}"`);
+  for (const w of m.market?.wares ?? []) {
+    if (!w.sells.length) out.push(`${where}: wares "${w.id}" sell nothing`);
+    for (const s of w.sells) if (!items.has(s.item) || !(s.count > 0) || !(items.get(s.item)!.value > 0)) out.push(`${where}: wares "${w.id}" sell unknown, priceless or none of "${s.item}"`);
+    for (const id of w.buys?.items ?? []) if (!items.has(id)) out.push(`${where}: wares "${w.id}" buy unknown item "${id}"`);
+    if (!WARE_LOOKS.includes(w.look) || !w.cries.length) out.push(`${where}: wares "${w.id}" need a known look and cries`);
+  }
+  if (m.market && !m.market.wares.some((w) => w.anyone && w.on !== 'fishstall')) out.push(`${where}: the market needs a trader (wares any household may keep)`);
   for (const t of m.items.treasure) for (const f of t.finds ?? []) if (!items.has(f.item)) out.push(`${where}: treasure "${t.id}" finds unknown item "${f.item}"`);
   for (const k of QUALITIES) if (!m.items.affixes[k]) out.push(`${where}: no affix for quality "${k}"`);
   const ids = new Set<string>();

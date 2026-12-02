@@ -35,6 +35,9 @@ const dry = consider('rain on them', inputs.exposed('rain'), { kind: 'linear', s
  */
 const seen = consider('out in the light', (s) => Number(s.opportunity?.data?.inside ?? 0), { kind: 'linear', slope: -0.35, offset: 1 });
 
+/** When the market's stalls are kept (hours): set out after half past seven, packed up at half past five. */
+export const MARKET_HOURS = [7.5, 17.5] as const;
+
 export const ACTIVITIES: readonly ActivitySpec[] = [
   { id: 'work', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.3 }), near, dry, seen, round, ...fit] },
   { id: 'chores', leans: { diligence: 1 }, considerations: [consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.7, offset: 0.2 }), near, dry, seen, fresh, ...fit] },
@@ -56,6 +59,18 @@ export const ACTIVITIES: readonly ActivitySpec[] = [
       consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.6, offset: 0.4 }),
       consider('after five', (s) => s.hour, { kind: 'step', at: 17.5 }), consider('before midnight', (s) => s.hour, { kind: 'step', at: 23.5, invert: true }),
       near, round, ...fit,
+    ],
+  },
+  // Keeping one's household's stall on the market (people/stalls.ts): through the market's hours, whatever one's own kind of
+  // day (the baker's girl, the farmer's wife); not on the seventh day, less in the rain; meals and a rest still come first.
+  {
+    id: 'sell', weight: 1.3, leans: { diligence: 0.5, sociability: 0.5 }, considerations: [
+      consider('work to do', inputs.need('work'), { kind: 'linear', slope: 0.4, offset: 0.6 }),
+      // (Dinner calls one away from the counter for a while: the stall stands unkept over it.)
+      consider('not hungry', inputs.need('hunger'), { kind: 'logistic', mid: 0.55, steepness: 10, invert: true }),
+      consider('the market open', (s) => s.hour, { kind: 'step', at: MARKET_HOURS[0] }), consider('not yet shut', (s) => s.hour, { kind: 'step', at: MARKET_HOURS[1], invert: true }),
+      consider('a market day', (s) => (s.day % 7 === 6 ? 0 : 1), { kind: 'step', at: 0.5 }),
+      near, consider('rain on them', inputs.exposed('rain'), { kind: 'linear', slope: -0.6, offset: 1 }), ...fit,
     ],
   },
   // A rest is taken near where one is: nobody walks across town in the middle of the afternoon to sit down.
@@ -162,6 +177,9 @@ export const OFFERED: Readonly<Record<string, Offered>> = {
   'wait at the well': { activity: 'chores', act: 'idle', minutes: 4, relieves: { work: 0.01 } },
   'meet at the market': { activity: 'market', act: 'talk', minutes: 45, relieves: { company: 0.3 } },
   'take shelter': { activity: 'flee', act: 'idle', minutes: 40, relieves: {} },
+  // ---- the market's stalls (classic/homes.ts market-stall, people/stalls.ts)
+  'keep the stall': { activity: 'sell', act: 'idle', minutes: 60, relieves: { work: 0.12 } },
+  'buy at the stall': { activity: 'chores', act: 'talk', minutes: 8, relieves: { work: 0.03 } },
 };
 
 /** Habits for a day of work (a smith's: up before six, at the anvil till evening, the inn after supper). */

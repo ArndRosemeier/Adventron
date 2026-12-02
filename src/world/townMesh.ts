@@ -5,6 +5,7 @@
  */
 import { buildingMesh, fixtureMesh, harbourMesh, wallMesh, doorLeaves, hatchLadderTopMesh, hatchLidMesh, interiorMesh, planInterior, propMesh, type BuildingMesh, type DoorLeaf, type InteriorFixture, type InteriorPlan, type TownBuilding, type TownProp } from '@futuremagic/settlement';
 import type { Town } from './town';
+import { isStall } from './furnish';
 
 /** Side of a merge cell, metres. */
 export const TOWN_CELL = 64;
@@ -57,7 +58,12 @@ export function townMeshes(town: Town, signs: ReadonlyMap<number, [number, numbe
         return mergeMeshes([buildingMesh(b, [x, 0, z], true, { open: true, sign: signs.get(b.id) }), interiorMesh(open.drawn ?? open.plan, b, [x, 0, z], { lid: false })]);
       });
       const walls = wall ? [wallMesh(wall, [x, 0, z], detail, inCell(i, j))] : [];
-      if (height) walls.push(fixtureMesh(town.plan.fixtures, (fx, fz) => town.fixtureGround(fx, fz, height), [x, 0, z], detail, inCell(i, j)));
+      if (height) {
+        // (A town with a market has its stalls' wares drawn as they are now, render/things/WaresView.ts: its stalls bare here.)
+        const footOf = (fx: number, fz: number) => town.fixtureGround(fx, fz, height), bare = town.market ? town.plan.fixtures.filter(isStall) : [];
+        walls.push(fixtureMesh(bare.length ? town.plan.fixtures.filter((f) => !isStall(f)) : town.plan.fixtures, footOf, [x, 0, z], detail, inCell(i, j)));
+        if (bare.length) walls.push(fixtureMesh(bare, footOf, [x, 0, z], false, inCell(i, j)));
+      }
       if (harbour && height && cell === harbourCell) {
         // (In stretches: where running water comes out under the quay, a bridge carries it over, world/bridges.ts.)
         for (const piece of town.quayPieces()) walls.push(harbourMesh(piece, height, [x, 0, z], detail));

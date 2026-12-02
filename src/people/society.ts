@@ -12,10 +12,11 @@ import { Community, type CarriedWord, type CommunitySnapshot, type Happening, ty
 import { Things, begin, chances, finish, offerSpots, sightOf, spotIndex, tagsMatch, tagsNamed, type Chance, type Thing, type ThingsSnapshot, type User } from '@futuremagic/things';
 import { deriveSeed, hashString, hashToFloat } from '@futuremagic/core';
 import { buildingEntrance, roomPath, type InteriorPlan, type TownBuilding } from '@futuremagic/settlement';
-import type { InhabitantDef } from '../setting/contract';
+import type { InhabitantDef, WareDef } from '../setting/contract';
 import type { Town } from '../world/town';
 import type { Furnished } from '../world/furnish';
-import { householdOf, squareOf, toLocalOf, toWorldOf } from '../world/furnish';
+import { householdOf, squareOf, stallsOf, toLocalOf, toWorldOf } from '../world/furnish';
+import { dayOf, dealStalls, wareOf, waresOut } from './stalls';
 import { homeBuilding } from '../world/places';
 import { TownWays, alongWay, crosses, pointToSeg, wayLength } from '../world/townWays';
 import { ACTIVITIES, DAYS, NEEDS, OFFERED, REACTIONS, kept, type Act } from './day';
@@ -238,6 +239,8 @@ export class Society implements World {
   private readonly places = new Map<string, Spot>();
   /** The town's own places, things everyone in it knows (the market, the well): by id. */
   private readonly square: readonly string[];
+  /** The stall each keeps (the thing's id), by keeper (people/stalls.ts). */
+  private readonly stalls = new Map<string, string>();
   /** Things lost and found, and the notices on the inn's board (none: the setting has no notices). */
   private readonly troubles: Troubles | null;
   /** The tags and households each has taken on (hired as one of a house's hands), by person. */
@@ -340,6 +343,7 @@ export class Society implements World {
       this.dealStrips();
       this.knowHomes(start);
     } else if (fresh.size) { this.dealStrips(); this.knowHomes(this.time, true); }
+    this.keepStalls();
     // What they know of the land about them: where foes keep (a game saved before they knew it learns it now).
     if (!saved?.lore) this.knowTheLand(this.time);
     this.people = new People([...residents.values()].map((r) => new Person({
@@ -368,6 +372,57 @@ export class Society implements World {
     // The raids of the days before (plan 5a): those taken then and not yet got away are held still, and it is known.
     if (!saved) for (const raid of this.raidsBetween(start - RAID_PAST * DAY, start)) if (raid.free > start) this.raidAt(raid, start, raid.t);
   }
+
+  /**
+   * The town's stalls to their wares and keepers (people/stalls.ts), once from the seed (then kept with the things; a
+   * game saved before there were stalls gets them dealt now). Everyone knows the market's stalls as they know its well:
+   * they stand in the town's own square (`opportunities`), not in each one's memory, where a dozen stalls would crowd
+   * out the things of their own house.
+   */
+  private keepStalls(): void {
+    const market = this.town.market, area = stallsOf(this.town.decision.id);
+    const all = this.things.find({ area });
+    if (!market || !all.length) return;
+    if (all.every((x) => x.state.ware === undefined)) {
+      const people = [...this.residents.values()].filter((r) => !('road' in r.home)).map((r) => ({ id: r.def.id, household: r.home.household, tags: r.def.tags }));
+      for (const d of dealStalls(all, people, market, this.seed)) {
+        this.things.setOwner(d.stall, d.keeper);
+        this.things.setState(d.stall, { ware: d.ware });
+      }
+    }
+    for (const x of all) if (x.owner !== undefined && this.residents.has(x.owner) && x.state.ware !== undefined) this.stalls.set(x.owner, x.id);
+  }
+
+  /** Is stall `thing` kept now (its keeper at it, or on the way there to keep it)? */
+  private stallKept(thing: string, t: number): boolean {
+    const keeper = this.things.get(thing).owner;
+    return keeper !== undefined && this.stalls.get(keeper) === thing && this.people.get(keeper).now(t).activity === 'sell';
+  }
+
+  /** The kind of wares `id` sells at game minute `t`: their stall's, while they stand at it keeping it (else null). */
+  dealsIn(id: string, t: number = this.time): WareDef | null {
+    const stall = this.stalls.get(id), market = this.town.market;
+    if (!stall || !market || !this.residents.has(id)) return null;
+    const v = this.people.get(id).now(t);
+    return v.activity === 'sell' && !v.walking ? wareOf(market, this.things.get(stall)) ?? null : null;
+  }
+
+  /** The stall `id` keeps (its thing), if they keep one. */
+  stallOf(id: string): Thing | null {
+    const s = this.stalls.get(id);
+    return s && this.things.has(s) ? this.things.get(s) : null;
+  }
+
+  /** Who keeps a stall of wares `ware` here (the first, by id), and whether they are at it at `t`: for directions. */
+  dealerFor(ware: string, t: number = this.time): { readonly id: string; readonly there: boolean } | null {
+    for (const [id, stall] of [...this.stalls].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      if (this.things.has(stall) && this.things.get(stall).state.ware === ware) return { id, there: this.dealsIn(id, t) !== null };
+    }
+    return null;
+  }
+
+  /** The game day (for a stall's stock: people/stalls.ts). */
+  get day(): number { return dayOf(this.time); }
 
   /**
    * What each knows of the land about them, from before the game began (src/people/lore.ts): the camps near the
@@ -583,14 +638,17 @@ export class Society implements World {
     if (nursing && nursing.until > t) out.push({ activity: 'nurse', place: nursing.place, minutes: 30, data: { act: 'idle' } });
     // What the things they know of offer them (their beliefs, not the world: a thing they never saw is not there for them).
     // (The town's own places are weighed below, each at its first free spot.)
-    const among = this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing)).filter((x) => !this.square.includes(x));
+    const among = [...this.community.beliefs(id, { predicate: 'thing_kind' }, t).map((b) => String(b.atom.args.thing)).filter((x) => !this.square.includes(x)), ...this.stalls.values()];
     const user = this.userOf(id), hired = this.hires.get(id);
     // Of the house's strips in the fields, the one they work today (a strip is worked for a day, not a spot at a time).
     const strips = among.filter((x) => this.things.has(x) && this.things.is(x, 'field')).sort();
     const strip = strips.length ? strips[Math.floor(hashToFloat(hashString(`${id}|strip|${Math.floor(t / 1440)}`)) * strips.length) % strips.length] : undefined;
-    for (const c of few(id, chances(this.things, { ...user, x: 0, z: 0 }, { t, among, trespass: false }), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
+    // (A stall is kept by its own keeper only: one nobody keeps is nobody's to stand behind; it is bought at only while kept.)
+    const mine = (c: Chance) => c.activity === 'keep the stall' ? this.stalls.get(id) === c.thing : c.activity !== 'buy at the stall' || this.stallKept(c.thing, t);
+    for (const c of few(id, chances(this.things, { ...user, x: 0, z: 0 }, { t, among, trespass: false }).filter(mine), (c) => `${c.activity}|${this.things.get(c.thing).area}`)) {
       const o = OFFERED[c.activity];
       if (!o || (strip !== undefined && c.thing !== strip && this.things.is(c.thing, 'field'))) continue;
+
       // (Not where another already is or is going: a table's places for a meal and for a drink are its seats alike,
       // a bench's own seat one of them, and who serves stands where a guest's place is.)
       if (this.heldByOther(id, placeOfChance(c), t)) continue;
@@ -1576,13 +1634,13 @@ export class Society implements World {
       .filter((b) => { const th = String(b.atom.args.thing); return this.things.has(th) && this.things.get(th).state.holder !== id && this.things.get(th).state.given === undefined; })
       .map((b) => {
         const th = String(b.atom.args.thing), who = String(b.atom.args.who), r = this.residents.get(who);
-        return { thing: th, who, home: r ? this.homePlace(r) : '', dear: this.town.inn?.notices?.dear?.[this.things.get(th).kind] ?? 0.5, asked: own(id, { predicate: 'asked_back', args: { who: id, thing: th } }) };
+        return { thing: th, who, home: r ? this.whereToFind(r, t) : '', dear: this.town.inn?.notices?.dear?.[this.things.get(th).kind] ?? 0.5, asked: own(id, { predicate: 'asked_back', args: { who: id, thing: th } }) };
       }).filter((k) => k.home && !this.community.beliefs(id, { predicate: 'refused', args: { thing: k.thing } }, t).some(fresh));
     // Refused what was theirs: it rankles the more the less they like them now.
     const grudges = this.community.beliefs(id, { predicate: 'refused', args: { owner: id } }, t).filter((b) => fresh(b) && t - b.aboutTime < 10 * 1440).map((b) => {
       const who = String(b.atom.args.who), r = this.residents.get(who), liking = this.community.relation(id, who, t)?.liking ?? 0;
       return {
-        who, home: r ? this.homePlace(r) : '', thing: String(b.atom.args.thing), rankles: Math.max(0.2, Math.min(1, 0.45 - 0.5 * liking)),
+        who, home: r ? this.whereToFind(r, t) : '', thing: String(b.atom.args.thing), rankles: Math.max(0.2, Math.min(1, 0.45 - 0.5 * liking)),
         hadOut: own(id, { predicate: 'quarrel', args: { a: id, b: who } }), spoken: own(id, { predicate: 'spoke_of', args: { who: id, about: who } }),
       };
     }).filter((g) => g.home && this.things.has(g.thing) && this.things.get(g.thing).state.holder !== id);
@@ -1681,7 +1739,16 @@ export class Society implements World {
     const a = this.placeOf(place), b = this.placeOf(v.place);
     // (At home: in the house, or out in its yard at the work there, a few steps from the door.)
     const home = place.startsWith('home:') ? Number(place.slice(5)) : null;
+    // (At a stall: one stands before it, its keeper behind it.)
+    const stall = /^spot:(stall:[^|]+)\|/.exec(place)?.[1];
+    if (stall !== undefined && v.place.startsWith(`spot:${stall}|`)) return true;
     return (a.inside ?? -1) === (b.inside ?? -2) || (home !== null && (b.inside === home || (b.yard === home && Math.hypot(a.x - b.x, a.z - b.z) < 25))) || (a.hidden === true && v.place === place);
+  }
+
+  /** Where one goes to find `r` at `t`: before their stall in market hours, if they keep one (all know who keeps which); else their house. */
+  private whereToFind(r: Resident, t: number): string {
+    const stall = this.stalls.get(r.def.id);
+    return stall !== undefined && waresOut(t) ? `spot:${stall}|1|0` : this.homePlace(r);
   }
 
   /** Where one goes to ask around: the inn's notice board, or its door when its taproom is not laid out. */
@@ -1852,7 +1919,8 @@ export class Society implements World {
       hire: (id, tag, household) => { const had = this.hires.get(id) ?? []; this.hires.set(id, [...new Set([...had, tag, household])]); },
       shown: (household) => {
         const h = [...this.town.furnished().open.values()].find((x) => x.household === household);
-        return h ? this.things.find({ area: h.room }).flatMap((x) => sightOf(this.things, x.id)) : [];
+        // (What stands there, not every mug left on its tables: a night's mugs would crowd the hearth out of mind.)
+        return h ? this.things.find({ area: h.room }).filter((x) => x.on === undefined).flatMap((x) => sightOf(this.things, x.id)) : [];
       },
       householdOf: (id) => this.residents.get(id)!.home.household,
     };

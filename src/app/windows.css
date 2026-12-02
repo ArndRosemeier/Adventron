@@ -158,3 +158,9 @@
 #corner button { display: inline-flex; min-height: 30px; padding: 4px 13px; font-size: 13px; }
 
 #use-prompt { bottom: 24%; }
+
+/* A market stall's counter (app/stallWindow.ts): the pack's cards, each with its price; the keeper's words above. */
+.stall .says { margin: 2px 0 6px; font-size: 16px; color: var(--ink); font-style: italic; }
+.stall .says b { font-style: normal; color: var(--brass); font-weight: 400; }
+.stall .card .price { margin-top: 4px; color: var(--brass-hi); font-family: 'Marcellus SC', Georgia, serif; font-size: 13px; }
+.stall .card.gone { opacity: .45; }

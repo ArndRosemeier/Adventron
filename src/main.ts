@@ -54,9 +54,11 @@ import { FarmAnimals } from './app/farmAnimals';
 import { StockView } from './render/livestock/StockView';
 import { PoultryView } from './render/livestock/PoultryView';
 import { PeopleBodies } from './render/people/PeopleBodies';
-import { roomCeiling, roomClearance, roomFloor, type Furnished } from './world/furnish';
+import { roomCeiling, roomClearance, roomFloor, stallsOf, type Furnished } from './world/furnish';
 import { WINDOWS } from './render/materials/building';
 import { ThingsView } from './render/things/ThingsView';
+import { WaresView, type WaresShown } from './render/things/WaresView';
+import { dayOf, leftShare, wareOf, waresOut } from './people/stalls';
 import { bodiesScene } from './app/bodiesScene';
 import { SAVE_SLOT, newGameId, saveLabel, savedGame, writeSave } from './app/gameSave';
 import { PeopleKeeper, readPeople } from './app/peopleSave';
@@ -67,6 +69,8 @@ const GUARDED = 16;
 const ROOM_START_CLEAR = 0.45;
 /** Seconds of play between saves. */
 const SAVE_EVERY = 20;
+/** The wares on a stall are drawn while the camera is this near it (m). */
+const WARES_SEEN = 70;
 /** Real seconds between writes of the people's minds (packing a big town's takes a few hundred ms; also on leaving). */
 const PEOPLE_EVERY = 300;
 import { useGroundTextures } from './render/materials';
@@ -113,6 +117,7 @@ import { NameTags } from './app/nameTags';
 import { overHead } from './people/overHead';
 import { LocalChat } from './app/chat';
 import { Voices } from './app/voices';
+import { StallWindow } from './app/stallWindow';
 import type { Sound } from './app/sound';
 import type { Title } from './app/title/title';
 import { mover } from './render/moverShadow';
@@ -390,7 +395,25 @@ export async function start(b: Boot): Promise<void> {
       const h = heroRoom();
       return h ? { floor: roomFloor(h, y), ceiling: roomCeiling(h, y, x, z) } : null;
     };
+    // The wares on the market's stalls, as each stall has them now (render/things/WaresView.ts).
+    const waresView = setting.market ? new WaresView(view.stage) : null;
+    const drawWaresNear = (x: number, z: number) => {
+      if (!waresView || !setting.market) return;
+      const list: WaresShown[] = [];
+      for (const town of terrain.towns) {
+        const soc = Math.hypot(town.plan.centre[0] - x, town.plan.centre[1] - z) > 500 ? null : residents?.societyOf(town);
+        if (!soc) continue;
+        const out = waresOut(soc.now);
+        for (const st of soc.things.find({ area: stallsOf(town.decision.id) })) {
+          const ware = wareOf(setting.market, st), fixture = town.plan.fixtures.find((f) => f.id === st.state.fixture);
+          if (!ware || !fixture || Math.hypot(st.x - x, st.z - z) > WARES_SEEN) continue;
+          list.push({ id: st.id, fixture, look: ware.look, left: out ? leftShare(st, ware, dayOf(soc.now)) : 0, stallFloor: (fx, fz) => town.fixtureGround(fx, fz, (hx, hz) => terrain.height(hx, hz)) });
+        }
+      }
+      waresView.lay(list);
+    };
     const drawThings = (x: number, z: number, dt: number, hero: { x: number; y: number; z: number }) => {
+      drawWaresNear(x, z);
       if (!things) return;
       const fires: { x: number; y: number; z: number }[] = [];
       for (const town of terrain.towns) {
@@ -756,6 +779,24 @@ export async function start(b: Boot): Promise<void> {
         if (!why) { actionBar.draw(); book.redraw(); }
       },
     });
+    // A market stall's counter (app/stallWindow.ts), opened from a talk with one keeping their stall.
+    if (setting.market && voices) {
+      const market = setting.market;
+      const counter = new StallWindow(character, setting, market, {
+        paused,
+        get bindings() { return settings.current.bindings; },
+        say: (keeper, text) => voices?.keeperSays(keeper, text),
+        coins: () => sounds?.coins(),
+        changed: () => { actionBar.draw(); saveSoon(); },
+      });
+      voices.dealing = {
+        ask: market.words.ask,
+        open: (person, s) => {
+          const stall = s.stallOf(person), ware = s.dealsIn(person);
+          if (stall && ware) counter.serve({ keeper: person, name: s.residents.get(person)?.def.name ?? person, ware, things: s.things, stall, day: () => s.day });
+        },
+      };
+    }
     // The map (M): the whole land, its roads and towns, the places in them and the hero.
     const map = new MapUi(() => terrain.towns.map((t) => t.plan), {
       paused,

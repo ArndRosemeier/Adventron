@@ -47,6 +47,10 @@ export const items: ItemCatalog = {
     { id: 'deep-draught', name: 'Draught of the deep', kind: 'potion', effect: { id: 'gills', magnitude: 1, duration: 180 }, value: 60, weight: 0.3, lore: 'Kelp, salt and something the herbalist will not name: three minutes of breathing water.' },
     { id: 'bread', name: 'Loaf of bread', kind: 'food', heal: 6, value: 2, weight: 0.4 },
     { id: 'cheese', name: 'Wedge of cheese', kind: 'food', heal: 8, value: 4, weight: 0.3 },
+    // Sold on the market's stalls (classic/market.ts).
+    { id: 'apples', name: 'Bag of apples', kind: 'food', heal: 4, value: 2, weight: 0.6, lore: 'Small and sharp, from the trees behind the farms. Good for a long road.' },
+    { id: 'honey-cake', name: 'Honey cake', kind: 'food', heal: 9, value: 5, weight: 0.2, lore: 'Sticky, dense and still a little warm. The baker\'s pride.' },
+    { id: 'smoked-fish', name: 'Smoked herring', kind: 'food', heal: 7, value: 3, weight: 0.3, lore: 'Gold-brown from the smokehouse on the quay. Keeps for weeks.' },
     { id: 'torch', name: 'Torch', kind: 'tool', slot: 'off', value: 2, weight: 0.5, lore: 'Pitch-soaked rag on an oak stick. Held in the off hand, it burns whenever the dark comes.' },
     { id: 'rope', name: 'Coil of rope', kind: 'tool', value: 6, weight: 2 },
     { id: 'portal-stone', name: 'Portal stone', kind: 'tool', portal: true, value: 0, weight: 0.3, lore: 'Smooth and cold, it hums when held. One glyph remembers a place; the other opens the way back to it.' },

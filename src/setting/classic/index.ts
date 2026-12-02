@@ -27,6 +27,7 @@ import { structures } from './structures';
 import { camps } from './camps';
 import { homes } from './homes';
 import { inn } from './inn';
+import { market } from './market';
 import { inhabitants } from './inhabitants';
 import { cast } from './cast';
 import { talk } from './talk';
@@ -102,6 +103,7 @@ export const classic: SettingModule = {
   camps,
   homes,
   inn,
+  market,
   inhabitants,
   cast,
   talk,

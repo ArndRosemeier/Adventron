@@ -112,7 +112,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.cos .sin .yaw Math] in adventron/people/society.ts + adventron/world/cave/dress.ts + adventron/world/cave/loose.ts + adventron/world/dungeon/site.ts",
+    "key": "idiom: [.cos .sin .yaw Math] in adventron/people/society.ts + adventron/render/things/WaresView.ts + adventron/world/cave/dress.ts + adventron/world/cave/loose.ts + adventron/world/dungeon/site.ts",
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
@@ -128,11 +128,7 @@
     "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
   },
   {
-    "key": "idiom: [.find .id .kinds] in adventron/world/start.ts + adventron/world/structures/style.ts + adventron/world/terrain.ts",
-    "reason": "Carried over with MasterWorld's modules in phase 0 (the same shapes stood in MasterWorld's baseline across the files since cut down); fold into one seam when the code is next touched."
-  },
-  {
-    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/setting/classic/homes.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
+    "key": "idiom: [.from Array] in adventron/app/spellFx/portalStoneFx.ts + adventron/render/terrain/groundTextures.ts + adventron/render/things/wares.ts + adventron/setting/classic/homes.ts + adventron/world/flora.ts + adventron/world/rocks.ts + adventron/world/structures/masonry.ts + adventron/world/townWays.ts",
     "reason": "Array.from to build a list, each from its own source."
   },
   {
@@ -500,7 +496,15 @@
     "reason": "The same seam on purpose: the title is the loading screen when it shows (set, done, fail), main.ts uses either; the title hands its parts to its page before the choice and to the tunnel after it."
   },
   {
-    "key": "idiom: [.r .x .z] in adventron/app/campSites.ts + adventron/sim/camps.ts + adventron/world/layout.ts + adventron/world/terrain.ts",
-    "reason": "Each reads a circle of ground ({x, z, r}: a camp's, a clearing's, a site taken) for its own purpose; the three field names are all they share."
+    "key": "same name: adventron/app/packUi.ts#opened + adventron/app/stallWindow.ts#opened",
+    "reason": "Both override BodyWindow's opened() hook (app/window.ts): each window fills its own body when it opens."
+  },
+  {
+    "key": "same name: adventron/app/voices.ts#pick + adventron/game/fight.ts#pick",
+    "reason": "voices' pick is a talk choice's callback (the hero picks a line), fight's picks a target; the word is shared, nothing else."
+  },
+  {
+    "key": "same name: adventron/app/journalBook.ts#opened + adventron/app/stallWindow.ts#opened",
+    "reason": "Both override BodyWindow's opened() hook (app/window.ts): each window fills its own body when it opens."
   }
 ]
