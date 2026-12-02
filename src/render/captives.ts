@@ -1,6 +1,6 @@
 /**
  * Where raiders hold someone (plan 5a, src/people/raids.ts): a stake driven into the ground behind them, the rope from
- * it to their wrists, and the takers' fire a few steps before them, a ring of stones round burning logs. Shown while
+ * it to their wrists, and the takers' fire a few steps behind them, off to one side, a ring of stones round burning logs. Shown while
  * the hero is near; gone once nobody is held there. Boxes in the rocks' kind (lit, coloured per vertex) and torch
  * flames for the fire: no shader of its own.
  */
@@ -11,8 +11,8 @@ import { flameMesh } from './materials/flame';
 
 /** Shown within this of the eye (m). */
 const NEAR = 140;
-/** The stake behind them, and the fire before them (m from where they kneel). */
-const STAKE_BEHIND = 0.45, FIRE_AHEAD = 2.6;
+/** The stake behind them, and the fire behind and to one side, where whoever comes to them is not standing in it (m). */
+const STAKE_BEHIND = 0.45, FIRE_BEHIND = 2.4, FIRE_SIDE = 1.6;
 
 const WOOD: readonly [number, number, number] = [0.33, 0.22, 0.13];
 const CHAR: readonly [number, number, number] = [0.12, 0.09, 0.07];
@@ -93,7 +93,7 @@ export class CaptiveProps {
       { c: [0, 0.55, 0], h: [0.075, 0.03, 0.075], turn: facing, col: ROPE },
     ]);
     // The fire: a ring of stones round three logs laid to a point, burning.
-    const cx = h.x + fx * FIRE_AHEAD, cz = h.z + fz * FIRE_AHEAD, cy = this.height(cx, cz);
+    const cx = h.x - fx * FIRE_BEHIND + fz * FIRE_SIDE, cz = h.z - fz * FIRE_BEHIND - fx * FIRE_SIDE, cy = this.height(cx, cz);
     const ring = [];
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
