@@ -17,3 +17,4 @@ export * from './measure';
 export * from './clips';
 export * from './pack';
 export * from './forged';
+export * from './room';

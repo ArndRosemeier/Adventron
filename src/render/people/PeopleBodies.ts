@@ -17,7 +17,7 @@ import { nodeMaterials } from '@actors/three/webgpu';
 import { cpuSearch } from '@futuremagic/motion';
 import type { Stage } from '@futuremagic/stage';
 import { createMotionPool } from '../../workers/pool';
-import { type BodyState, type FittedLike, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, RESTS, THINGS, actOf, bodyRig, restsOf, toFullPose } from '../../people/body';
+import { type BodyState, type FittedLike, type Near, roomFrom, type Point, type Posture, type SharedMotion, type ToolRest, PersonBody, RESTS, THINGS, actOf, bodyRig, restsOf, toFullPose } from '../../people/body';
 import type { PersonLook } from '../../setting/classic/looks';
 import { buildArm } from '../hero/arms';
 import { GRIPS, grip } from '../hero/grips';
@@ -64,6 +64,8 @@ interface Shown {
   readonly phase: number;
   /** The body under blows (made at the first). */
   readonly struck: StruckBody;
+  /** Standing about: how far it has stepped aside to give the others room (m), from its day's place `base`. */
+  room: { dx: number; dz: number; bx: number; bz: number } | null;
 }
 
 /** Someone the game has told of: their look, and where they were last (NaN until their first frame). */
@@ -82,6 +84,12 @@ const REWEIGH = 0.5;
 const PERSON_ROOM = 0.2, HERO_ROOM = 0.3;
 /** How far round the hero (m: shoulders brushing) one in a hurry keeps. */
 const HERO_BRUSH = 0.12;
+/**
+ * Standing about (no walk, no activity at a spot), a body keeps this far from the next one standing (m, between their
+ * middles) and from the hero: it steps aside, by at most ROOM_MOST from where its day has it, both of two too near each
+ * taking half. Its own room again once its day moves it on (ROOM_RESET m).
+ */
+const STAND_APART = 0.75, HERO_APART = 1.2, ROOM_MOST = 1.5, ROOM_RESET = 0.3, ROOM_RATE = 2;
 /** A body this far behind its place in the day (m) squeezes past the others instead of waiting on them. */
 const SQUEEZE_BY = 2.5;
 /** A body's bounds for whether it is in view (m, round its middle). */
@@ -297,7 +305,7 @@ export class PeopleBodies {
     place.visible = false;
     if (!this.added) { this.added = true; await this.stage.add(this.group); }
     this.group.add(mover(place));
-    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12, struck: new StruckBody(() => ch.actor, place) });
+    this.shown.set(id, { ch, place, body, full: actorsPose(rig.full, rig.rootFull), things: new Map([['hammer', hammer]]), holding: null, holdingLeft: null, swingT: 0, relax: [1, 1], eye: new Vector3(), anvil: null, casts, shadow: true, owed: 0, tick: 0, room: null, phase: (deriveSeed(this.seed, 'posed', id) >>> 0) % 12, struck: new StruckBody(() => ch.actor, place) });
   }
 
   /**
@@ -375,6 +383,38 @@ export class PeopleBodies {
   }
 
   /**
+   * A body standing about where its day has it (no walk, no activity at a spot) gives those standing near room, and
+   * the hero: it steps aside from any nearer than STAND_APART (the hero HERO_APART), so two never stand in one another
+   * however their days put them (come up to the hero together, waiting at one corner). The step is kept while its day
+   * keeps it there.
+   */
+  private makeRoom(id: string, s: Shown, state: PeopleState, dt: number): PeopleState {
+    if (state.want || state.act || !s.place.visible || s.body.mode !== 'walk') { s.room = null; return state; }
+    let r = s.room;
+    if (!r || Math.hypot(state.x - r.bx, state.z - r.bz) > ROOM_RESET) r = s.room = { dx: 0, dz: 0, bx: state.x, bz: state.z };
+    // (Measured from where it is to stand, not where it is drawn: the step aside is taken once, not on and on while the
+    // body walks it.)
+    const p = { x: state.x + r.dx, y: s.body.place.y, z: state.z + r.dz };
+    const near: Near[] = [];
+    const h = this.hero;
+    if (h) near.push({ x: h.x, y: h.y, z: h.z, room: HERO_APART, share: 1 });
+    for (const [other, o] of this.shown) {
+      if (other === id || !o.place.visible) continue;
+      const q = o.body.place;
+      // (One at their work or walking by does not move: this one alone steps aside.)
+      if (Math.abs(q.x - p.x) < STAND_APART && Math.abs(q.z - p.z) < STAND_APART) near.push({ x: q.x, y: q.y, z: q.z, room: STAND_APART, share: o.room ? 0.5 : 1 });
+    }
+    // (Right on top of each other: apart by who they are.)
+    const { x: px, z: pz } = roomFrom(p, near, ((deriveSeed(this.seed, 'room', id) >>> 0) % 628) / 100);
+    if (px || pz) {
+      const k = Math.min(1, dt * ROOM_RATE), nx = r.dx + px * k, nz = r.dz + pz * k, n = Math.hypot(nx, nz), c = n > ROOM_MOST ? ROOM_MOST / n : 1;
+      // (Never into a wall or the furniture to make room.)
+      if (!this.blocked?.(state.x + nx * c, state.z + nz * c, 0.2)) { r.dx = nx * c; r.dz = nz * c; }
+    }
+    return r.dx || r.dz ? { ...state, x: state.x + r.dx, z: state.z + r.dz } : state;
+  }
+
+  /**
    * Does a body `r` round at (x, z), its feet at `y`, press into one of the people (the hero walking into them)? One
    * already touching where it stands now, (ax, az), lets it go, so it is never stuck in someone.
    */
@@ -437,6 +477,7 @@ export class PeopleBodies {
     // (Seen only in the camera's view: a body held up out of it, behind the camera or round a corner of the view, is put
     // where the game has it rather than left stuck where nobody looks.)
     if (state.seen && this.framed && !this.inView(b0.place.x, b0.place.y, b0.place.z) && !this.inView(state.x, state.y, state.z)) state = { ...state, seen: false };
+    state = this.makeRoom(id, s, state, dt);
     const st: BodyState = state.act ? { ...state, act: { ...state.act, posture: state.act.posture as Posture } } : state as BodyState;
     const b = s.body;
     s.struck.beforeClips();
