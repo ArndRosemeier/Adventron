@@ -530,5 +530,9 @@
   {
     "key": "idiom: [.x .y .yaw .z] in adventron/app/peopleNear.ts + adventron/app/residents.ts + adventron/people/society.ts",
     "reason": "Places with a facing copied out of different records (where a nursed hero wakes, a body's place, a spot); plain point fields, nothing to fold."
+  },
+  {
+    "key": "same name: adventron/game/fight.ts#advance + adventron/people/society.ts#advance",
+    "reason": "Per-frame advance of different things (one camp's fight against the hero; a settlement's people through the day); only the name matches."
   }
 ]

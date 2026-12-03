@@ -164,7 +164,9 @@ const fight = async (secs, label) => {
 };
 /** What the journal holds now: the marks, and the words heard. */
 const journalNow = () => page.evaluate(() => ({ places: window.game.journal.places, heard: window.game.journal.entries.filter((e) => e.kind === 'heard').map((e) => `${e.who}: ${e.text}`) }));
-const FEW = /(few|handful|could manage|send them packing|you'd do|scrawny|see them off)/i;
+const FEW = /(few|handful|not many|aren't many|could manage|send them packing|you'd do|you'd manage|scrawny|see them off)/i;
+/** What was said of the camp `m` (its kind's word): the sentence that names it and the one after, in the line that does. */
+const saidOf = (heard, m) => { const w = m.label.split(' ')[0].toLowerCase(); for (const l of heard) { const ss = l.split(/(?<=[.!?])\s+/); const i = ss.findIndex((x) => x.toLowerCase().includes(w) && /there are|out in|camp/i.test(x)); if (i >= 0) return ss.slice(i, i + 2).join(' '); } return ''; };
 
 phase('title');
 await page.goto(`${base}${QUERY ? `?${QUERY}` : ''}`);
@@ -200,7 +202,7 @@ sum.told.places = J.places; sum.told.heldNamed = J.heard.some((l) => heldName &&
 const pickCamp = async (exclude) => {
   J = await journalNow(); const p = await st();
   const by = (m) => Math.hypot(m.x - p.x, m.z - p.z);
-  const said = (m) => J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? '';
+  const said = (m) => saidOf(J.heard, m);
   // FUN_CAMP=<word>: only the camps whose label has it (a check of one fight, e.g. 'Bandits').
   const only = process.env.FUN_CAMP?.toLowerCase();
   const left = J.places.filter((m) => !exclude.has(`${Math.round(m.x)},${Math.round(m.z)}`) && (!only || m.label.toLowerCase().includes(only)));
@@ -241,7 +243,7 @@ const findCompany = async () => {
   }
 };
 // Company sought in town, before setting out, if any camp told of is not said to be few.
-{ J = await journalNow(); if (J.places.some((m) => !FEW.test(J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? ''))) await findCompany(); }
+{ J = await journalNow(); if (J.places.some((m) => !FEW.test(saidOf(J.heard, m)))) await findCompany(); }
 const done = new Set();
 for (let round = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
@@ -294,10 +296,13 @@ const freedIds = Object.entries(sum.freed ?? {}).filter(([, v]) => v).map(([k]) 
 if (freedIds.length && (await st()).hp > 0) {
   phase('home');
   for (const id of freedIds) {
-    const at = await page.evaluate((id) => window.game.peopleNear.drawnAt(id) ?? window.game.peopleNear.standing(id), id).catch(() => null);
-    log('HOME to', id, 'at', JSON.stringify(at)); if (!at) continue;
+    // Their own door (they walk home slower than the hero: wait there for them).
+    const at = await page.evaluate((id) => { const pn = window.game.peopleNear; for (const t of pn.all) { const s = t.residents?.societyNow; const r = s?.residents.get(id); if (r) return s.placeOf(s.homePlace(r)); } return null; }, id).catch((e) => ({ err: String(e) }));
+    log('HOME to', id, 'door', JSON.stringify(at)); if (!at || at.err) continue;
     const before = await st();
     await trip(at.x, at.z, `home-${id.replace(/\W/g, '')}`, 300, 30);
+    for (let i = 0; i < 45; i++) { const p = await page.evaluate((id) => window.game.peopleNear.drawnAt(id), id).catch(() => null), h = await st(); if (p && Math.hypot(p.x - h.x, p.z - h.z) < 10) { log('HOME', id, 'is here'); break; } await wait(4000); }
+    await shot(`home-${id.replace(/\W/g, '')}`);
     await talkTo([/how are you/i], `thanks-${id.replace(/\W/g, '')}`, id);
     const after = await st(); log('THANKED', id, 'coins', before.coins, '->', after.coins); (sum.thanked ??= {})[id] = after.coins - before.coins;
   }

@@ -35,3 +35,15 @@ test('one brawling with whoever came along with the hero does not heal while it 
   for (let i = 0; i < 60; i++) (d.den as never as { heal(c: unknown, dt: number): void }).heal(foe, 1);
   assert.equal(foe.health, foe.def.health * 0.4);
 });
+
+test('a target that ran off out of reach is let go for one still fighting, or none', () => {
+  const { d, foe, pose } = campFight(10);
+  d.fight.pick(foe);
+  d.den.wound(foe, { damage: foe.def.health * (foe.def.morale + 0.05), outcome: 'hit', kind: 'blunt' } as never, pose);
+  assert.equal(foe.state, 'flee');
+  foe.x = pose.x + 45; foe.z = pose.z;
+  d.step(0.01, pose);
+  assert.notEqual(d.fight.target, foe, `the runner is let go (${foe.state}, ${Math.hypot(foe.x - pose.x, foe.z - pose.z).toFixed(1)} m)`);
+  if (!d.den.fighting.length) assert.equal(d.fight.attacking, false, 'none left fighting: the arms come down');
+  else assert.ok(d.den.fighting.includes(d.fight.target!), 'else one still fighting the hero');
+});

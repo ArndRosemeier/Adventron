@@ -59,6 +59,8 @@ const HERO_R = 0.35;
 const FACING = 1.25;
 /** Tab looks this far, metres. */
 const TAB_RANGE = 22;
+/** One not fighting the hero this far beyond Tab's reach (m) is let go as the target. */
+const LET_GO = 8;
 
 /** The hero's facing as an xz direction angle (atan2(dz, dx)) from the walker's yaw. */
 export const yawToDir = (yaw: number): number => Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
@@ -216,8 +218,9 @@ export class Fight implements RecipeWorld {
     for (const e of this.den.step(dt, this.quarry(p))) this.denEvent(e, out);
     for (const e of this.recipes.elapse(dt, p, p.speed, breathe)) this.recipeEvent(e, out);
     const t = this.target;
-    // The target fell: the nearest of those still fighting the hero is the target now (the swinging goes on), else none.
-    if (t && t.state === 'dead') {
+    // The target fell, or, struck once and now not fighting the hero, is off out of reach of Tab (ran, went home; one only looked at stays): the nearest of those still fighting the hero
+    // is the target now (the swinging goes on), else none, and the hero's arms come down.
+    if (t && (t.state === 'dead' || (t.struck && !this.den.fighting.includes(t) && Math.hypot(t.x - p.x, t.z - p.z) > TAB_RANGE + LET_GO))) {
       this.target = this.den.fighting.reduce<Creature | null>((best, c) => (!best || Math.hypot(c.x - p.x, c.z - p.z) < Math.hypot(best.x - p.x, best.z - p.z) ? c : best), null);
       if (!this.target) this.attacking = false;
     }
