@@ -75,11 +75,11 @@ const go = async (x, z, close = 2, secs = 30) => {
   }
   await stop(); return res;
 };
-/** A* over open ground (stands in for a player's eyes) to a point up to ~150 m off. */
+/** A* over open ground (stands in for a player's eyes: round houses, rocks and trunks, no step up a face) to a point up to ~150 m off. */
 const route = (x, z) => page.evaluate(([x, z]) => {
   const g = window.game, w = g.player.walker.pos, t = g.terrain, sx = Math.round(w.x), sz = Math.round(w.z), gx = Math.round(x), gz = Math.round(z);
   const memo = new Map(), K = (a, b) => `${a},${b}`;
-  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.6) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
+  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.6) || !!g.rocks?.blocks?.(a, b, 0.6, t.height(a, b)) || !!g.trunks?.blocks?.(a, b, 0.6) || !!g.campSites?.standsIn?.(a, b, 0.6) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
   const open = [[0, sx, sz]], from = new Map(), cost = new Map([[K(sx, sz), 0]]); let best = [1e9, sx, sz], it = 0;
   const push = (e) => { open.push(e); let i = open.length - 1; while (i) { const p = (i - 1) >> 1; if (open[p][0] <= open[i][0]) break; [open[p], open[i]] = [open[i], open[p]]; i = p; } };
   const pop = () => { const r = open[0], l = open.pop(); if (open.length) { open[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= open.length) break; if (c + 1 < open.length && open[c + 1][0] < open[c][0]) c++; if (open[i][0] <= open[c][0]) break; [open[c], open[i]] = [open[i], open[c]]; i = c; } } return r; };
