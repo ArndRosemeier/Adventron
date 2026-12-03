@@ -1,0 +1,332 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 25.3,
+  "asking": 48.7,
+  "to-0": 106.9,
+  "fight-0": 203.1,
+  "to-1": 281.1,
+  "fight-1": 522,
+  "end": 549.9
+ },
+ "said": [
+  [
+   31.7,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   34.8,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   39.3,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   42.3,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   51.4,
+   "You: Good day."
+  ],
+  [
+   51.4,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   54.4,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   57,
+   "Nicodem: A traveller. Welcome."
+  ],
+  [
+   58.5,
+   "You: Good day."
+  ],
+  [
+   58.5,
+   "Seren: Eh? Who are you, then?"
+  ],
+  [
+   60.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   60.5,
+   "Seren: Bandits took Hild. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   64,
+   "You: Has anyone been taken?"
+  ],
+  [
+   64,
+   "Seren: Bandits took Col."
+  ],
+  [
+   67,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   67,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   71.6,
+   "You: Farewell."
+  ],
+  [
+   71.6,
+   "Seren: Off you go, and I'll to the house."
+  ],
+  [
+   72.1,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   74.1,
+   "Dowsabel: Well, and glad of honest work."
+  ],
+  [
+   75.1,
+   "You: Good day."
+  ],
+  [
+   75.1,
+   "Osyth: Looking for someone? I'll fetch them."
+  ],
+  [
+   76.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   76.6,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   80.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   80.2,
+   "Osyth: Ask Muriel. Muriel's there. Look."
+  ],
+  [
+   83.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   83.2,
+   "Osyth: No idea. Not my business."
+  ],
+  [
+   87.7,
+   "You: Farewell."
+  ],
+  [
+   87.7,
+   "Osyth: Take care of yourself."
+  ],
+  [
+   87.7,
+   "Osyth: Hm."
+  ],
+  [
+   87.7,
+   "Elfreda: Keeping well?"
+  ],
+  [
+   89.7,
+   "You: Good day."
+  ],
+  [
+   89.7,
+   "Osyth: All right?"
+  ],
+  [
+   91.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   91.8,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   94.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   94.8,
+   "Osyth: Not my business. Muriel would know. There."
+  ],
+  [
+   98.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   98.3,
+   "Osyth: Do I look like the town crier?"
+  ],
+  [
+   110.9,
+   "Agna: Hm. Bad day."
+  ],
+  [
+   110.9,
+   "Marian: Who's that?"
+  ],
+  [
+   110.9,
+   "Agna: You're thin."
+  ],
+  [
+   111.4,
+   "Jocelin: Hello."
+  ],
+  [
+   112.9,
+   "Heledd: Who's that? Should I worry?"
+  ],
+  [
+   113.4,
+   "Seren: Can't complain, and wouldn't if I could. How about yourself?"
+  ],
+  [
+   115.4,
+   "Heledd: How goes it?"
+  ],
+  [
+   115.9,
+   "Osyth: Ah, Marian. Thought I heard trouble."
+  ],
+  [
+   120,
+   "Marian: Well enough. You?"
+  ],
+  [
+   123.5,
+   "Osyth: Could be better. The house never ends."
+  ],
+  [
+   123.5,
+   "Osyth: Up early. As ever."
+  ],
+  [
+   123.5,
+   "Agna: Eh?. About time."
+  ],
+  [
+   127,
+   "Seren: There's a face I'm glad of."
+  ],
+  [
+   127.6,
+   "Muriel: Osyth, there you are. Is everything all right?"
+  ],
+  [
+   128.1,
+   "Euphemia: Still alive, then."
+  ],
+  [
+   128.1,
+   "Heledd: Could be better. The big house never ends. And you? You look pale."
+  ],
+  [
+   266,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   271.6,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   275.1,
+   "You: Good day."
+  ],
+  [
+   275.1,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   276.7,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   276.7,
+   "Harold: Not with them still about."
+  ],
+  [
+   280.2,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   280.2,
+   "Harold: Deal with them first."
+  ],
+  [
+   393.4,
+   "Herne: Ah, Isabeau. All well?"
+  ],
+  [
+   396.4,
+   "Isabeau: Not bad. The cutting table pays its way. And you? You look pale."
+  ],
+  [
+   404.9,
+   "Yorick: Heledd. How goes it?"
+  ],
+  [
+   407.4,
+   "Heledd: Could be better. The big house never ends. And you? You look pale."
+  ],
+  [
+   412.5,
+   "Yorick: Weary. The big house takes more out of me every year."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -481.99,
+    "z": 8454.83,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 58,
+  "r0": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": false,
+ "end": {
+  "x": -444,
+  "z": 8473.8,
+  "hour": 11.13,
+  "hp": 66,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}
