@@ -4,6 +4,7 @@ import { startLand } from './startLand';
 import { classic } from '../src/setting/classic/index';
 import { castOf } from '../src/people/cast';
 import { Society, type SocietyWorld } from '../src/people/society';
+import { Talks } from '../src/people/talk/talks';
 import { chooseOuting, givesItUp, roomFor, takesItUp, urge, type Calling, type Nature } from '../src/people/calling';
 
 const DAY = 1440, SEED = 77;
@@ -124,6 +125,7 @@ test('asked along by the hero, an adventurer may come, goes with them, and goes 
   s.advance(t + 30);
   assert.deepEqual(s.followers, [who]);
   assert.equal(s.people.get(who).now(t + 30).activity, 'follow');
+  assert.notEqual(new Talks(s, classic.talk!, 5).withHero(who, t + 30).open(t + 30).moment, 'busy', 'one along with the hero talks with them');
   const night = 21 * 60 + 35;
   s.advance(night);
   assert.deepEqual(s.followers, [], 'home at nightfall');

@@ -108,6 +108,8 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
       if ((await st()).hp <= 0) { sum.fight.fell++; log('FELL on the way'); await wait(9000); await shot(`${name}-came-to`); return 'fell'; }
       if (await go(q[0], q[1], 1.2, 8) !== 'there') { log('TRIP leg blocked; routing again'); break; }
     }
+    const along = await page.evaluate(() => { const g = window.game, s = g.peopleNear.societyNow, w = g.player.walker.pos; return (s?.followers ?? []).map((id) => { const a = g.peopleNear.drawnAt(id) ?? g.peopleNear.standing(id); return `${id}:${a ? Math.hypot(a.x - w.x, a.z - w.z).toFixed(0) + 'm' : 'unseen'}`; }); }).catch(() => []);
+    if (along.length) log('TRIP', name, 'leg', leg, 'with', along.join(' '));
   }
   const p = await st(); log('TRIP', name, 'left', Math.hypot(x - p.x, z - p.z).toFixed(1), 'm'); return 'done';
 };
@@ -129,14 +131,14 @@ const talkTo = async (wanted, label, who = null) => {
 // ---------------------------------------------------------------- the play
 /** The fight where the hero stands: Tab, 1, the belt now and then, the flask (6) when low; a foe that runs is let go. */
 const fight = async (secs, label) => {
-  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0, calm = Date.now();
+  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0, calm = Date.now(), hit = { id: null, hp: 0, at: Date.now() };
   while (Date.now() < end) {
     const s = await page.evaluate(() => {
       const g = window.game, w = g.player.walker.pos;
       const e = g.camps.encounters.find((e) => e.delve.den.creatures.some((c) => !['dead', 'down', 'flee', 'meek', 'beg'].includes(c.state) && Math.hypot(c.x + e.creatures.group.position.x - w.x, c.z + e.creatures.group.position.z - w.z) < 30));
       if (!e) return { foes: 0 };
       const O = e.creatures.group.position, f = e.delve.fight, t = f.target, alive = e.delve.den.creatures.filter((c) => !['dead', 'down', 'flee', 'meek', 'beg'].includes(c.state));
-      return { foes: alive.length, fighting: e.delve.den.fighting.length, attacking: f.attacking, alive: e.delve.hero.alive, t: t && t.state !== 'dead' ? { id: t.id, x: O.x + t.x, z: O.z + t.z, act: t.state } : null, nearest: alive.map((c) => ({ x: O.x + c.x, z: O.z + c.z })).sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0] ?? null };
+      return { foes: alive.length, fighting: e.delve.den.fighting.length, attacking: f.attacking, alive: e.delve.hero.alive, t: t && t.state !== 'dead' ? { id: t.id, x: O.x + t.x, z: O.z + t.z, act: t.state, hp: t.health } : null, nearest: alive.map((c) => ({ x: O.x + c.x, z: O.z + c.z })).sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0] ?? null };
     }).catch(() => ({ foes: 0 }));
     const p = await st(); sum.fight.hpLow = Math.min(sum.fight.hpLow, p.hp ?? 999);
     if (s.alive === false) { sum.fight.fell++; log('FELL'); await shot(`${label}-fallen`); await page.waitForFunction(() => window.game.character.health > 0, null, { timeout: 60000 }).catch(() => {}); await wait(1000); await shot(`${label}-came-to-1s`); await wait(2000); await shot(`${label}-came-to-3s`); return 'fell'; }
@@ -147,6 +149,9 @@ const fight = async (secs, label) => {
     if (!s.t) { await key('Tab'); await wait(300); if (s.nearest && !s.fighting) await go(s.nearest.x, s.nearest.z, 4, 3); continue; }
     if (!s.attacking) { await key('Digit1'); await wait(150); }
     const d = Math.hypot(s.t.x - p.x, s.t.z - p.z);
+    // No blow landing for 5 s on the one fought: why (attacking? how far? what are they doing?).
+    if (hit.id !== s.t.id || s.t.hp < hit.hp) hit = { id: s.t.id, hp: s.t.hp, at: Date.now() };
+    else if (Date.now() - hit.at > 5000) { log('NO BLOW 5 s on', s.t.id, 'attacking', s.attacking, 'd', d.toFixed(1), 'act', s.t.act, 'hp', s.t.hp); hit.at = Date.now(); }
     if (lastT?.id === s.t.id && d > lastT.d + 0.3 && d > 4) away++; else away = 0;
     lastT = { id: s.t.id, d };
     if (away > 4 || (s.t.act === 'flee' && Math.hypot(s.t.x - p.x, s.t.z - p.z) > 6)) { log('target runs; let go'); await key('Tab'); away = 0; await wait(300); continue; }
@@ -202,6 +207,8 @@ const pickCamp = async (exclude) => {
 const findCompany = async () => {
   J = await journalNow();
   const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|\. \1 likes|\. \1's always| to go with you|\.$| would go with you)/g)].map((m) => m[1])))];
+  const NOT_NAMES = new Set(['Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
+  named.splice(0, named.length, ...named.filter((n) => !NOT_NAMES.has(n)));
   log('COMPANY named', JSON.stringify(named));
   const who = await page.evaluate((names) => {
     const s = window.game.peopleNear.societyNow; if (!s) return [];
@@ -262,7 +269,7 @@ for (let round = 0; round < 3; round++) {
   if (h) {
     if (await trip(h.x, h.z, 'held', 40, 15, foesUp) === 'stopped' && await fight(90, `fight${round}c`) === 'fell') break;
     for (let tryNo = 0; tryNo < 3 && (await st()).hp > 0; tryNo++) {
-      await talkTo([/come with me/i], 'free');
+      await talkTo([/come with me/i], 'free', h.who);
       if (!(await page.evaluate((who) => window.game.peopleNear.held.some((x) => x.who === who), h.who))) break;
       log('NOT YET: fighting what is still about'); if (await fight(90, `fight${round}b`) === 'fell') break; if (await trip(h.x, h.z, 'held', 40, 15, foesUp) === 'stopped' && await fight(90, `fight${round}c`) === 'fell') break;
     }

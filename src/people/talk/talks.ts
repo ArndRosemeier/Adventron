@@ -550,8 +550,9 @@ export class HeroTalk {
       const moment: SayWhen = this.guarded() ? 'notYet' : 'heldPlea';
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', foe: this.talks.speaking.name(s.captive(this.person)!.by) }), moment };
     }
-    // Set on something that cannot wait (a fight, fleeing): they say so and go on.
-    if (s.whereabouts(this.person, t).activity !== 'greet') {
+    // Set on something that cannot wait (a fight, fleeing): they say so and go on. (One walking with the hero is not busy for them.)
+    const doing = s.whereabouts(this.person, t).activity;
+    if (doing !== 'greet' && doing !== 'follow') {
       this.ended = true;
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'busy', { to: 'hero' }), moment: 'busy' };
     }

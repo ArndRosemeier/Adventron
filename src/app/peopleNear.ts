@@ -173,12 +173,12 @@ export class PeopleNear {
   }
 
   private nearestReady(x: number, z: number): Settlement | null {
+    // By one of theirs held at a camp: theirs (the one held is talked with, and got out), even with company along.
+    const byHeld = this.all.find((s) => s.ready && heldNear(s, { x, z }, HELD_TALK));
+    if (byHeld) return byHeld;
     // With someone come along with the hero, theirs is the society the hero is among (they talk, are heard, are let go).
     const withThem = this.all.find((s) => s.ready && s.residents?.societyNow?.followers.length);
     if (withThem) return withThem;
-    // By one of theirs held at a camp: theirs (the one held is talked with, and got out).
-    const byHeld = this.all.find((s) => s.ready && heldNear(s, { x, z }, HELD_TALK));
-    if (byHeld) return byHeld;
     let best: Settlement | null = null;
     for (const s of this.all) if (s.ready && (!best || fromMiddle(s, { x, z }) < fromMiddle(best, { x, z }))) best = s;
     return best;
