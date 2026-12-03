@@ -247,7 +247,7 @@ const findCompany = async () => {
 // Company sought in town, before setting out, if any camp told of is not said to be few.
 { J = await journalNow(); if (J.places.some((m) => !FEW.test(saidOf(J.heard, m)))) await findCompany(); }
 const done = new Set();
-for (let round = 0, retries = 0; round < 3; round++) {
+for (let round = 0, retries = 0; round < 5; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
@@ -308,6 +308,8 @@ if (freedIds.length && (await st()).hp > 0) {
   // The nearest first; each only once home (they walk, the hero runs): the hero waits till they are.
   for (const id of freedIds) {
     for (let i = 0; i < 60 && await page.evaluate((id) => window.game.peopleNear.all.some((t) => t.residents?.societyNow?.homewardNow?.some((x) => x.who === id)), id).catch(() => false); i++) { if (i === 0) log('HOME', id, 'still on the way home: waiting'); await wait(10000); }
+    // (At night they are abed: come back by day, as one would; the check only notes it.)
+    { const hr = (await st()).hour; if (hr >= 22 || hr < 6) { log('HOME', id, 'skipped: night', hr); continue; } }
     // Their own door (they walk home slower than the hero: wait there for them).
     const at = await page.evaluate((id) => { const pn = window.game.peopleNear; for (const t of pn.all) { const s = t.residents?.societyNow; const r = s?.residents.get(id); if (r) return s.placeOf(s.homePlace(r)); } return null; }, id).catch((e) => ({ err: String(e) }));
     log('HOME to', id, 'door', JSON.stringify(at)); if (!at || at.err) continue;
