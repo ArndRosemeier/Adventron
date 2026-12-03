@@ -132,7 +132,7 @@ const talkTo = async (wanted, label, who = null) => {
 // ---------------------------------------------------------------- the play
 /** The fight where the hero stands: Tab, 1, the belt now and then, the flask (6) when low; a foe that runs is let go. */
 const fight = async (secs, label) => {
-  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0, calm = Date.now(), hit = { id: null, hp: 0, at: Date.now() };
+  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0, calm = Date.now(), hit = { id: null, hp: 0, at: Date.now() }, clear = 0;
   while (Date.now() < end) {
     const s = await page.evaluate(() => {
       const g = window.game, w = g.player.walker.pos;
@@ -143,7 +143,9 @@ const fight = async (secs, label) => {
     }).catch(() => ({ foes: 0 }));
     const p = await st(); sum.fight.hpLow = Math.min(sum.fight.hpLow, p.hp ?? 999);
     if (s.alive === false) { sum.fight.fell++; log('FELL'); await shot(`${label}-fallen`); await page.waitForFunction(() => window.game.character.health > 0, null, { timeout: 60000 }).catch(() => {}); await wait(1000); await shot(`${label}-came-to-1s`); await wait(2000); await shot(`${label}-came-to-3s`); return 'fell'; }
-    if (!s.foes) { log('NO FOES LEFT near'); return 'won'; }
+    // None standing near for 3 s together (one that ran may turn and come back at the hero): won.
+    if (!s.foes) { clear ||= Date.now(); if (Date.now() - clear > 3000) { log('NO FOES LEFT near'); return 'won'; } await wait(250); continue; }
+    clear = 0;
     if (Date.now() > next) { await shot(label); next = Date.now() + 7000; log('BESIDE', JSON.stringify(await page.evaluate(() => window.game.companions?.report ?? null).catch(() => null))); }
     if (p.hp < p.max * 0.45 && !sum.fight.drank?.[Math.floor(Date.now() / 8000)]) { (sum.fight.drank ??= {})[Math.floor(Date.now() / 8000)] = 1; log('DRINK at', p.hp); await key('Digit6'); await wait(300); }
     if (s.fighting) calm = Date.now(); else if (Date.now() - calm > 20000) { log('NOBODY FIGHTING for 20 s;', s.foes, 'still standing'); return 'quiet'; }
@@ -186,7 +188,7 @@ const asked = new Set();
 for (let k = 0, tries = 0; k < 5 && tries < 9; tries++) {
   const p = (await near(20)).find((q) => !asked.has(q.id) && q.d < 45); if (!p) break; asked.add(p.id);
   await go(p.x, p.z, 2, 15);
-  if (await talkTo([/trouble/i, /taken/i, /help/i, /along/i], `ask${k + 1}`)) k++;
+  if (await talkTo([/trouble/i, /taken/i, /help/i, /along/i], `ask${k + 1}`, p.id)) k++;
   if ((await journalNow()).places.length >= 2 && k >= 3) break;
 }
 await key('KeyJ'); await wait(1200); await shot('journal'); await key('KeyJ'); await wait(500);
@@ -259,6 +261,8 @@ for (let round = 0; round < 3; round++) {
   const after = await st(); log('FIGHT', round, how, 'xp', before.xp, '->', after.xp, 'coins', before.coins, '->', after.coins, 'hp', after.hp, '/', after.max, 'lvl', after.lvl);
   sum.fight[`r${round}`] = { how, xp: after.xp - before.xp, lvl: after.lvl };
   if (how === 'fell' || how === 'timeout') continue;
+  // Fallen after all (carried off and nursed far away): nothing to search here.
+  { const p = await st(); if (Math.hypot(p.x - m.x, p.z - m.z) > 150) { sum.fight.fell++; log('FELL after the fight; came to at', JSON.stringify(p)); await shot(`fight${round}-came-to`); sum.fight[`r${round}`].how = 'fell'; continue; } }
   // Search the fallen (G) a few times, as one would.
   // To each of the fallen near, and search it (G), as one would.
   const bodies = await page.evaluate(() => { const g = window.game, w = g.player.walker.pos, out = []; for (const e of g.camps.encounters) { const O = e.creatures.group.position; for (const c of e.delve.den.creatures) if (c.state === 'dead' && Math.hypot(O.x + c.x - w.x, O.z + c.z - w.z) < 60) out.push({ x: O.x + c.x, z: O.z + c.z }); } return out; });

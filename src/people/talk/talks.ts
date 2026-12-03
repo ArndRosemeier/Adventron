@@ -671,27 +671,32 @@ export class HeroTalk {
       .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)) }))
       .sort((a, b) => Math.hypot(a.at.x - home.x, a.at.z - home.z) - Math.hypot(b.at.x - home.x, b.at.z - home.z) || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
     const camp = trailed ? { predicate: 'camp_at', args: { foe: trailed.foe, place: trailed.place } } : known?.atom;
-    const parts = [taken?.atom, camp].filter((x): x is NonNullable<typeof x> => !!x).map((a) => sentence(sp.claim(a as never, this.person)));
-    if (!parts.length) return null;
+    // The takers' camp named, the one nearest their door too when it is another (a hero may want to start nearer home).
+    const also = trailed && known && String(known.atom.args.place) !== trailed.place ? known.atom : null;
+    const parts = taken ? [sentence(sp.claim(taken.atom as never, this.person))] : [];
     const marks: TalkMark[] = [];
-    const wild = camp ? s.campAt(String(camp.args.place)) : null;
-    if (camp && wild) {
-      const foe = sp.name(String(camp.args.foe));
-      marks.push({ x: wild.x, z: wild.z, what: foe, ...(trailed && taken ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
-      const size = this.sizeUp(wild, foe);
+    for (const a of [camp, also]) {
+      if (!a) continue;
+      parts.push(sentence(sp.claim(a as never, this.person)));
+      const wild = s.campAt(String(a.args.place));
+      if (!wild) continue;
+      const foe = sp.name(String(a.args.foe));
+      marks.push({ x: wild.x, z: wild.z, what: foe, ...(a === camp && trailed && taken ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
+      const size = this.sizeUp(wild, foe, a === camp);
       if (size) parts.push(size);
     }
+    if (!parts.length) return null;
     return { text: parts.join(' '), marks };
   }
 
-  /** What they make of a camp for the hero, as they see them: a few they could see off, too many for one, or death. */
-  private sizeUp(camp: Wild, foe: string): string | null {
+  /** What they make of a camp for the hero, as they see them: a few they could see off, too many for one, or death; and (`mates`) who might go along. */
+  private sizeUp(camp: Wild, foe: string, mates = true): string | null {
     const level = this.talks.heroLevel?.();
     if (level === undefined) return null;
     const risk = camp.level - level + SIZE_RISK[camp.size ?? 'small'];
     const said = this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
     // Too many for one: whom they know who would go with the hero, if anyone.
-    const mate = risk >= 1 ? this.talks.companionFor(this.person, this.talks.now) : null;
+    const mate = risk >= 1 && mates ? this.talks.companionFor(this.person, this.talks.now) : null;
     if (!mate) return said;
     const who = this.talks.speaking.name(mate), where = this.talks.whereIs(this.person, mate, this.talks.now);
     return `${said} ${this.talks.lineOf(this.person, 'goWith', { to: 'hero', who })}${where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : ''}`;
