@@ -298,7 +298,10 @@ export class Voices {
       if (d > TALK_NEAR) continue;
       // (At a counter, its keeper before a buyer standing at it beside the hero.)
       const ahead = d > 0.01 ? (dx * fx + dz * fz) / d : 1, keeper = ahead > 0.3 && s.dealsIn(id, this.now) ? 0.4 : 1;
-      const score = d * keeper * (ahead > 0.6 ? 1 : ahead > 0 ? 2 : 3);
+      // (One held, bound at a camp, before whoever came along with the hero and is always at their elbow: the hero has come
+      // to cut them loose. One along is talked to by facing them.)
+      const held = s.captive(id) ? 0.4 : 1, along = s.followers.includes(id) && !(ahead > 0.6) ? 2.5 : 1;
+      const score = d * keeper * held * along * (ahead > 0.6 ? 1 : ahead > 0 ? 2 : 3);
       if (score < bestD && !this.walledOff(at)) { best = id; bestD = score; }
     }
     return best;

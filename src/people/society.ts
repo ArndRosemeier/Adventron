@@ -1214,6 +1214,9 @@ export class Society implements World {
     for (const h of [...new Set([id, ...perceivers(this.sensors(t), src, this.senseAt(t)).map((p) => p.holder)])].sort()) this.community.witness(h, hid, { sense: 'sight', time: t });
     this.community.impress(id, 'hero', { liking: 0.05, trust: 0.05 }, t);
     const p = this.people.get(id);
+    // (Come up to ask the hero's help, and now going with them: the asking is over. Left on, it outranked following, and
+    // they stood on by the well when the hero set out, the asking done, and went back to their day.)
+    if (this.askingHero.delete(id) || ['ask_hero', 'thank_hero'].includes(p.now(t).activity)) p.reconsider(t);
     p.notice({ id: `follow:${id}:${Math.round(t * 60)}`, kind: 'follow', t, lasting: true, place: this.town.decision.id });
     p.advance(t);
     return true;

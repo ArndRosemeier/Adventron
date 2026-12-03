@@ -189,8 +189,11 @@ test('someone whose own is taken goes up to the hero near and asks for help, onc
   assert.ok(s.mayAskAlong(kin.id, t + 1), 'the hero may ask them along');
   assert.equal(s.wouldAskHero(kin.id, t + 20), null, 'asked once');
   let yes = false;
-  for (let u = t + 2; u < t + 12 && !yes; u++) yes = s.askAlong(kin.id, u);
+  let u = t + 2;
+  for (; u < t + 12 && !yes; u++) yes = s.askAlong(kin.id, u);
   assert.ok(yes, 'and come along');
+  // (The asking is over once they go along: they follow, not stand on where they asked.)
+  for (const m of [1, 15, 40]) assert.equal(s.people.get(kin.id).now(u + m).activity, 'follow', `still following after ${m} minutes`);
 });
 
 test('one asked along indoors comes out with the hero, never kept hidden in the room they were asked in', () => {
