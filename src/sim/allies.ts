@@ -45,8 +45,13 @@ const GIVEN_UP: ReadonlySet<string> = new Set(['dead', 'down', 'flee', 'meek', '
 /** At ease: they stand where their body is. */
 const AT_EASE: ReadonlySet<string> = new Set(['idle', 'alert', 'home']);
 
-/** What they fight like: the watch's sword for one who adventures, a townsman's billhook for anyone else (the setting's kinds). */
-const KIND = { adventures: 'watchman', other: 'townsman' } as const;
+/**
+ * What they fight like: the watch's hand (the setting's kind), a hatchet for its sword; one who adventures, practised, a
+ * little the harder (prowess, health). A townsman's billhook (2 to 6) did about 25 in 50 s against three bandits: it
+ * turned no fight, and the townsfolk's advice to take a friend along was hollow again.
+ */
+const KIND = 'watchman';
+const PRACTISED = { prowess: 6, health: 8 };
 
 export class Allies {
   /** Each one's den, by person id. */
@@ -118,10 +123,11 @@ export class Allies {
 
   /** The body a person fights as: the setting's kind for them, by their name. */
   private defOf(p: Companion): CreatureDef | null {
-    const base = this.setting.creatures.find((d) => d.id === (p.adventures ? KIND.adventures : KIND.other));
+    const base = this.setting.creatures.find((d) => d.id === KIND);
     if (!base) return null;
-    const { loot: _loot, ...rest } = base;
-    return { ...rest, id: `ally:${p.id}`, name: p.name, plural: p.name, proper: true, faction: ALLY_FACTION, morale: 1 };
+    const { loot: _loot, ...rest } = base, k = p.adventures ? 1 : 0;
+    const attacks = base.attacks.map((a, i) => (i ? a : { ...a, name: 'hatchet', prowess: a.prowess + k * PRACTISED.prowess }));
+    return { ...rest, id: `ally:${p.id}`, name: p.name, plural: p.name, proper: true, faction: ALLY_FACTION, morale: 1, health: base.health + k * PRACTISED.health, attacks };
   }
 
   /**

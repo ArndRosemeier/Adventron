@@ -58,7 +58,7 @@ test('allies: struck down they lie, and get up again; nobody beside the hero die
   const allies = new Allies(flat, classic, 1), foes = bandits(3, 3), hero = heroAt(1);
   // Worn already: the bandits soon have them down.
   play(allies, foes, hero, () => [wenna(0)], 0.1);
-  allies.fighterOf('wenna')!.health = 3;
+  allies.fighterOf('wenna')!.health = 1;
   const { ally } = play(allies, foes, hero, () => [wenna(0)], 70);
   const down = ally.find((e) => e.kind === 'down');
   assert.ok(down && down.kind === 'down' && down.by.def.faction === 'bandits', 'knocked down by a bandit');
