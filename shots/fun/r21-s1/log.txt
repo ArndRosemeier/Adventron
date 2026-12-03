@@ -1,0 +1,13 @@
+[0.5] == PHASE title
+[19.5] == PHASE playing
+[22.1] SHOT 001-first-look.jpg {"x":14444.5,"z":-43027.2,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[22.1] WORLD {"held":[]}
+[32.2] SHOT 002-standing.jpg {"x":14444.5,"z":-43027.2,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[42.2] SHOT 003-standing.jpg {"x":14444.5,"z":-43027.2,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[42.2] == PHASE asking
+[43.5] SHOT 004-journal.jpg {"x":14444.5,"z":-43027.2,"hour":7.8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[45.6] SHOT 005-map.jpg {"x":14444.5,"z":-43027.2,"hour":7.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[46.1] JOURNAL {"places":[],"heard":[]}
+[46.1] NOWHERE told of to go
+[46.1] == PHASE end
+[46.1] END {"x":14444.5,"z":-43027.2,"hour":7.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}

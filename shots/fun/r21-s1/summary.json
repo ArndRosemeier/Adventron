@@ -1,0 +1,29 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 19.5,
+  "asking": 42.2,
+  "end": 46.1
+ },
+ "said": [],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": []
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 999
+ },
+ "errors": [],
+ "end": {
+  "x": 14444.5,
+  "z": -43027.2,
+  "hour": 7.81,
+  "hp": 66,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}
