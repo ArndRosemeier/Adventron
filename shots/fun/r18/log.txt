@@ -1,0 +1,689 @@
+[0.4] == PHASE title
+[25.6] == PHASE playing
+[28.7] SHOT 001-first-look.jpg {"x":150.5,"z":8515.6,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[28.7] WORLD {"held":[{"who":"town:start/50/0","name":"Hild","x":-601.09,"z":8030.43,"d":894.5656214999595,"by":"bandit"},{"who":"col","name":"Col","x":-842.01,"z":8201.8,"d":1040.9205928730462,"by":"bandit"}]}
+[31.9] CHAT Seren: Good, thanks. Hands busy, head clear.
+[35.0] CHAT Marian: There's the temple, I suppose.
+[38.8] SHOT 002-standing.jpg {"x":150.5,"z":8515.6,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[39.6] CHAT Seren: What keeps you at it?
+[42.1] CHAT Marian: A quiet place, when the house is too loud.
+[48.8] SHOT 003-standing.jpg {"x":150.5,"z":8515.6,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[48.8] == PHASE asking
+[53.2] CHAT You: Good day.
+[53.2] CHAT Wilmot: Give me a moment, will you?
+[54.3] CHAT Rufus: Up, all of you! Morning's wasting!
+[54.8] TALK ask1 with ? choices []
+[54.8] SHOT 004-ask1-nothing.jpg {"x":155.2,"z":8519.1,"hour":7.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[59.8] CHAT Elfreda: Lost, are you? Ask anyone, we don't bite.
+[61.4] CHAT You: Good day.
+[61.4] CHAT Seren: Eh? Who are you, then?
+[63.0] TALK ask1 with town:start/18/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Gregor?","9.Where might I find Tace?","Where might I find Urien?","0.Farewell."]
+[63.1] SHOT 005-ask1-open.jpg {"x":155.9,"z":8525.7,"hour":7.88,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.1] PICK 3.Any trouble about? Foes, beasts?
+[63.4] CHAT You: Any trouble about? Foes, beasts?
+[63.4] CHAT Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Bertram'll be at Bertram's house, this time of day. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[66.4] SHOT 006-ask1-reply.jpg {"x":155.9,"z":8525.7,"hour":7.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[66.4] PICK 4.Has anyone been taken?
+[66.9] CHAT You: Has anyone been taken?
+[66.9] CHAT Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?
+[69.7] SHOT 007-ask1-reply.jpg {"x":155.9,"z":8525.7,"hour":7.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.7] PICK 3.Is anyone looking for help?
+[70.0] CHAT You: Is anyone looking for help?
+[70.0] CHAT Seren: I wish I could tell you. I've not heard.
+[73.0] SHOT 008-ask1-reply.jpg {"x":155.9,"z":8525.7,"hour":7.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.0] NO CHOICE like /along/i
+[73.5] CHAT You: Farewell.
+[73.5] CHAT Seren: If you see Bertram, say I asked after him.
+[73.5] CHAT Marian: Well met.
+[74.5] CHAT You: Good day.
+[74.5] CHAT Seren: How goes it?
+[75.9] TALK ask2 with town:start/18/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Gregor?","9.Where might I find Tace?","Where might I find Urien?","0.Farewell."]
+[76.0] SHOT 009-ask2-open.jpg {"x":155.9,"z":8525.7,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[76.0] PICK 3.Any trouble about? Foes, beasts?
+[76.1] CHAT You: Any trouble about? Foes, beasts?
+[76.1] CHAT Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[79.3] SHOT 010-ask2-reply.jpg {"x":155.9,"z":8525.7,"hour":7.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[79.3] PICK 4.Has anyone been taken?
+[79.6] CHAT You: Has anyone been taken?
+[79.6] CHAT Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?
+[82.6] SHOT 011-ask2-reply.jpg {"x":155.9,"z":8525.7,"hour":8.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[82.7] PICK 3.Is anyone looking for help?
+[82.7] CHAT You: Is anyone looking for help?
+[82.7] CHAT Seren: That I don't know, I'm sorry.
+[86.0] SHOT 012-ask2-reply.jpg {"x":155.9,"z":8525.7,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[86.1] NO CHOICE like /along/i
+[86.2] CHAT You: Farewell.
+[86.2] CHAT Seren: Off you go, and I'll to the house.
+[86.2] CHAT Agna: Watch yourself, stranger.
+[86.2] CHAT Elfreda: Keeping well?
+[87.7] CHAT You: Good day.
+[87.7] CHAT Seren: Come here, let me look at you.
+[89.0] TALK ask3 with town:start/18/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Gregor?","9.Where might I find Tace?","Where might I find Urien?","0.Farewell."]
+[89.0] SHOT 013-ask3-open.jpg {"x":155.9,"z":8525.7,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.1] PICK 3.Any trouble about? Foes, beasts?
+[89.3] CHAT You: Any trouble about? Foes, beasts?
+[89.3] CHAT Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[92.4] SHOT 014-ask3-reply.jpg {"x":155.9,"z":8525.7,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[92.4] PICK 4.Has anyone been taken?
+[92.8] CHAT You: Has anyone been taken?
+[92.8] CHAT Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?
+[95.8] SHOT 015-ask3-reply.jpg {"x":155.9,"z":8525.7,"hour":8.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[95.8] PICK 3.Is anyone looking for help?
+[95.9] CHAT You: Is anyone looking for help?
+[95.9] CHAT Seren: I wish I could tell you. I've not heard.
+[99.1] SHOT 016-ask3-reply.jpg {"x":155.9,"z":8525.7,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[99.1] NO CHOICE like /along/i
+[99.5] CHAT You: Farewell.
+[99.5] CHAT Seren: Go well, now.
+[99.5] CHAT Jocelin: Looking for someone? I'll fetch them.
+[99.5] CHAT Agna: Eh? About time.
+[101.7] SHOT 017-journal.jpg {"x":155.9,"z":8525.7,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[102.5] CHAT Muriel: The house has been fighting me. And you? You look pale.
+[103.9] SHOT 018-map.jpg {"x":155.9,"z":8525.7,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[104.5] JOURNAL {"places":[{"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"},{"x":512.15,"z":8450.87,"label":"Goblins"},{"x":-845.82,"z":8203.03,"label":"Bandits (Col taken)"}],"heard":["Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Bertram'll be at Bertram's house, this time of day. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.","Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?","Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."]}
+[104.5] COMPANY named ["Bertram"]
+[104.5] COMPANY going to ask bertram
+[105.6] CHAT Rufus: New in town? Don't get in my way.
+[107.1] CHAT Agna: Bones creak like the cart.
+[111.1] CHAT Muriel: I owe Dowsabel a mug. Or she owes me. One of us.
+[111.7] CHAT Wolfram: Hm. New face.
+[111.7] CHAT Jocelin: Hello.
+[112.7] CHAT Seren: Good morning, all!
+[113.7] CHAT Marian: Well, and glad of honest work. You?
+[116.2] CHAT Heledd: There you are. Is everything all right?
+[116.2] CHAT Muriel: Osyth! Good to see you.
+[122.8] CHAT Fenella: Hello there, Nicodem.
+[124.9] SHOT 019-to-company.jpg {"x":100.5,"z":8538.4,"hour":8.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[126.3] CHAT Nicodem: Well enough. The house keeps me out of mischief. How do you fare?
+[145.2] SHOT 020-to-company.jpg {"x":40.5,"z":8555.7,"hour":8.43,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[149.1] CHAT Tobin: Wat.
+[151.2] CHAT Wat: Great! Only bashed my thumb once! How about yourself?
+[155.2] CHAT Tobin: Square and true.
+[165.4] SHOT 021-to-company.jpg {"x":-50.6,"z":8577.7,"hour":8.56,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[185.9] SHOT 022-to-company.jpg {"x":-141.3,"z":8600.5,"hour":8.7,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[193.4] TRIP company left 0.5 m
+[193.8] CHAT You: Good day.
+[193.8] CHAT Bertram: Who's that? Speak up.
+[195.1] TALK along-bertram with bertram choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Col?","Where might I find Aldric?","Where might I find Ida?","0.Farewell."]
+[195.1] SHOT 023-along-bertram-open.jpg {"x":-173.2,"z":8612.7,"hour":8.76,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[195.1] PICK 8.Will you come along with me?
+[195.4] CHAT You: Will you come along with me?
+[195.4] CHAT Bertram: Very well. I'll walk with you.
+[198.4] SHOT 024-along-bertram-reply.jpg {"x":-173.2,"z":8612.7,"hour":8.78,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[198.9] CHAT You: Farewell.
+[198.9] CHAT Bertram: Aye, go on.
+[199.6] FOLLOWERS ["bertram"]
+[199.6] == PHASE to-0
+[199.6] GOING with ["bertram"] to Goblins at {"x":512.15,"z":8450.87,"label":"Goblins"} from {"x":-173.2,"z":8612.7,"hour":8.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[219.9] SHOT 025-to-camp0.jpg {"x":-85.6,"z":8595.9,"hour":8.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[225.8] CHAT Ragnild: Another traveller. Poor thing looks tired.
+[226.8] TRIP camp0 leg 0 with bertram:5m
+[242.7] SHOT 026-to-camp0.jpg {"x":-30.8,"z":8585.9,"hour":9.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[263.3] SHOT 027-to-camp0.jpg {"x":58.7,"z":8562.3,"hour":9.17,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[264.0] TRIP camp0 leg 1 with bertram:4m
+[281.6] CHAT Fenella: Ah, Cordelia. All well with you?
+[283.6] SHOT 028-to-camp0.jpg {"x":90.9,"z":8549,"hour":9.27,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[286.1] CHAT Cordelia: Well, thank you. A good day's work behind me. And you?
+[293.3] CHAT Osyth: Hm. Muriel.
+[295.8] CHAT Muriel: Oh, I hardly slept. And you? You look pale.
+[299.4] CHAT Osyth: Could be better. The house never ends.
+[301.9] CHAT Muriel: Is everything all right?
+[303.9] SHOT 029-to-camp0.jpg {"x":175.1,"z":8547.1,"hour":9.4,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[310.0] CHAT Osyth: All right?
+[318.2] TRIP camp0 leg 2 with bertram:5m
+[324.3] SHOT 030-to-camp0.jpg {"x":183.1,"z":8533.8,"hour":9.54,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[345.0] SHOT 031-to-camp0.jpg {"x":270.3,"z":8513,"hour":9.68,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[350.9] TRIP camp0 leg 3 with bertram:5m
+[365.4] SHOT 032-to-camp0.jpg {"x":342.7,"z":8500.3,"hour":9.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[385.5] SHOT 033-to-camp0.jpg {"x":371.6,"z":8490.8,"hour":9.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[395.6] TRIP camp0 leg 4 with bertram:4m
+[405.6] SHOT 034-to-camp0.jpg {"x":458.3,"z":8470.6,"hour":10.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[414.6] TRIP camp0 stopped: something came up
+[414.6] == PHASE fight-0
+[414.7] SHOT 035-fight0.jpg {"x":496.6,"z":8456.9,"hour":10.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[414.7] BESIDE [{"id":"bertram","state":"idle","act":"watch","health":42,"x":470.2817812464393,"z":8466.337079372799,"prey":null,"at":{"x":470.2817812464393,"z":8466.337079372799}}]
+[417.3] FIGHTLOG Your strike hit the goblin for 6.
+[417.3] FIGHTLOG Bertram missed the goblin.
+[417.9] FIGHTLOG The goblin hit you for 7.
+[418.3] FIGHTLOG The goblin missed you.
+[419.3] FIGHTLOG Your heavy blow hit the goblin for 12.
+[419.9] FIGHTLOG Bertram hit the goblin for 9.
+[420.4] FIGHTLOG The goblin missed you.
+[420.4] FIGHTLOG The goblin missed you.
+[421.9] FIGHTLOG Your shove hit the goblin for 1.
+[421.9] FIGHTLOG The goblin flees.
+[421.9] FIGHTLOG Bertram hit the goblin for 6.
+[421.9] FIGHTLOG The goblin flees.
+[423.9] FIGHTLOG Bertram missed the goblin.
+[424.9] NO FOES LEFT near
+[424.9] ALLIES {"with":[],"beside":[{"id":"bertram","state":"brawl","act":"run","health":42,"x":508.8520442101327,"z":8452.74659804616,"prey":"goblin:flee","at":{"x":507.1281793964117,"z":8453.616260297402}}],"lines":[]}
+[424.9] FIGHT 0 won xp 0 -> 0 coins 14 -> 14 hp 59 / 66 lvl 1
+[424.9] BODIES 0
+[424.9] SHOT 036-searched0.jpg {"x":507.4,"z":8454,"hour":10.21,"hp":59,"max":66,"xp":0,"lvl":1,"coins":14}
+[424.9] AFTER SEARCH {"x":507.4,"z":8454,"hour":10.21,"hp":59,"max":66,"xp":0,"lvl":1,"coins":14}
+[424.9] HELD here {"who":"farm:2/2/1","x":508.28,"z":8449.86,"yaw":1.3155087505217367,"midst":{"x":512.15,"z":8450.87},"name":"farm:2/2/1"}
+[426.0] CHAT Harold: Get these ropes off me.
+[426.5] FIGHTLOG Bertram hit the goblin for 7.
+[426.5] FIGHTLOG The goblin falls to Bertram.
+[428.5] CHAT Harold: You. Help me get loose of these goblins.
+[428.5] FIGHTLOG Bertram hit the goblin for 9.
+[430.5] FIGHTLOG Bertram hit the goblin for 4.
+[433.1] FIGHTLOG Bertram missed the goblin.
+[434.2] TRIP leg blocked; routing again
+[435.1] FIGHTLOG Bertram missed the goblin.
+[437.6] FIGHTLOG Bertram missed the goblin.
+[439.6] FIGHTLOG Bertram hit the goblin for 6.
+[439.6] FIGHTLOG The goblin falls to Bertram (36.7 experience).
+[441.2] SHOT 037-to-held.jpg {"x":510.3,"z":8449.8,"hour":10.32,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[441.6] TRIP held left 0.5 m
+[441.7] CHAT You: Easy. I'm here to help.
+[441.7] CHAT Harold: You. Help me get loose of these goblins.
+[443.2] TALK free with farm:2/2/1 choices ["1.Come with me. I'll get you out of here."]
+[443.3] SHOT 038-free-open.jpg {"x":508.8,"z":8449.9,"hour":10.33,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[443.3] PICK 1.Come with me. I'll get you out of here.
+[443.7] CHAT You: Come with me. I'll get you out of here.
+[443.7] CHAT Harold: Owe you one. I'm going home.
+[446.6] SHOT 039-free-reply.jpg {"x":508.8,"z":8449.9,"hour":10.35,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[446.6] FREED farm:2/2/1 true
+[466.6] SHOT 040-going-home.jpg {"x":508.8,"z":8449.9,"hour":10.49,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[466.6] == PHASE to-1
+[466.6] GOING with [] to Bandits (Hild taken) at {"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"} from {"x":508.8,"z":8449.9,"hour":10.49,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[475.6] TRIP leg blocked; routing again
+[483.6] TRIP leg blocked; routing again
+[483.6] TRIP camp1 leg 1 with bertram:3m
+[493.3] TRIP leg blocked; routing again
+[493.3] TRIP camp1 leg 2 with bertram:3m
+[493.4] SHOT 041-to-camp1.jpg {"x":509.1,"z":8446.1,"hour":10.66,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[503.2] TRIP leg blocked; routing again
+[503.2] TRIP camp1 leg 3 with bertram:2m
+[511.4] TRIP leg blocked; routing again
+[511.4] TRIP camp1 leg 4 with bertram:2m
+[519.5] TRIP leg blocked; routing again
+[519.5] TRIP camp1 leg 5 with bertram:2m
+[519.5] SHOT 042-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":10.84,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[529.3] TRIP leg blocked; routing again
+[529.4] TRIP camp1 leg 6 with bertram:2m
+[537.4] TRIP leg blocked; routing again
+[537.4] TRIP camp1 leg 7 with bertram:2m
+[545.5] TRIP leg blocked; routing again
+[545.5] TRIP camp1 leg 8 with bertram:2m
+[545.6] SHOT 043-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":11.01,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[555.3] TRIP leg blocked; routing again
+[555.3] TRIP camp1 leg 9 with bertram:2m
+[565.0] TRIP leg blocked; routing again
+[565.0] TRIP camp1 leg 10 with bertram:3m
+[573.1] TRIP leg blocked; routing again
+[573.1] TRIP camp1 leg 11 with bertram:1m
+[573.2] SHOT 044-to-camp1.jpg {"x":508.8,"z":8446.2,"hour":11.2,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[581.3] TRIP leg blocked; routing again
+[581.3] TRIP camp1 leg 12 with bertram:2m
+[589.4] TRIP leg blocked; routing again
+[589.4] TRIP camp1 leg 13 with bertram:2m
+[599.2] TRIP leg blocked; routing again
+[599.2] TRIP camp1 leg 14 with bertram:2m
+[599.2] SHOT 045-to-camp1.jpg {"x":508.9,"z":8446.1,"hour":11.37,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[609.0] TRIP leg blocked; routing again
+[609.0] TRIP camp1 leg 15 with bertram:3m
+[617.1] TRIP leg blocked; routing again
+[617.1] TRIP camp1 leg 16 with bertram:2m
+[624.2] CHAT Bertram: The rain will do its work.
+[625.2] TRIP leg blocked; routing again
+[625.2] TRIP camp1 leg 17 with bertram:2m
+[625.2] SHOT 046-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":11.54,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[633.3] TRIP leg blocked; routing again
+[633.3] TRIP camp1 leg 18 with bertram:2m
+[643.0] TRIP leg blocked; routing again
+[643.0] TRIP camp1 leg 19 with bertram:2m
+[652.7] TRIP leg blocked; routing again
+[652.7] TRIP camp1 leg 20 with bertram:3m
+[652.8] SHOT 047-to-camp1.jpg {"x":511,"z":8445.7,"hour":11.73,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[660.8] TRIP leg blocked; routing again
+[660.8] TRIP camp1 leg 21 with bertram:1m
+[668.9] TRIP leg blocked; routing again
+[668.9] TRIP camp1 leg 22 with bertram:2m
+[677.1] TRIP leg blocked; routing again
+[677.1] TRIP camp1 leg 23 with bertram:2m
+[677.1] SHOT 048-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":11.89,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[686.9] TRIP leg blocked; routing again
+[686.9] TRIP camp1 leg 24 with bertram:2m
+[695.0] TRIP leg blocked; routing again
+[695.0] TRIP camp1 leg 25 with bertram:2m
+[703.1] TRIP leg blocked; routing again
+[703.1] TRIP camp1 leg 26 with bertram:2m
+[703.2] SHOT 049-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":12.06,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[712.8] TRIP leg blocked; routing again
+[712.8] TRIP camp1 leg 27 with bertram:2m
+[720.9] TRIP leg blocked; routing again
+[720.9] TRIP camp1 leg 28 with bertram:2m
+[729.0] TRIP leg blocked; routing again
+[729.0] TRIP camp1 leg 29 with bertram:2m
+[729.0] TRIP camp1 left 1188.2 m
+[738.8] TRIP leg blocked; routing again
+[738.8] TRIP camp1 leg 0 with bertram:2m
+[748.6] TRIP leg blocked; routing again
+[748.6] TRIP camp1 leg 1 with bertram:3m
+[756.7] SHOT 050-to-camp1.jpg {"x":508.8,"z":8446.2,"hour":12.42,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[764.7] TRIP leg blocked; routing again
+[764.7] TRIP camp1 leg 2 with bertram:2m
+[772.8] TRIP leg blocked; routing again
+[772.8] TRIP camp1 leg 3 with bertram:2m
+[778.3] CHAT Bertram: Rain. The fields will be glad of it.
+[780.8] TRIP leg blocked; routing again
+[780.8] TRIP camp1 leg 4 with bertram:2m
+[780.9] SHOT 051-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":12.58,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[790.5] TRIP leg blocked; routing again
+[790.5] TRIP camp1 leg 5 with bertram:2m
+[798.5] TRIP leg blocked; routing again
+[798.5] TRIP camp1 leg 6 with bertram:2m
+[808.4] TRIP leg blocked; routing again
+[808.4] TRIP camp1 leg 7 with bertram:2m
+[808.4] SHOT 052-to-camp1.jpg {"x":509.1,"z":8446.1,"hour":12.76,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[818.1] TRIP leg blocked; routing again
+[818.1] TRIP camp1 leg 8 with bertram:2m
+[833.6] CHAT Bertram: Elda would have known what to do.
+[834.2] TRIP leg blocked; routing again
+[834.2] TRIP camp1 leg 9 with bertram:2m
+[834.2] SHOT 053-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":12.94,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[842.4] TRIP leg blocked; routing again
+[842.4] TRIP camp1 leg 10 with bertram:2m
+[852.0] TRIP leg blocked; routing again
+[852.0] TRIP camp1 leg 11 with bertram:2m
+[861.7] TRIP leg blocked; routing again
+[861.7] TRIP camp1 leg 12 with bertram:3m
+[861.8] SHOT 054-to-camp1.jpg {"x":510.9,"z":8445.7,"hour":13.12,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[869.9] TRIP leg blocked; routing again
+[869.9] TRIP camp1 leg 13 with bertram:1m
+[878.0] TRIP leg blocked; routing again
+[878.0] TRIP camp1 leg 14 with bertram:3m
+[886.0] TRIP leg blocked; routing again
+[886.0] TRIP camp1 leg 15 with bertram:2m
+[886.1] SHOT 055-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":13.28,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[895.8] TRIP leg blocked; routing again
+[895.8] TRIP camp1 leg 16 with bertram:2m
+[905.3] TRIP leg blocked; routing again
+[905.3] TRIP camp1 leg 17 with bertram:3m
+[913.4] TRIP leg blocked; routing again
+[913.4] TRIP camp1 leg 18 with bertram:2m
+[913.5] SHOT 056-to-camp1.jpg {"x":508.8,"z":8446.2,"hour":13.46,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[921.5] TRIP leg blocked; routing again
+[921.5] TRIP camp1 leg 19 with bertram:2m
+[929.6] TRIP leg blocked; routing again
+[929.6] TRIP camp1 leg 20 with bertram:2m
+[930.5] CHAT Bertram: The rain will do its work.
+[937.7] TRIP leg blocked; routing again
+[937.7] TRIP camp1 leg 21 with bertram:2m
+[937.8] SHOT 057-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":13.63,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[947.5] TRIP leg blocked; routing again
+[947.5] TRIP camp1 leg 22 with bertram:2m
+[957.1] TRIP leg blocked; routing again
+[957.1] TRIP camp1 leg 23 with bertram:3m
+[965.0] SHOT 058-to-camp1.jpg {"x":508.7,"z":8446.2,"hour":13.81,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[973.0] TRIP leg blocked; routing again
+[973.0] TRIP camp1 leg 24 with bertram:2m
+[981.1] TRIP leg blocked; routing again
+[981.1] TRIP camp1 leg 25 with bertram:2m
+[990.8] TRIP leg blocked; routing again
+[990.8] TRIP camp1 leg 26 with bertram:2m
+[990.8] SHOT 059-to-camp1.jpg {"x":508.9,"z":8446.1,"hour":13.98,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1000.4] TRIP leg blocked; routing again
+[1000.4] TRIP camp1 leg 27 with bertram:3m
+[1008.5] TRIP leg blocked; routing again
+[1008.5] TRIP camp1 leg 28 with bertram:2m
+[1016.6] TRIP leg blocked; routing again
+[1016.6] TRIP camp1 leg 29 with bertram:2m
+[1016.6] TRIP camp1 left 1188.2 m
+[1016.6] NOT THERE: Bandits (Hild taken) 1188 m short
+[1016.6] == PHASE to-2
+[1016.6] GOING with ["bertram"] to Bandits (Hild taken) at {"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"} from {"x":507.6,"z":8446.4,"hour":14.15,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1026.3] TRIP leg blocked; routing again
+[1026.3] TRIP camp2 leg 0 with bertram:2m
+[1036.0] TRIP leg blocked; routing again
+[1036.0] TRIP camp2 leg 1 with bertram:2m
+[1044.1] TRIP leg blocked; routing again
+[1044.1] TRIP camp2 leg 2 with bertram:1m
+[1044.1] SHOT 060-to-camp2.jpg {"x":508.7,"z":8446.2,"hour":14.34,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1052.2] TRIP leg blocked; routing again
+[1052.2] TRIP camp2 leg 3 with bertram:2m
+[1058.6] CHAT Bertram: Rain. The fields will be glad of it.
+[1060.3] TRIP leg blocked; routing again
+[1060.3] TRIP camp2 leg 4 with bertram:2m
+[1068.3] TRIP leg blocked; routing again
+[1068.3] TRIP camp2 leg 5 with bertram:2m
+[1068.4] SHOT 061-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":14.5,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1078.0] TRIP leg blocked; routing again
+[1078.0] TRIP camp2 leg 6 with bertram:2m
+[1087.7] TRIP leg blocked; routing again
+[1087.7] TRIP camp2 leg 7 with bertram:3m
+[1095.8] SHOT 062-to-camp2.jpg {"x":508.8,"z":8446.1,"hour":14.68,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1103.9] TRIP leg blocked; routing again
+[1103.9] TRIP camp2 leg 8 with bertram:2m
+[1113.7] TRIP leg blocked; routing again
+[1113.8] TRIP camp2 leg 9 with bertram:2m
+[1121.8] TRIP leg blocked; routing again
+[1121.8] TRIP camp2 leg 10 with bertram:2m
+[1121.9] SHOT 063-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":14.85,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1130.0] TRIP leg blocked; routing again
+[1130.0] TRIP camp2 leg 11 with bertram:2m
+[1139.8] TRIP leg blocked; routing again
+[1139.8] TRIP camp2 leg 12 with bertram:2m
+[1147.9] TRIP leg blocked; routing again
+[1147.9] TRIP camp2 leg 13 with bertram:2m
+[1147.9] SHOT 064-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":15.03,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1156.1] TRIP leg blocked; routing again
+[1156.1] TRIP camp2 leg 14 with bertram:2m
+[1165.8] TRIP leg blocked; routing again
+[1165.8] TRIP camp2 leg 15 with bertram:2m
+[1173.9] TRIP leg blocked; routing again
+[1173.9] TRIP camp2 leg 16 with bertram:2m
+[1173.9] SHOT 065-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":15.2,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1183.7] TRIP leg blocked; routing again
+[1183.7] TRIP camp2 leg 17 with bertram:2m
+[1193.5] TRIP leg blocked; routing again
+[1193.5] TRIP camp2 leg 18 with bertram:4m
+[1201.5] SHOT 066-to-camp2.jpg {"x":508.9,"z":8446.1,"hour":15.38,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1209.5] TRIP leg blocked; routing again
+[1209.5] TRIP camp2 leg 19 with bertram:2m
+[1217.6] TRIP leg blocked; routing again
+[1217.6] TRIP camp2 leg 20 with bertram:2m
+[1227.3] TRIP leg blocked; routing again
+[1227.3] TRIP camp2 leg 21 with bertram:2m
+[1227.4] SHOT 067-to-camp2.jpg {"x":508.9,"z":8446.1,"hour":15.56,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1237.0] TRIP leg blocked; routing again
+[1237.0] TRIP camp2 leg 22 with bertram:3m
+[1245.1] TRIP leg blocked; routing again
+[1245.1] TRIP camp2 leg 23 with bertram:1m
+[1253.2] TRIP leg blocked; routing again
+[1253.2] TRIP camp2 leg 24 with bertram:2m
+[1253.3] SHOT 068-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":15.73,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1261.4] TRIP leg blocked; routing again
+[1261.4] TRIP camp2 leg 25 with bertram:2m
+[1270.0] CHAT Bertram: Eh, what?
+[1271.0] TRIP leg blocked; routing again
+[1271.0] TRIP camp2 leg 26 with bertram:2m
+[1280.8] TRIP leg blocked; routing again
+[1280.8] TRIP camp2 leg 27 with bertram:2m
+[1280.9] SHOT 069-to-camp2.jpg {"x":510.5,"z":8445.8,"hour":15.91,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1288.9] TRIP leg blocked; routing again
+[1288.9] TRIP camp2 leg 28 with bertram:3m
+[1297.0] TRIP leg blocked; routing again
+[1297.0] TRIP camp2 leg 29 with bertram:2m
+[1297.0] TRIP camp2 left 1188.2 m
+[1306.7] TRIP leg blocked; routing again
+[1306.8] TRIP camp2 leg 0 with bertram:2m
+[1314.9] TRIP leg blocked; routing again
+[1314.9] TRIP camp2 leg 1 with bertram:2m
+[1324.6] TRIP leg blocked; routing again
+[1324.6] TRIP camp2 leg 2 with bertram:2m
+[1324.7] SHOT 070-to-camp2.jpg {"x":508.9,"z":8446.1,"hour":16.21,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1334.4] TRIP leg blocked; routing again
+[1334.4] TRIP camp2 leg 3 with bertram:3m
+[1342.4] TRIP leg blocked; routing again
+[1342.4] TRIP camp2 leg 4 with bertram:1m
+[1350.5] TRIP leg blocked; routing again
+[1350.5] TRIP camp2 leg 5 with bertram:2m
+[1350.6] SHOT 071-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":16.38,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1360.4] TRIP leg blocked; routing again
+[1360.4] TRIP camp2 leg 6 with bertram:2m
+[1362.8] CHAT Bertram: Time to stop, I think.
+[1370.1] TRIP leg blocked; routing again
+[1370.1] TRIP camp2 leg 7 with bertram:3m
+[1378.2] TRIP leg blocked; routing again
+[1378.2] TRIP camp2 leg 8 with bertram:2m
+[1378.3] SHOT 072-to-camp2.jpg {"x":508.7,"z":8446.2,"hour":16.56,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1386.3] TRIP leg blocked; routing again
+[1386.3] TRIP camp2 leg 9 with bertram:2m
+[1394.5] TRIP leg blocked; routing again
+[1394.5] TRIP camp2 leg 10 with bertram:2m
+[1404.3] TRIP leg blocked; routing again
+[1404.3] TRIP camp2 leg 11 with bertram:2m
+[1404.4] SHOT 073-to-camp2.jpg {"x":508.8,"z":8446.1,"hour":16.74,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1412.4] TRIP leg blocked; routing again
+[1412.4] TRIP camp2 leg 12 with bertram:2m
+[1420.5] TRIP leg blocked; routing again
+[1420.5] TRIP camp2 leg 13 with bertram:2m
+[1430.2] TRIP leg blocked; routing again
+[1430.2] TRIP camp2 leg 14 with bertram:2m
+[1430.3] SHOT 074-to-camp2.jpg {"x":508.9,"z":8446.1,"hour":16.91,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1439.8] TRIP leg blocked; routing again
+[1439.8] TRIP camp2 leg 15 with bertram:3m
+[1455.9] TRIP leg blocked; routing again
+[1455.9] TRIP camp2 leg 16 with bertram:2m
+[1455.9] SHOT 075-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":17.08,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1464.0] TRIP leg blocked; routing again
+[1464.0] TRIP camp2 leg 17 with bertram:2m
+[1473.7] TRIP leg blocked; routing again
+[1473.7] TRIP camp2 leg 18 with bertram:2m
+[1483.4] TRIP leg blocked; routing again
+[1483.4] TRIP camp2 leg 19 with bertram:3m
+[1483.4] SHOT 076-to-camp2.jpg {"x":510.8,"z":8445.7,"hour":17.26,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1491.5] TRIP leg blocked; routing again
+[1491.5] TRIP camp2 leg 20 with bertram:1m
+[1499.6] TRIP leg blocked; routing again
+[1499.6] TRIP camp2 leg 21 with bertram:3m
+[1507.7] TRIP leg blocked; routing again
+[1507.7] TRIP camp2 leg 22 with bertram:2m
+[1507.8] SHOT 077-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":17.43,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1512.6] CHAT Bertram: Ploughed this land sixty years.
+[1517.4] TRIP leg blocked; routing again
+[1517.4] TRIP camp2 leg 23 with bertram:2m
+[1527.1] TRIP leg blocked; routing again
+[1527.1] TRIP camp2 leg 24 with bertram:2m
+[1535.1] TRIP leg blocked; routing again
+[1535.1] TRIP camp2 leg 25 with bertram:1m
+[1535.2] SHOT 078-to-camp2.jpg {"x":508.7,"z":8446.2,"hour":17.61,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1543.3] TRIP leg blocked; routing again
+[1543.3] TRIP camp2 leg 26 with bertram:2m
+[1551.4] TRIP leg blocked; routing again
+[1551.4] TRIP camp2 leg 27 with bertram:2m
+[1559.5] TRIP leg blocked; routing again
+[1559.5] TRIP camp2 leg 28 with bertram:2m
+[1559.6] SHOT 079-to-camp2.jpg {"x":507.6,"z":8446.4,"hour":17.77,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1569.2] TRIP leg blocked; routing again
+[1569.2] TRIP camp2 leg 29 with bertram:2m
+[1569.2] TRIP camp2 left 1189.2 m
+[1569.2] NOT THERE: Bandits (Hild taken) 1189 m short
+[1569.2] == PHASE to-3
+[1569.2] GOING with ["bertram"] to Bandits (Col taken) at {"x":-845.82,"z":8203.03,"label":"Bandits (Col taken)"} from {"x":508.8,"z":8446.1,"hour":17.84,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1584.9] TRIP leg blocked; routing again
+[1584.9] TRIP camp3 leg 0 with bertram:2m
+[1593.1] TRIP leg blocked; routing again
+[1593.1] TRIP camp3 leg 1 with bertram:2m
+[1593.2] SHOT 080-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":17.99,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1601.2] TRIP leg blocked; routing again
+[1601.2] TRIP camp3 leg 2 with bertram:2m
+[1609.3] TRIP leg blocked; routing again
+[1609.3] TRIP camp3 leg 3 with bertram:2m
+[1617.4] TRIP leg blocked; routing again
+[1617.4] TRIP camp3 leg 4 with bertram:2m
+[1617.5] SHOT 081-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.16,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1625.5] TRIP leg blocked; routing again
+[1625.5] TRIP camp3 leg 5 with bertram:2m
+[1633.6] TRIP leg blocked; routing again
+[1633.6] TRIP camp3 leg 6 with bertram:2m
+[1641.7] TRIP leg blocked; routing again
+[1641.7] TRIP camp3 leg 7 with bertram:2m
+[1641.8] SHOT 082-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.32,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1649.9] TRIP leg blocked; routing again
+[1649.9] TRIP camp3 leg 8 with bertram:2m
+[1657.9] TRIP leg blocked; routing again
+[1657.9] TRIP camp3 leg 9 with bertram:2m
+[1666.0] TRIP leg blocked; routing again
+[1666.0] TRIP camp3 leg 10 with bertram:2m
+[1666.1] SHOT 083-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.48,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1674.3] TRIP leg blocked; routing again
+[1674.3] TRIP camp3 leg 11 with bertram:2m
+[1682.4] TRIP leg blocked; routing again
+[1682.4] TRIP camp3 leg 12 with bertram:2m
+[1690.5] TRIP leg blocked; routing again
+[1690.5] TRIP camp3 leg 13 with bertram:2m
+[1690.6] SHOT 084-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.64,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1698.6] TRIP leg blocked; routing again
+[1698.6] TRIP camp3 leg 14 with bertram:2m
+[1706.6] TRIP leg blocked; routing again
+[1706.6] TRIP camp3 leg 15 with bertram:2m
+[1714.7] TRIP leg blocked; routing again
+[1714.7] TRIP camp3 leg 16 with bertram:2m
+[1714.8] SHOT 085-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.81,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1722.9] TRIP leg blocked; routing again
+[1722.9] TRIP camp3 leg 17 with bertram:2m
+[1730.9] TRIP leg blocked; routing again
+[1730.9] TRIP camp3 leg 18 with bertram:2m
+[1739.0] TRIP leg blocked; routing again
+[1739.0] TRIP camp3 leg 19 with bertram:2m
+[1739.0] SHOT 086-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":18.97,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1747.1] TRIP leg blocked; routing again
+[1747.1] TRIP camp3 leg 20 with bertram:2m
+[1755.2] TRIP leg blocked; routing again
+[1755.2] TRIP camp3 leg 21 with bertram:2m
+[1763.2] TRIP leg blocked; routing again
+[1763.2] TRIP camp3 leg 22 with bertram:2m
+[1763.3] SHOT 087-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.13,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1771.3] TRIP leg blocked; routing again
+[1771.3] TRIP camp3 leg 23 with bertram:2m
+[1779.3] TRIP leg blocked; routing again
+[1779.3] TRIP camp3 leg 24 with bertram:2m
+[1779.5] CHAT Bertram: A full day. Enough.
+[1787.4] TRIP leg blocked; routing again
+[1787.4] TRIP camp3 leg 25 with bertram:2m
+[1787.5] SHOT 088-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.29,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1795.6] TRIP leg blocked; routing again
+[1795.6] TRIP camp3 leg 26 with bertram:2m
+[1803.7] TRIP leg blocked; routing again
+[1803.7] TRIP camp3 leg 27 with bertram:2m
+[1811.8] TRIP leg blocked; routing again
+[1811.8] TRIP camp3 leg 28 with bertram:2m
+[1811.9] SHOT 089-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.45,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1820.0] TRIP leg blocked; routing again
+[1820.0] TRIP camp3 leg 29 with bertram:2m
+[1820.0] TRIP camp3 left 1375.1 m
+[1828.1] TRIP leg blocked; routing again
+[1828.1] TRIP camp3 leg 0 with bertram:2m
+[1836.2] TRIP leg blocked; routing again
+[1836.2] TRIP camp3 leg 1 with bertram:2m
+[1844.3] TRIP leg blocked; routing again
+[1844.3] TRIP camp3 leg 2 with bertram:2m
+[1844.3] SHOT 090-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.67,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1852.5] TRIP leg blocked; routing again
+[1852.5] TRIP camp3 leg 3 with bertram:2m
+[1860.5] TRIP leg blocked; routing again
+[1860.5] TRIP camp3 leg 4 with bertram:2m
+[1864.4] CHAT Bertram: A fair day done.
+[1868.7] TRIP leg blocked; routing again
+[1868.7] TRIP camp3 leg 5 with bertram:2m
+[1868.7] SHOT 091-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.83,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1876.8] TRIP leg blocked; routing again
+[1876.8] TRIP camp3 leg 6 with bertram:2m
+[1884.9] TRIP leg blocked; routing again
+[1884.9] TRIP camp3 leg 7 with bertram:2m
+[1893.0] TRIP leg blocked; routing again
+[1893.0] TRIP camp3 leg 8 with bertram:2m
+[1893.1] SHOT 092-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":19.99,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1901.2] TRIP leg blocked; routing again
+[1901.2] TRIP camp3 leg 9 with bertram:2m
+[1909.3] TRIP leg blocked; routing again
+[1909.3] TRIP camp3 leg 10 with bertram:2m
+[1917.4] TRIP leg blocked; routing again
+[1917.4] TRIP camp3 leg 11 with bertram:2m
+[1917.5] SHOT 093-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.16,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1925.6] TRIP leg blocked; routing again
+[1925.6] TRIP camp3 leg 12 with bertram:2m
+[1933.6] TRIP leg blocked; routing again
+[1933.6] TRIP camp3 leg 13 with bertram:2m
+[1941.7] TRIP leg blocked; routing again
+[1941.7] TRIP camp3 leg 14 with bertram:2m
+[1941.8] SHOT 094-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.32,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1949.8] TRIP leg blocked; routing again
+[1949.8] TRIP camp3 leg 15 with bertram:2m
+[1957.9] TRIP leg blocked; routing again
+[1957.9] TRIP camp3 leg 16 with bertram:2m
+[1966.0] TRIP leg blocked; routing again
+[1966.0] TRIP camp3 leg 17 with bertram:2m
+[1966.1] SHOT 095-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.48,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1974.1] TRIP leg blocked; routing again
+[1974.1] TRIP camp3 leg 18 with bertram:2m
+[1982.3] TRIP leg blocked; routing again
+[1982.3] TRIP camp3 leg 19 with bertram:2m
+[1990.3] TRIP leg blocked; routing again
+[1990.3] TRIP camp3 leg 20 with bertram:2m
+[1990.4] SHOT 096-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.64,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[1998.5] TRIP leg blocked; routing again
+[1998.5] TRIP camp3 leg 21 with bertram:2m
+[2006.6] TRIP leg blocked; routing again
+[2006.6] TRIP camp3 leg 22 with bertram:2m
+[2014.7] TRIP leg blocked; routing again
+[2014.7] TRIP camp3 leg 23 with bertram:2m
+[2014.8] SHOT 097-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.81,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2022.9] TRIP leg blocked; routing again
+[2022.9] TRIP camp3 leg 24 with bertram:2m
+[2030.9] TRIP leg blocked; routing again
+[2030.9] TRIP camp3 leg 25 with bertram:2m
+[2039.1] TRIP leg blocked; routing again
+[2039.1] TRIP camp3 leg 26 with bertram:2m
+[2039.2] SHOT 098-to-camp3.jpg {"x":507.6,"z":8446.4,"hour":20.97,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2047.2] TRIP leg blocked; routing again
+[2047.2] TRIP camp3 leg 27 with bertram:2m
+[2055.4] TRIP leg blocked; routing again
+[2055.4] TRIP camp3 leg 28 with bertram:2m
+[2063.4] TRIP leg blocked; routing again
+[2063.4] TRIP camp3 leg 29 with bertram:2m
+[2063.4] TRIP camp3 left 1375.1 m
+[2063.4] NOT THERE: Bandits (Col taken) 1375 m short
+[2063.4] NOWHERE told of to go
+[2063.5] == PHASE home
+[2063.5] HOME to farm:2/2/1 door {"x":-316.1499076734228,"y":55.515585352030385,"z":7989.9606756341245,"yaw":0,"posture":"stand","hidden":true,"door":2}
+[2071.6] TRIP leg blocked; routing again
+[2071.6] TRIP home-farm221 leg 0 with bertram:2m
+[2081.1] TRIP leg blocked; routing again
+[2081.1] TRIP home-farm221 leg 1 with bertram:3m
+[2089.3] TRIP leg blocked; routing again
+[2089.3] TRIP home-farm221 leg 2 with bertram:3m
+[2097.4] TRIP leg blocked; routing again
+[2097.4] TRIP home-farm221 leg 3 with bertram:2m
+[2097.4] SHOT 099-to-home-farm221.jpg {"x":507.6,"z":8446.4,"hour":21.36,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2107.2] TRIP leg blocked; routing again
+[2107.2] TRIP home-farm221 leg 4 with bertram:2m
+[2115.3] TRIP leg blocked; routing again
+[2115.3] TRIP home-farm221 leg 5 with bertram:2m
+[2119.3] CHAT Bertram: Enough for one day. I'll be home for the night.
+[2123.4] TRIP leg blocked; routing again
+[2133.2] TRIP leg blocked; routing again
+[2133.2] SHOT 100-to-home-farm221.jpg {"x":509.4,"z":8446,"hour":21.59,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2143.0] TRIP leg blocked; routing again
+[2151.1] TRIP leg blocked; routing again
+[2159.2] TRIP leg blocked; routing again
+[2167.2] TRIP leg blocked; routing again
+[2167.3] SHOT 101-to-home-farm221.jpg {"x":507.6,"z":8446.4,"hour":21.82,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2176.9] TRIP leg blocked; routing again
+[2186.6] TRIP leg blocked; routing again
+[2194.8] TRIP leg blocked; routing again
+[2202.9] TRIP leg blocked; routing again
+[2203.0] SHOT 102-to-home-farm221.jpg {"x":507.6,"z":8446.4,"hour":22.06,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2211.0] TRIP leg blocked; routing again
+[2220.9] TRIP leg blocked; routing again
+[2229.0] TRIP leg blocked; routing again
+[2237.0] TRIP leg blocked; routing again
+[2237.1] SHOT 103-to-home-farm221.jpg {"x":507.6,"z":8446.4,"hour":22.29,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2246.9] TRIP leg blocked; routing again
+[2255.0] TRIP leg blocked; routing again
+[2263.1] TRIP leg blocked; routing again
+[2273.0] TRIP leg blocked; routing again
+[2273.0] SHOT 104-to-home-farm221.jpg {"x":510,"z":8445.9,"hour":22.53,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2281.0] TRIP leg blocked; routing again
+[2289.1] TRIP leg blocked; routing again
+[2297.2] TRIP leg blocked; routing again
+[2306.9] TRIP leg blocked; routing again
+[2307.0] SHOT 105-to-home-farm221.jpg {"x":509.4,"z":8446,"hour":22.75,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2316.8] TRIP leg blocked; routing again
+[2324.9] TRIP leg blocked; routing again
+[2324.9] TRIP home-farm221 left 942.9 m
+[2685.9] HOME came up of their own accord: false 
+[2685.9] SHOT 106-home-farm221.jpg {"x":509.1,"z":8446.1,"hour":1.28,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2689.0] SHOT 107-home-farm221-thanks.jpg {"x":509.1,"z":8446.1,"hour":1.3,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2689.3] CHAT You: Easy. I'm here to help.
+[2689.3] CHAT Aldo: A friendly face! Oh, get me out of here, these goblins have no manners at all!
+[2690.6] TALK thanks-farm221 with aldo choices ["1.Come with me. I'll get you out of here."]
+[2690.6] SHOT 108-thanks-farm221-open.jpg {"x":509.1,"z":8446.1,"hour":1.31,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[2690.6] NO CHOICE like /how are you/i
+[2691.9] THANKED farm:2/2/1 coins 14 -> 14
+[2691.9] == PHASE end
+[2691.9] END {"x":509.1,"z":8446.1,"hour":1.32,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}

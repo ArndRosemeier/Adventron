@@ -1,0 +1,427 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 25.6,
+  "asking": 48.8,
+  "to-0": 199.6,
+  "fight-0": 414.6,
+  "to-1": 466.6,
+  "to-2": 1016.6,
+  "to-3": 1569.2,
+  "home": 2063.5,
+  "end": 2691.9
+ },
+ "said": [
+  [
+   31.9,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   35,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   39.6,
+   "Seren: What keeps you at it?"
+  ],
+  [
+   42.1,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   53.2,
+   "You: Good day."
+  ],
+  [
+   53.2,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   54.3,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   59.8,
+   "Elfreda: Lost, are you? Ask anyone, we don't bite."
+  ],
+  [
+   61.4,
+   "You: Good day."
+  ],
+  [
+   61.4,
+   "Seren: Eh? Who are you, then?"
+  ],
+  [
+   63.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   63.4,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Bertram'll be at Bertram's house, this time of day. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   66.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   66.9,
+   "Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   70,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   70,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   73.5,
+   "You: Farewell."
+  ],
+  [
+   73.5,
+   "Seren: If you see Bertram, say I asked after him."
+  ],
+  [
+   73.5,
+   "Marian: Well met."
+  ],
+  [
+   74.5,
+   "You: Good day."
+  ],
+  [
+   74.5,
+   "Seren: How goes it?"
+  ],
+  [
+   76.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   76.1,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   79.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   79.6,
+   "Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   82.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.7,
+   "Seren: That I don't know, I'm sorry."
+  ],
+  [
+   86.2,
+   "You: Farewell."
+  ],
+  [
+   86.2,
+   "Seren: Off you go, and I'll to the house."
+  ],
+  [
+   86.2,
+   "Agna: Watch yourself, stranger."
+  ],
+  [
+   86.2,
+   "Elfreda: Keeping well?"
+  ],
+  [
+   87.7,
+   "You: Good day."
+  ],
+  [
+   87.7,
+   "Seren: Come here, let me look at you."
+  ],
+  [
+   89.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   89.3,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now. There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   92.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   92.8,
+   "Seren: Bandits took Col. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   95.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   95.9,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   99.5,
+   "You: Farewell."
+  ],
+  [
+   99.5,
+   "Seren: Go well, now."
+  ],
+  [
+   99.5,
+   "Jocelin: Looking for someone? I'll fetch them."
+  ],
+  [
+   99.5,
+   "Agna: Eh? About time."
+  ],
+  [
+   102.5,
+   "Muriel: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   105.6,
+   "Rufus: New in town? Don't get in my way."
+  ],
+  [
+   107.1,
+   "Agna: Bones creak like the cart."
+  ],
+  [
+   111.1,
+   "Muriel: I owe Dowsabel a mug. Or she owes me. One of us."
+  ],
+  [
+   111.7,
+   "Wolfram: Hm. New face."
+  ],
+  [
+   111.7,
+   "Jocelin: Hello."
+  ],
+  [
+   112.7,
+   "Seren: Good morning, all!"
+  ],
+  [
+   113.7,
+   "Marian: Well, and glad of honest work. You?"
+  ],
+  [
+   116.2,
+   "Heledd: There you are. Is everything all right?"
+  ],
+  [
+   116.2,
+   "Muriel: Osyth! Good to see you."
+  ],
+  [
+   122.8,
+   "Fenella: Hello there, Nicodem."
+  ],
+  [
+   126.3,
+   "Nicodem: Well enough. The house keeps me out of mischief. How do you fare?"
+  ],
+  [
+   149.1,
+   "Tobin: Wat."
+  ],
+  [
+   151.2,
+   "Wat: Great! Only bashed my thumb once! How about yourself?"
+  ],
+  [
+   155.2,
+   "Tobin: Square and true."
+  ],
+  [
+   193.8,
+   "You: Good day."
+  ],
+  [
+   193.8,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   195.4,
+   "You: Will you come along with me?"
+  ],
+  [
+   195.4,
+   "Bertram: Very well. I'll walk with you."
+  ],
+  [
+   198.9,
+   "You: Farewell."
+  ],
+  [
+   198.9,
+   "Bertram: Aye, go on."
+  ],
+  [
+   225.8,
+   "Ragnild: Another traveller. Poor thing looks tired."
+  ],
+  [
+   281.6,
+   "Fenella: Ah, Cordelia. All well with you?"
+  ],
+  [
+   286.1,
+   "Cordelia: Well, thank you. A good day's work behind me. And you?"
+  ],
+  [
+   293.3,
+   "Osyth: Hm. Muriel."
+  ],
+  [
+   295.8,
+   "Muriel: Oh, I hardly slept. And you? You look pale."
+  ],
+  [
+   299.4,
+   "Osyth: Could be better. The house never ends."
+  ],
+  [
+   301.9,
+   "Muriel: Is everything all right?"
+  ],
+  [
+   310,
+   "Osyth: All right?"
+  ],
+  [
+   426,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   428.5,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   441.7,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   441.7,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   443.7,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   443.7,
+   "Harold: Owe you one. I'm going home."
+  ],
+  [
+   624.2,
+   "Bertram: The rain will do its work."
+  ],
+  [
+   778.3,
+   "Bertram: Rain. The fields will be glad of it."
+  ],
+  [
+   833.6,
+   "Bertram: Elda would have known what to do."
+  ],
+  [
+   930.5,
+   "Bertram: The rain will do its work."
+  ],
+  [
+   1058.6,
+   "Bertram: Rain. The fields will be glad of it."
+  ],
+  [
+   1270,
+   "Bertram: Eh, what?"
+  ],
+  [
+   1362.8,
+   "Bertram: Time to stop, I think."
+  ],
+  [
+   1512.6,
+   "Bertram: Ploughed this land sixty years."
+  ],
+  [
+   1779.5,
+   "Bertram: A full day. Enough."
+  ],
+  [
+   1864.4,
+   "Bertram: A fair day done."
+  ],
+  [
+   2119.3,
+   "Bertram: Enough for one day. I'll be home for the night."
+  ],
+  [
+   2689.3,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   2689.3,
+   "Aldo: A friendly face! Oh, get me out of here, these goblins have no manners at all!"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   },
+   {
+    "x": -845.82,
+    "z": 8203.03,
+    "label": "Bandits (Col taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 59,
+  "r0": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true
+ },
+ "thanked": {
+  "farm:2/2/1": 0
+ },
+ "end": {
+  "x": 509.1,
+  "z": 8446.1,
+  "hour": 1.32,
+  "hp": 66,
+  "max": 66,
+  "xp": 36.7,
+  "lvl": 1,
+  "coins": 14
+ }
+}
