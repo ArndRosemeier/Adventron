@@ -132,6 +132,14 @@ test('asked along by the hero, an adventurer may come, goes with them, and goes 
   assert.equal(new Talks(s, classic.talk!, 5).bark(who, t + 31, 'tick')?.moment, 'wonBeside');
   s.advance(t + 40);
   assert.equal(s.people.get(who).now(t + 40).activity, 'follow', 'with the hero again');
+  // One of another place got free at a camp before their eyes: a word from them too, and they think the better of the hero.
+  const liked = s.community.relation(who, 'hero', t + 41)?.liking ?? 0;
+  s.sawHeroFree(t + 41);
+  assert.equal(s.people.get(who).now(t + 41).activity, 'freed_beside');
+  assert.equal(new Talks(s, classic.talk!, 5).bark(who, t + 41, 'tick')?.moment, 'freedBeside');
+  assert.ok((s.community.relation(who, 'hero', t + 41)?.liking ?? 0) > liked);
+  s.advance(t + 50);
+  assert.equal(s.people.get(who).now(t + 50).activity, 'follow');
   const night = 21 * 60 + 35;
   s.advance(night);
   assert.deepEqual(s.followers, [], 'home at nightfall');

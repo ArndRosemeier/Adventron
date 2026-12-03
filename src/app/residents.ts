@@ -27,6 +27,13 @@ const WITH_HERO = new Set(['greet', 'ask_hero', 'thank_hero', 'follow', 'nurse',
 const ALONG = new Set(['follow', 'won_beside', 'freed_beside']);
 /** Gone up to the hero of their own accord, to ask for help or to thank them: beside them, as those along are. */
 const UP_TO_HERO = new Set(['ask_hero', 'thank_hero']);
+/**
+ * Leaving the hero of their own accord (a wound, called home, nightfall): they say why where they stand, beside the hero,
+ * and walk off homewards from there (their day has them where they joined the hero, never seen to jump back there).
+ */
+const LEAVING = new Set(['leave_hurt', 'leave_home', 'leave_night']);
+/** One leaving walks off at this pace (m/s), looking this far along their way (m). */
+const LEAVE_PACE = 1.3, LEAVE_AHEAD = 2;
 /** One indoors who owes the hero thanks comes out to them within this far of where they are (m: at the door, or by the house). */
 const THANK_FROM_INSIDE = 18;
 /**
@@ -233,7 +240,7 @@ export class Residents {
       }
       if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
       // (One with the hero, or gone up to them, is where the hero is, drawn whole or not: never back at the spot their day left them.)
-      const withHero = (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking;
+      const withHero = (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity) || LEAVING.has(w.activity)) && !w.walking;
       this.bodies.frame(dt, def.id, !withHero && this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
     }
     this.nearHero = about.sort();
@@ -281,6 +288,21 @@ export class Residents {
       seen: gap < FOLLOW_LOST, hold: null, carry: 'axe', bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
   }
 
+  /** The way home of each one leaving the hero, from where their body stood when they left. */
+  private readonly goneFrom = new Map<string, readonly number[]>();
+
+  /** One leaving the hero: from where their body is, walking off on their way home (none: no body to start from). */
+  private leaving(s: Society, t: number, id: string): ResidentBody | null {
+    const at = this.bodies?.where?.(id);
+    if (!at) return null;
+    let way = this.goneFrom.get(id);
+    if (!way) { way = s.wayFrom(at.x, at.z, s.homePlaceOf(id)); this.goneFrom.set(id, way); }
+    const p = alongWay(way, nearestAlong(way, at.x, at.z) + LEAVE_AHEAD), dx = p.x - at.x, dz = p.z - at.z, gap = Math.hypot(dx, dz);
+    const want = gap > 0.3 ? { vx: (dx / gap) * LEAVE_PACE, vz: (dz / gap) * LEAVE_PACE, yaw: yawTowards(dx, dz) } : null;
+    return { x: at.x, y: this.world.height(at.x, at.z), z: at.z, yaw: want?.yaw ?? 0, want, way: null, act: null, look: null, seen: true, hold: null,
+      bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
+  }
+
   /** Where `id` stands now, and no more (one not drawn whole: a far figure, or nobody): their way kept up all the same. */
   private standsNow(s: Society, w: Whereabouts, hero: Hero, id: string): ResidentBody {
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
@@ -294,6 +316,8 @@ export class Residents {
       if (f) return this.inFray(s, t, id, f);
     }
     if ((ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking) return this.alongWithHero(s, w, t, hero, id);
+    if (LEAVING.has(w.activity) && !w.walking) { const b = this.leaving(s, t, id); if (b) return b; }
+    this.goneFrom.delete(id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
     const look = awake && this.looksAtHero(id, w, hero) ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;

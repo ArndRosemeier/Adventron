@@ -80,7 +80,7 @@ export class Voices {
   private heroYaw = 0;
 
   constructor(
-    private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'> & { readonly company?: () => Pick<Residents, 'societyNow' | 'drawnAt'> | null },
+    private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'> & { readonly company?: () => Pick<Residents, 'societyNow' | 'drawnAt'> | null; readonly knockedDown?: (id: string) => boolean },
     private readonly talk: TalkDef,
     private readonly seed: number,
     private readonly speech: Speech,
@@ -137,7 +137,8 @@ export class Voices {
       if (d > EDGE) { this.wasNear.delete(id); this.nextTick.delete(id); continue; }
       near.push(id);
       const w = s.whereabouts(id, t);
-      if (w.activity === 'sleep' || listening) continue;
+      // (Asleep, or knocked down in a fight beside the hero: no word.)
+      if (w.activity === 'sleep' || listening || this.residents.knockedDown?.(id)) continue;
       if (this.hero?.person === id || this.gathering?.a === id || this.gathering?.b === id) { this.lastActivity.set(id, w.activity); continue; }
       // Come up to thank the hero for one of their house freed: at their side, they speak to the hero (their thanks, what they give).
       if (w.activity === 'thank_hero' && d < THANK_AT && this.within(id, THANK_AT)) { this.lastActivity.set(id, w.activity); this.openWith(talks, id); return; }
@@ -178,17 +179,36 @@ export class Voices {
    * held): what they say as it begins (a fight won, one got free, leaving) is said all the same.
    */
   private company(t: number): void {
-    const r = this.residents.company?.(), s = r?.societyNow;
-    if (!r || !s || s === this.talks?.society) return;
+    // (One just gone from the hero's side is no follower any more, and with the last of them gone there is no company:
+    // their leaving is said all the same.)
+    const r = this.residents.company?.() ?? this.companyLeft?.r, s = r?.societyNow;
+    if (!r || !s || s === this.talks?.society) { this.companyLeft = null; return; }
     if (this.companyTalks?.society !== s) {
       this.companyTalks = new Talks(s, this.talk, this.seed);
       this.companyTalks.heroAt = () => this.heroAt;
     }
-    for (const id of s.followers) {
+    const ids = new Set([...s.followers, ...(this.companyLeft?.r === r ? this.companyLeft.ids : [])]), still = new Set<string>();
+    for (const id of [...ids].sort()) {
       const w = s.whereabouts(id, t), was = this.lastActivity.get(id);
       this.lastActivity.set(id, w.activity);
+      if (s.followers.includes(id) || AT_ONCE.has(w.activity)) still.add(id);
+      if (this.residents.knockedDown?.(id)) continue;
       if (AT_ONCE.has(w.activity) && was !== undefined && was !== w.activity) this.show(this.companyTalks.bark(id, t, 'tick'), { talks: this.companyTalks, speakerAt: () => r.drawnAt(id) });
     }
+    this.companyLeft = still.size ? { r, ids: still } : null;
+  }
+
+  /** Those of the company's settlement last heard as with the hero or leaving them. */
+  private companyLeft: { readonly r: Pick<Residents, 'societyNow' | 'drawnAt'>; readonly ids: ReadonlySet<string> } | null = null;
+
+  /**
+   * The hero got someone free (`freedThanks`, from the one freed): those out with them saw it, of whatever settlement
+   * they are (one held at a camp may be of another place than those who came along).
+   */
+  private sawFree(said: Said): void {
+    if (said.moment !== 'freedThanks') return;
+    const own = this.talks?.society, company = this.residents.company?.()?.societyNow;
+    if (company && company !== own) company.sawHeroFree(this.now);
   }
 
   /** People together at the same thing, near the hero, talk among themselves; one such talk at a time is heard. */
@@ -340,6 +360,7 @@ export class Voices {
    */
   private answered(h: HeroTalk, said: Said, asked: string, deed?: Topic['deed']): void {
     this.show(said);
+    this.sawFree(said);
     if (deed && (deed.kind === 'help' || deed.kind === 'dissuade' || deed.kind === 'join')) this.noted?.({ kind: 'promised', who: h.person, said: asked, text: said.text });
     else if (said.told) this.noted?.({ kind: 'heard', who: h.person, text: said.text, asked, ...(said.marks?.length ? { marks: said.marks } : {}) });
     // (Asked in so many words to buy or sell, one keeping their stall opens its counter.)

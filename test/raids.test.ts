@@ -126,3 +126,19 @@ test('raiders by night carry someone off from near their camp, and those held ge
   const near = camps(cx, cz, 1200).find((c) => Math.round(c.far) === 365)!;
   assert.ok(Math.hypot(held[0].x - near.x, held[0].z - near.z) < 10, 'held at the goblins\' camp');
 });
+
+test('one got free is seen about again, and the town soon stops thinking them held', () => {
+  const t0 = 9 * 60;
+  const s = new Society(77, town, classic.inhabitants!, world, t0);
+  const who = s.holding[0].who;
+  const thinkHeld = (t: number) => [...s.residents.keys()].filter((id) => {
+    const b = id !== who && s.community.belief(id, { predicate: 'taken', args: { who } }, t);
+    return !!b && b.atom.polarity !== false && b.confidence >= 0.5;
+  }).length;
+  const before = thinkHeld(t0);
+  assert.ok(before >= 10, `the town knows they are held (${before})`);
+  s.freedByHero(who, t0 + 10);
+  s.advance(t0 + 10 + 4.5 * 60);
+  const after = thinkHeld(t0 + 10 + 4.5 * 60);
+  assert.ok(after <= before / 2, `seen about, most know them free within hours (${before} -> ${after})`);
+});

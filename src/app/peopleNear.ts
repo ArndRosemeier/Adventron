@@ -272,6 +272,9 @@ export class PeopleNear {
   }
   private frayOf: ((id: string) => Fray | null) | null = null;
 
+  /** Is person `id` lying knocked down in a fight beside the hero now? */
+  knockedDown(id: string): boolean { return !!this.frayOf?.(id)?.down; }
+
   /** Each person drawn within `r` of (x, z), of every settlement shown: their settlement's people with them (see Residents.drawnNear). */
   drawnAround(x: number, z: number, r: number, each: (of: Residents, def: InhabitantDef, adventures: boolean) => void): void {
     for (const s of this.all) if (s.ready && s.residents) { const of = s.residents; of.drawnNear(x, z, r, (def, k) => each(of, def, k)); }

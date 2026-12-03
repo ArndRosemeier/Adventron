@@ -229,6 +229,8 @@ const HELD_ROUND = 1.6;
 const SEARCHED = 30;
 /** One freed is looked for on their way home this long at most (game minutes). */
 const HOMEWARD = 4 * 60;
+/** One got free is news to whoever sees them about for this long after (game minutes). */
+const SEEN_FREE = 2 * DAY;
 /** Of a settlement's people neither of the house nor close to them, the share who heard of a raid of the days before. */
 const WORD_GOT_ROUND = 0.4;
 /** A house repays the hero who freed one of theirs with this many coins, and up to `REWARD_MORE` more. */
@@ -286,6 +288,11 @@ export class Society implements World {
   private readonly thankedHero = new Set<string>();
   /** Those freed lately (game minute), on their way home from where they were held (not saved: a few hours' walk). */
   private readonly homeward = new Map<string, number>();
+  /**
+   * Those lately got free (from their takers, by the hero or by themselves): the happening of it, and until when being
+   * seen about again tells whoever sees them (`seenFree`). (Not saved: after a load, the word goes round by talk alone.)
+   */
+  private readonly freedLately = new Map<string, { readonly hid: string; readonly until: number }>();
   /** The houses that have thanked the hero with coin for freeing one of theirs (`household/whom`). */
   private readonly repaid = new Set<string>();
   /** Who is by the hero they brought in, where, and until when (not saved: an hour's care). */
@@ -1060,6 +1067,7 @@ export class Society implements World {
         for (const [id, v] of this.talking) if (v.until <= t) { this.talking.delete(id); this.people.get(id).settle(v.reaction, t); }
         this.people.advance(t);
         if (t % RAIN_STEP === 0 && !this.told.has(t)) this.rainAt(t);
+        if (t % RAIN_STEP === 0) this.seenFree(t);
         if (trouble.has(t)) this.troubles!.at(t);
         for (const trip of trips) this.tripAt(trip, t);
         if (callings.has(t)) this.callingAt(t);
@@ -1593,12 +1601,21 @@ export class Society implements World {
     this.freeCaptive(who, [who], t);
     this.note(`freed:hero:${who}:${Math.round(t * 60)}`, [{ predicate: 'freed', args: { who: 'hero', whom: who } }], c.place, t, [who]);
     this.community.impress(who, 'hero', { liking: 0.5, trust: 0.4, respect: 0.4 }, t);
-    // Those with the hero saw it: a word from them, and they think the better of the hero for it.
+    this.sawHeroFree(t);
+    return true;
+  }
+
+  /**
+   * Those out with the hero saw them get someone free at game minute `t` (one of here, or of another place held at the
+   * same camp): a word from them, and they think the better of the hero for it.
+   */
+  sawHeroFree(t: number): void {
+    t = Math.max(t, this.time);
+    this.advance(t);
     for (const id of [...this.withHero].sort()) {
       this.community.impress(id, 'hero', { liking: 0.1, respect: 0.15 }, t);
       this.besideHero(id, 'freed_beside', t);
     }
-    return true;
   }
 
   /**
@@ -1754,8 +1771,24 @@ export class Society implements World {
     const c = this.captives.get(who)!;
     this.captives.delete(who);
     this.homeward.set(who, t);
+    this.freedLately.set(who, { hid: `freed:${who}:${Math.round(t * 60)}`, until: t + SEEN_FREE });
     this.note(`freed:${who}:${Math.round(t * 60)}`, [{ predicate: 'taken', args: { who, by: c.by }, polarity: false }, { predicate: 'held_at', args: { who, place: c.place }, polarity: false }, { predicate: 'missing', args: { who }, polarity: false }], c.place, t, [...new Set([who, ...with_])]);
     this.people.get(who).settle(`held:${who}`, t);
+  }
+
+  /**
+   * One lately got free, seen about again at game minute `t`: whoever sees them, and their house once they are home,
+   * know they are no longer held (a mind that thought them taken sees them at the anvil). One rule for every settlement.
+   */
+  private seenFree(t: number): void {
+    for (const [who, f] of [...this.freedLately].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      if (t > f.until || this.captives.has(who)) { this.freedLately.delete(who); continue; }
+      const w = this.whereabouts(who, t), r = this.residents.get(who)!;
+      const saw = new Set(w.hidden ? [] : perceivers(this.sensors(t), { x: w.x, y: w.y + 1.5, z: w.z }, this.senseAt(t)).map((p) => p.holder));
+      if (w.view.place === this.homePlace(r)) for (const o of this.residents.values()) if (o.home.household === r.home.household) saw.add(o.def.id);
+      saw.delete(who);
+      for (const h of [...saw].sort()) this.community.witness(h, f.hid, { sense: 'sight', time: t });
+    }
   }
 
   /** A happening (`atoms` at `place`) seen by exactly `who` (said, done, found out where only they were). */
@@ -2132,6 +2165,9 @@ export class Society implements World {
   }
 
   // ---- places and ways
+
+  /** The home place of person `id` (their house's, or the road they live on). */
+  homePlaceOf(id: string): string { return this.homePlace(this.residents.get(id)!); }
 
   private homePlace(r: Resident): string {
     if ('road' in r.home) return r.home.road;
