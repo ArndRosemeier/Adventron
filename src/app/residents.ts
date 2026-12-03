@@ -232,7 +232,9 @@ export class Residents {
         continue;
       }
       if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
-      this.bodies.frame(dt, def.id, this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
+      // (One with the hero, or gone up to them, is where the hero is, drawn whole or not: never back at the spot their day left them.)
+      const withHero = (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking;
+      this.bodies.frame(dt, def.id, !withHero && this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
     }
     this.nearHero = about.sort();
   }

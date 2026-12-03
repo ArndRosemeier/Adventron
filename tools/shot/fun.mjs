@@ -284,9 +284,11 @@ for (let round = 0, retries = 0; round < 3; round++) {
   }
   await shot(`searched${round}`); log('AFTER SEARCH', JSON.stringify(await st()));
   // One held here? Free them.
-  const h = await page.evaluate(([x, z]) => { const pn = window.game.peopleNear; return pn.held.map((h) => ({ ...h, name: h.who })).find((h) => Math.hypot(h.x - x, h.z - z) < 60) ?? null; }, [m.x, m.z]);
+  // Everyone held here, one after another.
+  const hs = await page.evaluate(([x, z]) => { const pn = window.game.peopleNear; return pn.held.map((h) => ({ ...h, name: h.who })).filter((h) => Math.hypot(h.x - x, h.z - z) < 60); }, [m.x, m.z]);
+  for (const h of hs) {
   log('HELD here', JSON.stringify(h));
-  if (h) {
+  {
     if (await trip(h.x, h.z, 'held', 40, 15, foesUp) === 'stopped' && await fight(90, `fight${round}c`) === 'fell') break;
     for (let tryNo = 0; tryNo < 3 && (await st()).hp > 0; tryNo++) {
       await talkTo([/come with me/i], 'free', h.who);
@@ -296,6 +298,7 @@ for (let round = 0, retries = 0; round < 3; round++) {
     const free = await page.evaluate((who) => !window.game.peopleNear.held.some((x) => x.who === who), h.who);
     log('FREED', h.name, free); (sum.freed ??= {})[h.who] = free;
     if (free) { await wait(20000); await shot('going-home'); }
+  }
   }
 }
 // Back to town, as one would, to see those freed home and hear from their house (thanks, what they give).

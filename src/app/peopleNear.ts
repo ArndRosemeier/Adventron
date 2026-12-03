@@ -176,7 +176,9 @@ export class PeopleNear {
 
   private nearestReady(x: number, z: number): Settlement | null {
     // By one of theirs held at a camp: theirs (the one held is talked with, and got out), even with company along.
-    const byHeld = this.all.find((s) => s.ready && heldNear(s, { x, z }, HELD_TALK));
+    // (Two held at one camp, from two places: the one the hero stands nearer.)
+    let byHeld: Settlement | null = null, bd = HELD_TALK;
+    for (const s of this.all) { const d = s.ready ? heldFrom(s, { x, z }) : Infinity; if (d <= bd) { byHeld = s; bd = d; } }
     if (byHeld) return byHeld;
     // Within a settlement: its people are those the hero is among (who thank them, answer them), company along or not.
     const among = this.all.find((s) => s.ready && fromMiddle(s, { x, z }) < s.town.decision.radius + AMONG);
@@ -297,7 +299,12 @@ function fromMiddle(s: Settlement, at: { readonly x: number; readonly z: number 
 
 /** Is one of settlement `s`'s people held at a camp within `r` of `at`, or freed from one and on their way home? */
 function heldNear(s: Settlement, at: { readonly x: number; readonly z: number }, r: number): boolean {
+  return heldFrom(s, at) <= r;
+}
+
+/** How far from `at` the nearest of settlement `s`'s people held at a camp is (or freed from one and on their way home); Infinity: none. */
+function heldFrom(s: Settlement, at: { readonly x: number; readonly z: number }): number {
   const soc = s.residents?.societyNow;
   // (And those freed from there, on their way home: they are not lost from sight as they set off.)
-  return !!soc && [...soc.holding, ...soc.homewardNow].some((h) => Math.hypot(h.x - at.x, h.z - at.z) <= r);
+  return soc ? [...soc.holding, ...soc.homewardNow].reduce((m, h) => Math.min(m, Math.hypot(h.x - at.x, h.z - at.z)), Infinity) : Infinity;
 }
