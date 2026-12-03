@@ -312,7 +312,7 @@ if (freedIds.length && (await st()).hp > 0) {
     await trip(at.x, at.z, `home-${id.replace(/\W/g, '')}`, 300, 30);
     // Waiting by their door: someone of the house may come up to thank the hero of their own accord (a talk opens).
     let came = false;
-    for (let i = 0; i < 45 && !came; i++) {
+    for (let i = 0; i < 90 && !came; i++) {
       const p = await page.evaluate((id) => window.game.peopleNear.drawnAt(id), id).catch(() => null), h = await st();
       if (p && Math.hypot(p.x - h.x, p.z - h.z) < 10 && i % 5 === 0) log('HOME', id, 'is here', Math.hypot(p.x - h.x, p.z - h.z).toFixed(1), 'm');
       came = h.coins > before.coins || !!(await page.evaluate(() => window.game.voices?.talkingWith).catch(() => null));

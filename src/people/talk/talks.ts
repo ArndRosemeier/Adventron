@@ -561,7 +561,8 @@ export class HeroTalk {
     const owes = s.owesHero(this.person, t, true);
     if (owes) {
       s.community.acquaint(this.person, { other: 'hero', familiarity: 0.4 }, t);
-      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'repay', { to: 'hero', who: this.talks.speaking.name(owes.whom) }), moment: 'repay', coins: owes.coins };
+      const moment: SayWhen = owes.whom === this.person ? 'repayMe' : 'repay';
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who: this.talks.speaking.name(owes.whom) }), moment, coins: owes.coins };
     }
     const moment: SayWhen = this.talks.knowsHero(this.person, t) ? 'greet' : 'greetStranger';
     const text = this.talks.lineOf(this.person, moment, { to: 'hero' });

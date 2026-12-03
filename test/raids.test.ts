@@ -89,7 +89,7 @@ test('one taken in the days before the game is held still, their house and the i
   assert.equal(s.whereabouts(thanker!, home + 0.5).hidden, false, 'out of doors to the hero, seen');
   assert.equal(s.wouldThankHero(thanker!, home + 1), null, 'once');
   const thanks = talks.withHero(thanker!, home + 1).open(home + 1);
-  assert.equal(thanks.moment, 'repay');
+  assert.equal(thanks.moment, thanker === who ? 'repayMe' : 'repay', 'the one freed thanks for themselves, their house for them');
   assert.ok((thanks.coins ?? 0) >= 20);
   assert.notEqual(s.whereabouts(thanker!, home + 2).activity, 'thank_hero', 'thanked: back to their day');
   assert.equal(s.owesHero(who, home + 2), null, 'repaid once, for the house');

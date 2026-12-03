@@ -1112,7 +1112,8 @@ export async function start(b: Boot): Promise<void> {
       notes.update(dt);
       {
         const live = playing && open === 0 && !title?.holding && !!window.__mwReady && character.alive;
-        const who = live ? voices?.talkable() : null;
+        // (In a fight, no offer to talk: the key would only be broken off by the next blow.)
+        const who = live && !encounters().some((e) => e.delve.den.fighting.length > 0) ? voices?.talkable() : null;
         keyStrip.showFor(dt, live, who ? (residents?.societyNow?.residents.get(who)?.def.name ?? null) : null);
       }
       rest.watch(restWatch());
