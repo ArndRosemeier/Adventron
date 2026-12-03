@@ -219,6 +219,16 @@ const findCompany = async () => {
     const f = await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => []);
     log('FOLLOWERS', JSON.stringify(f)); if (f.length) return;
   }
+  // FUN_FOLLOWER=1: nobody came, and the check is of a fight with company: the first of those who might come along says yes
+  // (their own answer is seeded by when they are asked: asked again a moment later until it is yes), and catches up.
+  if (process.env.FUN_FOLLOWER) {
+    const got = await page.evaluate(() => {
+      const s = window.game.peopleNear.societyNow; if (!s) return null;
+      for (const id of [...s.residents.keys()].filter((id) => s.mayAskAlong(id, s.time))) for (let k = 0; k < 60; k++) if (s.askAlong(id, s.time + k * 0.02)) return id;
+      return null;
+    }).catch(() => null);
+    log('COMPANY set at the hero\'s side', got); await wait(8000);
+  }
 };
 // Company sought in town, before setting out, if any camp told of is not said to be few.
 { J = await journalNow(); if (J.places.some((m) => !FEW.test(J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? ''))) await findCompany(); }
