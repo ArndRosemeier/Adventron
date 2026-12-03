@@ -47,6 +47,7 @@ export function combatLine(e: FightCue, ability: (id: string) => string | undefi
     case 'flee': return { text: `${cap(the(e.who.def.name))} flees.`, kind: 'end' };
     case 'spared': return { text: `You spared ${the(e.who.def.name)}.`, kind: 'end' };
     case 'fallen': return { text: 'You fall.', kind: 'end' };
+    case 'routed': return { text: `They are beaten (${e.xp} experience).`, kind: 'end' };
     default: return null;
   }
 }

@@ -603,6 +603,12 @@ export async function start(b: Boot): Promise<void> {
       for (const p of places) { const d = Math.hypot(p.x - w.x, p.z - w.z); if (d < 35 && (!best || d < best.d)) best = { label: p.label, d }; }
       return best ? `Met by ${best.label}` : 'Met in the street';
     };
+    // One got free by the hero: a deed, counted once for each one freed (D58).
+    if (voices) voices.freed = (who) => {
+      if (character.earned.has(`freed:${who}`)) return;
+      character.earn(`freed:${who}`, 'help');
+      chat.fought({ text: `${nameOfPerson(who)?.name ?? who} is free (${setting.growth.deeds.help} experience).`, kind: 'end' });
+    };
     if (voices) voices.noted = (n) => {
       const def = nameOfPerson(n.who), who = def?.name ?? n.who, t = Math.round(hours() * 60);
       if (n.kind === 'met') {

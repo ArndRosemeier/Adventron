@@ -36,6 +36,8 @@ const LEAVING = new Set(['leave_hurt', 'leave_home', 'leave_night']);
 const LEAVE_PACE = 1.3, LEAVE_AHEAD = 2;
 /** One indoors who owes the hero thanks comes out to them within this far of where they are (m: at the door, or by the house). */
 const THANK_FROM_INSIDE = 18;
+/** The hero this near one indoors is at their door (m). */
+const AT_DOOR = 10;
 /**
  * A greeting needs a reason: someone who knows the hero and likes them greets them often enough; a stranger to them
  * seldom, the outgoing more often, and most only look (chances each time the hero comes close).
@@ -414,11 +416,14 @@ export class Residents {
     const id = def.id, place = this.town.decision.id;
     if (w.activity === 'sleep') return;
     const far = Math.hypot(hero.x - w.x, hero.z - w.z);
-    // Indoors, they hear the hero at the door: one who owes them thanks comes out to them; nobody else is met.
+    // Indoors, they hear the hero at the door: one who owes them thanks comes out to them, and one whose own is held comes out
+    // to ask their help (and so may be asked along); nobody else is met.
     if (w.hidden) {
       if (far < THANK_FROM_INSIDE && Math.floor(t) !== this.thought.get(id)) {
         this.thought.set(id, Math.floor(t));
-        if (s.wouldThankHero(id, t)) s.thankHero(id, t);
+        const ask = far < AT_DOOR ? s.wouldComeOut(id, t) : null;
+        if (ask) s.askHero(id, ask.who, ask.by, t);
+        else if (s.wouldThankHero(id, t)) s.thankHero(id, t);
       }
       return;
     }

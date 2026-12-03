@@ -72,3 +72,18 @@ test('the hero carried off fallen, all that fought them give up and go home', ()
   assert.equal(d.den.fighting.length, 0);
   assert.ok(d.den.creatures.every((c) => c.state === 'home'));
 });
+
+test('a band the hero fought is beaten once each is dead, cowed or has run for its life, not before', () => {
+  const { d, pose } = campFight(13);
+  const [a, b, c] = d.den.creatures;
+  assert.equal(d.den.routed, false, 'untouched: not beaten');
+  d.den.wound(a, { damage: a.def.health * 2, outcome: 'hit', kind: 'blunt' } as never, pose);
+  assert.equal(a.state, 'dead');
+  d.den.wound(b, { damage: b.def.health * (b.def.morale + 0.05), outcome: 'hit', kind: 'blunt' } as never, pose);
+  assert.equal(b.state, 'flee');
+  assert.equal(d.den.routed, false, 'one still stands');
+  c.state = 'meek';
+  assert.equal(d.den.routed, true, 'dead, run off and cowed: beaten');
+  b.state = 'fight';
+  assert.equal(d.den.routed, false, 'the runner back at the hero: not yet');
+});

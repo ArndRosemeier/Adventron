@@ -70,6 +70,10 @@ test('one taken in the days before the game is held still, their house and the i
   // Their own would go with the hero to get them back, and others who know them say so.
   const kinGo = house.filter((id) => !s.residents.get(id)!.def.tags.includes('child') && s.mayAskAlong(id, 9 * 60));
   assert.ok(kinGo.length, 'one of their house may be asked along');
+  // At their door, one of their house comes out to ask the hero's help, whoever asked already (once each).
+  const out = s.wouldComeOut(kinGo[0], 9 * 60);
+  assert.equal(out?.who, who, 'their own held: they come out');
+  assert.equal(s.wouldComeOut(keeper, 9 * 60), null, 'nobody of theirs held: they stay in');
   assert.ok([...s.residents.keys()].some((id) => talks.companionFor(id, 9 * 60) !== null), 'someone would name a companion');
   // Whoever heard of it names one of their house to go along, and where to find them, known to them or not.
   const mate = talks.companionFor(keeper, 9 * 60);

@@ -161,4 +161,9 @@ test('walker: hung on a face with nowhere to go, pushing on lets go of it; hangi
   w.yaw = -Math.PI / 2;
   for (let k = 0; k < 8 && w.mode === 'climb'; k++) { run(w, go({ heading: w.yaw + 0.05 }), 0.5); run(w, go({ heading: w.yaw }), 0.5); }
   assert.notEqual(w.mode, 'climb');
+  // Trembling in place on the face (a millimetre to and fro each frame) is going nowhere too.
+  w.place(-0.4, 0, 5);
+  w.mode = 'climb';
+  for (let k = 0; k < 60 * (CLIMB_STUCK + 0.5) && w.mode === 'climb'; k++) { w.step(go({ forward: 1 }), 1 / 60); w.pos.x += k % 2 ? 1e-3 : -1e-3; }
+  assert.notEqual(w.mode, 'climb');
 });

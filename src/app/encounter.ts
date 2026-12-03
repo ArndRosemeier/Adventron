@@ -76,6 +76,8 @@ export type FightCue =
   | { readonly kind: 'down' | 'up' }
   | { readonly kind: 'battle'; readonly on: boolean }
   | { readonly kind: 'quiet' }
+  /** The band beaten (dead, cowed or run off): the deed's experience. */
+  | { readonly kind: 'routed'; readonly xp: number }
   | { readonly kind: 'found'; readonly loot: Loot }
   | { readonly kind: 'woke' }
   | { readonly kind: 'paid'; readonly coins: number }
@@ -317,6 +319,12 @@ export class Encounter {
     if (!this.quietSaid && this.delve.beaten) {
       this.quietSaid = true;
       this.onCue({ kind: 'quiet' });
+    }
+    // Won (all dead, cowed or routed: a band that runs is beaten as surely as one cut down): the deed counts once.
+    const won = `cleared:${this.arena.id ?? this.arena.place}`;
+    if (this.delve.den.routed && !this.hero.earned.has(won)) {
+      this.hero.earn(won, 'cleared');
+      this.onCue({ kind: 'routed', xp: this.setting.growth.deeds.cleared });
     }
     if (!lead) return;
     if (this.kneel?.done) this.getUp();

@@ -112,6 +112,8 @@ const FLUSH = 0.08;
 const HANG_MOST = 1.6;
 /** Seconds of pushing on a face without moving before the climber lets go of it. */
 export const CLIMB_STUCK = 2.5;
+/** Metres a climber must get from where it was to count as getting somewhere. */
+const CLIMB_GOT_ON = 0.12;
 /** In a cave the pull-up looks for the top up to this far in past the face (m). */
 const PULL_REACH = 1.4;
 /** Pushing into a climbable face this long starts a climb (s): no climb by brushing past. */
@@ -172,6 +174,8 @@ export class Walker {
   private aside = 0;
   /** How long it has pushed on a face without getting anywhere. */
   private stuckOnFace = 0;
+  /** Where the body was on the face when that count began. */
+  private readonly faceAnchor = { x: NaN, y: NaN, z: NaN };
 
   constructor(private readonly world: WalkWorld, readonly spec: WalkSpec = WALK) {
     this.height = spec.height;
@@ -571,13 +575,13 @@ export class Walker {
     if (intent.up || (!ladder && this.tire && !this.tire(dt, moving ? 1 : 0.35))) { this.letGo(); return; }
     // Pushed on the face for a while and gone nowhere (no hold, no top, no way round in reach): it lets go, so no face in any
     // world holds a climber who does not know to jump off it.
-    const x0 = p.x, y0 = p.y, z0 = p.z;
-    this.climbFace(intent, ladder, dt);
-    const moved = Math.abs(p.x - x0) + Math.abs(p.y - y0) + Math.abs(p.z - z0) > 1e-4;
-    // (Turning counts as pushing: one turning away from a face wants off it. A pause between keys does not start the count anew;
-    // only getting somewhere does.)
+    // (Turning counts as pushing: one turning away from a face wants off it. Gone nowhere is measured from where the count
+    // began, not frame to frame, so a body that trembles in place on the face is not going anywhere; a pause between keys
+    // does not start the count anew, only getting somewhere does.)
     const turning = Math.abs(angleDiff(intent.heading, this.yaw)) > 1e-4;
-    if (this.mode !== 'climb' || moved) this.stuckOnFace = 0;
+    this.climbFace(intent, ladder, dt);
+    const A = this.faceAnchor;
+    if (this.mode !== 'climb' || Math.abs(p.x - A.x) + Math.abs(p.y - A.y) + Math.abs(p.z - A.z) > CLIMB_GOT_ON) { A.x = p.x; A.y = p.y; A.z = p.z; this.stuckOnFace = 0; }
     else if ((moving || turning) && (this.stuckOnFace += dt) > CLIMB_STUCK) { this.stuckOnFace = 0; this.letGo(); }
   }
 

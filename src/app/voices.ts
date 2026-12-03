@@ -71,6 +71,8 @@ export class Voices {
   private hero: HeroTalk | null = null;
   /** Told of what the hero comes to know (the journal). */
   noted: ((n: VoiceNote) => void) | null = null;
+  /** The hero got `who` free (said by them, `freedThanks`): the deed is the game's to count. */
+  freed: ((who: string) => void) | null = null;
   /**
    * Dealing at a stall (app/stallWindow.ts): what the hero says to see a keeper's wares, offered while the one talked
    * with keeps their stall (Society.dealsIn), and what opens its counter.
@@ -216,6 +218,7 @@ export class Voices {
    */
   private sawFree(said: Said): void {
     if (said.moment !== 'freedThanks') return;
+    this.freed?.(said.speaker);
     const own = this.talks?.society, company = this.residents.company?.()?.societyNow;
     if (company && company !== own) company.sawHeroFree(this.now);
   }

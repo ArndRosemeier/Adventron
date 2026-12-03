@@ -338,6 +338,11 @@ export class Den {
   /** Is the den beaten: nobody left who would fight (the dead, the fled-and-meek, the spared)? */
   get beaten(): boolean { return this.creatures.every((c) => c.state === 'dead' || c.state === 'meek'); }
 
+  /** Won: every one of it dead, cowed, or run off for its life and not back at the hero (and the hero's blows were in it). */
+  get routed(): boolean {
+    return this.creatures.some((c) => c.struck) && this.creatures.every((c) => c.state === 'dead' || c.state === 'meek' || (c.fled && c.state !== 'fight'));
+  }
+
   /** Ids of the dead (for the save). */
   get dead(): number[] { return this.creatures.filter((c) => c.state === 'dead').map((c) => c.id); }
 

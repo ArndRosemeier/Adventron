@@ -1336,6 +1336,18 @@ export class Society implements World {
     return { who: String(c.args!.who), by: String(c.args!.by) };
   }
 
+  /**
+   * The hero at the door of `id`'s house, `id` in it and awake: one of their own house held, they come out to ask the hero's
+   * help (whoever else asked already: the hero is at their door). Who and by whom, or null.
+   */
+  wouldComeOut(id: string, t: number): { readonly who: string; readonly by: string } | null {
+    if (!this.onMind(id) || this.withHero.has(id) || this.captives.has(id) || this.visitors.has(id)) return null;
+    const v = this.people.get(id).now(t);
+    if (v.activity === 'sleep' || v.activity === 'ask_hero') return null;
+    const who = this.kinHeld(id, t), held = who ? this.captives.get(who) : undefined;
+    return who && held && !this.askedHero.has(`${id}/${who}`) ? { who, by: held.by } : null;
+  }
+
   /** `id` goes up to the hero and asks them for help with `who`, taken by `by` (said aloud: those near hear it). */
   askHero(id: string, who: string, by: string, t: number): void {
     t = Math.max(t, this.time);
