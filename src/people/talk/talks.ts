@@ -25,7 +25,7 @@ import { settlementName } from '../../world/naming';
 import { homeBuilding } from '../../world/places';
 import { placeKinds } from '../cast';
 import { polyCentroid } from '@futuremagic/settlement';
-import type { Wild } from '../../world/wilds';
+import { campRisk, type Wild } from '../../world/wilds';
 
 /** A line the hero heard is said again in their hearing only after this many game minutes, if another will do. */
 const HEARD_AGAIN = 6 * 60;
@@ -69,8 +69,6 @@ export interface TalkMark {
   readonly took?: string;
 }
 
-/** How much more a camp of each size holds than its level says (a few round a fire, a hold, a war camp). */
-const SIZE_RISK = { small: 0, middle: 1, big: 2 } as const;
 /** A camp within this of where a raid's taken are held is the one their trail leads to (m). */
 const TRAIL = 40;
 /** What one talking with the hero may be about and still be free to talk: answering, along with them, or come up to them. */
@@ -670,11 +668,18 @@ export class HeroTalk {
     // The camp they name: if someone was taken, the one the raiders' trail led to (followed the morning after as far as
     // anyone dared; the word of it went round with the word of the taking), else the nearest they know of.
     const trailed = taken ? this.trailOf(String(taken.atom.args.who), String(taken.atom.args.by)) : null;
-    const known = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
-      .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)) }))
-      .sort((a, b) => Math.hypot(a.at.x - home.x, a.at.z - home.z) - Math.hypot(b.at.x - home.x, b.at.z - home.z) || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
+    const knownAll = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
+      .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)), wild: s.campAt(String(b.atom.args.place)) }))
+      .sort((a, b) => Math.hypot(a.at.x - home.x, a.at.z - home.z) - Math.hypot(b.at.x - home.x, b.at.z - home.z) || (a.b.key < b.b.key ? -1 : 1));
+    // Of those they know, the nearest that suits the hero as they look (one they could see off alone, else one for company):
+    // the word they give is for the one asking, at whatever strength (the land's checks: tools/audit/ladder.ts).
+    const level = this.talks.heroLevel?.();
+    const suits = (risk: number) => (risk === 0 || risk === -1 ? 0 : risk === 1 ? 1 : 2);
+    const fitting = level === undefined ? undefined : knownAll.filter((k) => k.wild && suits(campRisk(k.wild, level)) < 2)
+      .sort((a, b) => suits(campRisk(a.wild!, level)) - suits(campRisk(b.wild!, level)))[0]?.b;
+    const known = fitting ?? knownAll[0]?.b;
     const camp = trailed ? { predicate: 'camp_at', args: { foe: trailed.foe, place: trailed.place } } : known?.atom;
-    // The takers' camp named, the one nearest their door too when it is another (a hero may want to start nearer home).
+    // The takers' camp named, and one that suits the hero too when it is another (a hero may want to start with less).
     const also = trailed && known && String(known.atom.args.place) !== trailed.place ? known.atom : null;
     const parts = taken ? [sentence(sp.claim(taken.atom as never, this.person))] : [];
     const marks: TalkMark[] = [];
@@ -702,7 +707,7 @@ export class HeroTalk {
   private sizeUp(camp: Wild, foe: string, mates = true): string | null {
     const level = this.talks.heroLevel?.();
     if (level === undefined) return null;
-    const risk = camp.level - level + SIZE_RISK[camp.size ?? 'small'];
+    const risk = campRisk(camp, level);
     const said = this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
     // Too many for one: whom they know who would go with the hero, if anyone.
     const mate = risk >= 1 && mates ? this.talks.companionFor(this.person, this.talks.now) : null;

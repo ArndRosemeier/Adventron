@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wildsNear } from '../../src/world/wilds';
+import { campRisk, wildsNear } from '../../src/world/wilds';
 import { classic } from '../../src/setting/classic/index';
 import { Society, type SocietyWorld } from '../../src/people/society';
 import { Talks } from '../../src/people/talk/talks';
@@ -76,4 +76,20 @@ test('told of a camp, the hero gets its place for the map and a word on how many
   assert.ok(camps(m.x, m.z, 1).length, 'at a camp of the land');
   assert.ok(lines('foesDeadly').some((l) => seasoned.text.includes(l.split('{')[0])) === false, 'a seasoned hero is not warned off');
   assert.ok(lines('foesFew').some((l) => seasoned.text.includes(l.split('{')[0])), `a seasoned hero hears they are few: "${seasoned.text}"`);
+});
+
+test('word of farther camps reaches the innkeeper, and asked about trouble they name one that suits the hero as they look', () => {
+  const keeper = [...s.residents.values()].find((r) => r.def.tags.includes('innkeeper'))!.def.id;
+  const known = s.community.beliefs(keeper, { predicate: 'camp_at' }, t).map((b) => s.campAt(String(b.atom.args.place))!).filter(Boolean);
+  for (const level of [1, 6, 12]) {
+    assert.ok(known.some((c) => Math.abs(campRisk(c, level)) <= 1), `the innkeeper knows of something for a hero of level ${level}`);
+    talks.heroLevel = () => level;
+    const h = talks.withHero(keeper, t + level);
+    h.open(t + level);
+    // (Someone of theirs taken comes first, their takers' camp; then the one that suits.)
+    const said = h.choose(foes, t + level + 0.1);
+    const named = (said.marks ?? []).map((m) => known.find((c) => Math.hypot(c.x - m.x, c.z - m.z) < 1)).filter((c) => c !== undefined);
+    assert.ok(named.some((c) => Math.abs(campRisk(c, level)) <= 1), `level ${level}: "${said.text}" named ${named.map((c) => `${c.foe} L${c.level} ${c.size}`).join(', ')}`);
+  }
+  talks.heroLevel = undefined;
 });

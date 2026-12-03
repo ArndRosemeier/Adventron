@@ -29,3 +29,14 @@ export function wildsNear(layout: Layout, camps: CampsDef | undefined): (x: numb
   });
   return (x, z, reach) => sites.map((s) => ({ ...s, far: Math.hypot(s.x - x, s.z - z) })).filter((s) => s.far <= reach).sort((a, b) => a.far - b.far || (a.place < b.place ? -1 : 1));
 }
+
+/** How much more a camp of each size holds than its level says (a few round a fire, a hold, a war camp). */
+const SIZE_RISK = { small: 0, middle: 1, big: 2 } as const;
+
+/**
+ * How a camp stands against one of `level` (the one rule, for what people make of it and for the land's checks):
+ * 0 or less, a few they could see off alone; 1, too many for one (take company); 2 or more, death.
+ */
+export function campRisk(camp: Pick<Wild, 'level' | 'size'>, level: number): number {
+  return camp.level - level + SIZE_RISK[camp.size ?? 'small'];
+}

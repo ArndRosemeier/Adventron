@@ -5,7 +5,7 @@
  * seed. Nothing here is placed for the player. Pure.
  */
 import { deriveSeed, hashToFloat } from '@futuremagic/core';
-import type { Wild } from '../world/wilds';
+import { campRisk, type Wild } from '../world/wilds';
 
 /** Camps this near a settlement are talked of in it (m); the nearest few at most. */
 export const LORE_REACH = 1600;
@@ -36,7 +36,24 @@ export function knowsCamp(seed: number, p: LoreReader, camp: Wild): boolean {
   return hashToFloat(deriveSeed(seed, 'knows camp', p.id, camp.place)) < chance;
 }
 
-/** The camps a settlement at (x, z) talks of: those within reach, nearest first. */
+/**
+ * Word from farther off (m): of each band of strength (HEARD_BAND levels, size counted in), the nearest camp within this
+ * is heard of too, by those it reaches (knowsCamp: those out on the land, and where word gathers). A settlement knows its
+ * own dangers, and of the worse and the lesser ones further out, the nearest: so from anywhere there is word of where
+ * to go on to, whatever one's strength (tools/audit/ladder.ts reads the whole land for it).
+ */
+export const HEARD_REACH = 6000;
+const HEARD_BAND = 2;
+
+/** The camps a settlement at (x, z) talks of: those within reach, nearest first; then the nearest of each strength further off. */
 export function campsTalkedOf(camps: (x: number, z: number, reach: number) => Wild[], x: number, z: number): Wild[] {
-  return camps(x, z, LORE_REACH).slice(0, LORE_MOST);
+  const near = camps(x, z, LORE_REACH).slice(0, LORE_MOST);
+  const band = (c: Wild) => Math.floor((campRisk(c, 0) - 1) / HEARD_BAND);
+  const bands = new Set(near.map(band)), out = [...near];
+  for (const c of camps(x, z, HEARD_REACH)) {
+    if (bands.has(band(c))) continue;
+    bands.add(band(c));
+    out.push(c);
+  }
+  return out;
 }

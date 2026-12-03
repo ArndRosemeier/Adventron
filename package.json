@@ -23,6 +23,7 @@
     "shot:stone": "node tools/shot/stone.mjs",
     "shot:rainRoof": "node tools/shot/rainRoof.mjs",
     "check:land": "tsx tools/land/same.ts",
+    "check:ladder": "tsx tools/audit/ladder.ts",
     "check:units": "node tools/units/check.mjs",
     "check:bodies": "tsx tools/bodies/day.ts",
     "qa:walk": "tsx tools/bodies/walkqa.ts",
