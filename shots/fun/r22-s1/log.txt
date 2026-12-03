@@ -1,0 +1,290 @@
+[0.5] == PHASE title
+[21.4] == PHASE playing
+[24.1] SHOT 001-first-look.jpg {"x":15462.8,"z":-45385.9,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[24.1] WORLD {"held":[{"who":"selwyn","name":"Selwyn","x":15157.83,"z":-45551.64,"d":347.1317137901094,"by":"goblin"}]}
+[27.2] CHAT Clemence: Good, thanks. Hands busy, head clear.
+[30.7] CHAT Maud: Have I told you about the town's doings? I love it!
+[34.2] SHOT 002-standing.jpg {"x":15462.8,"z":-45385.9,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[34.8] CHAT Clemence: What keeps you at it?
+[37.3] CHAT Maud: Somebody has to know what's going on.
+[40.3] CHAT Clemence: That's true, that is.
+[44.2] SHOT 003-standing.jpg {"x":15462.8,"z":-45385.9,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[44.2] == PHASE asking
+[47.8] CHAT You: Good day.
+[47.8] CHAT Denholm: Eh? Who are you, then?
+[49.3] TALK ask1 with town:start/13/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Clemence?","9.Where might I find Oswin?","Where might I find Isabeau?","0.Farewell."]
+[49.4] SHOT 004-ask1-open.jpg {"x":15474.8,"z":-45387,"hour":7.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[49.4] PICK 3.Any trouble about? Foes, beasts?
+[49.8] CHAT You: Any trouble about? Foes, beasts?
+[49.8] CHAT Denholm: Goblins took Selwyn. There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.
+[52.7] SHOT 005-ask1-reply.jpg {"x":15474.8,"z":-45387,"hour":7.85,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[52.7] PICK 4.Has anyone been taken?
+[52.9] CHAT You: Has anyone been taken?
+[52.9] CHAT Denholm: Goblins took Selwyn. There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.
+[55.9] SHOT 006-ask1-reply.jpg {"x":15474.8,"z":-45387,"hour":7.87,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[55.9] PICK 3.Is anyone looking for help?
+[56.4] CHAT You: Is anyone looking for help?
+[56.4] CHAT Denholm: I've not heard, I'm afraid.
+[59.2] SHOT 007-ask1-reply.jpg {"x":15474.8,"z":-45387,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[59.2] NO CHOICE like /along/i
+[59.4] CHAT You: Farewell.
+[59.4] CHAT Denholm: I'd best get back to the house.
+[59.4] CHAT Denholm: Well met.
+[65.4] CHAT You: Good day.
+[65.4] CHAT Wendel: Looking for someone? I'll fetch them.
+[66.6] TALK ask2 with town:start/17/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Fabian?","9.Where might I find Nella?","Where might I find Cormac?","0.Farewell."]
+[66.7] SHOT 008-ask2-open.jpg {"x":15466.1,"z":-45389.9,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[66.7] PICK 3.Any trouble about? Foes, beasts?
+[67.0] CHAT You: Any trouble about? Foes, beasts?
+[67.0] CHAT Wendel: There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.
+[70.0] SHOT 009-ask2-reply.jpg {"x":15466.1,"z":-45389.9,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[70.0] PICK 4.Has anyone been taken?
+[70.0] CHAT You: Has anyone been taken?
+[70.0] CHAT Wendel: I couldn't tell you, but Saffron could. Try home. That's Saffron's way at this hour.
+[73.2] SHOT 010-ask2-reply.jpg {"x":15466.1,"z":-45389.9,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.2] PICK 3.Is anyone looking for help?
+[73.5] CHAT You: Is anyone looking for help?
+[73.5] CHAT Wendel: That I couldn't tell you.
+[76.7] SHOT 011-ask2-reply.jpg {"x":15466.1,"z":-45389.9,"hour":8.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[76.8] NO CHOICE like /along/i
+[77.0] CHAT You: Farewell.
+[77.0] CHAT Wendel: If you see Hugh, say I asked after him.
+[77.0] CHAT Maud: Up and at it!
+[77.0] CHAT Wendel: Keeping well?
+[78.5] CHAT You: Good day.
+[78.5] CHAT Wendel: Well met.
+[79.7] TALK ask3 with town:start/17/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Fabian?","9.Where might I find Nella?","Where might I find Cormac?","0.Farewell."]
+[79.7] SHOT 012-ask3-open.jpg {"x":15466.1,"z":-45389.9,"hour":8.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[79.7] PICK 3.Any trouble about? Foes, beasts?
+[80.0] CHAT You: Any trouble about? Foes, beasts?
+[80.0] CHAT Wendel: There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.
+[83.0] SHOT 013-ask3-reply.jpg {"x":15466.1,"z":-45389.9,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[83.0] PICK 4.Has anyone been taken?
+[83.1] CHAT You: Has anyone been taken?
+[83.1] CHAT Wendel: Not I. Saffron would know better. At this hour, Saffron will be at home.
+[86.3] SHOT 014-ask3-reply.jpg {"x":15466.1,"z":-45389.9,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[86.3] PICK 3.Is anyone looking for help?
+[86.6] CHAT You: Is anyone looking for help?
+[86.6] CHAT Wendel: That I couldn't tell you.
+[89.5] SHOT 015-ask3-reply.jpg {"x":15466.1,"z":-45389.9,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.5] NO CHOICE like /along/i
+[89.6] CHAT You: Farewell.
+[89.6] CHAT Wendel: Till the next time.
+[93.1] CHAT You: Good day.
+[93.1] CHAT Maud: Oh! A new face. Where have you come from, dear?
+[94.3] TALK ask4 with maud choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Garrick?","9.Where might I find Edwin?","Where might I find Rosamund?","0.Farewell."]
+[94.3] SHOT 016-ask4-open.jpg {"x":15471.4,"z":-45397.5,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[94.3] PICK 3.Any trouble about? Foes, beasts?
+[94.6] CHAT You: Any trouble about? Foes, beasts?
+[94.6] CHAT Maud: There are goblins out in the fields north-west of town. Just a few scrawny ones! You'll have them running in no time!
+[97.6] SHOT 017-ask4-reply.jpg {"x":15471.4,"z":-45397.5,"hour":8.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.6] PICK 4.Has anyone been taken?
+[97.7] CHAT You: Has anyone been taken?
+[97.7] CHAT Maud: Not a clue! But Garrick knows everything, ask Garrick! Home, I'd bet! Garrick always is, this hour.
+[100.9] SHOT 018-ask4-reply.jpg {"x":15471.4,"z":-45397.5,"hour":8.17,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[100.9] PICK 3.Is anyone looking for help?
+[101.2] CHAT You: Is anyone looking for help?
+[101.2] CHAT Maud: Well! I hadn't heard. Who told you?
+[104.2] SHOT 019-ask4-reply.jpg {"x":15471.4,"z":-45397.5,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[104.2] NO CHOICE like /along/i
+[104.2] CHAT You: Farewell.
+[104.2] CHAT Maud: Bless you, dear.
+[104.2] CHAT Maud: Oh, good, I wanted to see you.
+[108.2] CHAT You: Good day.
+[108.2] CHAT Clemence: Hello there. If you need anything, just ask.
+[109.6] TALK ask5 with town:start/13/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Denholm?","9.Where might I find Oswin?","Where might I find Isabeau?","0.Farewell."]
+[109.7] SHOT 020-ask5-open.jpg {"x":15469.1,"z":-45409.7,"hour":8.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.7] PICK 3.Any trouble about? Foes, beasts?
+[109.7] CHAT You: Any trouble about? Foes, beasts?
+[109.7] CHAT Clemence: There are goblins out in the fields north-west of town. Only a few of them, mind. Someone like you could send them packing.
+[113.0] SHOT 021-ask5-reply.jpg {"x":15469.1,"z":-45409.7,"hour":8.25,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[113.0] PICK 4.Has anyone been taken?
+[113.3] CHAT You: Has anyone been taken?
+[113.3] CHAT Clemence: Not that I've heard. Ask Denholm, love, Denholm hears more than I do. Try home. Denholm's usually there about now.
+[116.2] SHOT 022-ask5-reply.jpg {"x":15469.1,"z":-45409.7,"hour":8.27,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[116.3] PICK 3.Is anyone looking for help?
+[116.3] CHAT You: Is anyone looking for help?
+[116.3] CHAT Clemence: That I don't know, I'm sorry.
+[119.5] SHOT 023-ask5-reply.jpg {"x":15469.1,"z":-45409.7,"hour":8.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[119.5] NO CHOICE like /along/i
+[119.8] CHAT You: Farewell.
+[119.8] CHAT Clemence: Go careful.
+[119.8] CHAT Clemence: There you are.
+[122.0] SHOT 024-journal.jpg {"x":15469.1,"z":-45409.7,"hour":8.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[124.1] SHOT 025-map.jpg {"x":15469.1,"z":-45409.7,"hour":8.32,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[124.6] JOURNAL {"places":[{"x":15154.36,"z":-45553.62,"label":"Goblins"}],"heard":["Denholm: Goblins took Selwyn. There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.","Wendel: There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge.","Wendel: I couldn't tell you, but Saffron could. Try home. That's Saffron's way at this hour.","Wendel: Not I. Saffron would know better. At this hour, Saffron will be at home.","Maud: There are goblins out in the fields north-west of town. Just a few scrawny ones! You'll have them running in no time!","Maud: Not a clue! But Garrick knows everything, ask Garrick! Home, I'd bet! Garrick always is, this hour.","Clemence: There are goblins out in the fields north-west of town. Only a few of them, mind. Someone like you could send them packing.","Clemence: Not that I've heard. Ask Denholm, love, Denholm hears more than I do. Try home. Denholm's usually there about now."]}
+[124.7] == PHASE to-0
+[124.7] GOING with [] to Goblins at {"x":15154.36,"z":-45553.62,"label":"Goblins"} from {"x":15469.1,"z":-45409.7,"hour":8.33,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[131.4] CHAT Lowell: Ah. All well?
+[144.8] SHOT 026-to-camp0.jpg {"x":15415.7,"z":-45439.4,"hour":8.46,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[165.0] SHOT 027-to-camp0.jpg {"x":15343.7,"z":-45475.5,"hour":8.59,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[185.4] SHOT 028-to-camp0.jpg {"x":15272.4,"z":-45501.7,"hour":8.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[205.9] SHOT 029-to-camp0.jpg {"x":15221.3,"z":-45529.2,"hour":8.87,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[223.3] TRIP camp0 stopped: something came up
+[223.3] == PHASE fight-0
+[223.3] SHOT 030-fight0.jpg {"x":15164.9,"z":-45550.1,"hour":8.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[223.3] BESIDE []
+[225.0] CHAT Selwyn: Not while they're watching. Clear them off.
+[225.0] FIGHTLOG Your strike missed the goblin.
+[225.5] FIGHTLOG The goblin hit you for 2.
+[226.0] FIGHTLOG The goblin missed you.
+[226.5] FIGHTLOG Your shove hit the goblin for 1.
+[228.0] FIGHTLOG You recovered 2.
+[228.5] FIGHTLOG The goblin struck you hard for 5.
+[228.5] FIGHTLOG Your strike hit the goblin for 5.
+[229.0] FIGHTLOG The goblin hit you for 1.
+[230.4] SHOT 031-fight0.jpg {"x":15160.1,"z":-45551.2,"hour":9.03,"hp":60,"max":66,"xp":0,"lvl":1,"coins":14}
+[230.4] BESIDE []
+[230.6] FIGHTLOG The goblin missed you.
+[230.6] FIGHTLOG Your strike missed the goblin.
+[231.6] FIGHTLOG The goblin missed you.
+[232.6] FIGHTLOG Your strike missed the goblin.
+[232.6] FIGHTLOG The goblin hit you for 1.
+[233.6] FIGHTLOG The goblin hit you for 6.
+[233.7] NO BLOW 5 s on 0 attacking true d 0.6 act fight hp 27
+[234.6] FIGHTLOG Your heavy blow missed the goblin.
+[234.6] FIGHTLOG The goblin hit you for 3.
+[235.6] FIGHTLOG The goblin missed you.
+[236.6] FIGHTLOG Your strike missed the goblin.
+[236.6] FIGHTLOG The goblin hit you for 2.
+[237.6] FIGHTLOG The goblin hit you for 3.
+[237.7] SHOT 032-fight0.jpg {"x":15160.1,"z":-45551.2,"hour":9.08,"hp":45,"max":66,"xp":0,"lvl":1,"coins":14}
+[237.7] BESIDE []
+[238.6] FIGHTLOG Your shove hit the goblin for 1.
+[239.1] FIGHTLOG The goblin missed you.
+[240.6] FIGHTLOG Your strike hit the goblin for 5.
+[241.1] FIGHTLOG The goblin hit you for 2.
+[241.1] FIGHTLOG The goblin hit you for 2.
+[242.6] FIGHTLOG Your strike missed the goblin.
+[243.1] FIGHTLOG The goblin missed you.
+[243.1] FIGHTLOG The goblin hit you for 4.
+[244.1] FIGHTLOG Your heavy blow missed the goblin.
+[245.1] SHOT 033-fight0.jpg {"x":15160.1,"z":-45551.2,"hour":9.13,"hp":32,"max":66,"xp":0,"lvl":1,"coins":14}
+[245.1] BESIDE []
+[245.1] FIGHTLOG The goblin struck you hard for 5.
+[245.6] FIGHTLOG The goblin hit you for 2.
+[245.8] NO BLOW 5 s on 0 attacking true d 0.6 act fight hp 21
+[246.6] FIGHTLOG Your strike missed the goblin.
+[247.1] FIGHTLOG The goblin missed you.
+[247.6] DRINK at 26
+[247.7] FIGHTLOG The goblin hit you for 4.
+[247.7] FIGHTLOG You recovered 25.
+[248.7] FIGHTLOG Your strike hit the goblin for 5.
+[249.7] FIGHTLOG The goblin missed you.
+[249.7] FIGHTLOG The goblin hit you for 1.
+[250.7] FIGHTLOG Your strike hit the goblin for 3.
+[250.7] FIGHTLOG The goblin flees.
+[252.2] SHOT 034-fight0.jpg {"x":15158.2,"z":-45552,"hour":9.18,"hp":50,"max":66,"xp":0,"lvl":1,"coins":14}
+[252.2] BESIDE []
+[253.2] FIGHTLOG Your heavy blow missed the goblin.
+[253.7] FIGHTLOG The goblin missed you.
+[253.7] FIGHTLOG The goblin missed you.
+[255.7] FIGHTLOG Your shove hit the goblin for 1.
+[256.3] FIGHTLOG The goblin missed you.
+[257.8] FIGHTLOG Your strike missed the goblin.
+[257.8] FIGHTLOG The goblin hit you for 7.
+[258.3] FIGHTLOG The goblin missed you.
+[259.3] FIGHTLOG Your strike missed the goblin.
+[259.3] SHOT 035-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.22,"hp":43,"max":66,"xp":0,"lvl":1,"coins":14}
+[259.3] BESIDE []
+[259.8] FIGHTLOG The goblin missed you.
+[260.3] FIGHTLOG The goblin missed you.
+[260.8] NO BLOW 5 s on 0 attacking true d 1.3 act fight hp 12
+[261.3] FIGHTLOG Your strike hit the goblin for 5.
+[261.8] FIGHTLOG The goblin hit you for 4.
+[262.3] FIGHTLOG The goblin hit you for 3.
+[263.3] FIGHTLOG Your heavy blow missed the goblin.
+[264.0] DRINK at 29
+[264.3] FIGHTLOG The goblin hit you for 7.
+[264.3] FIGHTLOG You recovered 25.
+[264.3] FIGHTLOG The goblin missed you.
+[265.8] FIGHTLOG Your strike hit the goblin for 3.
+[266.3] FIGHTLOG The goblin hit you for 4.
+[266.6] SHOT 036-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.27,"hp":49,"max":66,"xp":0,"lvl":1,"coins":14}
+[266.6] BESIDE []
+[266.8] FIGHTLOG The goblin hit you for 1.
+[267.8] FIGHTLOG Your shove hit the goblin for 1.
+[268.8] FIGHTLOG The goblin hit you for 1.
+[269.3] FIGHTLOG Your strike missed the goblin.
+[269.8] FIGHTLOG The goblin missed you.
+[270.9] FIGHTLOG The goblin hit you for 3.
+[271.4] FIGHTLOG Your strike hit the goblin for 4.
+[271.4] FIGHTLOG The goblin falls to you (36.7 experience).
+[272.9] FIGHTLOG The goblin hit you for 1.
+[273.4] FIGHTLOG Your heavy blow missed the goblin.
+[274.0] SHOT 037-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.32,"hp":44,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[274.0] BESIDE []
+[274.9] FIGHTLOG The goblin hit you for 1.
+[275.9] FIGHTLOG Your strike missed the goblin.
+[276.6] NO BLOW 5 s on 1 attacking true d 1.5 act fight hp 20
+[277.4] FIGHTLOG The goblin hit you for 1.
+[277.4] FIGHTLOG Your strike missed the goblin.
+[279.4] FIGHTLOG The goblin missed you.
+[279.4] FIGHTLOG Your shove hit the goblin for 1.
+[281.3] SHOT 038-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.37,"hp":42,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[281.3] BESIDE []
+[281.5] FIGHTLOG Your strike hit the goblin for 4.
+[282.0] FIGHTLOG The goblin hit you for 1.
+[283.5] FIGHTLOG Your heavy blow missed the goblin.
+[284.0] FIGHTLOG The goblin hit you for 3.
+[286.0] FIGHTLOG Your strike missed the goblin.
+[286.5] NO BLOW 5 s on 1 attacking true d 1.5 act fight hp 15
+[286.5] FIGHTLOG The goblin hit you for 1.
+[287.5] FIGHTLOG Your strike missed the goblin.
+[288.5] FIGHTLOG The goblin hit you for 3.
+[288.7] SHOT 039-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.42,"hp":34,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[288.7] BESIDE []
+[289.5] FIGHTLOG Your strike missed the goblin.
+[290.5] FIGHTLOG The goblin hit you for 2.
+[291.5] FIGHTLOG Your strike hit the goblin for 4.
+[292.5] FIGHTLOG The goblin missed you.
+[293.5] FIGHTLOG Your heavy blow missed the goblin.
+[294.5] FIGHTLOG The goblin missed you.
+[295.6] FIGHTLOG Your shove missed the goblin.
+[296.0] SHOT 040-fight0.jpg {"x":15155.5,"z":-45552.9,"hour":9.47,"hp":32,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[296.0] BESIDE []
+[296.4] NO BLOW 5 s on 1 attacking true d 1.5 act fight hp 11
+[297.1] FIGHTLOG The goblin hit you for 1.
+[297.6] FIGHTLOG Your strike hit the goblin for 6.
+[297.6] FIGHTLOG The goblin flees.
+[300.7] NO FOES LEFT near
+[300.7] ALLIES {"with":[],"beside":[],"lines":[]}
+[300.7] FIGHT 0 won xp 0 -> 36.7 coins 14 -> 14 hp 31 / 66 lvl 1
+[308.7] BODIES 1
+[310.4] SEARCH AT {"leading":0,"of":2,"d":0.93,"within":"the goblin","coins":14}
+[313.4] SHOT 041-searched0.jpg {"x":15155,"z":-45553.1,"hour":9.58,"hp":40,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[313.4] AFTER SEARCH {"x":15155,"z":-45553.1,"hour":9.58,"hp":40,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[313.5] HELD here {"who":"selwyn","x":15157.83,"z":-45551.64,"yaw":-2.0893215159434795,"midst":{"x":15154.36,"z":-45553.62},"name":"selwyn"}
+[315.3] TRIP held left 1.0 m
+[315.7] CHAT You: Easy. I'm here to help.
+[315.7] CHAT Selwyn: Good. Cut me loose, quickly, and we'll go.
+[317.0] TALK free with selwyn choices ["1.Come with me. I'll get you out of here."]
+[317.0] SHOT 042-free-open.jpg {"x":15157.2,"z":-45551.9,"hour":9.61,"hp":42,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[317.0] PICK 1.Come with me. I'll get you out of here.
+[317.2] CHAT You: Come with me. I'll get you out of here.
+[317.2] CHAT Selwyn: I owe you a great deal. I'll make my own way home now.
+[320.5] SHOT 043-free-reply.jpg {"x":15157.2,"z":-45551.9,"hour":9.63,"hp":43,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[320.5] FREED selwyn true
+[340.5] SHOT 044-going-home.jpg {"x":15157.2,"z":-45551.9,"hour":9.76,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[340.6] NOWHERE told of to go
+[340.6] == PHASE home
+[340.6] HOME selwyn still on the way home: waiting
+[550.9] HOME to selwyn door {"x":15429.626562318883,"y":3.8051599343875884,"z":-45419.14575133903,"yaw":0,"posture":"stand","hidden":true,"door":30}
+[581.1] SHOT 045-to-home-selwyn.jpg {"x":15246.3,"z":-45505.8,"hour":11.37,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[612.5] TRIP leg blocked; routing again
+[612.6] SHOT 046-to-home-selwyn.jpg {"x":15327.4,"z":-45462.7,"hour":11.58,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[620.7] TRIP leg blocked; routing again
+[637.3] TRIP leg blocked; routing again
+[645.4] TRIP leg blocked; routing again
+[645.5] SHOT 047-to-home-selwyn.jpg {"x":15334,"z":-45461.4,"hour":11.79,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[655.8] TRIP leg blocked; routing again
+[664.1] TRIP leg blocked; routing again
+[675.6] SHOT 048-to-home-selwyn.jpg {"x":15381.3,"z":-45436.9,"hour":12,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":20}
+[685.2] CHAT You: Good day.
+[689.5] TRIP home-selwyn left 0.9 m
+[689.5] HOME came up of their own accord: true 
+[689.5] SHOT 049-home-selwyn.jpg {"x":15429.6,"z":-45419.9,"hour":12.09,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":53}
+[692.6] SHOT 050-home-selwyn-thanks.jpg {"x":15429.7,"z":-45419.9,"hour":12.11,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":53}
+[693.6] THANKED selwyn coins 20 -> 53
+[693.6] == PHASE end
+[693.6] END {"x":15429.7,"z":-45419.9,"hour":12.12,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":53}

@@ -1,0 +1,430 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 23.3,
+  "asking": 47.1,
+  "to-0": 125.9,
+  "fight-0": 233.9,
+  "home": 309,
+  "end": 602.8
+ },
+ "said": [
+  [
+   30.2,
+   "Amabel: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   33.8,
+   "Hester: A roof always wants something."
+  ],
+  [
+   36.8,
+   "Hester: Well met."
+  ],
+  [
+   39.3,
+   "Maud: Lovely, dear, just lovely. And how are you, dear? Eating?"
+  ],
+  [
+   43.4,
+   "Hester: Very well, and better for the company."
+  ],
+  [
+   47.4,
+   "Maud: That Tilda would suit our Edwin."
+  ],
+  [
+   47.9,
+   "You: Good day."
+  ],
+  [
+   47.9,
+   "Sabine: Looking for someone? I'll fetch them."
+  ],
+  [
+   49.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   49.9,
+   "Sabine: Goblins took Quentin. There are goblins out in the fields west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   52.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   52.9,
+   "Sabine: Goblins took Quentin. There are goblins out in the fields west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   56.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   56.5,
+   "Sabine: That I couldn't tell you."
+  ],
+  [
+   59.5,
+   "You: Farewell."
+  ],
+  [
+   59.5,
+   "Sabine: If you see Rosamund, say I asked after her."
+  ],
+  [
+   59.5,
+   "Maud: Oh, good, I wanted to see you."
+  ],
+  [
+   62.5,
+   "Anwen: Well enough. The big house keeps me out of mischief. You?"
+  ],
+  [
+   64.5,
+   "You: Good day."
+  ],
+  [
+   64.5,
+   "Hester: You're welcome here, friend. Mind the cobbles."
+  ],
+  [
+   66,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   66,
+   "Hester: There are goblins out in the fields west of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   69.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   69.5,
+   "Hester: I couldn't say myself, but Garrick would know, if anyone does. Try home. Garrick's usually there about now."
+  ],
+  [
+   72.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   72.5,
+   "Hester: I wish I could tell you. I've not heard."
+  ],
+  [
+   76.1,
+   "You: Farewell."
+  ],
+  [
+   76.1,
+   "Hester: Back to the house, then."
+  ],
+  [
+   76.1,
+   "Hester: Hello! Good to see you."
+  ],
+  [
+   76.1,
+   "Maud: Dear!"
+  ],
+  [
+   77.1,
+   "You: Good day."
+  ],
+  [
+   77.1,
+   "Hester: Come here, let me look at you."
+  ],
+  [
+   79.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   79.1,
+   "Hester: There are goblins out in the fields west of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   82.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   82.1,
+   "Hester: Not that I've heard. Ask Garrick, love, Garrick hears more than I do. Garrick'll be at home, this time of day."
+  ],
+  [
+   85.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   85.6,
+   "Hester: That I don't know, I'm sorry."
+  ],
+  [
+   89.2,
+   "You: Farewell."
+  ],
+  [
+   89.2,
+   "Hester: If you see Jory, say I asked after him."
+  ],
+  [
+   89.2,
+   "Emmeline: Morning already? Oh dear."
+  ],
+  [
+   89.2,
+   "Hild: Hm."
+  ],
+  [
+   91.2,
+   "Hild: Good day, Tamsin."
+  ],
+  [
+   91.2,
+   "You: Good day."
+  ],
+  [
+   91.2,
+   "Tace: Oh! A stranger. Can I... Help you?"
+  ],
+  [
+   93.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   93.2,
+   "Tace: Goblins took Quentin. There are goblins out in the fields west of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   96.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   96.2,
+   "Tace: Goblins took Quentin. There are goblins out in the fields west of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   99.8,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   99.8,
+   "Tace: I don't know. Should I?"
+  ],
+  [
+   102.8,
+   "You: Farewell."
+  ],
+  [
+   102.8,
+   "Tace: If you see Osborn, say I asked after him."
+  ],
+  [
+   102.8,
+   "Tace: Ah. All well?"
+  ],
+  [
+   102.8,
+   "Joan: Hello, Tamsin."
+  ],
+  [
+   105.3,
+   "Tamsin: Full house last night. Can't complain. And you, love? Eating?"
+  ],
+  [
+   108.8,
+   "You: Good day."
+  ],
+  [
+   108.8,
+   "Maud: Oh! A new face. Where have you come from, dear?"
+  ],
+  [
+   110.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   110.8,
+   "Maud: Goblins took Quentin. There are goblins out in the fields west of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   113.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   113.9,
+   "Maud: Goblins took Quentin. There are goblins out in the fields west of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   117.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   117.4,
+   "Maud: Well! I hadn't heard. Who told you?"
+  ],
+  [
+   121,
+   "You: Farewell."
+  ],
+  [
+   121,
+   "Maud: Bless you, dear."
+  ],
+  [
+   121,
+   "Maud: Hello, hello!"
+  ],
+  [
+   121,
+   "Joan: Ah. Thought I heard trouble."
+  ],
+  [
+   123.5,
+   "Anwen: Keeping well?"
+  ],
+  [
+   126.5,
+   "Wenna: Good! The market's busy, I love it. And you? How are you keeping?"
+  ],
+  [
+   128,
+   "Maud: Good day to you!"
+  ],
+  [
+   130.5,
+   "Theda: The house and me get on, mostly. And you?"
+  ],
+  [
+   264.9,
+   "Cristin: Up and at it!"
+  ],
+  [
+   283.5,
+   "Quentin: You're not one of them. Help me get away from these goblins."
+  ],
+  [
+   284,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   284,
+   "Quentin: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   286,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   286,
+   "Quentin: I owe you a great deal. I'll make my own way home now."
+  ],
+  [
+   291.6,
+   "Quentin: There. It's passed."
+  ],
+  [
+   309.2,
+   "Cristin: Ha! It's over! It's over!"
+  ],
+  [
+   349.9,
+   "Cristin: How goes it?"
+  ],
+  [
+   351.9,
+   "Wren: Clean shot today. And you? Don't say fine."
+  ],
+  [
+   356.5,
+   "Cristin: Never better!"
+  ],
+  [
+   358.5,
+   "Wren: There's tracks. Somebody has to."
+  ],
+  [
+   362,
+   "Cristin: What do you like about it?"
+  ],
+  [
+   365,
+   "Wren: Everything that walks writes its name in the mud."
+  ],
+  [
+   369.6,
+   "Cristin: Couldn't have said it better!"
+  ],
+  [
+   472.8,
+   "Wren: Hey. Still soft?"
+  ],
+  [
+   475.3,
+   "Cristin: Grand, thank you, grand! And yourself? Tell me!"
+  ],
+  [
+   479.4,
+   "Wren: Fair."
+  ],
+  [
+   480.9,
+   "Cristin: I'd spend all day on Aelfwyn if I could!"
+  ],
+  [
+   484.4,
+   "Wren: Why on earth that?"
+  ],
+  [
+   487.4,
+   "Cristin: Aelfwyn, the sailor's daughter? Hmph. Say no more."
+  ],
+  [
+   491.4,
+   "Wren: True."
+  ],
+  [
+   595.1,
+   "You: Good day."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -51288.51,
+    "z": -51498.89,
+    "label": "Goblins (Quentin taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 33,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "town:start/48/1": true
+ },
+ "thanked": {
+  "town:start/48/1": 24
+ },
+ "end": {
+  "x": -51047.5,
+  "z": -51661,
+  "hour": 11.48,
+  "hp": 66,
+  "max": 66,
+  "xp": 8.7,
+  "lvl": 1,
+  "coins": 44
+ }
+}

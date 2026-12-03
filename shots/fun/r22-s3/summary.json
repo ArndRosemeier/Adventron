@@ -1,0 +1,370 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 22.8,
+  "asking": 45.9,
+  "to-0": 110.5,
+  "fight-0": 219.7,
+  "to-1": 311.1,
+  "fight-1": 321.6,
+  "to-2": 556.3,
+  "fight-2": 867.4,
+  "home": 965.9,
+  "end": 1732.8
+ },
+ "said": [
+  [
+   29.9,
+   "Maud: Lovely, dear, just lovely."
+  ],
+  [
+   32.9,
+   "Tamsin: Have I told you about the inn?"
+  ],
+  [
+   35.9,
+   "Maud: Go on, what's so good about it?"
+  ],
+  [
+   39,
+   "Tamsin: My Harl built that bar with his own hands."
+  ],
+  [
+   39.5,
+   "Thomasin: How goes it?"
+  ],
+  [
+   41,
+   "Maud: Dear!"
+  ],
+  [
+   42.5,
+   "Sigurd: Tired to the bone, if you must know. And you? You look pale."
+  ],
+  [
+   47.1,
+   "Maud: Grand, thank you, grand!"
+  ],
+  [
+   48.1,
+   "Goda: Don't ask. And you? Spit it out."
+  ],
+  [
+   48.6,
+   "You: Good day."
+  ],
+  [
+   48.6,
+   "Thomasin: Looking for someone? I'll fetch them."
+  ],
+  [
+   50.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   50.6,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't. Ask Rohese to go with you, please! Don't go alone! At Rohese's house, I saw Rohese. Why? There are goblins out in the fields west of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   53.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   53.6,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   57.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   57.2,
+   "Thomasin: I don't know. Should I?"
+  ],
+  [
+   60.2,
+   "You: Farewell."
+  ],
+  [
+   60.2,
+   "Thomasin: If you see Euphemia, say I asked after her."
+  ],
+  [
+   60.2,
+   "Madlen: A good morning to start in."
+  ],
+  [
+   60.2,
+   "Thomasin: Oh! You gave me a start."
+  ],
+  [
+   60.2,
+   "Sigurd: Please, please help me! Goblins took Alwin!"
+  ],
+  [
+   61.7,
+   "You: Good day."
+  ],
+  [
+   61.7,
+   "Sigurd: Oh! A stranger. Is something wrong?"
+  ],
+  [
+   63.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   63.2,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't. Ask Elfreda to go with you, please! Don't go alone! At Elfreda's house, surely. Elfreda always is, this hour. There are goblins out in the fields west of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   66.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   66.7,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   69.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   69.7,
+   "Sigurd: Nobody tells me anything."
+  ],
+  [
+   73.2,
+   "You: Will you come along with me?"
+  ],
+  [
+   73.2,
+   "Sigurd: I'll come. I'm frightened, but I'll come."
+  ],
+  [
+   76.8,
+   "You: Farewell."
+  ],
+  [
+   76.8,
+   "Sigurd: Well, the house calls."
+  ],
+  [
+   79.3,
+   "Farrell: Watch yourself, stranger."
+  ],
+  [
+   80.8,
+   "You: Good day."
+  ],
+  [
+   80.8,
+   "Farrell: Candles? Rushlights, tallow, good wax."
+  ],
+  [
+   82.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   82.3,
+   "Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Too many for one, even a big lump like you. Take a mate. Take Goda. Goda likes a scrap. Goda? Open your eyes. Right there. There are goblins out in the fields west of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   85.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   85.8,
+   "Farrell: Goblins took Alwin. There are goblins out in the fields north of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   88.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   88.9,
+   "Farrell: Never heard of it."
+  ],
+  [
+   92.4,
+   "You: Will you come along with me?"
+  ],
+  [
+   92.4,
+   "Farrell: Not today, friend. Got my own business."
+  ],
+  [
+   95.5,
+   "You: Farewell."
+  ],
+  [
+   95.5,
+   "Farrell: Off you go, and I'll to the dipping vat."
+  ],
+  [
+   95.5,
+   "Madlen: Forgive me, I'm not myself."
+  ],
+  [
+   95.5,
+   "Farrell: Still standing, I see!"
+  ],
+  [
+   95.5,
+   "Gerald: Some days are heavier than others."
+  ],
+  [
+   104.5,
+   "You: Good day."
+  ],
+  [
+   104.5,
+   "Rohese: Can I help you? Are you expected?"
+  ],
+  [
+   106,
+   "You: Will you come along with me?"
+  ],
+  [
+   106,
+   "Rohese: Fine. Don't make me regret it."
+  ],
+  [
+   109.5,
+   "You: Farewell."
+  ],
+  [
+   109.5,
+   "Rohese: If you see Cedric, say I asked after him."
+  ],
+  [
+   109.5,
+   "Dunstan: Morning. Too early for it."
+  ],
+  [
+   120.6,
+   "Ida: Hello, my dear. Eggs? Fresh this morning."
+  ],
+  [
+   124.1,
+   "Rohese: You. Brannoc's been taken. Help or don't, but say so."
+  ],
+  [
+   135.7,
+   "Rohese: Hm."
+  ],
+  [
+   940.3,
+   "Alwin: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   941.3,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   941.3,
+   "Alwin: You're not one of them. Help me get away from these goblins."
+  ],
+  [
+   942.8,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   942.8,
+   "Alwin: I owe you a great deal. I'll make my own way home now."
+  ],
+  [
+   943.3,
+   "Sigurd: Free! Quick, before they come back!"
+  ],
+  [
+   950.4,
+   "Sigurd: Is it over? Truly? Oh, my hands won't stop shaking."
+  ],
+  [
+   955.9,
+   "Alwin: There. It's passed."
+  ],
+  [
+   1725.1,
+   "Alwin: Ah. Sit a while."
+  ],
+  [
+   1725.1,
+   "You: Good day."
+  ],
+  [
+   1725.1,
+   "Alwin: You got me out of their hands. Take this. It's fairly owed."
+  ],
+  [
+   1730.6,
+   "Alwin: There you are."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -18642.76,
+    "z": -19535.52,
+    "label": "Goblins (Brannoc taken)"
+   },
+   {
+    "x": -18674.23,
+    "z": -19183.15,
+    "label": "Goblins"
+   },
+   {
+    "x": -18142.58,
+    "z": -19797.88,
+    "label": "Goblins (Alwin taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 9,
+  "drank": {
+   "224536217": 1,
+   "224536296": 1,
+   "224536298": 1,
+   "224536299": 1,
+   "224536300": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  },
+  "r2": {
+   "how": "won",
+   "xp": 17.4,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "brannoc": false,
+  "town:start/71/2": true
+ },
+ "thanked": {
+  "town:start/71/2": 31
+ },
+ "end": {
+  "x": -18250.9,
+  "z": -19439.8,
+  "hour": 19,
+  "hp": 66,
+  "max": 66,
+  "xp": 99.5,
+  "lvl": 1,
+  "coins": 68
+ }
+}

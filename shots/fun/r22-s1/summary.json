@@ -1,0 +1,322 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 21.4,
+  "asking": 44.2,
+  "to-0": 124.7,
+  "fight-0": 223.3,
+  "home": 340.6,
+  "end": 693.6
+ },
+ "said": [
+  [
+   27.2,
+   "Clemence: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   30.7,
+   "Maud: Have I told you about the town's doings? I love it!"
+  ],
+  [
+   34.8,
+   "Clemence: What keeps you at it?"
+  ],
+  [
+   37.3,
+   "Maud: Somebody has to know what's going on."
+  ],
+  [
+   40.3,
+   "Clemence: That's true, that is."
+  ],
+  [
+   47.8,
+   "You: Good day."
+  ],
+  [
+   47.8,
+   "Denholm: Eh? Who are you, then?"
+  ],
+  [
+   49.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   49.8,
+   "Denholm: Goblins took Selwyn. There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   52.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   52.9,
+   "Denholm: Goblins took Selwyn. There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   56.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   56.4,
+   "Denholm: I've not heard, I'm afraid."
+  ],
+  [
+   59.4,
+   "You: Farewell."
+  ],
+  [
+   59.4,
+   "Denholm: I'd best get back to the house."
+  ],
+  [
+   59.4,
+   "Denholm: Well met."
+  ],
+  [
+   65.4,
+   "You: Good day."
+  ],
+  [
+   65.4,
+   "Wendel: Looking for someone? I'll fetch them."
+  ],
+  [
+   67,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   67,
+   "Wendel: There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   70,
+   "You: Has anyone been taken?"
+  ],
+  [
+   70,
+   "Wendel: I couldn't tell you, but Saffron could. Try home. That's Saffron's way at this hour."
+  ],
+  [
+   73.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   73.5,
+   "Wendel: That I couldn't tell you."
+  ],
+  [
+   77,
+   "You: Farewell."
+  ],
+  [
+   77,
+   "Wendel: If you see Hugh, say I asked after him."
+  ],
+  [
+   77,
+   "Maud: Up and at it!"
+  ],
+  [
+   77,
+   "Wendel: Keeping well?"
+  ],
+  [
+   78.5,
+   "You: Good day."
+  ],
+  [
+   78.5,
+   "Wendel: Well met."
+  ],
+  [
+   80,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   80,
+   "Wendel: There are goblins out in the fields north-west of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   83.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   83.1,
+   "Wendel: Not I. Saffron would know better. At this hour, Saffron will be at home."
+  ],
+  [
+   86.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   86.6,
+   "Wendel: That I couldn't tell you."
+  ],
+  [
+   89.6,
+   "You: Farewell."
+  ],
+  [
+   89.6,
+   "Wendel: Till the next time."
+  ],
+  [
+   93.1,
+   "You: Good day."
+  ],
+  [
+   93.1,
+   "Maud: Oh! A new face. Where have you come from, dear?"
+  ],
+  [
+   94.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   94.6,
+   "Maud: There are goblins out in the fields north-west of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   97.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   97.7,
+   "Maud: Not a clue! But Garrick knows everything, ask Garrick! Home, I'd bet! Garrick always is, this hour."
+  ],
+  [
+   101.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   101.2,
+   "Maud: Well! I hadn't heard. Who told you?"
+  ],
+  [
+   104.2,
+   "You: Farewell."
+  ],
+  [
+   104.2,
+   "Maud: Bless you, dear."
+  ],
+  [
+   104.2,
+   "Maud: Oh, good, I wanted to see you."
+  ],
+  [
+   108.2,
+   "You: Good day."
+  ],
+  [
+   108.2,
+   "Clemence: Hello there. If you need anything, just ask."
+  ],
+  [
+   109.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   109.7,
+   "Clemence: There are goblins out in the fields north-west of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   113.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   113.3,
+   "Clemence: Not that I've heard. Ask Denholm, love, Denholm hears more than I do. Try home. Denholm's usually there about now."
+  ],
+  [
+   116.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   116.3,
+   "Clemence: That I don't know, I'm sorry."
+  ],
+  [
+   119.8,
+   "You: Farewell."
+  ],
+  [
+   119.8,
+   "Clemence: Go careful."
+  ],
+  [
+   119.8,
+   "Clemence: There you are."
+  ],
+  [
+   131.4,
+   "Lowell: Ah. All well?"
+  ],
+  [
+   225,
+   "Selwyn: Not while they're watching. Clear them off."
+  ],
+  [
+   315.7,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   315.7,
+   "Selwyn: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   317.2,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   317.2,
+   "Selwyn: I owe you a great deal. I'll make my own way home now."
+  ],
+  [
+   685.2,
+   "You: Good day."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 15154.36,
+    "z": -45553.62,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 26,
+  "drank": {
+   "224536054": 1,
+   "224536056": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "selwyn": true
+ },
+ "thanked": {
+  "selwyn": 33
+ },
+ "end": {
+  "x": 15429.7,
+  "z": -45419.9,
+  "hour": 12.12,
+  "hp": 66,
+  "max": 66,
+  "xp": 36.7,
+  "lvl": 1,
+  "coins": 53
+ }
+}
