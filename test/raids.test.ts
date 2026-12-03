@@ -61,6 +61,12 @@ test('one taken in the days before the game is held still, their house and the i
   // And, when another camp lies nearer their door (seed 77: the goblins 365 m off), that one too, with what they make of it.
   const other = told.marks?.[1];
   assert.ok(other && !other.took && Math.hypot(other.x - mark!.x, other.z - mark!.z) > 100, `a nearer camp named too: "${told.text}"`);
+  // Asked who was taken: who, and where their trail led, marked.
+  const whoTaken = talks.withHero(keeper, 9 * 60 + 0.2);
+  whoTaken.open(9 * 60 + 0.2);
+  const heard = whoTaken.choose({ label: 'Has anyone been taken?', act: { function: 'ask', query: { predicate: 'taken', args: { who: { $var: 'who' }, by: { $var: 'by' } } } } as never }, 9 * 60 + 0.3);
+  const trail = heard.marks?.find((m) => m.took);
+  assert.ok(trail && Math.hypot(trail.x - mid.x, trail.z - mid.z) < 40, `the trail marked: "${heard.text}"`);
   // Their own would go with the hero to get them back, and others who know them say so.
   const kinGo = house.filter((id) => !s.residents.get(id)!.def.tags.includes('child') && s.mayAskAlong(id, 9 * 60));
   assert.ok(kinGo.length, 'one of their house may be asked along');

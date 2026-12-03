@@ -667,8 +667,7 @@ export class HeroTalk {
     const home = 'building' in r.home ? s.placeOf(`home:${r.home.building.id}`) : s.whereabouts(this.person, t);
     // The camp they name: if someone was taken, the one the raiders' trail led to (followed the morning after as far as
     // anyone dared; the word of it went round with the word of the taking), else the nearest they know of.
-    const by = taken ? String(taken.atom.args.by) : null, trail = taken ? s.captive(String(taken.atom.args.who))?.midst : undefined;
-    const trailed = by && trail ? s.campsNear(trail.x, trail.z, TRAIL).find((w) => w.foe === by) ?? null : null;
+    const trailed = taken ? this.trailOf(String(taken.atom.args.who), String(taken.atom.args.by)) : null;
     const known = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
       .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)) }))
       .sort((a, b) => Math.hypot(a.at.x - home.x, a.at.z - home.z) - Math.hypot(b.at.x - home.x, b.at.z - home.z) || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
@@ -689,6 +688,12 @@ export class HeroTalk {
     }
     if (!parts.length) return null;
     return { text: parts.join(' '), marks };
+  }
+
+  /** The camp of `by` that the raiders' trail with `who` led to (followed the morning after as far as anyone dared; the word of it went round with the word of the taking), while they are held. */
+  private trailOf(who: string, by: string): Wild | null {
+    const s = this.talks.society, trail = s.captive(who)?.midst;
+    return trail ? s.campsNear(trail.x, trail.z, TRAIL).find((w) => w.foe === by) ?? null : null;
   }
 
   /** What they make of a camp for the hero, as they see them: a few they could see off, too many for one, or death; and (`mates`) who might go along. */
@@ -821,6 +826,18 @@ export class HeroTalk {
       text = answer(this.talks.speaking, plan as never, this.person, 'hero');
       this.lastWasClaim = ['ask', 'verify', 'opinion'].includes(String(plan.function)) && plan.results.length > 0;
       if (this.lastWasClaim) { const camps = this.campsIn(plan.results as never); marks = camps.marks; if (camps.size) text = `${text} ${camps.size}`; }
+      // Who was taken: where the trail of each still held led, marked for the hero, and what they make of it.
+      if (act.function === 'ask' && q?.predicate === 'taken' && plan.results.length) {
+        for (const g of (plan.results as readonly { primary?: { atom?: { args?: Record<string, unknown> } } }[]).slice(0, 2)) {
+          const who = String(g.primary?.atom?.args?.who ?? ''), by = String(g.primary?.atom?.args?.by ?? ''), camp = who && by ? this.trailOf(who, by) : null;
+          if (!camp) continue;
+          const foe = this.talks.speaking.name(camp.foe);
+          marks.push({ x: camp.x, z: camp.z, what: foe, took: this.talks.speaking.name(who) });
+          text = `${text} ${sentence(this.talks.speaking.claim({ predicate: 'camp_at', args: { foe: camp.foe, place: camp.place } } as never, this.person))}`;
+          const size = this.sizeUp(camp, foe, false);
+          if (size) text = `${text} ${size}`;
+        }
+      }
       // Trouble about, in general: what weighs on them most (someone taken), and the foes nearest their own door.
       if (act.function === 'ask' && q?.predicate === 'foes_at' && typeof q.args?.foe !== 'string') {
         const mine = this.troubleNear(t);
