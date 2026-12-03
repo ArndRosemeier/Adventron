@@ -18,6 +18,8 @@ import { yawTowards } from '../game/walker';
 const EARSHOT = 16, EDGE = 24;
 /** Barks: each person within earshot is minded to say something every this many game minutes, give or take half. */
 const TICK = 18;
+/** Activities said as they begin (a moment's reaction would end before the next tick). */
+const AT_ONCE: ReadonlySet<string> = new Set(['won_beside', 'freed_beside', 'leave_hurt', 'leave_home', 'leave_night']);
 /** Someone this near counts as passing (m). */
 const PASS = 3.2;
 /** One come up to thank the hero speaks to them from this close (m). */
@@ -143,6 +145,8 @@ export class Voices {
       const was = this.lastActivity.get(id);
       this.lastActivity.set(id, w.activity);
       if (w.activity === 'greet' && was !== undefined && was !== 'greet') { this.show(talks.bark(id, t, 'greet', 'hero')); continue; }
+      // Taken up with something they say as it begins (a word beside the hero, leaving them): said at once, not at the next tick.
+      if (AT_ONCE.has(w.activity) && was !== undefined && was !== w.activity) { this.show(talks.bark(id, t, 'tick')); continue; }
       // The hero passing close.
       const close = d < PASS;
       if (close && !this.wasNear.get(id) && w.activity !== 'greet') this.show(talks.bark(id, t, 'pass', 'hero'));

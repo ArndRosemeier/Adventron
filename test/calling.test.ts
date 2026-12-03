@@ -126,6 +126,12 @@ test('asked along by the hero, an adventurer may come, goes with them, and goes 
   assert.deepEqual(s.followers, [who]);
   assert.equal(s.people.get(who).now(t + 30).activity, 'follow');
   assert.notEqual(new Talks(s, classic.talk!, 5).withHero(who, t + 30).open(t + 30).moment, 'busy', 'one along with the hero talks with them');
+  // A fight they stood in, won: a word from them at once, and on with the hero.
+  s.wonWithHero(who, t + 31);
+  assert.equal(s.people.get(who).now(t + 31).activity, 'won_beside');
+  assert.equal(new Talks(s, classic.talk!, 5).bark(who, t + 31, 'tick')?.moment, 'wonBeside');
+  s.advance(t + 40);
+  assert.equal(s.people.get(who).now(t + 40).activity, 'follow', 'with the hero again');
   const night = 21 * 60 + 35;
   s.advance(night);
   assert.deepEqual(s.followers, [], 'home at nightfall');
