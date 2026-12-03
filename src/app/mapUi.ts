@@ -111,10 +111,22 @@ export class MapUi extends KeyWindow {
 
   protected closed(): void { cancelAnimationFrame(this.inking); this.inking = 0; }
 
+  /** The camps told of that the map has opened on already (by place). */
+  private readonly marksSeen = new Set<string>();
+
   protected opened(): void {
-    // The map always opens on the hero.
+    // The map always opens on the hero, and wide enough to show any camp told of since it was last open.
     const hero = this.map.heroAt();
     [this.cx, this.cz] = [hero.x, hero.z];
+    const fresh = this.map.signs().filter((sg) => sg.kind === 'heard' && !this.marksSeen.has(`${Math.round(sg.x)},${Math.round(sg.z)}`));
+    for (const sg of fresh) this.marksSeen.add(`${Math.round(sg.x)},${Math.round(sg.z)}`);
+    if (fresh.length) {
+      const xs = [hero.x, ...fresh.map((m) => m.x)], zs = [hero.z, ...fresh.map((m) => m.z)];
+      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      [this.cx, this.cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      // A margin round them for the names.
+      this.zoom = Math.min(this.zoom, Math.max(ZOOM_MIN, SPAN / (Math.max(x1 - x0, z1 - z0) * 1.35 + 120)));
+    }
     this.drawSheet();
   }
 

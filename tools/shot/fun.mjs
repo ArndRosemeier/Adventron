@@ -91,7 +91,7 @@ const route = (x, z) => page.evaluate(([x, z]) => {
     }
   }
   const path = []; let c = [best[1], best[2]]; while (c) { path.unshift(c); c = from.get(K(c[0], c[1])); }
-  return { left: best[0], path: path.filter((_, i) => i % 5 === 0 || i === path.length - 1) };
+  return { left: best[0], path: path.filter((_, i) => i % 2 === 0 || i === path.length - 1) };
 }, [x, z]);
 /** Walks to x,z in legs of up to 120 m, shooting every `every` s; stops early when `until` says so. */
 const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
@@ -104,7 +104,7 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
       if (Date.now() > end) break;
       if (Date.now() > next) { await shot(`to-${name}`); next = Date.now() + every * 1000; }
       if (until && await until()) { log('TRIP', name, 'stopped:', 'something came up'); return 'stopped'; }
-      await go(q[0], q[1], 1.6, 8);
+      if (await go(q[0], q[1], 1.2, 8) !== 'there') { log('TRIP leg blocked; routing again'); break; }
     }
   }
   const p = await st(); log('TRIP', name, 'left', Math.hypot(x - p.x, z - p.z).toFixed(1), 'm'); return 'done';
@@ -127,7 +127,7 @@ const talkTo = async (wanted, label, who = null) => {
 // ---------------------------------------------------------------- the play
 /** The fight where the hero stands: Tab, 1, the belt now and then, the flask (6) when low; a foe that runs is let go. */
 const fight = async (secs, label) => {
-  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0;
+  const end = Date.now() + secs * 1000; let next = 0, lastT = null, away = 0, calm = Date.now();
   while (Date.now() < end) {
     const s = await page.evaluate(() => {
       const g = window.game, w = g.player.walker.pos;
@@ -141,7 +141,8 @@ const fight = async (secs, label) => {
     if (!s.foes) { log('NO FOES LEFT near'); return 'won'; }
     if (Date.now() > next) { await shot(label); next = Date.now() + 7000; }
     if (p.hp < p.max * 0.45 && !sum.fight.drank?.[Math.floor(Date.now() / 8000)]) { (sum.fight.drank ??= {})[Math.floor(Date.now() / 8000)] = 1; log('DRINK at', p.hp); await key('Digit6'); await wait(300); }
-    if (!s.t) { if (!s.fighting) { log('NONE FIGHTING; waiting'); await wait(800); } await key('Tab'); await wait(250); continue; }
+    if (s.fighting) calm = Date.now(); else if (Date.now() - calm > 15000) { log('NOBODY FIGHTING for 15 s'); return 'won'; }
+    if (!s.t) { await key('Tab'); await wait(400); continue; }
     if (!s.attacking) { await key('Digit1'); await wait(150); }
     const d = Math.hypot(s.t.x - p.x, s.t.z - p.z);
     if (lastT?.id === s.t.id && d > lastT.d + 0.3 && d > 4) away++; else away = 0;
@@ -209,11 +210,12 @@ for (let round = 0; round < 3; round++) {
   for (let i = 0; i < 4; i++) { await key('KeyG'); await wait(1500); }
   await shot(`searched${round}`); log('AFTER SEARCH', JSON.stringify(await st()));
   // One held here? Free them.
-  const h = world.held.find((x) => Math.hypot(x.x - m.x, x.z - m.z) < 40);
+  const h = await page.evaluate(([x, z]) => { const pn = window.game.peopleNear; return pn.held.map((h) => ({ ...h, name: h.who })).find((h) => Math.hypot(h.x - x, h.z - z) < 60) ?? null; }, [m.x, m.z]);
+  log('HELD here', JSON.stringify(h));
   if (h) {
     await trip(h.x, h.z, 'held', 40, 15);
     await talkTo([/come with me/i], 'free');
-    const free = await page.evaluate((who) => !window.game.peopleNear.societyNow?.captive(who), h.who);
+    const free = await page.evaluate((who) => !window.game.peopleNear.held.some((x) => x.who === who), h.who);
     log('FREED', h.name, free); sum.freed = free;
     if (free) { await wait(20000); await shot('going-home'); }
   }

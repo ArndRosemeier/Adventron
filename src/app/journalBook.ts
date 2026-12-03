@@ -30,7 +30,7 @@ export class JournalBook extends BodyWindow {
       return el('div', { className: cls }, el('h4', { textContent: title }),
         ...(e.about ? [el('p', { className: 'from', textContent: e.kind === 'promised' ? `You said: "${e.about}"` : `You asked: "${e.about}"` })] : []),
         el('p', { textContent: e.kind === 'read' ? e.text : `"${e.text}"` }),
-        el('p', { className: 'from', textContent: journalWhen(e.t) }));
+        el('p', { className: 'from', textContent: `${journalWhen(e.t)}${e.marks?.length ? ` · marked on your map (${keyLabel(this.host.bindings.map[0] || this.host.bindings.map[1])})` : ''}` }));
     };
     const parts: Node[] = [];
     for (const kind of ['promised', 'heard', 'read', 'met'] as const) {

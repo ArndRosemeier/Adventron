@@ -501,9 +501,6 @@ export const talk: TalkDef = {
     { id: 'afraid-felt', say: 'afraid', when: [{ key: 'cue', is: 'tick' }, { key: 'feeling', is: 'fear' }, { key: 'feelingStrength', min: 0.4 }], weight: 5, again: 15 },
     { id: 'relief', say: 'relief', when: [{ key: 'cue', is: 'tick' }, { key: 'feeling', is: 'relief' }, { key: 'feelingStrength', min: 0.3 }], weight: 4, again: 120 },
     { id: 'worried', say: 'worried', when: [{ key: 'cue', is: 'tick' }, { key: 'worriedFor', set: true }], weight: 4, again: 60, chance: 0.6 },
-    // Held by raiders: afraid, whoever passes (never a stranger's welcome).
-    { id: 'held', say: 'notYet', when: [{ key: 'cue', is: ['pass', 'greet'] }, { key: 'danger', is: true }, { key: 'activity', is: 'held' }], weight: 7, again: 20, chance: 1 },
-    { id: 'held-clear', say: 'relief', when: [{ key: 'cue', is: ['pass', 'greet'] }, { key: 'danger', is: false }, { key: 'activity', is: 'held' }], weight: 7, again: 60, chance: 1 },
     // Greetings: someone known or a stranger stopped them.
     { id: 'greet-stranger', say: 'greetStranger', when: [{ key: 'cue', is: 'greet' }, { key: 'nearKnown', is: false }], weight: 2 },
     { id: 'greet', say: 'greet', when: [{ key: 'cue', is: 'greet' }, { key: 'nearKnown', is: true }], weight: 2 },

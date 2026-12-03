@@ -71,6 +71,8 @@ export interface TalkMark {
 
 /** How much more a camp of each size holds than its level says (a few round a fire, a hold, a war camp). */
 const SIZE_RISK = { small: 0, middle: 1, big: 2 } as const;
+/** A camp within this of where a raid's taken are held is the one their trail leads to (m). */
+const TRAIL = 40;
 
 /**
  * What the hero can have of those who keep a trade for travellers (the game's side, src/game/upkeep.ts): a room at an
@@ -196,6 +198,9 @@ export class Talks {
     this.now = t;
     const def = this.defs.get(id);
     if (!def) return null;
+    // One held by raiders says nothing of the weather or their day: only, to the hero come near, their plea.
+    const held = this.society.captive(id);
+    if (held) return near === 'hero' && cue !== 'tick' ? { speaker: id, to: 'hero', text: this.lineOf(id, 'heldPlea', { to: 'hero', foe: this.speaking.name(held.by) }), moment: 'heldPlea' } : null;
     const facts = factsOf(this.society, id, t, cue, near);
     const at = this.momentOf(id, t, near);
     const got = this.barks.say(id, facts, t, (m) => this.fitting(def, m, at, t));
@@ -631,10 +636,12 @@ export class HeroTalk {
       .map((b) => ({ b, care: (c.relation(this.person, String(b.atom.args.who), t)?.familiarity ?? 0) + (s.residents.get(String(b.atom.args.who))?.home.household === r.home.household ? 1 : 0) }))
       .sort((a, b) => b.care - a.care || b.b.aboutTime - a.b.aboutTime)[0]?.b;
     const home = 'building' in r.home ? s.placeOf(`home:${r.home.building.id}`) : s.whereabouts(this.person, t);
-    // The camp they name: one of the takers' kind if someone was taken (where to look for them), else the nearest.
-    const by = taken ? String(taken.atom.args.by) : null;
+    // The camp they name: if someone was taken, the one whose way the raiders' trail led (the morning after, a raid's
+    // tracks are followed as far as anyone dares), else one of the takers' kind; with nobody taken, the nearest.
+    const by = taken ? String(taken.atom.args.by) : null, trail = taken ? s.captive(String(taken.atom.args.who))?.midst : undefined;
     const camps = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
-      .map((b) => ({ b, takers: by !== null && String(b.atom.args.foe) === by ? 0 : 1, off: (() => { const p = s.placeOf(String(b.atom.args.place)); return Math.hypot(p.x - home.x, p.z - home.z); })() }))
+      .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)) }))
+      .map(({ b, at }) => ({ b, takers: by === null || String(b.atom.args.foe) !== by ? 2 : trail && Math.hypot(at.x - trail.x, at.z - trail.z) < TRAIL ? 0 : 1, off: Math.hypot(at.x - home.x, at.z - home.z) }))
       .sort((a, b) => a.takers - b.takers || a.off - b.off || (a.b.key < b.b.key ? -1 : 1));
     const camp = camps[0]?.b;
     const parts = [taken, camp].filter((x): x is NonNullable<typeof x> => !!x).map((b) => sentence(sp.claim(b.atom, this.person)));
@@ -643,7 +650,7 @@ export class HeroTalk {
     if (camp) {
       const wild = s.campAt(String(camp.atom.args.place)), foe = sp.name(String(camp.atom.args.foe));
       if (wild) {
-        marks.push({ x: wild.x, z: wild.z, what: foe, ...(taken && camps[0].takers === 0 ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
+        marks.push({ x: wild.x, z: wild.z, what: foe, ...(taken && camps[0].takers < 2 ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
         const size = this.sizeUp(wild, foe);
         if (size) parts.push(size);
       }
