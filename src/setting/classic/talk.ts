@@ -7,6 +7,7 @@
  * Slots: {them} whom they speak to, as they name them; {who} whom a line is about; {place}; {foe} (plural); {thing}.
  */
 import type { SayWhen, TalkDef, Temper } from '../contract';
+import { creatures } from './creatures';
 
 type Lines = Partial<Record<SayWhen, readonly string[]>>;
 
@@ -601,6 +602,8 @@ export const talk: TalkDef = {
     'why:cause': 'what with the raiders about', 'why:coin': 'for the coin in it', 'why:fame': 'to make a name', 'why:restless': 'being restless at home',
     'why:hurt': 'after a bad wound', 'why:made_name': 'having made a name', 'why:had_enough': 'having had enough of it', 'why:home': 'to stay at home', 'why:quarrel': 'after a quarrel over the takings', 'why:called_home': 'called home by trouble there',
     temple: 'the temple', hall: 'the hall', harbour: 'the harbour', bakery: 'the bakery', mill: 'the mill', stable: 'the stables',
+    // Every kind of foe by its own plural (a camp of giant spiders is told of as giant spiders); these few as people say them.
+    ...Object.fromEntries(creatures.map((c) => [c.id, c.plural])),
     wolf: 'wolves', goblin: 'goblins', bandit: 'bandits', undead: 'the walking dead', troll: 'a troll',
   },
   // What lines claim about their moment (test/talk/inWorld.test.ts checks every line naming an hour or the weather

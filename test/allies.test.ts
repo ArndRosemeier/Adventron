@@ -44,6 +44,16 @@ test('allies: one out with the hero goes for a bandit that fights the hero, and 
   assert.ok(foe.some((e) => e.kind === 'bitten' && e.by === body), 'they struck the bandit');
 });
 
+test('allies: a giant spider going for the hero is fought too, though their side has no feud with vermin', () => {
+  const allies = new Allies(flat, classic, 1), hero = heroAt(2);
+  const foes = new Den(new OpenGround(flat, [{ x: 4, z: 0, r: 0.01 }]), [{ creature: 'giant spider', room: 0 }], classic.creatures, 7);
+  foes.creatures[0].x = 4;
+  foes.feud = (a, b) => opposed(classic, a, b);
+  assert.equal(opposed(classic, 'watch', foes.creatures[0].def.faction), false, 'no feud of the watch with vermin');
+  const { foe } = play(allies, foes, hero, () => [wenna(0, true)], 20);
+  assert.ok(foe.some((e) => e.kind === 'bitten' && e.by === allies.fighterOf('wenna')), 'they struck the spider');
+});
+
 test('allies: at ease they stand where their body is; a foe far off and in no fight draws nobody', () => {
   const allies = new Allies(flat, classic, 1), foes = bandits(2, 200), hero = heroAt(0);
   let x = 0;

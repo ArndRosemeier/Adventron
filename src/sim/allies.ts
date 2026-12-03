@@ -1,7 +1,7 @@
 /**
  * Those out with the hero in a fight (plan 4c, D65): each one who came along is a body of a den of their own (sim/creatures.ts),
  * of the town's side (the watch's faction: against the lawless, the dead and beasts of prey), and joins any fight near the
- * hero. They go for a foe who fights the hero or one of them, or for the one the hero goes for; they strike it, take its blows,
+ * hero. They go for a foe who fights the hero or one of them (of any kind), or for the one the hero goes for; they strike it, take its blows,
  * and are knocked down, never killed (the den's mercy). At ease each stands where the person's body is (the people's day draws
  * them beside the hero); in the fray the body goes where theirs goes (app/residents.ts). Nobody is placed for the hero: only
  * those who said yes to coming along are here, and they are the people themselves. Pure.
@@ -142,9 +142,11 @@ export class Allies {
   private foeNear(c: Creature, hero: { readonly x: number; readonly z: number }, foes: readonly Den[], aim: Creature | null): { c: Creature; den: Den } | null {
     let best: { c: Creature; den: Den } | null = null, near = Infinity;
     for (const den of foes) for (const o of den.creatures) {
-      if (GIVEN_UP.has(o.state) || !opposed(this.setting, ALLY_FACTION, o.def.faction) || Math.abs(o.y - c.y) > 3) continue;
+      if (GIVEN_UP.has(o.state) || Math.abs(o.y - c.y) > 3) continue;
       if (Math.hypot(o.x - hero.x, o.z - hero.z) > JOIN) continue;
-      const fights = o.state === 'fight' || (o.state === 'brawl' && !!o.prey && this.isAlly(o.prey.c)) || o === aim;
+      // (Whatever goes at the hero or at one of them is fought, of any kind: a spider or a boar no less than a bandit. The
+      // one the hero goes for is fought only if it is of a kind their side is against: they do not set on a deer.)
+      const fights = o.state === 'fight' || (o.state === 'brawl' && !!o.prey && this.isAlly(o.prey.c)) || (o === aim && opposed(this.setting, ALLY_FACTION, o.def.faction));
       if (!fights) continue;
       const d = Math.hypot(o.x - c.x, o.z - c.z);
       if (d < near) { near = d; best = { c: o, den }; }
