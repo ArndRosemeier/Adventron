@@ -199,6 +199,7 @@ const done = new Set();
 for (let round = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
+  { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
   phase(`to-${round}`); log('GOING to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
   await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);
