@@ -113,5 +113,5 @@ Started 2026-12-02 for the first minutes of play: raids and captives (src/people
 ## Open questions carried
 
 - The player's own death: respawn as in MasterWorld (phase 0 keeps MasterWorld's wake at half health at the start), or something with more weight now that NPC death is permanent. To settle before phase 4.
-- How NPCs judge and describe strength in words without naming mechanics. To settle in phase 3.
+- How NPCs judge and describe strength in words without naming mechanics. Settled 2026-12-03: telling of a camp, they size it up for the hero as they see them (camp level and size against the hero's), in three moments: a few they could see off (`foesFew`), too many for one (`foesMany`), keep away (`foesDeadly`).
 - Actors clips for motion matching (starts, stops, pivots, turns in place): to ask for at the start of phase 2.

@@ -440,6 +440,13 @@ export class Society implements World {
     return null;
   }
 
+  /** The camp at `place` (`at:x,z`, as `camp_at` names it), if it is one of the land's camps near (world/wilds.ts). */
+  campAt(place: string): Wild | null {
+    const p = /^at:(-?[\d.]+),(-?[\d.]+)$/.exec(place);
+    if (!p || !this.world.camps) return null;
+    return this.world.camps(Number(p[1]), Number(p[2]), 1).find((c) => c.place === place) ?? null;
+  }
+
   /** The game day (for a stall's stock: people/stalls.ts). */
   get day(): number { return dayOf(this.time); }
 

@@ -73,6 +73,9 @@ const warm: Lines = {
   townIs: ['This is {place}, love. Our {thing}, and glad to have you in it.', 'You\'re in {place}. Not grand, but kind.'],
   noWork: ['Work? Not that I know of. Ask {who} at {place}. All the talk goes through there.', 'I\'ve nothing, love, but {who} at {place} hears of everything.'],
   showWares: ['Have a look, love. Take your time.', 'Here, see what you like.'],
+  foesFew: ['Only a few of them, mind. Someone like you could send them packing.'],
+  foesMany: ['Too many for one, love. Take a friend along, won\'t you?'],
+  foesDeadly: ['Don\'t you go near them, love. They\'d kill you, and I\'d never forgive myself.'],
 };
 
 /** Shy: few words, polite, keeps to themselves. */
@@ -138,6 +141,9 @@ const shy: Lines = {
   townIs: ['{place}.', 'It\'s {place}. A {thing}.'],
   noWork: ['I don\'t know of any. Maybe {who}, at {place}?', 'Ask {who}. At {place}. Sorry.'],
   showWares: ['Um. This is what I have.', 'H-have a look.'],
+  foesFew: ['There aren\'t... there aren\'t many of them. You could manage, I think.'],
+  foesMany: ['There are a lot of them. Please don\'t go alone.'],
+  foesDeadly: ['Please don\'t go there. They\'d... they\'d kill you.'],
 };
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
@@ -203,6 +209,9 @@ const calm: Lines = {
   townIs: ['This is {place}. A quiet {thing}, mostly.', '{place}, traveller. You\'re welcome in it.'],
   noWork: ['None I know of. {who} at {place} would hear before I would.', 'Ask {who}, at {place}. Word of work goes there first.'],
   showWares: ['Here is what I have. Look as long as you like.', 'Have a look.'],
+  foesFew: ['There are few of them. You could see them off, I\'d judge.'],
+  foesMany: ['Too many for one, I\'d say. Find someone to go with you.'],
+  foesDeadly: ['Keep away from there. They\'re more than you could stand against.'],
 };
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
@@ -268,6 +277,9 @@ const brash: Lines = {
   townIs: ['This is {place}! Best {thing} on the coast, whatever they tell you.', '{place}. Didn\'t you look where you were going?'],
   noWork: ['Work? Ask {who} at {place}. I\'m not hiring.', 'Not from me. Go and bother {who} at {place}.'],
   showWares: ['Best you\'ll find anywhere. Look, then!', 'Go on, look. Then pay.'],
+  foesFew: ['A handful of them. You\'d sweep them off before breakfast.'],
+  foesMany: ['Too many for one, even a big lump like you. Take a mate.'],
+  foesDeadly: ['Go there and you\'re dead. I\'d not bet a penny on you.'],
 };
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
@@ -333,6 +345,9 @@ const fretful: Lines = {
   townIs: ['This is {place}. Didn\'t you know? Are you lost?', '{place}. Just a {thing}. Nothing ever happens. Touch wood.'],
   noWork: ['Work? Oh, I wouldn\'t know. Ask {who} at {place}, perhaps?', 'I don\'t know of any. {who} might, at {place}.'],
   showWares: ['Oh! Yes, have a look. Careful, please.', 'Here, look. Is it all right?'],
+  foesFew: ['Not many, they say. But do be careful, won\'t you?'],
+  foesMany: ['Oh, there are so many of them! Don\'t go alone, please don\'t.'],
+  foesDeadly: ['Don\'t go! They\'d kill you, I know they would!'],
 };
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
@@ -398,6 +413,9 @@ const gruff: Lines = {
   townIs: ['{place}.', '{place}. A {thing}. That\'s all.'],
   noWork: ['Ask {who}. At {place}.', 'Not from me. Try {who}, at {place}.'],
   showWares: ['Look, then.', 'There. Take it or leave it.'],
+  foesFew: ['Few of them. You\'d do.'],
+  foesMany: ['Too many for one. Take someone.'],
+  foesDeadly: ['Stay away. They\'d have your hide.'],
 };
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
@@ -463,6 +481,9 @@ const merry: Lines = {
   townIs: ['This is {place}! Finest {thing} you\'ll ever see.', 'You\'re in {place}, friend! Welcome!'],
   noWork: ['Work? Ha! Ask {who} at {place}. They hear everything.', 'Try {who} at {place}. Tell them I sent you!'],
   showWares: ['Feast your eyes, friend!', 'Have a look! Bargains, all of it!'],
+  foesFew: ['Just a few scrawny ones! You\'ll have them running in no time!'],
+  foesMany: ['Ooh, there\'s a crowd of them. Bring a friend, make it a party!'],
+  foesDeadly: ['Not that lot. Not even with a song. You\'d not come back.'],
 };
 
 /** The moments' lines by temperament. */
@@ -480,6 +501,9 @@ export const talk: TalkDef = {
     { id: 'afraid-felt', say: 'afraid', when: [{ key: 'cue', is: 'tick' }, { key: 'feeling', is: 'fear' }, { key: 'feelingStrength', min: 0.4 }], weight: 5, again: 15 },
     { id: 'relief', say: 'relief', when: [{ key: 'cue', is: 'tick' }, { key: 'feeling', is: 'relief' }, { key: 'feelingStrength', min: 0.3 }], weight: 4, again: 120 },
     { id: 'worried', say: 'worried', when: [{ key: 'cue', is: 'tick' }, { key: 'worriedFor', set: true }], weight: 4, again: 60, chance: 0.6 },
+    // Held by raiders: afraid, whoever passes (never a stranger's welcome).
+    { id: 'held', say: 'notYet', when: [{ key: 'cue', is: ['pass', 'greet'] }, { key: 'danger', is: true }, { key: 'activity', is: 'held' }], weight: 7, again: 20, chance: 1 },
+    { id: 'held-clear', say: 'relief', when: [{ key: 'cue', is: ['pass', 'greet'] }, { key: 'danger', is: false }, { key: 'activity', is: 'held' }], weight: 7, again: 60, chance: 1 },
     // Greetings: someone known or a stranger stopped them.
     { id: 'greet-stranger', say: 'greetStranger', when: [{ key: 'cue', is: 'greet' }, { key: 'nearKnown', is: false }], weight: 2 },
     { id: 'greet', say: 'greet', when: [{ key: 'cue', is: 'greet' }, { key: 'nearKnown', is: true }], weight: 2 },

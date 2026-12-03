@@ -4,6 +4,7 @@
  * overheard of the town's news, the notices read on a board, and what the hero gave their word to. Plain data, kept in
  * the save (app/gameSave.ts), so it is tested without a browser.
  */
+import { cap } from './words';
 
 export const JOURNAL_KINDS = ['promised', 'heard', 'read', 'met'] as const;
 export type JournalKind = (typeof JOURNAL_KINDS)[number];
@@ -18,6 +19,20 @@ export interface JournalEntry {
   readonly text: string;
   /** The game minute it was written. */
   readonly t: number;
+  /** For `heard`: the camps it told of, marked on the hero's map (world x, z, and the mark's words). */
+  readonly marks?: readonly JournalMark[];
+}
+
+/** A camp told of, as the map names it: who keeps there, and whom they took if that is why it was told. */
+export function campLabel(m: { readonly what: string; readonly took?: string }): string {
+  return m.took ? `${cap(m.what)} (${m.took} taken)` : cap(m.what);
+}
+
+/** A place marked on the map from what was heard. */
+export interface JournalMark {
+  readonly x: number;
+  readonly z: number;
+  readonly label: string;
 }
 
 export interface JournalSave {
@@ -67,11 +82,18 @@ export class Journal {
     return this.list.filter((e) => e.kind === kind).reverse();
   }
 
+  /** The places marked from what was heard, one per place (the latest words for it). */
+  get places(): JournalMark[] {
+    const at = new Map<string, JournalMark>();
+    for (const e of this.list) for (const m of e.marks ?? []) at.set(`${Math.round(m.x)},${Math.round(m.z)}`, m);
+    return [...at.values()];
+  }
+
   /** The journal was opened: everything in it has been seen. */
   read(): void { this.seen = this.list.length; }
 
   asSaved(): JournalSave {
-    return { entries: this.list.map((e) => ({ ...e })), seen: this.seen };
+    return { entries: this.list.map((e) => ({ ...e, ...(e.marks ? { marks: e.marks.map((m) => ({ ...m })) } : {}) })), seen: this.seen };
   }
 }
 
@@ -79,7 +101,8 @@ function isEntry(e: unknown): e is JournalEntry {
   if (!e || typeof e !== 'object') return false;
   const o = e as Record<string, unknown>;
   return (JOURNAL_KINDS as readonly unknown[]).includes(o.kind) && typeof o.text === 'string' && typeof o.t === 'number'
-    && (o.who === undefined || typeof o.who === 'string') && (o.about === undefined || typeof o.about === 'string');
+    && (o.who === undefined || typeof o.who === 'string') && (o.about === undefined || typeof o.about === 'string')
+    && (o.marks === undefined || (Array.isArray(o.marks) && o.marks.every((m) => m && typeof m.x === 'number' && typeof m.z === 'number' && typeof m.label === 'string')));
 }
 
 const PARTS: readonly [number, string][] = [[5, 'night'], [12, 'morning'], [14, 'midday'], [18, 'afternoon'], [22, 'evening'], [24, 'night']];

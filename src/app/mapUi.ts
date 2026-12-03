@@ -44,14 +44,15 @@ export interface MapRoad {
 
 /**
  * A place on the map: `home` is where people one can meet live and work (drawn in red ink, its name in italics, and
- * a stud on the minimap's rim when it lies beyond it); `place` a house everyone knows (a small shield of brown ink).
+ * a stud on the minimap's rim when it lies beyond it); `place` a house everyone knows (a small shield of brown ink);
+ * `heard` where foes keep, as the hero was told (two crossed strokes of red ink).
  */
 export interface MapSign {
   readonly id: string;
   readonly x: number;
   readonly z: number;
   readonly label: string;
-  readonly kind: 'home' | 'place';
+  readonly kind: 'home' | 'place' | 'heard';
   /** Which names are written first where they crowd (0 first; none: after all ranked). */
   readonly rank?: number;
 }
@@ -266,6 +267,14 @@ export class MapUi extends KeyWindow {
         marks.push([x, z, dot]);
         continue;
       }
+      if (sg.kind === 'heard') {
+        // Two crossed strokes of red ink: foes keep here, as the hero was told.
+        const c = k * 1.1;
+        g.strokeStyle = '#8c1c12'; g.lineWidth = Math.max(2, k * 0.45); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x - c, z - c); g.lineTo(x + c, z + c); g.moveTo(x + c, z - c); g.lineTo(x - c, z + c); g.stroke();
+        marks.push([x, z, c]);
+        continue;
+      }
       // A small shield of brown ink.
       g.fillStyle = '#5a3a24';
       g.beginPath(); g.moveTo(x - k, z - k); g.lineTo(x + k, z - k); g.lineTo(x + k, z); g.quadraticCurveTo(x + k, z + k, x, z + k * 1.5); g.quadraticCurveTo(x - k, z + k, x - k, z); g.closePath(); g.fill();
@@ -277,7 +286,7 @@ export class MapUi extends KeyWindow {
       const order = (a: (typeof shown)[number], b: (typeof shown)[number]) => (a.sg.rank ?? 9) - (b.sg.rank ?? 9)
         || (a.sg.kind === 'home' ? 0 : 1) - (b.sg.kind === 'home' ? 0 : 1)
         || Math.hypot(a.x - size / 2, a.z - size / 2) - Math.hypot(b.x - size / 2, b.z - size / 2);
-      const named = shown.filter((s) => s.sg.kind === 'home' || zoom >= NAMES_FROM || (s.sg.rank ?? 9) === 0).sort(order);
+      const named = shown.filter((s) => s.sg.kind !== 'place' || zoom >= NAMES_FROM || (s.sg.rank ?? 9) === 0).sort(order);
       const asks: LabelAsk[] = named.map(({ sg, x, z }) => {
         const home = sg.kind === 'home';
         g.font = home ? homeFont : placeFont;
@@ -285,9 +294,9 @@ export class MapUi extends KeyWindow {
       });
       g.textAlign = 'left';
       for (const p of placeLabels(asks, marks, size)) {
-        const home = named[p.ask].sg.kind === 'home';
+        const kind = named[p.ask].sg.kind, home = kind === 'home';
         g.font = home ? homeFont : placeFont;
-        g.fillStyle = home ? '#7a1e16' : INK;
+        g.fillStyle = home ? '#7a1e16' : kind === 'heard' ? '#8c1c12' : INK;
         // A pale halo under the ink, so a name stays readable over roads and roofs.
         g.lineWidth = 3 * Math.max(1, u); g.strokeStyle = '#e6d6b0cc';
         g.strokeText(p.text, p.x, p.y);

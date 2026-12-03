@@ -25,6 +25,7 @@ import { settlementName } from '../../world/naming';
 import { homeBuilding } from '../../world/places';
 import { placeKinds } from '../cast';
 import { polyCentroid } from '@futuremagic/settlement';
+import type { Wild } from '../../world/wilds';
 
 /** A line the hero heard is said again in their hearing only after this many game minutes, if another will do. */
 const HEARD_AGAIN = 6 * 60;
@@ -56,7 +57,20 @@ export interface Said {
   readonly coins?: number;
   /** It tells the hero something they asked after (where someone is, a claim with something in it): worth writing down. */
   readonly told?: boolean;
+  /** Where foes keep that it told of: for the hero's map. */
+  readonly marks?: readonly TalkMark[];
 }
+
+/** A camp told of to the hero (world x, z): what keeps there (plural, "bandits"), and whom they took, if that is why it was told. */
+export interface TalkMark {
+  readonly x: number;
+  readonly z: number;
+  readonly what: string;
+  readonly took?: string;
+}
+
+/** How much more a camp of each size holds than its level says (a few round a fire, a hold, a war camp). */
+const SIZE_RISK = { small: 0, middle: 1, big: 2 } as const;
 
 /**
  * What the hero can have of those who keep a trade for travellers (the game's side, src/game/upkeep.ts): a room at an
@@ -99,6 +113,8 @@ export class Talks {
   private now = 0;
   /** Where the hero stands (world x, z), when the game says: whether lines to them may say "come in". */
   heroAt?: () => { readonly x: number; readonly z: number };
+  /** How seasoned the hero looks (their level, as the game knows it): what they would make of a camp for them. */
+  heroLevel?: () => number;
   /** What the hero has heard lately (line as written, game minute): another line is said in its place where there is one. */
   private readonly heard = new Map<string, number>();
   /** The line as written that each text said came from. */
@@ -607,7 +623,7 @@ export class HeroTalk {
    * Asked whether there is trouble about: what they know that touches them, in their own order. Someone taken (the
    * nearest to them first: their own house, a friend), then where foes keep nearest their own door. Null: nothing.
    */
-  private troubleNear(t: number): string | null {
+  private troubleNear(t: number): { text: string; marks: TalkMark[] } | null {
     const s = this.talks.society, c = s.community, sp = this.talks.speaking, r = s.residents.get(this.person);
     if (!r) return null;
     const held = (b: { atom: { polarity?: boolean }; confidence: number }) => b.atom.polarity !== false && b.confidence >= 0.5;
@@ -615,11 +631,47 @@ export class HeroTalk {
       .map((b) => ({ b, care: (c.relation(this.person, String(b.atom.args.who), t)?.familiarity ?? 0) + (s.residents.get(String(b.atom.args.who))?.home.household === r.home.household ? 1 : 0) }))
       .sort((a, b) => b.care - a.care || b.b.aboutTime - a.b.aboutTime)[0]?.b;
     const home = 'building' in r.home ? s.placeOf(`home:${r.home.building.id}`) : s.whereabouts(this.person, t);
-    const camp = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
-      .map((b) => ({ b, off: (() => { const p = s.placeOf(String(b.atom.args.place)); return Math.hypot(p.x - home.x, p.z - home.z); })() }))
-      .sort((a, b) => a.off - b.off || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
+    // The camp they name: one of the takers' kind if someone was taken (where to look for them), else the nearest.
+    const by = taken ? String(taken.atom.args.by) : null;
+    const camps = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
+      .map((b) => ({ b, takers: by !== null && String(b.atom.args.foe) === by ? 0 : 1, off: (() => { const p = s.placeOf(String(b.atom.args.place)); return Math.hypot(p.x - home.x, p.z - home.z); })() }))
+      .sort((a, b) => a.takers - b.takers || a.off - b.off || (a.b.key < b.b.key ? -1 : 1));
+    const camp = camps[0]?.b;
     const parts = [taken, camp].filter((x): x is NonNullable<typeof x> => !!x).map((b) => sentence(sp.claim(b.atom, this.person)));
-    return parts.length ? parts.join(' ') : null;
+    if (!parts.length) return null;
+    const marks: TalkMark[] = [];
+    if (camp) {
+      const wild = s.campAt(String(camp.atom.args.place)), foe = sp.name(String(camp.atom.args.foe));
+      if (wild) {
+        marks.push({ x: wild.x, z: wild.z, what: foe, ...(taken && camps[0].takers === 0 ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
+        const size = this.sizeUp(wild, foe);
+        if (size) parts.push(size);
+      }
+    }
+    return { text: parts.join(' '), marks };
+  }
+
+  /** What they make of a camp for the hero, as they see them: a few they could see off, too many for one, or death. */
+  private sizeUp(camp: Wild, foe: string): string | null {
+    const level = this.talks.heroLevel?.();
+    if (level === undefined) return null;
+    const risk = camp.level - level + SIZE_RISK[camp.size ?? 'small'];
+    return this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
+  }
+
+  /** Camps that `plan`'s answer names (camp_at), for the hero's map, each with what they make of it. */
+  private campsIn(results: readonly { primary?: { atom?: { predicate?: string; args?: Record<string, unknown> } } }[]): { marks: TalkMark[]; size: string | null } {
+    const marks: TalkMark[] = [];
+    let size: string | null = null;
+    for (const g of results.slice(0, 2)) {
+      const a = g.primary?.atom;
+      if (a?.predicate !== 'camp_at') continue;
+      const wild = this.talks.society.campAt(String(a.args?.place)), foe = this.talks.speaking.name(String(a.args?.foe));
+      if (!wild) continue;
+      marks.push({ x: wild.x, z: wild.z, what: foe });
+      size ??= this.sizeUp(wild, foe);
+    }
+    return { marks, size };
   }
 
   /** The hero offers help or tries to hold them back (`Topic.deed`): done in the world, and they answer to it. */
@@ -713,7 +765,7 @@ export class HeroTalk {
       const moment: SayWhen = where?.moment ?? 'dontKnow';
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', who, place: where?.place, avoid: who }), moment, ...(where?.place ? { told: true } : {}) };
     }
-    let text: string, led = false;
+    let text: string, led = false, marks: TalkMark[] = [];
     try {
       let plan = this.session.core.respond(this.person, { ...structuredClone(act), speaker: 'hero' });
       // Foes about: none seen lately, then where they are known to keep.
@@ -723,13 +775,14 @@ export class HeroTalk {
       }
       text = answer(this.talks.speaking, plan as never, this.person, 'hero');
       this.lastWasClaim = ['ask', 'verify', 'opinion'].includes(String(plan.function)) && plan.results.length > 0;
+      if (this.lastWasClaim) { const camps = this.campsIn(plan.results as never); marks = camps.marks; if (camps.size) text = `${text} ${camps.size}`; }
       // Trouble about, in general: what weighs on them most (someone taken), and the foes nearest their own door.
       if (act.function === 'ask' && q?.predicate === 'foes_at' && typeof q.args?.foe !== 'string') {
         const mine = this.troubleNear(t);
-        if (mine) { text = mine; this.lastWasClaim = false; }
+        if (mine) { text = mine.text; marks = mine.marks; this.lastWasClaim = false; led = true; }
       }
       // Asked what they have no word of: whom they would send the hero to, if anyone they know has it.
-      if (act.function === 'ask' && q?.predicate && !plan.results.length) {
+      if (act.function === 'ask' && q?.predicate && !plan.results.length && !led) {
         const lead = this.talks.leadFor(this.person, q.predicate === 'foes_at' ? 'camp_at' : q.predicate, q.args ?? {}, t);
         if (lead) {
           const who = this.talks.speaking.name(lead), found = this.talks.whereIs(this.person, lead, t), r = this.talks.society.residents.get(lead);
@@ -746,6 +799,6 @@ export class HeroTalk {
       this.lastWasClaim = false;
     }
     if (ends) this.ended = true;
-    return { speaker: this.person, to: 'hero', text: sentence(text), ...(this.lastWasClaim || led ? { told: true } : {}) };
+    return { speaker: this.person, to: 'hero', text: sentence(text), ...(this.lastWasClaim || led ? { told: true } : {}), ...(marks.length ? { marks } : {}) };
   }
 }

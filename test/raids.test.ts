@@ -47,8 +47,16 @@ test('one taken in the days before the game is held still, their house and the i
   }
   const keeper = [...s.residents.values()].find((r) => r.def.tags.includes('innkeeper'))!.def.id;
   assert.ok(s.community.beliefs(keeper, { predicate: 'taken', args: { who } }, 9 * 60).length, 'the innkeeper heard');
-  // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
+  // Asked about trouble, their house says who was taken and marks a camp of the takers' kind for the hero's map.
   const talks = new Talks(s, classic.talk!, 5);
+  talks.heroLevel = () => 1;
+  const kin = talks.withHero(house[0], 9 * 60);
+  kin.open(9 * 60);
+  const told = kin.choose({ label: 'Any trouble about?', act: { function: 'ask', query: { predicate: 'foes_at', args: { foe: { $var: 'foe' }, place: { $var: 'place' } } } } as never }, 9 * 60 + 0.1);
+  const mark = told.marks?.[0];
+  assert.ok(told.told && mark?.took, `a lead to the takers: "${told.text}"`);
+  assert.equal(mark!.what, talks.speaking.name(c.by), 'a camp of those who took them');
+  // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
   const h = talks.withHero(who, 9 * 60);
   assert.equal(h.open(9 * 60).moment, 'heldPlea');
   const [free] = h.topics(9 * 60);

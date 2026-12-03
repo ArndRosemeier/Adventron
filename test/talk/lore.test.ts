@@ -58,3 +58,22 @@ test('one with no word of a camp sends the hero to someone they know who has it'
   }
   assert.ok(led > 0, 'someone was sent on');
 });
+
+test('told of a camp, the hero gets its place for the map and a word on how many there are for one like them', () => {
+  const id = [...s.residents.keys()].find((x) => s.community.beliefs(x, { predicate: 'camp_at' }, t).length && !s.isVisitor(x) && !s.captive(x))!;
+  const lines = (m: 'foesFew' | 'foesMany' | 'foesDeadly') => Object.values(classic.talk!.lines).flatMap((l) => l[m] ?? []);
+  const sizeUp = (level: number) => {
+    const ts = new Talks(s, classic.talk!, 5);
+    ts.heroLevel = () => level;
+    const h = ts.withHero(id, t);
+    h.open(t);
+    return h.choose(foes, t + 0.1);
+  };
+  const fresh = sizeUp(1), seasoned = sizeUp(20);
+  assert.ok(fresh.told, 'written in the journal');
+  assert.ok(fresh.marks?.length, `a camp to mark: "${fresh.text}"`);
+  const m = fresh.marks![0];
+  assert.ok(camps(m.x, m.z, 1).length, 'at a camp of the land');
+  assert.ok(lines('foesDeadly').some((l) => seasoned.text.includes(l.split('{')[0])) === false, 'a seasoned hero is not warned off');
+  assert.ok(lines('foesFew').some((l) => seasoned.text.includes(l.split('{')[0])), `a seasoned hero hears they are few: "${seasoned.text}"`);
+});

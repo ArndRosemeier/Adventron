@@ -109,6 +109,7 @@
 #compass .letters text { transform-box: fill-box; transform-origin: center; transform: rotate(var(--up, 0deg)); }
 #compass .studs { position: absolute; left: 50%; top: 50%; }
 #compass .stud { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #ff9a7a 45%, #c0391b); box-shadow: 0 0 6px #ff7a50; }
+#compass .stud.heard { border-radius: 1px; background: radial-gradient(circle at 40% 35%, #ffd0c0, #b02a1a 55%, #5a100a); box-shadow: 0 0 5px #b02a1a; }
 #compass .stud.new { animation: stud-in 1.2s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 /* The places the hero has noticed (D66): ward-light studs that pulse slowly, brass-cored, flaring as they light up. */
 #compass .stud.noticed { left: -4px; top: -4px; width: 8px; height: 8px; background: radial-gradient(circle at 40% 35%, #fff, var(--ward) 45%, #1d6f8a); box-shadow: 0 0 7px var(--ward); }

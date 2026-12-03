@@ -124,7 +124,7 @@ import type { Title } from './app/title/title';
 import { PEOPLES } from './app/title/lines';
 import { ROOM_DAY } from './render/sky';
 import { mover } from './render/moverShadow';
-import { Journal } from './game/journal';
+import { Journal, campLabel } from './game/journal';
 import { JournalBook } from './app/journalBook';
 import { KeyStrip } from './app/keyStrip';
 import { foundNear } from './app/nearby';
@@ -583,6 +583,7 @@ export async function start(b: Boot): Promise<void> {
       guarded: (x, z) => campLand.foesNear(x, z, GUARDED),
       // A house repaying the hero with coin: into the purse, with the coins' sound and a note of how much.
       given: (coins, from) => { character.coins += coins; fightCue({ kind: 'paid', coins }); notes.say(`${from} gave you ${coinText(coins)}.`, 4); },
+      heroLevel: () => character.level,
     }) : null;
     // The journal (J): what the hero comes to know, kept with the game.
     const journal = new Journal(resume?.journal);
@@ -602,7 +603,7 @@ export async function start(b: Boot): Promise<void> {
     if (voices) voices.noted = (n) => {
       const def = nameOfPerson(n.who), who = def?.name ?? n.who, t = Math.round(hours() * 60);
       if (n.kind === 'met') noteDown({ kind: 'met', who, ...(def?.known ? { about: cap(def.known) } : {}), text: metWhere(), t });
-      else if (n.kind === 'heard') noteDown({ kind: 'heard', who, text: n.text, ...(n.asked ? { about: n.asked } : {}), t });
+      else if (n.kind === 'heard') noteDown({ kind: 'heard', who, text: n.text, ...(n.asked ? { about: n.asked } : {}), ...(n.marks ? { marks: n.marks.map((m) => ({ x: m.x, z: m.z, label: campLabel(m) })) } : {}), t });
       else noteDown({ kind: 'promised', who, about: n.said, text: n.text, t });
     };
     // The talk's view sees both talkers past what hides one from sight, as the words do.
@@ -820,7 +821,8 @@ export async function start(b: Boot): Promise<void> {
       water: (x, z) => terrain.ground.swimDepth(x, z),
       woods: woodsOf(terrain),
       heroAt: () => ({ x: player.walker.pos.x, z: player.walker.pos.z, yaw: player.walker.yaw }),
-      signs: () => places,
+      // The houses everyone knows, and the camps the hero was told of.
+      signs: () => [...places, ...journal.places.map((m, i) => ({ id: `heard:${i}`, x: m.x, z: m.z, label: m.label, kind: 'heard' as const }))],
       roadLines: () => terrain.roads.roads,
       bridges: () => terrain.bridges.list,
     });
@@ -847,9 +849,10 @@ export async function start(b: Boot): Promise<void> {
       if (line) notes.say(line, 3.5);
     });
     // The minimap: the land round the hero on the map's own parchment, turning with the camera; the homes of the
-    // people one can meet ride its rim as studs while they lie beyond it.
+    // people one can meet, and the camps the hero was told of, ride its rim as studs while they lie beyond it.
     const minimap = new Minimap((c, x, z, across) => map.paintAround(c, x, z, across));
-    const studs = places.filter((p) => p.kind === 'home');
+    const homes = places.filter((p) => p.kind === 'home');
+    let studs: { id: string; x: number; z: number }[] = homes, studsFor = -1;
     const skyGlyph = (): SkyGlyph => {
       const w = wx.shown;
       return w.rain > 0.1 ? (w.snow > 0.5 ? 'snow' : 'rain') : w.cover > 0.6 ? 'cloud' : 'clear';
@@ -940,7 +943,7 @@ export async function start(b: Boot): Promise<void> {
       game: {
         peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
         player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people, farmAnimals, stock, henView, nameTags,
-        get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; }, get voices() { return voices; },
+        journal, get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; }, get voices() { return voices; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
         get undrawn() { return campLand.warming ? [`${campLand.warming} camps`] : []; },
@@ -1084,6 +1087,7 @@ export async function start(b: Boot): Promise<void> {
       part('minimap');
       if (minimap.showWhile(!title?.holding && !!window.__mwReady)) {
         const look = player.flying ? player.fly.yaw : player.heroCam.yaw;
+        if (studsFor !== journal.entries.length) { studsFor = journal.entries.length; studs = [...homes, ...journal.places.map((m) => ({ id: `heard:${Math.round(m.x)},${Math.round(m.z)}`, x: m.x, z: m.z }))]; }
         minimap.read({ x: w.pos.x, z: w.pos.z, look, yaw: w.yaw, hour: view.sky.hour, sky: skyGlyph(), marks: studs });
       }
       part('notes+rest+bar');

@@ -8,7 +8,7 @@
 import type { TalkDef } from '../setting/contract';
 import type { Residents } from './residents';
 import type { Society } from '../people/society';
-import { Talks, type Among, type Dealings, type HeroTalk, type Said, type Topic } from '../people/talk/talks';
+import { Talks, type Among, type Dealings, type HeroTalk, type Said, type TalkMark, type Topic } from '../people/talk/talks';
 import type { Speech } from './speech';
 import { solidBetween } from './sight';
 import type { LocalChat } from './chat';
@@ -46,7 +46,7 @@ const PACE = { slow: 1.25, even: 1, quick: 0.85 } as const;
  */
 export type VoiceNote =
   | { readonly kind: 'met'; readonly who: string }
-  | { readonly kind: 'heard'; readonly who: string; readonly text: string; readonly asked?: string }
+  | { readonly kind: 'heard'; readonly who: string; readonly text: string; readonly asked?: string; readonly marks?: readonly TalkMark[] }
   | { readonly kind: 'promised'; readonly who: string; readonly text: string; readonly said: string };
 
 export class Voices {
@@ -84,8 +84,8 @@ export class Voices {
     private readonly heroWhere: () => { x: number; y: number; z: number },
     /** The camera holds a talk's view of `who`, at `at`, past `others` (on), or trails the hero again (off). */
     private readonly frame: (on: boolean, at?: { x: number; z: number }, others?: readonly { x: number; z: number }[], who?: string) => void = () => {},
-    /** The world round a talk: foes still about (x, z), and coins handed to the hero. */
-    private readonly around: { readonly guarded?: (x: number, z: number) => boolean; readonly given?: (coins: number, from: string) => void } = {},
+    /** The world round a talk: foes still about (x, z), coins handed to the hero, and how seasoned the hero looks. */
+    private readonly around: { readonly guarded?: (x: number, z: number) => boolean; readonly given?: (coins: number, from: string) => void; readonly heroLevel?: () => number } = {},
   ) {
     speech.hero = heroWhere;
   }
@@ -105,6 +105,7 @@ export class Voices {
       this.society = s;
       this.talks = new Talks(s, this.talk, this.seed);
       this.talks.heroAt = () => this.heroAt;
+      if (this.around.heroLevel) this.talks.heroLevel = this.around.heroLevel;
       this.exchangesSeen = this.now;
       this.gathering = null;
       this.endTalk(false);
@@ -305,7 +306,7 @@ export class Voices {
   private answered(h: HeroTalk, said: Said, asked: string, deed?: Topic['deed']): void {
     this.show(said);
     if (deed && (deed.kind === 'help' || deed.kind === 'dissuade' || deed.kind === 'join')) this.noted?.({ kind: 'promised', who: h.person, said: asked, text: said.text });
-    else if (said.told) this.noted?.({ kind: 'heard', who: h.person, text: said.text, asked });
+    else if (said.told) this.noted?.({ kind: 'heard', who: h.person, text: said.text, asked, ...(said.marks?.length ? { marks: said.marks } : {}) });
     // (Asked in so many words to buy or sell, one keeping their stall opens its counter.)
     if (h.tradeAsked) { h.tradeAsked = false; this.openCounter(h.person); }
     if (h.ended) this.endTalk(false); else this.offerTopics();

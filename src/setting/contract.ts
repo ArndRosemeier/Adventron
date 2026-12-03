@@ -1619,7 +1619,7 @@ export interface InhabitantDef {
  * name, {thing} what they are), `townIs` (this is {place}, a {thing}), `noWork` (no work they know of: ask {who} at {place}), `showWares` (asked to deal: look at what they have). Going out with the hero (plan 4c): `joinYes` and `joinNo` (asked to come
  * along), `parted` (told they may go their own way), and leaving of their own accord: `leaveHurt` (a wound), `leaveHome`
  * (trouble at home), `leaveNight` (the day is done); `nursing` (to the hero, come to in their house after they found
- * them fallen and brought them in); `askHelp` (gone up to the hero to ask for help: {who} taken, {foe} by whom). Held by raiders (plan 5a): `heldPlea` (to the hero come to them: {foe} their takers), `notYet` (the takers still about), `freedThanks` (got out); `repay` (thanking the hero who freed {who} of their house, with coin).
+ * them fallen and brought them in); `askHelp` (gone up to the hero to ask for help: {who} taken, {foe} by whom). Held by raiders (plan 5a): `heldPlea` (to the hero come to them: {foe} their takers), `notYet` (the takers still about), `freedThanks` (got out); `repay` (thanking the hero who freed {who} of their house, with coin). What they make of a camp of {foe} for the hero, as they see them (said after telling where it is): `foesFew` (a few they could see off), `foesMany` (too many for one: take company), `foesDeadly` (keep away).
  */
 export const SAY_WHEN = [
   'greet', 'greetStranger', 'wellGood', 'wellLow', 'askBack', 'farewell', 'thanked', 'dontKnow', 'notFollowing', 'sawIt', 'toldBy', 'heard', 'musing', 'agree', 'talkOf', 'askWhy', 'askSource',
@@ -1628,6 +1628,7 @@ export const SAY_WHEN = [
   'joinYes', 'joinNo', 'parted', 'leaveHurt', 'leaveHome', 'leaveNight', 'nursing', 'askHelp', 'seesThem', 'sawThem', 'guessThem', 'pointTo',
   'pointWay', 'pointNear', 'pointHere', 'noPlace', 'whoIAm', 'townIs', 'noWork', 'showWares',
   'heldPlea', 'notYet', 'freedThanks', 'repay',
+  'foesFew', 'foesMany', 'foesDeadly',
 ] as const;
 export type SayWhen = (typeof SAY_WHEN)[number];
 

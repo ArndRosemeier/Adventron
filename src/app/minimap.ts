@@ -154,7 +154,7 @@ export class Minimap {
       const was = new Map(this.studAt);
       this.studAt.clear();
       this.studs.replaceChildren(...r.marks.map((m) => {
-        const s = was.get(m.id) ?? { el: el('i', { className: this.primed ? 'stud new' : 'stud' }), deg: NaN };
+        const s = was.get(m.id) ?? { el: el('i', { className: `stud${m.id.startsWith('heard:') ? ' heard' : ''}${this.primed ? ' new' : ''}` }), deg: NaN };
         this.studAt.set(m.id, s);
         return s.el;
       }));
