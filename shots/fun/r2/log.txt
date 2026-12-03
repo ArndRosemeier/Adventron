@@ -1,0 +1,316 @@
+[0.5] == PHASE title
+[26.2] == PHASE playing
+[29.8] SHOT 001-first-look.jpg {"x":150.5,"z":8515.6,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[30.0] WORLD {"held":[{"who":"town:start/50/0","name":"Hild","x":-601.09,"z":8030.43,"d":894.5656214999595,"by":"bandit"},{"who":"col","name":"Col","x":-842.01,"z":8201.8,"d":1040.9205928730462,"by":"bandit"}]}
+[32.2] CHAT Seren: Good, thanks. Hands busy, head clear.
+[35.8] CHAT Marian: There's the temple, I suppose.
+[40.1] SHOT 002-standing.jpg {"x":150.5,"z":8515.6,"hour":7.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[40.3] CHAT Seren: What is it you love about it?
+[42.9] CHAT Marian: A quiet place, when the house is too loud.
+[50.1] SHOT 003-standing.jpg {"x":150.5,"z":8515.6,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[50.1] == PHASE asking
+[52.9] CHAT You: Good day.
+[52.9] CHAT Wilmot: Give me a moment, will you?
+[54.4] TALK ask1 with ? choices []
+[54.5] SHOT 004-ask1-nothing.jpg {"x":154.2,"z":8520.3,"hour":7.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[55.0] CHAT Rufus: Up, all of you! Morning's wasting!
+[57.0] CHAT Dowsabel: Ooh, who's this?
+[60.0] CHAT Seren: Hello! New here?
+[60.0] CHAT You: Good day.
+[60.0] CHAT Seren: Eh? Who are you, then?
+[61.6] TALK ask1 with town:start/18/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Gregor?","9.Where might I find Tace?","Where might I find Urien?","0.Farewell."]
+[61.7] SHOT 005-ask1-open.jpg {"x":155.9,"z":8526.2,"hour":7.87,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[61.7] PICK 3.Any trouble about? Foes, beasts?
+[62.0] CHAT You: Any trouble about? Foes, beasts?
+[62.0] CHAT Seren: Bandits took Hild. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?
+[65.1] SHOT 006-ask1-reply.jpg {"x":155.9,"z":8526.2,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[65.1] PICK 4.Has anyone been taken?
+[65.6] CHAT You: Has anyone been taken?
+[65.6] CHAT Seren: Bandits took Col.
+[68.5] SHOT 007-ask1-reply.jpg {"x":155.9,"z":8526.2,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[68.5] PICK 3.Is anyone looking for help?
+[68.6] CHAT You: Is anyone looking for help?
+[68.6] CHAT Seren: I wish I could tell you. I've not heard.
+[71.7] SHOT 008-ask1-reply.jpg {"x":155.9,"z":8526.2,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.1] CHAT You: Farewell.
+[73.1] CHAT Seren: If you see Bertram, say I asked after him.
+[73.1] CHAT Dowsabel: Good to see you.
+[74.7] TALK ask2 with ? choices []
+[74.7] SHOT 009-ask2-nothing.jpg {"x":155.9,"z":8526.2,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[75.6] CHAT Dowsabel: Well, and glad of honest work.
+[76.6] CHAT You: Good day.
+[76.6] CHAT Osyth: Looking for someone? I'll fetch them.
+[77.9] TALK ask2 with town:start/29/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Eadric?","9.Where might I find Marian?","Where might I find Muriel?","0.Farewell."]
+[78.0] SHOT 010-ask2-open.jpg {"x":154.7,"z":8523.1,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[78.0] PICK 3.Any trouble about? Foes, beasts?
+[78.1] CHAT You: Any trouble about? Foes, beasts?
+[78.1] CHAT Osyth: There are goblins out in the fields east of town. Few of them. You'd do.
+[81.3] SHOT 011-ask2-reply.jpg {"x":154.7,"z":8523.1,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[81.3] PICK 4.Has anyone been taken?
+[81.7] CHAT You: Has anyone been taken?
+[81.7] CHAT Osyth: Not my business. Muriel would know. Muriel's there. Look.
+[84.6] SHOT 012-ask2-reply.jpg {"x":154.7,"z":8523.1,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[84.6] PICK 3.Is anyone looking for help?
+[84.7] CHAT You: Is anyone looking for help?
+[84.7] CHAT Osyth: No idea. Not my business.
+[88.0] SHOT 013-ask2-reply.jpg {"x":154.7,"z":8523.1,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.8] CHAT You: Farewell.
+[89.8] CHAT Osyth: Take care of yourself.
+[89.8] CHAT Osyth: Hm.
+[89.8] CHAT Marian: Well met.
+[91.0] TALK ask3 with ? choices []
+[91.1] SHOT 014-ask3-nothing.jpg {"x":154.7,"z":8523.1,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[92.3] CHAT Elfreda: Well. There's always the house, and that's a comfort. How about yourself?
+[92.8] CHAT You: Good day.
+[92.8] CHAT Heledd: Can I help you? Are you expected?
+[94.0] TALK ask3 with town:start/44/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Yorick?","9.Where might I find Zelda?","Where might I find Petronel?","0.Farewell."]
+[94.2] SHOT 015-ask3-open.jpg {"x":156.6,"z":8522.6,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[94.2] PICK 3.Any trouble about? Foes, beasts?
+[94.3] CHAT You: Any trouble about? Foes, beasts?
+[94.3] CHAT Heledd: Bandits took Hild. There are bandits out in the fields west of town. Oh, there are so many of them! Don't go alone, please don't.
+[97.6] SHOT 016-ask3-reply.jpg {"x":156.6,"z":8522.6,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.6] PICK 4.Has anyone been taken?
+[97.8] CHAT You: Has anyone been taken?
+[97.8] CHAT Heledd: Bandits took Hild.
+[100.9] SHOT 017-ask3-reply.jpg {"x":156.6,"z":8522.6,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[101.0] PICK 3.Is anyone looking for help?
+[101.4] CHAT You: Is anyone looking for help?
+[101.4] CHAT Heledd: I don't know. Should I?
+[104.3] SHOT 018-ask3-reply.jpg {"x":156.6,"z":8522.6,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[106.9] SHOT 019-journal.jpg {"x":156.6,"z":8522.6,"hour":8.17,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.1] SHOT 020-map.jpg {"x":156.6,"z":8522.6,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.7] JOURNAL {"places":[{"x":-481.99,"z":8454.83,"label":"Bandits (Hild taken)"},{"x":512.15,"z":8450.87,"label":"Goblins"}],"heard":["Seren: Bandits took Hild. There are bandits out in the fields west of town. Too many for one, love. Take a friend along, won't you?","Seren: Bandits took Col.","Osyth: There are goblins out in the fields east of town. Few of them. You'd do.","Osyth: Not my business. Muriel would know. Muriel's there. Look.","Heledd: Bandits took Hild. There are bandits out in the fields west of town. Oh, there are so many of them! Don't go alone, please don't.","Heledd: Bandits took Hild."]}
+[109.7] == PHASE to-0
+[109.7] GOING to Goblins at {"x":512.15,"z":8450.87,"label":"Goblins"} from {"x":156.6,"z":8522.6,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[116.0] CHAT Linnet: Morning already? I've so much to do.
+[116.0] CHAT Heledd: How goes it?
+[116.0] CHAT Dowsabel: Look who it is!
+[117.0] CHAT Dowsabel: Well met! What news?
+[119.5] CHAT Jocelin: Strong as an ox! And you? Spit it out.
+[123.0] CHAT Dowsabel: Never better!
+[125.0] CHAT Jocelin: Nobody knows Malkin like I do.
+[127.0] CHAT Seren: There you are. Keeping well?
+[130.2] SHOT 021-to-camp0.jpg {"x":196.2,"z":8513.8,"hour":8.33,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[151.0] SHOT 022-to-camp0.jpg {"x":296.9,"z":8499.8,"hour":8.47,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[171.1] SHOT 023-to-camp0.jpg {"x":394.1,"z":8475.8,"hour":8.6,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[191.8] SHOT 024-to-camp0.jpg {"x":478.9,"z":8462.6,"hour":8.74,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[196.1] TRIP camp0 stopped: something came up
+[196.1] == PHASE fight-0
+[196.2] SHOT 025-fight0.jpg {"x":499.3,"z":8455,"hour":8.77,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[198.4] CHAT Harold: There. Over. As I said.
+[198.4] FIGHTLOG Your strike hit the goblin for 6.
+[198.9] FIGHTLOG The goblin hit you for 1.
+[198.9] FIGHTLOG You recovered 1.
+[199.4] FIGHTLOG The goblin hit you for 2.
+[200.4] FIGHTLOG Your strike hit the goblin for 5.
+[200.9] FIGHTLOG The goblin missed you.
+[201.5] FIGHTLOG The goblin missed you.
+[202.0] FIGHTLOG Your strike hit the goblin for 5.
+[203.0] FIGHTLOG The goblin hit you for 1.
+[203.5] FIGHTLOG The goblin missed you.
+[203.5] SHOT 026-fight0.jpg {"x":507.3,"z":8452.7,"hour":8.82,"hp":63,"max":66,"xp":0,"lvl":1,"coins":14}
+[204.0] FIGHTLOG Your heavy blow hit the goblin for 12.
+[204.0] FIGHTLOG The goblin flees.
+[206.5] FIGHTLOG Your shove hit the goblin for 1.
+[207.5] FIGHTLOG The goblin missed you.
+[208.5] FIGHTLOG Your strike hit the goblin for 3.
+[208.5] FIGHTLOG The goblin flees.
+[210.1] FIGHTLOG The goblin hit you for 3.
+[210.7] SHOT 027-fight0.jpg {"x":513.4,"z":8449.7,"hour":8.86,"hp":60,"max":66,"xp":0,"lvl":1,"coins":14}
+[210.9] NONE FIGHTING; waiting
+[211.1] FIGHTLOG Your strike hit the goblin for 4.
+[211.1] FIGHTLOG The goblin falls to you (36.7 experience).
+[211.1] FIGHTLOG The goblin flees.
+[212.0] NONE FIGHTING; waiting
+[213.1] NONE FIGHTING; waiting
+[214.2] NONE FIGHTING; waiting
+[215.3] NONE FIGHTING; waiting
+[216.3] NONE FIGHTING; waiting
+[217.4] NO FOES LEFT near
+[217.4] FIGHT 0 won xp 0 -> 36.7 coins 14 -> 14 hp 61 / 66 lvl 1
+[223.5] SHOT 028-searched0.jpg {"x":514.6,"z":8448.7,"hour":8.95,"hp":64,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[223.5] AFTER SEARCH {"x":514.6,"z":8448.7,"hour":8.95,"hp":64,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[223.6] == PHASE to-1
+[223.6] GOING to Bandits (Hild taken) at {"x":-481.99,"z":8454.83,"label":"Bandits (Hild taken)"} from {"x":514.6,"z":8448.7,"hour":8.95,"hp":64,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[249.1] CHAT Harold: Morning. Too early for it.
+[252.5] SHOT 029-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":9.14,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[281.4] SHOT 030-to-camp1.jpg {"x":507.7,"z":8446.4,"hour":9.34,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[300.2] CHAT Harold: I owe Merrick a mug. Or he owes me. One of us.
+[310.9] SHOT 031-to-camp1.jpg {"x":507.7,"z":8446.4,"hour":9.53,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[340.0] SHOT 032-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":9.73,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[355.8] CHAT Harold: There. Over. As I said.
+[369.1] SHOT 033-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":9.92,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[384.5] CHAT Harold: Another one passing through.
+[398.1] SHOT 034-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":10.11,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[427.1] SHOT 035-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":10.31,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[454.5] SHOT 036-to-camp1.jpg {"x":507.6,"z":8446.4,"hour":10.49,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[482.0] SHOT 037-to-camp1.jpg {"x":507.9,"z":8446.3,"hour":10.67,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[509.2] SHOT 038-to-camp1.jpg {"x":507.7,"z":8446.4,"hour":10.85,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[514.4] CHAT Harold: There. Over. As I said.
+[527.3] TRIP camp1 left 989.7 m
+[527.3] == PHASE fight-1
+[527.3] SHOT 039-fight1.jpg {"x":507.7,"z":8446.4,"hour":10.98,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[527.3] NONE FIGHTING; waiting
+[528.4] NONE FIGHTING; waiting
+[529.5] NONE FIGHTING; waiting
+[530.5] NONE FIGHTING; waiting
+[531.6] NONE FIGHTING; waiting
+[532.7] NONE FIGHTING; waiting
+[533.8] NONE FIGHTING; waiting
+[534.9] SHOT 040-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.03,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[534.9] NONE FIGHTING; waiting
+[535.9] NONE FIGHTING; waiting
+[537.0] NONE FIGHTING; waiting
+[538.1] NONE FIGHTING; waiting
+[539.2] NONE FIGHTING; waiting
+[540.3] NONE FIGHTING; waiting
+[541.3] NONE FIGHTING; waiting
+[542.5] SHOT 041-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.08,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[542.5] NONE FIGHTING; waiting
+[543.5] NONE FIGHTING; waiting
+[544.6] NONE FIGHTING; waiting
+[545.7] NONE FIGHTING; waiting
+[546.8] NONE FIGHTING; waiting
+[547.8] NONE FIGHTING; waiting
+[548.9] NONE FIGHTING; waiting
+[550.0] SHOT 042-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.13,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[550.0] NONE FIGHTING; waiting
+[551.1] NONE FIGHTING; waiting
+[552.2] NONE FIGHTING; waiting
+[553.3] NONE FIGHTING; waiting
+[554.4] NONE FIGHTING; waiting
+[555.4] NONE FIGHTING; waiting
+[556.5] NONE FIGHTING; waiting
+[557.7] SHOT 043-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.18,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[557.7] NONE FIGHTING; waiting
+[558.7] NONE FIGHTING; waiting
+[559.8] NONE FIGHTING; waiting
+[560.9] NONE FIGHTING; waiting
+[561.9] NONE FIGHTING; waiting
+[563.0] NONE FIGHTING; waiting
+[564.1] NONE FIGHTING; waiting
+[565.2] SHOT 044-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.23,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[565.2] NONE FIGHTING; waiting
+[566.3] NONE FIGHTING; waiting
+[567.4] NONE FIGHTING; waiting
+[568.5] NONE FIGHTING; waiting
+[569.5] NONE FIGHTING; waiting
+[570.6] NONE FIGHTING; waiting
+[571.7] NONE FIGHTING; waiting
+[572.8] SHOT 045-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.28,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[572.8] NONE FIGHTING; waiting
+[573.9] NONE FIGHTING; waiting
+[574.9] NONE FIGHTING; waiting
+[576.0] NONE FIGHTING; waiting
+[577.1] NONE FIGHTING; waiting
+[578.2] NONE FIGHTING; waiting
+[579.3] NONE FIGHTING; waiting
+[580.4] SHOT 046-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.33,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[580.4] NONE FIGHTING; waiting
+[581.5] NONE FIGHTING; waiting
+[582.6] NONE FIGHTING; waiting
+[583.6] NONE FIGHTING; waiting
+[584.7] NONE FIGHTING; waiting
+[585.8] NONE FIGHTING; waiting
+[586.8] NONE FIGHTING; waiting
+[588.0] SHOT 047-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.38,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[588.0] NONE FIGHTING; waiting
+[589.0] NONE FIGHTING; waiting
+[589.7] CHAT Harold: Hm. Rain.
+[590.1] NONE FIGHTING; waiting
+[591.2] NONE FIGHTING; waiting
+[592.3] NONE FIGHTING; waiting
+[593.3] NONE FIGHTING; waiting
+[594.4] NONE FIGHTING; waiting
+[595.5] SHOT 048-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.43,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[595.5] NONE FIGHTING; waiting
+[596.6] NONE FIGHTING; waiting
+[597.7] NONE FIGHTING; waiting
+[598.7] NONE FIGHTING; waiting
+[599.8] NONE FIGHTING; waiting
+[600.9] NONE FIGHTING; waiting
+[602.0] NONE FIGHTING; waiting
+[603.1] SHOT 049-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.48,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[603.1] NONE FIGHTING; waiting
+[604.2] NONE FIGHTING; waiting
+[605.3] NONE FIGHTING; waiting
+[606.3] NONE FIGHTING; waiting
+[607.4] NONE FIGHTING; waiting
+[608.5] NONE FIGHTING; waiting
+[609.5] NONE FIGHTING; waiting
+[610.7] SHOT 050-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.53,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[610.7] NONE FIGHTING; waiting
+[611.7] NONE FIGHTING; waiting
+[612.8] NONE FIGHTING; waiting
+[613.9] NONE FIGHTING; waiting
+[615.0] NONE FIGHTING; waiting
+[616.0] NONE FIGHTING; waiting
+[617.1] NONE FIGHTING; waiting
+[618.3] SHOT 051-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.58,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[618.3] NONE FIGHTING; waiting
+[619.3] NONE FIGHTING; waiting
+[620.4] NONE FIGHTING; waiting
+[621.5] NONE FIGHTING; waiting
+[622.6] NONE FIGHTING; waiting
+[623.6] NONE FIGHTING; waiting
+[624.7] NONE FIGHTING; waiting
+[625.8] SHOT 052-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.63,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[625.8] NONE FIGHTING; waiting
+[626.9] NONE FIGHTING; waiting
+[628.0] NONE FIGHTING; waiting
+[629.1] NONE FIGHTING; waiting
+[630.1] NONE FIGHTING; waiting
+[631.2] NONE FIGHTING; waiting
+[632.3] NONE FIGHTING; waiting
+[633.4] SHOT 053-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.68,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[633.4] NONE FIGHTING; waiting
+[634.5] NONE FIGHTING; waiting
+[635.6] NONE FIGHTING; waiting
+[636.6] NONE FIGHTING; waiting
+[637.7] NONE FIGHTING; waiting
+[638.8] NONE FIGHTING; waiting
+[639.9] NONE FIGHTING; waiting
+[641.0] SHOT 054-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.73,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[641.0] NONE FIGHTING; waiting
+[642.1] NONE FIGHTING; waiting
+[643.1] NONE FIGHTING; waiting
+[644.2] NONE FIGHTING; waiting
+[645.3] NONE FIGHTING; waiting
+[646.4] NONE FIGHTING; waiting
+[647.4] NONE FIGHTING; waiting
+[648.6] SHOT 055-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.78,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[648.6] NONE FIGHTING; waiting
+[649.6] NONE FIGHTING; waiting
+[650.7] NONE FIGHTING; waiting
+[651.8] NONE FIGHTING; waiting
+[652.9] NONE FIGHTING; waiting
+[653.9] NONE FIGHTING; waiting
+[655.0] NONE FIGHTING; waiting
+[656.1] SHOT 056-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.83,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[656.1] NONE FIGHTING; waiting
+[657.2] NONE FIGHTING; waiting
+[658.3] NONE FIGHTING; waiting
+[659.4] NONE FIGHTING; waiting
+[660.4] NONE FIGHTING; waiting
+[661.5] NONE FIGHTING; waiting
+[662.6] NONE FIGHTING; waiting
+[663.7] SHOT 057-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.88,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[663.7] NONE FIGHTING; waiting
+[664.8] NONE FIGHTING; waiting
+[665.9] NONE FIGHTING; waiting
+[666.9] NONE FIGHTING; waiting
+[668.0] NONE FIGHTING; waiting
+[668.3] CHAT Harold: What would Thorne say? I know what he'd say.
+[669.1] NONE FIGHTING; waiting
+[670.2] NONE FIGHTING; waiting
+[671.3] SHOT 058-fight1.jpg {"x":507.7,"z":8446.4,"hour":11.93,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
+[671.3] NONE FIGHTING; waiting
+[672.4] NONE FIGHTING; waiting
+[673.4] NONE FIGHTING; waiting
+[674.5] NONE FIGHTING; waiting
+[675.6] NONE FIGHTING; waiting
+[676.7] NONE FIGHTING; waiting
+[677.7] FIGHT 1 timeout xp 36.7 -> 36.7 coins 15 -> 15 hp 66 / 66 lvl 1
+[677.7] NOWHERE told of to go
+[677.7] == PHASE end
+[677.7] END {"x":507.7,"z":8446.4,"hour":11.98,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":15}
