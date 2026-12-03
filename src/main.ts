@@ -949,7 +949,7 @@ export async function start(b: Boot): Promise<void> {
       game: {
         peopleNear: residents, saveNow: () => saveSoon(), keepPeople: () => savePeople(),
         player, view, hitches: HITCHES, origin: ORIGIN, notes, terrain, layout, home, sea, flora, grass, ground, settings, params, weather, wx, title, sound, character, fightHud, actionBar, alone, spellView, useAbility, trunks, rocks, rockView, setting, minimap, stone: stoneUse, portals, people, farmAnimals, stock, henView, nameTags,
-        journal, get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; }, get voices() { return voices; },
+        journal, companions, get camps() { return campLand; }, get campSites() { return campSites; }, get sounds() { return sounds; }, get voices() { return voices; },
         get followOrigin() { return followOrigin; }, set followOrigin(on) { followOrigin = on; },
         /** What near the hero is not drawn as itself yet (empty: everything is), for screenshots. */
         get undrawn() { return campLand.warming ? [`${campLand.warming} camps`] : []; },

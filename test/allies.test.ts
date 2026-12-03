@@ -75,3 +75,13 @@ test('allies: one gone from the hero leaves the field', () => {
   assert.equal(allies.fighters.length, 0);
   assert.equal(allies.fighterOf('wenna'), undefined);
 });
+
+test('allies: a foe that runs is let go; they turn to whoever still fights the hero', () => {
+  const allies = new Allies(flat, classic, 1), foes = bandits(2, 3), hero = heroAt(1);
+  play(allies, foes, hero, () => [wenna(0, true)], 1);
+  const body = allies.fighterOf('wenna')!, prey = body.prey!.c, other = foes.creatures.find((c) => c !== prey)!;
+  prey.state = 'flee';
+  play(allies, foes, hero, () => [wenna(0, true)], 0.3);
+  assert.notEqual(body.prey?.c, prey, 'not after the one running');
+  assert.ok(body.state !== 'brawl' || body.prey?.c === other);
+});

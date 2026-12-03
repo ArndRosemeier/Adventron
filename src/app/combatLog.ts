@@ -33,7 +33,8 @@ export function combatLine(e: FightCue, ability: (id: string) => string | undefi
       return { text: `${Foe} ${landed(e.strike.outcome, 'you', e.strike.damage)}.`, kind: 'theirs' };
     }
     case 'heal': return { text: `You recovered ${e.amount}.`, kind: 'mine' };
-    case 'killed': return { text: `${cap(named(e.who))} ${e.byHero ? 'falls to you' : e.by?.def.proper ? `falls to ${e.by.def.name}` : 'falls'}${e.byHero && e.xp ? ` (${e.xp} experience)` : ''}.`, kind: 'end' };
+    // (Brought down by one beside the hero: theirs is the blow named, though the hero shares in it.)
+    case 'killed': return { text: `${cap(named(e.who))} ${e.by?.def.proper ? `falls to ${e.by.def.name}` : e.byHero ? 'falls to you' : 'falls'}${e.byHero && e.xp ? ` (${e.xp} experience)` : ''}.`, kind: 'end' };
     // One out with the hero strikes a foe, or is struck by one (blows among the hero's foes are not the hero's fight).
     case 'bitten': {
       if (!e.by.def.proper && !e.who.def.proper) return null;

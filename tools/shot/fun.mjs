@@ -143,7 +143,7 @@ const fight = async (secs, label) => {
     const p = await st(); sum.fight.hpLow = Math.min(sum.fight.hpLow, p.hp ?? 999);
     if (s.alive === false) { sum.fight.fell++; log('FELL'); await shot(`${label}-fallen`); await page.waitForFunction(() => window.game.character.health > 0, null, { timeout: 60000 }).catch(() => {}); await wait(1000); await shot(`${label}-came-to-1s`); await wait(2000); await shot(`${label}-came-to-3s`); return 'fell'; }
     if (!s.foes) { log('NO FOES LEFT near'); return 'won'; }
-    if (Date.now() > next) { await shot(label); next = Date.now() + 7000; }
+    if (Date.now() > next) { await shot(label); next = Date.now() + 7000; log('BESIDE', JSON.stringify(await page.evaluate(() => window.game.companions?.report ?? null).catch(() => null))); }
     if (p.hp < p.max * 0.45 && !sum.fight.drank?.[Math.floor(Date.now() / 8000)]) { (sum.fight.drank ??= {})[Math.floor(Date.now() / 8000)] = 1; log('DRINK at', p.hp); await key('Digit6'); await wait(300); }
     if (s.fighting) calm = Date.now(); else if (Date.now() - calm > 20000) { log('NOBODY FIGHTING for 20 s;', s.foes, 'still standing'); return 'quiet'; }
     if (!s.t) { await key('Tab'); await wait(300); if (s.nearest && !s.fighting) await go(s.nearest.x, s.nearest.z, 4, 3); continue; }
@@ -253,7 +253,7 @@ for (let round = 0; round < 3; round++) {
   log('ALLIES', JSON.stringify(await page.evaluate(() => {
     const s = window.game.peopleNear.societyNow, names = (s?.followers ?? []).map((id) => s.residents.get(id)?.def.name).filter(Boolean);
     const lines = [...document.querySelectorAll('.log.fights p')].map((p) => p.textContent ?? '');
-    return { with: names, lines: lines.filter((l) => /knocked down|falls to [A-Z]/.test(l) || names.some((n) => l.includes(n))).slice(-14) };
+    return { with: names, beside: window.game.companions?.report ?? null, lines: lines.filter((l) => /knocked down|falls to [A-Z]/.test(l) || names.some((n) => l.includes(n))).slice(-14) };
   }).catch(() => null)));
   const after = await st(); log('FIGHT', round, how, 'xp', before.xp, '->', after.xp, 'coins', before.coins, '->', after.coins, 'hp', after.hp, '/', after.max, 'lvl', after.lvl);
   sum.fight[`r${round}`] = { how, xp: after.xp - before.xp, lvl: after.lvl };

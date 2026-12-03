@@ -71,6 +71,8 @@ export interface ResidentBody {
   /** In view: the body then catches up by walking, never by a jump. */
   readonly seen: boolean;
   readonly hold: 'hammer' | null;
+  /** In the right hand whatever the body does (a hatchet, fighting beside the hero). */
+  readonly carry?: string | null;
 }
 
 /** Whatever draws the people (render/people's PeopleBodies). */
@@ -268,7 +270,7 @@ export class Residents {
     const want = !f.down && gap > FRAY_SLACK ? { vx: (dx / gap) * pace, vz: (dz / gap) * pace, yaw: yawTowards(dx, dz) } : null;
     const act = f.close && !f.down ? { id: 'fight', posture: 'stand', x: f.x, y: f.y, z: f.z, yaw: f.yaw } : null;
     return { x: f.x, y: f.y, z: f.z, yaw: f.yaw, want, way: null, act, look: f.foe ? { x: f.foe.x, y: f.foe.y + 1.5, z: f.foe.z } : null,
-      seen: gap < FOLLOW_LOST, hold: null, bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
+      seen: gap < FOLLOW_LOST, hold: null, carry: 'axe', bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
   }
 
   /** Where `id` stands now, and no more (one not drawn whole: a far figure, or nobody): their way kept up all the same. */

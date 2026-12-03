@@ -69,6 +69,8 @@ export interface BodyState {
   bearing?: BodyBearing;
   /** What the right hand holds at its work, if not what the act holds there (a thing of tools.ts; a hammer is in hand only while at the anvil). */
   hold?: string | null;
+  /** Carried in the right hand whatever the body does, walking or at an act (a thing of tools.ts: a hatchet in a fight). */
+  carry?: string | null;
   /**
    * Whether the body can be seen now (in the camera's view): one left far behind the game's place (FAR) is put there
    * only while unseen, else it walks after it. Absent: unseen.
@@ -843,7 +845,7 @@ export class PersonBody {
     const atAnvil = (!!work || !!this.strike || !!this.forged) && this.armK > TOOLS_TAKEN;
     // (Things not lying at the work are in hand while at it, once the body is into it.)
     const carried = held && !work && this.player.weight > 0.5 ? held : null;
-    this.holding = atAnvil && this.toolKind.right ? st.hold ?? this.toolKind.right : carried?.right ?? null;
+    this.holding = atAnvil && this.toolKind.right ? st.hold ?? this.toolKind.right : carried?.right ?? st.carry ?? null;
     this.holdingLeft = atAnvil && (onWork || !this.blows) ? this.toolKind.left ?? null : carried?.left ?? null;
     this.grip = this.holding ? 1 : 0;
     // Gaze: on the work while at it.

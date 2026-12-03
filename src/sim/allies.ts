@@ -83,7 +83,8 @@ export class Allies {
         if (foe) den.engage(c, foe);
       } else if (c.state === 'brawl') {
         const t = c.prey?.c;
-        if (!hero.alive || (t && Math.hypot(t.x - hero.x, t.z - hero.z) > LEASH) || Math.hypot(c.x - hero.x, c.z - hero.z) > LEASH) den.letBe(c);
+        // (One that runs, begs or lies is let be: they stay by the hero and turn to whoever still fights.)
+        if (!hero.alive || !t || GIVEN_UP.has(t.state) || Math.hypot(t.x - hero.x, t.z - hero.z) > LEASH || Math.hypot(c.x - hero.x, c.z - hero.z) > LEASH) den.letBe(c);
       }
       for (const e of den.step(dt, q)) {
         if (e.kind === 'bitten' && e.who === c) out.push({ kind: 'bitten', id: p.id, who: c, by: e.by, strike: e.strike });
