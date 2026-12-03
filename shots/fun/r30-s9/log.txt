@@ -1,0 +1,392 @@
+[0.4] == PHASE title
+[20.1] == PHASE playing
+[23.0] SHOT 001-first-look.jpg {"x":45992.3,"z":17381.9,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[23.0] WORLD {"held":[{"who":"finch","name":"Finch","x":45744.34,"z":17664.82,"d":376.1929072891031,"by":"goblin"},{"who":"morwen","name":"Morwen","x":46142.94,"z":16917.76,"d":487.9601192176823,"by":"goblin"}]}
+[26.2] CHAT Humphrey: Well enough. The house keeps me out of mischief.
+[30.7] CHAT Tamsin: There's a face I'm glad of.
+[33.0] SHOT 002-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[33.7] CHAT Robin: Weary. The house takes more out of me every year. And you? You look pale.
+[39.8] CHAT Tamsin: Full house last night. Can't complain.
+[43.1] SHOT 003-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[43.1] == PHASE asking
+[43.3] CHAT Robin: I do worry about the house.
+[46.3] CHAT Tamsin: What is it you love about it?
+[47.8] CHAT Robin: Morning already? I've so much to do.
+[47.8] CHAT Robin: Ah, Seward. All well?
+[50.3] CHAT Seward: The house has been fighting me. And you? You look pale.
+[54.9] CHAT Robin: Poorly, I think. Or worried.
+[56.4] CHAT Tamsin: A new face. Hm.
+[58.4] CHAT Seward: Have you heard about Faramund?
+[58.4] CHAT You: Good day.
+[58.4] CHAT Tamsin: You're welcome here, friend. Mind the cobbles.
+[59.8] TALK ask1 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","Where might I find Leofric?","0.Farewell."]
+[59.8] SHOT 004-ask1-open.jpg {"x":45993.5,"z":17381.2,"hour":7.9,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[59.8] PICK 3.Any trouble about? Foes, beasts?
+[59.9] CHAT You: Any trouble about? Foes, beasts?
+[59.9] CHAT Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Leofric'll be at Leofric's house, this time of day. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[63.2] SHOT 005-ask1-reply.jpg {"x":45993.5,"z":17381.2,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.2] PICK 4.Has anyone been taken?
+[63.4] CHAT You: Has anyone been taken?
+[63.4] CHAT Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[66.4] SHOT 006-ask1-reply.jpg {"x":45993.5,"z":17381.2,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[66.4] PICK 3.Is anyone looking for help?
+[66.9] CHAT You: Is anyone looking for help?
+[66.9] CHAT Tamsin: Nobody's told me that one yet. Give it a day.
+[69.7] SHOT 007-ask1-reply.jpg {"x":45993.5,"z":17381.2,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.7] NO CHOICE like /along/i
+[70.0] CHAT You: Farewell.
+[70.0] CHAT Tamsin: Come back thirsty.
+[70.0] CHAT Tamsin: Come here, let me look at you.
+[72.0] CHAT You: Good day.
+[72.0] CHAT Seward: Eh? Who are you, then?
+[73.4] TALK ask2 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Jennet?","9.Where might I find Humphrey?","Where might I find Robin?","0.Farewell."]
+[73.5] SHOT 008-ask2-open.jpg {"x":45995.4,"z":17380.5,"hour":7.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.5] PICK 3.Any trouble about? Foes, beasts?
+[74.0] CHAT You: Any trouble about? Foes, beasts?
+[74.0] CHAT Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! Ask Ewan to go with you, please! Don't go alone! At Ewan's house, surely. Ewan always is, this hour. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[76.7] SHOT 009-ask2-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[76.7] PICK 4.Has anyone been taken?
+[77.0] CHAT You: Has anyone been taken?
+[77.0] CHAT Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[80.0] SHOT 010-ask2-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[80.0] PICK 3.Is anyone looking for help?
+[80.5] CHAT You: Is anyone looking for help?
+[80.5] CHAT Seward: I don't know. Should I?
+[83.3] SHOT 011-ask2-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[83.3] NO CHOICE like /along/i
+[83.5] CHAT You: Farewell.
+[83.5] CHAT Seward: If you see Faramund, say I asked after him.
+[83.5] CHAT Seward: Hello there.
+[84.5] CHAT You: Good day.
+[84.5] CHAT Seward: Oh! You gave me a start.
+[86.1] TALK ask3 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Jennet?","9.Where might I find Humphrey?","Where might I find Robin?","0.Farewell."]
+[86.2] SHOT 012-ask3-open.jpg {"x":45995.4,"z":17380.5,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[86.2] PICK 3.Any trouble about? Foes, beasts?
+[86.5] CHAT You: Any trouble about? Foes, beasts?
+[86.5] CHAT Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! Ask Ewan to go with you, please! Don't go alone! Ewan's house, I should think. I hope. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[89.4] SHOT 013-ask3-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.4] PICK 4.Has anyone been taken?
+[89.5] CHAT You: Has anyone been taken?
+[89.5] CHAT Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[92.7] SHOT 014-ask3-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[92.7] PICK 3.Is anyone looking for help?
+[93.0] CHAT You: Is anyone looking for help?
+[93.0] CHAT Seward: Nobody tells me anything.
+[96.0] SHOT 015-ask3-reply.jpg {"x":45995.4,"z":17380.5,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[96.0] NO CHOICE like /along/i
+[96.1] CHAT You: Farewell.
+[96.1] CHAT Seward: Back to the house, then.
+[98.5] SHOT 016-journal.jpg {"x":45995.4,"z":17380.5,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[100.6] SHOT 017-map.jpg {"x":45995.4,"z":17380.5,"hour":8.17,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[101.2] JOURNAL {"places":[{"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"},{"x":45744.58,"z":17668.81,"label":"Goblins"}],"heard":["Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Leofric'll be at Leofric's house, this time of day. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?","Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?","Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! Ask Ewan to go with you, please! Don't go alone! At Ewan's house, surely. Ewan always is, this hour. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.","Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.","Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! Ask Ewan to go with you, please! Don't go alone! Ewan's house, I should think. I hope. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."]}
+[101.2] COMPANY named ["Leofric","Ewan"]
+[101.2] COMPANY ewan out of sight; to their door {"x":45976.98600824354,"z":17253.258516454323,"hidden":true,"now":"work","nx":45976.98600824354,"nz":17253.258516454323}
+[112.2] CHAT Seward: Not now, please, I can't.
+[112.2] CHAT Tamsin: There you are. Keeping well?
+[115.2] CHAT Seward: Worried, if I'm honest. I always am. And you? You look pale.
+[119.5] TRIP leg blocked; routing again
+[128.9] CHAT Tamsin: Busy, love. Busy is good.
+[129.0] SHOT 018-to-company-door.jpg {"x":45995.2,"z":17380,"hour":8.24,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[131.9] CHAT Seward: I owe Faramund a mug. Or he owes me. One of us.
+[135.9] CHAT Tamsin: Right you are, love.
+[137.3] TRIP leg blocked; routing again
+[137.3] TRIP company-door stuck at 45995 17380 - out by the door 45984 17362
+[137.9] CHAT Seward: I do worry about the road.
+[140.9] CHAT Tamsin: What keeps you at it?
+[163.1] SHOT 019-to-company-door.jpg {"x":45994.3,"z":17380.6,"hour":8.4,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[164.1] CHAT Robin: I owe Bram a mug. Or he owes me. One of us.
+[171.2] TRIP leg blocked; routing again
+[171.2] TRIP company-door stuck at 45994 17381 - stepping off
+[185.6] SHOT 020-to-company-door.jpg {"x":46001.2,"z":17381.9,"hour":8.49,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[199.5] CHAT Muriel: Faramund. How goes it?
+[202.0] CHAT Faramund: The house and me get on, mostly. And you? Don't say fine.
+[207.3] SHOT 021-to-company-door.jpg {"x":46002.4,"z":17307,"hour":8.64,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[208.6] CHAT Muriel: Well. There's always the house, and that's a comfort.
+[221.2] TRIP company-door left 8.5 m
+[224.3] COMPANY at the door of ewan met [{"id":"ewan","d":2.1,"x":45981.4,"z":17257.4},{"id":"kit","d":2.3,"x":45982.1,"z":17260.9},{"id":"town:start/25/4","d":10.8,"x":45978.4,"z":17268.6}]
+[224.3] SHOT 022-door-ewan.jpg {"x":45983,"z":17258.8,"hour":8.75,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[224.3] COMPANY going to ask ewan
+[224.7] CHAT Ewan: Empty nets. She sulks. How about yourself?
+[227.0] TRIP company left 1.1 m
+[228.7] CHAT Kit: Nets again. Always nets.
+[229.2] CHAT You: Good day.
+[229.2] CHAT Ewan: Fish? Fresh this morning. No? Good day, then.
+[230.5] TALK along-ewan with ewan choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.I'll go and look for Morwen.","9.Will you come along with me?","Where might I find Morwen?","Where might I find Kit?","Where might I find Osric?","0.Farewell."]
+[230.6] SHOT 023-along-ewan-open.jpg {"x":45979.5,"z":17255.7,"hour":8.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[230.6] PICK 9.Will you come along with me?
+[230.7] CHAT You: Will you come along with me?
+[230.7] CHAT Ewan: Of course I'll come. Better two than one.
+[233.9] SHOT 024-along-ewan-reply.jpg {"x":45979.5,"z":17255.7,"hour":8.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[234.2] CHAT You: Farewell.
+[234.2] CHAT Ewan: Fair winds.
+[234.2] CHAT Kit: You look like you can handle yourself. Morwen is gone, taken by goblins. Please help.
+[235.1] FOLLOWERS ["ewan"]
+[235.1] == PHASE to-0
+[235.1] GOING with ["ewan"] to Goblins (Morwen taken) at {"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"} from {"x":45979.5,"z":17255.7,"hour":8.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[255.3] SHOT 025-to-camp0.jpg {"x":46016.1,"z":17187.5,"hour":8.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[266.4] TRIP camp0 leg 0 with ewan:6m
+[266.4] ALONGBODY [{"id":"ewan","state":"idle","at":{"x":46029,"z":17154},"told":{"x":46030,"z":17150,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46031,"z":17148}}]
+[275.5] SHOT 026-to-camp0.jpg {"x":46054.8,"z":17116.9,"hour":9.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[295.7] SHOT 027-to-camp0.jpg {"x":46081.9,"z":17043.4,"hour":9.22,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[296.4] TRIP camp0 leg 1 with ewan:16m
+[296.4] ALONGBODY [{"id":"ewan","state":"idle","at":{"x":46077,"z":17056},"told":{"x":46082,"z":17043,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46083,"z":17041}}]
+[315.8] SHOT 028-to-camp0.jpg {"x":46118.5,"z":16974.5,"hour":9.36,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[326.3] TRIP camp0 stopped: something came up
+[326.3] == PHASE fight-0
+[326.4] SHOT 029-fight0.jpg {"x":46131.9,"z":16937.7,"hour":9.43,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[326.4] BESIDE [{"id":"ewan","state":"idle","act":"watch","health":42,"x":46121.28558031731,"z":16966.572562805723,"prey":null,"at":{"x":46121.28558031731,"z":16966.572562805723},"told":{"x":46131,"z":16940,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46132,"z":16938}}]
+[328.4] FIGHTLOG Your strike missed the giant rat.
+[328.9] FIGHTLOG The giant rat missed you.
+[329.9] FIGHTLOG Your strike hit the giant rat for 4.
+[330.9] FIGHTLOG The giant rat missed you.
+[331.9] FIGHTLOG Your heavy blow missed the giant rat.
+[332.4] FIGHTLOG The giant rat hit you for 12.
+[333.7] SHOT 030-fight0.jpg {"x":46135.1,"z":16937.8,"hour":9.48,"hp":54,"max":66,"xp":0,"lvl":1,"coins":14}
+[333.7] BESIDE [{"id":"ewan","state":"idle","act":"watch","health":42,"x":46125.07894363786,"z":16958.339000576154,"prey":null,"at":{"x":46125.07894363786,"z":16958.339000576154},"told":{"x":46134,"z":16940,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46135,"z":16938}}]
+[334.4] FIGHTLOG The giant rat hit you for 12.
+[334.4] FIGHTLOG Your shove hit the giant rat for 1.
+[335.4] FIGHTLOG You recovered 13.
+[336.4] FIGHTLOG Your strike missed the giant rat.
+[336.4] FIGHTLOG The giant rat missed you.
+[338.5] FIGHTLOG The giant rat hit you for 12.
+[338.5] FIGHTLOG Your strike hit the giant rat for 4.
+[340.0] FIGHTLOG The giant rat hit you for 7.
+[340.0] FIGHTLOG Your strike missed the giant rat.
+[341.1] SHOT 031-fight0.jpg {"x":46135.1,"z":16937.8,"hour":9.53,"hp":36,"max":66,"xp":0,"lvl":1,"coins":14}
+[341.1] BESIDE [{"id":"ewan","state":"brawl","act":"run","health":42,"x":46133.503359619346,"z":16941.69295503019,"prey":"giant rat:fight","at":{"x":46131.117290806105,"z":16945.914419416673},"told":{"x":46133,"z":16942,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46135,"z":16938}}]
+[341.8] DRINK at 26
+[342.0] FIGHTLOG The giant rat hit you for 10.
+[342.0] FIGHTLOG Your heavy blow missed the giant rat.
+[342.0] FIGHTLOG You recovered 25.
+[342.5] FIGHTLOG Ewan hit the giant rat for 5.
+[344.0] FIGHTLOG The giant rat missed Ewan.
+[344.5] FIGHTLOG Your strike hit the giant rat for 4.
+[344.5] FIGHTLOG Ewan hit the giant rat for 8.
+[345.5] FIGHTLOG The giant rat missed Ewan.
+[346.5] FIGHTLOG Your shove missed the giant rat.
+[347.0] FIGHTLOG Ewan struck the giant rat hard for 8.
+[347.0] FIGHTLOG The giant rat flees.
+[348.5] SHOT 032-fight0.jpg {"x":46136.6,"z":16939.1,"hour":9.58,"hp":51,"max":66,"xp":0,"lvl":1,"coins":14}
+[348.5] BESIDE [{"id":"ewan","state":"brawl","act":"run","health":42,"x":46141.318701057,"z":16931.81435627399,"prey":"goblin:alert","at":{"x":46136.15378544781,"z":16937.745715303186},"told":{"x":46141,"z":16932,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46137,"z":16939}}]
+[349.5] FIGHTLOG Your strike missed the giant rat.
+[350.0] FIGHTLOG The giant rat hit you for 6.
+[350.5] FIGHTLOG Ewan missed the goblin.
+[350.5] FIGHTLOG The goblin missed Ewan.
+[351.5] FIGHTLOG Your heavy blow missed the giant rat.
+[351.9] NO BLOW 5 s on 3 attacking true d 1.1 act fight hp 16
+[352.1] FIGHTLOG The giant rat hit you for 12.
+[352.1] FIGHTLOG The Sourface missed Ewan.
+[353.1] FIGHTLOG The goblin hit Ewan for 4.
+[353.6] FIGHTLOG Ewan hit the goblin for 6.
+[353.6] FIGHTLOG The giant rat hit you for 9.
+[353.7] DRINK at 24
+[354.1] FIGHTLOG Your strike hit the giant rat for 5.
+[354.1] FIGHTLOG You recovered 25.
+[354.6] FIGHTLOG The Sourface missed Ewan.
+[355.1] FIGHTLOG The goblin missed Ewan.
+[355.6] FIGHTLOG The giant rat hit you for 3.
+[355.6] FIGHTLOG Ewan hit the goblin for 4.
+[355.6] FIGHTLOG Your strike missed the giant rat.
+[355.9] SHOT 033-fight0.jpg {"x":46138.7,"z":16940.9,"hour":9.63,"hp":46,"max":66,"xp":0,"lvl":1,"coins":14}
+[355.9] BESIDE [{"id":"ewan","state":"brawl","act":"stand","health":38,"x":46146.88491589947,"z":16925.808166616796,"prey":"goblin:brawl","at":{"x":46147.00732313927,"z":16925.794285029213},"told":{"x":46147,"z":16926,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46139,"z":16941}}]
+[356.6] FIGHTLOG The Sourface missed Ewan.
+[357.1] FIGHTLOG The goblin hit Ewan for 7.
+[357.6] FIGHTLOG The giant rat hit you for 13.
+[357.6] FIGHTLOG Your strike hit the giant rat for 7.
+[357.6] FIGHTLOG Ewan missed the goblin.
+[358.6] FIGHTLOG The Sourface missed Ewan.
+[359.1] FIGHTLOG The giant rat hit you for 5.
+[359.1] FIGHTLOG The goblin hit Ewan for 6.
+[359.3] DRINK at 28
+[359.6] FIGHTLOG Your strike hit the giant rat for 7.
+[359.6] FIGHTLOG The giant rat falls to you (54.4 experience).
+[360.1] FIGHTLOG Ewan hit the goblin for 3.
+[360.6] FIGHTLOG The Sourface hit Ewan for 15.
+[361.6] FIGHTLOG The goblin missed Ewan.
+[362.1] FIGHTLOG Ewan missed the goblin.
+[363.3] SHOT 034-fight0.jpg {"x":46144.5,"z":16931.5,"hour":9.68,"hp":28,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[363.4] BESIDE [{"id":"ewan","state":"brawl","act":"hurt","health":4,"x":46146.88491589947,"z":16925.808166616796,"prey":"goblin:brawl","at":{"x":46147.008340800305,"z":16925.835035284494},"told":{"x":46147,"z":16926,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46145,"z":16931}}]
+[363.4] DRINK at 28
+[363.6] FIGHTLOG The goblin hit Ewan for 6.
+[363.6] FIGHTLOG The Sourface missed you.
+[364.6] FIGHTLOG Your strike missed the goblin.
+[365.6] FIGHTLOG The goblin hit you for 4.
+[365.6] FIGHTLOG The Sourface hit you for 3.
+[366.6] FIGHTLOG Your strike hit the goblin for 3.
+[366.6] FIGHTLOG Ewan hit the goblin for 6.
+[367.6] FIGHTLOG The goblin missed you.
+[367.6] FIGHTLOG The Sourface hit you for 10.
+[368.2] FIGHTLOG Your strike missed the goblin.
+[368.7] FIGHTLOG Ewan missed the goblin.
+[369.7] FIGHTLOG The goblin hit you for 4.
+[370.2] FIGHTLOG The Sourface missed you.
+[370.2] FIGHTLOG Your strike hit the goblin for 4.
+[370.2] FIGHTLOG The goblin flees.
+[370.6] SHOT 035-fight0.jpg {"x":46145.9,"z":16929,"hour":9.72,"hp":7,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[370.6] BESIDE [{"id":"ewan","state":"brawl","act":"run","health":5,"x":46145.49087567265,"z":16928.44108468383,"prey":"goblin:flee","at":{"x":46146.03474382778,"z":16927.85914642027},"told":{"x":46146,"z":16928,"seen":true,"activity":"follow","place":"home:23","drawn":true},"hero":{"x":46146,"z":16929}}]
+[370.6] DRINK at 7
+[371.7] FIGHTLOG Ewan missed the Sourface.
+[371.9] FELL
+[372.0] SHOT 036-fight0-fallen.jpg {"x":46144.7,"z":16930.9,"hour":9.73,"hp":0,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[372.2] FIGHTLOG The Sourface hit you for 10.
+[372.2] FIGHTLOG You fall.
+[375.3] FIGHTLOG Ewan missed the Sourface.
+[377.7] SHOT 037-fight0-came-to-1s.jpg {"x":45988,"z":17359.7,"hour":11.27,"hp":34,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[379.8] SHOT 038-fight0-came-to-3s.jpg {"x":45988,"z":17359.7,"hour":11.28,"hp":34,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[379.8] ALLIES {"with":[],"beside":[],"lines":[]}
+[379.8] FIGHT 0 fell xp 0 -> 54.4 coins 14 -> 14 hp 34 / 66 lvl 1
+[379.8] RESTING at 34
+[386.3] CHAT Nicodem: Euphemia! Good to see you.
+[388.8] CHAT Euphemia: Well enough. The field keeps me out of mischief. And you? Keeping well?
+[389.9] RESTED to 66
+[389.9] == PHASE to-1
+[389.9] GOING with [] to Goblins at {"x":45744.58,"z":17668.81,"label":"Goblins"} from {"x":45988,"z":17359.7,"hour":11.35,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[390.4] TRIP camp1 stuck at 45987 17360 - out by the door 45984 17362
+[410.0] SHOT 039-to-camp1.jpg {"x":45922.5,"z":17428.3,"hour":11.48,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[430.1] SHOT 040-to-camp1.jpg {"x":45866.7,"z":17499.4,"hour":11.62,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[450.3] SHOT 041-to-camp1.jpg {"x":45814.4,"z":17572.8,"hour":11.75,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[479.1] SHOT 042-to-camp1.jpg {"x":45765,"z":17641.5,"hour":11.88,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[483.4] TRIP camp1 stopped: something came up
+[483.4] == PHASE fight-1
+[483.4] SHOT 043-fight1.jpg {"x":45750.4,"z":17655.5,"hour":11.91,"hp":66,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[483.4] BESIDE []
+[484.9] FIGHTLOG Your strike missed the goblin.
+[485.4] FIGHTLOG The goblin hit you for 3.
+[485.9] FIGHTLOG You recovered 3.
+[487.0] FIGHTLOG Your strike hit the goblin for 3.
+[487.5] FIGHTLOG The goblin hit you for 2.
+[487.5] FIGHTLOG The goblin hit you for 1.
+[489.0] FIGHTLOG Your strike missed the goblin.
+[489.5] FIGHTLOG The goblin hit you for 4.
+[489.5] FIGHTLOG The goblin missed you.
+[490.5] FIGHTLOG Your heavy blow missed the goblin.
+[490.7] SHOT 044-fight1.jpg {"x":45751.2,"z":17657.6,"hour":11.96,"hp":59,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[490.7] BESIDE []
+[491.5] FIGHTLOG The goblin hit you for 6.
+[491.8] NO BLOW 5 s on 2 attacking true d 0.6 act fight hp 17
+[492.0] FIGHTLOG The goblin hit you for 3.
+[493.0] FIGHTLOG Your strike hit the goblin for 5.
+[493.5] FIGHTLOG The goblin hit you for 4.
+[494.0] FIGHTLOG The goblin hit you for 1.
+[495.0] FIGHTLOG Your shove hit the goblin for 1.
+[496.0] FIGHTLOG The goblin missed you.
+[497.0] FIGHTLOG Your strike missed the goblin.
+[497.0] FIGHTLOG The goblin missed you.
+[498.0] FIGHTLOG The goblin hit you for 1.
+[498.1] SHOT 045-fight1.jpg {"x":45751.2,"z":17657.6,"hour":12.01,"hp":44,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[498.1] BESIDE []
+[498.5] FIGHTLOG Your strike hit the goblin for 3.
+[499.5] FIGHTLOG The goblin missed you.
+[500.0] FIGHTLOG The goblin missed you.
+[500.5] FIGHTLOG Your heavy blow hit the goblin for 13.
+[500.5] FIGHTLOG The goblin flees.
+[503.1] FIGHTLOG Your strike missed the goblin.
+[503.6] FIGHTLOG The goblin hit you for 4.
+[504.6] FIGHTLOG The goblin missed you.
+[505.1] FIGHTLOG Your strike hit the goblin for 5.
+[505.3] SHOT 046-fight1.jpg {"x":45749.4,"z":17661.4,"hour":12.05,"hp":40,"max":66,"xp":54.4,"lvl":1,"coins":14}
+[505.3] BESIDE []
+[505.6] FIGHTLOG The goblin missed you.
+[506.6] FIGHTLOG The goblin hit you for 1.
+[507.1] FIGHTLOG Your shove hit the goblin for 1.
+[508.6] FIGHTLOG The goblin hit you for 3.
+[508.6] FIGHTLOG Your strike missed the goblin.
+[509.1] FIGHTLOG The goblin missed you.
+[510.6] FIGHTLOG Your heavy blow hit the goblin for 12.
+[510.6] FIGHTLOG The goblin falls to you (36.7 experience).
+[510.6] FIGHTLOG The goblin missed you.
+[512.6] SHOT 047-fight1.jpg {"x":45749.4,"z":17661.4,"hour":12.1,"hp":36,"max":66,"xp":91.1,"lvl":1,"coins":14}
+[512.6] BESIDE []
+[513.1] FIGHTLOG The goblin hit you for 2.
+[513.1] FIGHTLOG Your strike missed the goblin.
+[515.1] FIGHTLOG Your strike hit the goblin for 4.
+[515.6] DRINK at 29
+[515.6] FIGHTLOG The goblin struck you hard for 5.
+[516.7] FIGHTLOG Your strike missed the goblin.
+[517.7] FIGHTLOG The goblin missed you.
+[518.7] FIGHTLOG Your strike hit the goblin for 5.
+[518.7] FIGHTLOG The goblin flees.
+[520.0] SHOT 048-fight1.jpg {"x":45750.4,"z":17659.6,"hour":12.15,"hp":29,"max":66,"xp":91.1,"lvl":1,"coins":14}
+[520.0] BESIDE []
+[522.5] DRINK at 29
+[522.7] FIGHTLOG Your heavy blow missed the goblin.
+[523.2] FIGHTLOG The goblin hit you for 1.
+[523.9] NO BLOW 5 s on 2 attacking true d 1.3 act fight hp 8
+[524.7] FIGHTLOG Your shove hit the goblin for 1.
+[526.7] FIGHTLOG Your strike missed the goblin.
+[526.7] FIGHTLOG The goblin struck you hard for 3.
+[527.2] SHOT 049-fight1.jpg {"x":45753.2,"z":17654.7,"hour":12.2,"hp":25,"max":66,"xp":91.1,"lvl":1,"coins":14}
+[527.3] BESIDE []
+[528.7] FIGHTLOG Your strike hit the goblin for 4.
+[529.2] FIGHTLOG The goblin hit you for 1.
+[530.5] DRINK at 24
+[530.7] FIGHTLOG Your strike hit the goblin for 5.
+[530.7] FIGHTLOG The goblin falls to you (8.7 experience).
+[538.3] SHOT 050-fight1.jpg {"x":45739.1,"z":17659.8,"hour":12.27,"hp":25,"max":66,"xp":99.8,"lvl":1,"coins":14}
+[538.3] BESIDE []
+[538.3] DRINK at 25
+[539.7] FIGHTLOG Your strike hit the goblin for 6.
+[540.3] FIGHTLOG The goblin hit you for 1.
+[541.8] FIGHTLOG Your heavy blow missed the goblin.
+[542.3] FIGHTLOG The goblin hit you for 1.
+[544.3] FIGHTLOG Your shove missed the goblin.
+[544.8] FIGHTLOG The goblin hit you for 3.
+[545.6] SHOT 051-fight1.jpg {"x":45737.5,"z":17663.3,"hour":12.32,"hp":20,"max":66,"xp":99.8,"lvl":1,"coins":14}
+[545.6] BESIDE []
+[545.8] FIGHTLOG Your strike missed the goblin.
+[545.9] NO BLOW 5 s on 1 attacking true d 0.7 act fight hp 14
+[546.2] DRINK at 20
+[546.8] FIGHTLOG The goblin missed you.
+[547.8] FIGHTLOG Your strike hit the goblin for 5.
+[548.8] FIGHTLOG The goblin hit you for 3.
+[549.8] FIGHTLOG Your strike missed the goblin.
+[550.8] FIGHTLOG The goblin missed you.
+[551.8] FIGHTLOG Your heavy blow hit the goblin for 9.
+[551.8] FIGHTLOG The goblin falls to you (8.7 experience).
+[551.8] FIGHTLOG They are beaten (40 experience).
+[554.8] NO FOES LEFT near
+[554.8] ALLIES {"with":[],"beside":[],"lines":[]}
+[554.8] FIGHT 1 won xp 54.4 -> 148.5 coins 14 -> 14 hp 23 / 72 lvl 2
+[562.9] BODIES 3
+[574.3] SEARCH AT {"leading":0,"of":2,"d":1.05,"within":"the goblin","coins":14}
+[579.0] CHAT Finch: A friendly face! Oh, get me out of here, these goblins have no manners at all!
+[581.0] CHAT Finch: Rescue at last! Quick, before they come back!
+[583.2] SEARCH AT {"leading":0,"of":2,"d":0.89,"within":"the goblin","coins":15}
+[591.0] SEARCH AT {"leading":0,"of":2,"d":0.73,"within":"the goblin","coins":23}
+[594.1] SHOT 052-searched1.jpg {"x":45753.3,"z":17654,"hour":12.65,"hp":39,"max":72,"xp":148.5,"lvl":2,"coins":27}
+[594.1] AFTER SEARCH {"x":45753.3,"z":17654,"hour":12.65,"hp":39,"max":72,"xp":148.5,"lvl":2,"coins":27}
+[594.1] HELD here {"who":"finch","x":45744.34,"z":17664.82,"yaw":0.06007799030267134,"midst":{"x":45744.58,"z":17668.81},"name":"finch"}
+[617.3] SHOT 053-to-held.jpg {"x":45745.9,"z":17662.7,"hour":12.67,"hp":41,"max":72,"xp":148.5,"lvl":2,"coins":27}
+[626.9] TRIP held stuck at 45746 17663 - stepping off
+[639.5] TRIP held left 8.6 m
+[655.1] CHAT You: Easy. I'm here to help.
+[655.1] CHAT Finch: A friendly face! Oh, get me out of here, these goblins have no manners at all!
+[656.5] TALK free with finch choices ["1.Come with me. I'll get you out of here."]
+[656.6] SHOT 054-free-open.jpg {"x":45744.6,"z":17660.7,"hour":12.81,"hp":47,"max":72,"xp":148.5,"lvl":2,"coins":27}
+[656.6] PICK 1.Come with me. I'll get you out of here.
+[657.1] CHAT You: Come with me. I'll get you out of here.
+[657.1] CHAT Finch: Free as a bird! Thank you! I'm off home, come and find me, I owe you a drink!
+[657.1] FIGHTLOG Finch is free (30 experience).
+[659.9] SHOT 055-free-reply.jpg {"x":45744.6,"z":17660.7,"hour":12.83,"hp":49,"max":72,"xp":178.5,"lvl":2,"coins":27}
+[659.9] FREED finch true
+[662.2] CHAT Finch: Ha! It's over! It's over!
+[679.9] SHOT 056-going-home.jpg {"x":45744.6,"z":17660.7,"hour":12.96,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":27}
+[679.9] NOWHERE told of to go
+[679.9] == PHASE home
+[679.9] HOME finch still on the way home: waiting
+[950.3] HOME to finch door {"x":45968.903857776444,"y":15.722594373924014,"z":17452.9068497875,"yaw":0,"posture":"stand","hidden":true,"door":4}
+[980.6] SHOT 057-to-home-finch.jpg {"x":45848.7,"z":17559.5,"hour":14.97,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":27}
+[1010.9] SHOT 058-to-home-finch.jpg {"x":45955,"z":17457,"hour":15.17,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":27}
+[1014.3] TRIP home-finch left 0.3 m
+[1136.8] CHAT Finch: Oh! The very one!
+[1136.8] CHAT You: Good day.
+[1136.8] CHAT Finch: For getting me out of there! Take it, take it!
+[1138.7] HOME came up of their own accord: true finch
+[1138.8] SHOT 059-home-finch.jpg {"x":45966.7,"z":17448.9,"hour":16.02,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":59}
+[1141.8] SHOT 060-home-finch-thanks.jpg {"x":45966.7,"z":17448.9,"hour":16.04,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":59}
+[1141.9] CHAT You: Farewell.
+[1141.9] CHAT Finch: Till the next tune!
+[1142.4] CHAT Finch: Ah, tra-la!
+[1142.9] THANKED finch coins 27 -> 59
+[1142.9] == PHASE end
+[1142.9] END {"x":45966.7,"z":17448.9,"hour":16.05,"hp":72,"max":72,"xp":178.5,"lvl":2,"coins":59}

@@ -1,0 +1,230 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 20,
+  "asking": 43,
+  "to-0": 94.9,
+  "fight-0": 185.9,
+  "to-1": 220.8,
+  "to-2": 826.1,
+  "end": 1436
+ },
+ "said": [
+  [
+   28.2,
+   "Ida: Twelve eggs today! Twelve!"
+  ],
+  [
+   32.3,
+   "Agathe: The marsh gives the best mint. And the worst fevers."
+  ],
+  [
+   38.3,
+   "Ida: You're right there."
+  ],
+  [
+   41.8,
+   "Agathe: There's herbs. Somebody has to."
+  ],
+  [
+   46.4,
+   "Ida: What is it you love about it?"
+  ],
+  [
+   50.4,
+   "Ida: Good morning, all!"
+  ],
+  [
+   50.4,
+   "Agathe: Still alive, then."
+  ],
+  [
+   52.9,
+   "You: Good day."
+  ],
+  [
+   52.9,
+   "Agathe: You're limping. Or you will be. What do you want?"
+  ],
+  [
+   54.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   54.9,
+   "Agathe: There are goblins out in the fields south-west of town. Few of them. You'd do."
+  ],
+  [
+   57.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   57.9,
+   "Agathe: Ask Isolde. Try home."
+  ],
+  [
+   61.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   61.5,
+   "Agathe: Not a thing. I mind my pots."
+  ],
+  [
+   64.5,
+   "You: Farewell."
+  ],
+  [
+   64.5,
+   "Agathe: Eat greens."
+  ],
+  [
+   64.5,
+   "Agathe: Hm."
+  ],
+  [
+   64.5,
+   "Ida: Oh, it's you, dear."
+  ],
+  [
+   66,
+   "You: Good day."
+  ],
+  [
+   66,
+   "Robin: Looking for someone? I'll fetch them."
+  ],
+  [
+   67.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   67.5,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you. Take Madlen. Madlen likes a scrap. Madlen? At Clement's house, this time of day. There are goblins out in the fields south-west of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   70.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   70.5,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you."
+  ],
+  [
+   74.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   74.1,
+   "Robin: How should I know?"
+  ],
+  [
+   77.1,
+   "You: Farewell."
+  ],
+  [
+   77.1,
+   "Robin: Off you go, and I'll to the house."
+  ],
+  [
+   77.1,
+   "Robin: Ah. All well?"
+  ],
+  [
+   78.6,
+   "You: Good day."
+  ],
+  [
+   78.6,
+   "Robin: Out of my way. Ha, no. Hello."
+  ],
+  [
+   80.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   80.1,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you. Take Madlen. Madlen likes a scrap. Clement's house. Where else would Madlen be? There are goblins out in the fields south-west of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   83.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   83.6,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you."
+  ],
+  [
+   86.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   86.7,
+   "Robin: Never heard of it."
+  ],
+  [
+   90.2,
+   "You: Farewell."
+  ],
+  [
+   90.2,
+   "Robin: If you see Greta, say I asked after her."
+  ],
+  [
+   90.2,
+   "Tamsin: Morning, all! Sleep well?"
+  ],
+  [
+   96.8,
+   "Ida: My dear!"
+  ],
+  [
+   99.3,
+   "Robin: The house has been kind to me lately. And you? Spit it out."
+  ],
+  [
+   104.9,
+   "Ida: Can't complain, and wouldn't if I could."
+  ],
+  [
+   107.9,
+   "Tamsin: There you are. Keeping well?"
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -13831.46,
+    "z": -15458.36,
+    "label": "Goblins"
+   },
+   {
+    "x": -14395.36,
+    "z": -15914.19,
+    "label": "Goblins (Arlen taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 51,
+  "r0": {
+   "how": "won",
+   "xp": 40,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "end": {
+  "x": -14284.4,
+  "z": -15807.1,
+  "hour": 17.07,
+  "hp": 66,
+  "max": 66,
+  "xp": 40,
+  "lvl": 1,
+  "coins": 14
+ }
+}

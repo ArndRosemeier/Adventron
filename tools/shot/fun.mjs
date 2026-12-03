@@ -79,7 +79,7 @@ const go = async (x, z, close = 2, secs = 30) => {
 const route = (x, z) => page.evaluate(([x, z]) => {
   const g = window.game, w = g.player.walker.pos, t = g.terrain, sx = Math.round(w.x), sz = Math.round(w.z), gx = Math.round(x), gz = Math.round(z);
   const memo = new Map(), K = (a, b) => `${a},${b}`;
-  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.6) || !!g.rocks?.blocks?.(a, b, 0.6, t.height(a, b)) || !!g.trunks?.blocks?.(a, b, 0.6) || !!g.campSites?.standsIn?.(a, b, 0.6) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
+  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.4) || !!g.rocks?.blocks?.(a, b, 0.4, t.height(a, b)) || !!g.trunks?.blocks?.(a, b, 0.4) || !!g.campSites?.standsIn?.(a, b, 0.4) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
   const open = [[0, sx, sz]], from = new Map(), cost = new Map([[K(sx, sz), 0]]); let best = [1e9, sx, sz], it = 0;
   const push = (e) => { open.push(e); let i = open.length - 1; while (i) { const p = (i - 1) >> 1; if (open[p][0] <= open[i][0]) break; [open[p], open[i]] = [open[i], open[p]]; i = p; } };
   const pop = () => { const r = open[0], l = open.pop(); if (open.length) { open[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= open.length) break; if (c + 1 < open.length && open[c + 1][0] < open[c][0]) c++; if (open[i][0] <= open[c][0]) break; [open[c], open[i]] = [open[i], open[c]]; i = c; } } return r; };
@@ -88,7 +88,7 @@ const route = (x, z) => page.evaluate(([x, z]) => {
     for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const na = a + da, nb = b + db; if (bad(na, nb) || (da && db && (bad(a + da, b) || bad(a, b + db)))) continue;
       // (No step down a drop: a player sees a cliff edge.)
-      if (Math.abs(t.height(a, b) - t.height(na, nb)) > 1.3) continue;
+      if (Math.abs(t.height(a, b) - t.height(na, nb)) > 1.0) continue;
       const c = cost.get(K(a, b)) + Math.hypot(da, db), k = K(na, nb); if (c < (cost.get(k) ?? 1e9)) { cost.set(k, c); from.set(k, [a, b]); push([c + 1.2 * Math.hypot(na - gx, nb - gz), na, nb]); }
     }
   }
@@ -111,6 +111,8 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
           await go(door.x - (ox / ol) * 1.5, door.z - (oz / ol) * 1.5, 0.8, 10); await go(door.x + (ox / ol) * 4, door.z + (oz / ol) * 4, 1, 6);
         } else { const a = stuckN * 2.1; log('TRIP', name, 'stuck at', p.x.toFixed(0), p.z.toFixed(0), '- stepping off'); await go(p.x + Math.cos(a) * 8, p.z + Math.sin(a) * 8, 1.5, 6); }
       }
+      // Still there at the fifth: what stands about, once per trip (. open, o too narrow for the route's 0.6 m, # blocked at 0.35 m, ^ a step over 1.3 m, @ hero).
+      if (stuckN === 5) log('STUCK MAP\n' + await page.evaluate(() => { const g = window.game, w = g.player.walker.pos, t = g.terrain, out = [w.x.toFixed(2) + ' ' + w.y.toFixed(2) + ' ' + w.z.toFixed(2) + ' ' + g.player.walker.mode]; const bad = (a, b, r) => !!g.people.blocked(a, b, r) || !!g.rocks?.blocks?.(a, b, r, t.height(a, b)) || !!g.trunks?.blocks?.(a, b, r) || !!g.campSites?.standsIn?.(a, b, r); for (let j = -24; j <= 24; j++) { let s = ''; for (let i = -24; i <= 24; i++) { const a = w.x + i * 0.5, b = w.z + j * 0.5; s += !i && !j ? '@' : bad(a, b, 0.35) ? '#' : bad(a, b, 0.6) ? 'o' : Math.max(...[[0.5, 0], [0, 0.5]].map(([x, z]) => Math.abs(t.height(a + x, b + z) - t.height(a, b)))) > 0.65 ? '^' : '.'; } out.push(s); } return out.join('\n'); }).catch((e) => String(e)));
     } else stuckN = 0;
     stuckAt = { x: p.x, z: p.z };
     if (d < 2) break;
@@ -228,6 +230,8 @@ const pickCamp = async (exclude) => {
 const findCompany = async () => {
   J = await journalNow();
   const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|[.!] \1 likes|[.!] \1's always| to go with you|[.!]$| would go with you)/g)].map((m) => m[1])))];
+  // "Ask Ida. Ida's house, likely.": only in a line that warns of a camp's size (said of one taken, it is who knows, not who would come).
+  for (const l of J.heard) if (/there are|out in/i.test(l)) for (const m of l.matchAll(/\b(?:Ask|Take) ([A-Z][a-z]+)\b/g)) if (!named.includes(m[1])) named.push(m[1]);
   const NOT_NAMES = new Set(['There', 'Here', 'That', 'They', 'Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
   named.splice(0, named.length, ...named.filter((n) => !NOT_NAMES.has(n)));
   log('COMPANY named', JSON.stringify(named));
@@ -238,12 +242,21 @@ const findCompany = async () => {
     return [...ids, ...more].slice(0, 4);
   }, named).catch(() => []);
   for (const id of who) {
-    const at = await page.evaluate((id) => window.game.peopleNear.drawnAt(id) ?? window.game.peopleNear.standing(id), id).catch(() => null);
-    if (!at) { log('COMPANY', id, 'not to be found'); continue; }
+    let at = await page.evaluate((id) => window.game.peopleNear.drawnAt(id) ?? window.game.peopleNear.standing(id), id).catch(() => null);
+    // Out of sight (indoors): to their own door, as one told "at their house" would go, and whoever is met there.
+    if (!at) {
+      const door = await page.evaluate((id) => { const s = window.game.peopleNear.societyNow, r = s?.residents.get(id); if (!r) return null; const p = s.placeOf(s.homePlace(r)), w = s.whereabouts(id); return { x: p.x, z: p.z, hidden: p.hidden, now: w.activity, nx: w.x, nz: w.z }; }, id).catch(() => null);
+      log('COMPANY', id, 'out of sight; to their door', JSON.stringify(door)); if (!door) continue;
+      await trip(door.x, door.z, 'company-door', 120, 20); for (let i = 0; i < 6 && !(await near(10)).some((q) => q.id === id && q.d < 12); i++) await wait(3000);
+      const there = await near(10); log('COMPANY at the door of', id, 'met', JSON.stringify(there.filter((q) => q.d < 12)));
+      await shot(`door-${id.replace(/\W/g, '')}`);
+      if (!there.some((q) => q.id === id && q.d < 12)) { log('COMPANY', id, 'not to be found at their door'); continue; }
+      at = { x: door.x, z: door.z };
+    }
     log('COMPANY going to ask', id); await trip(at.x, at.z, 'company', 120, 20);
     const p = (await near(10)).find((q) => q.id === id);
     if (p) await go(p.x, p.z, 1.8, 10);
-    await talkTo([/along/i], `along-${id.replace(/\W/g, '')}`);
+    await talkTo([/along/i], `along-${id.replace(/\W/g, '')}`, id);
     const f = await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => []);
     log('FOLLOWERS', JSON.stringify(f)); if (f.length) return;
   }
@@ -261,18 +274,27 @@ const findCompany = async () => {
 // Company sought in town, before setting out, if any camp told of is not said to be few.
 { J = await journalNow(); if (J.places.some((m) => !FEW.test(saidOf(J.heard, m)))) await findCompany(); }
 const done = new Set();
+const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
 for (let round = 0, retries = 0; round < 5; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
   phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
-  const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
+  // Struck on the way, far from the camp: that fight is its own (foes left over from another camp, one roaming), and the way goes on after it.
+  const short = async () => { const p = await st(); return Math.hypot(p.x - m.x, p.z - m.z); };
+  let wayFights = 0, fellOnWay = false;
   for (let leg2 = 0; leg2 < 2; leg2++) {
-    if (await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp) === 'stopped') break;
-    const p = await st(); if (Math.hypot(p.x - m.x, p.z - m.z) < 40) break;
+    if (await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp) === 'stopped') {
+      if (await short() <= 60) break;
+      const x0 = (await st()).xp, how = await fight(90, `way${round}`);
+      log('FIGHT ON THE WAY', round, how, 'xp', x0, '->', (await st()).xp, 'camp', (await short()).toFixed(0), 'm on');
+      if (how === 'fell') { fellOnWay = true; break; }
+      if (++wayFights < 4) leg2--; continue;
+    }
+    if (await short() < 40) break;
   }
-  // Not got there (a way not found): not counted as a fight; tried again later, once.
-  { const p = await st(), d = Math.hypot(p.x - m.x, p.z - m.z); if (d > 60 && !(await foesUp())) { log('NOT THERE:', m.label, d.toFixed(0), 'm short'); if (retries++ < 1) done.delete(`${Math.round(m.x)},${Math.round(m.z)}`); continue; } }
+  // Not got there (a way not found, fallen on it): not counted as a fight; tried again later, once.
+  { const d = await short(); if (fellOnWay || d > 60) { log('NOT THERE:', m.label, d.toFixed(0), 'm short'); if (retries++ < 1) done.delete(`${Math.round(m.x)},${Math.round(m.z)}`); continue; } }
   phase(`fight-${round}`); const before = await st();
   const how = await fight(150, `fight${round}`);
   // Those out with the hero in it: the combat log's lines that name them (followers' first names).
@@ -329,7 +351,9 @@ if (freedIds.length && (await st()).hp > 0) {
     const at = await page.evaluate((id) => { const pn = window.game.peopleNear; for (const t of pn.all) { const s = t.residents?.societyNow; const r = s?.residents.get(id); if (r) return s.placeOf(s.homePlace(r)); } return null; }, id).catch((e) => ({ err: String(e) }));
     log('HOME to', id, 'door', JSON.stringify(at)); if (!at || at.err) continue;
     const before = await st();
-    await trip(at.x, at.z, `home-${id.replace(/\W/g, '')}`, 300, 30);
+    // Beside the door, not in it: 3.5 m out from it and 2.5 m to the side, so that those of the house can come and go.
+    const by = await page.evaluate(([x, z]) => { let best = null, bd = 25; for (const t of window.game.terrain.towns) for (const b of t.plan?.buildings ?? []) { if (!b.door) continue; const d = Math.min(Math.hypot(b.door[0] - x, b.door[1] - z), Math.hypot(b.cx - x, b.cz - z)); if (d < bd) { bd = d; const ox = b.door[0] - b.cx, oz = b.door[1] - b.cz, l = Math.hypot(ox, oz) || 1; best = { x: b.door[0] + (ox * 3.5 - oz * 2.5) / l, z: b.door[1] + (oz * 3.5 + ox * 2.5) / l }; } } return best; }, [at.x, at.z]).catch(() => null) ?? at;
+    for (let k = 0; k < 4 && await trip(by.x, by.z, `home-${id.replace(/\W/g, '')}`, 300, 30, foesUp) === 'stopped'; k++) log('FIGHT ON THE WAY home', await fight(90, 'wayhome'));
     // Waiting by their door: someone of the house may come up to thank the hero of their own accord (a talk opens).
     let came = false;
     for (let i = 0; i < 90 && !came; i++) {
