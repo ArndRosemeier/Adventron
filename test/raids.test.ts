@@ -78,9 +78,20 @@ test('one taken in the days before the game is held still, their house and the i
   assert.equal(s.captive(who), null);
   s.advance(9 * 60 + 3);
   assert.ok(s.homewardNow.some((x) => x.who === who), 'on their way home from there, still drawn');
-  const owed = s.owesHero(who, 9 * 60 + 3, true);
-  assert.ok(owed && owed.coins >= 20 && owed.whom === who);
-  assert.equal(s.owesHero(who, 9 * 60 + 4), null, 'repaid once');
+  // One of their house, seeing the hero, comes up to thank them, and does: what they give, once; then back to their day.
+  assert.equal(s.wouldThankHero(who, 9 * 60 + 3), null, 'not on the way home: they thanked them there');
+  let home = 9 * 60 + 3;
+  while (s.homewardNow.some((x) => x.who === who) && home < 20 * 60) s.advance(home += 10);
+  const thanker = [who, ...house].find((id) => s.wouldThankHero(id, home) === who);
+  assert.ok(thanker, 'someone of the house would come up to thank the hero');
+  s.thankHero(thanker!, home);
+  assert.equal(s.whereabouts(thanker!, home + 0.5).activity, 'thank_hero');
+  assert.equal(s.wouldThankHero(thanker!, home + 1), null, 'once');
+  const thanks = talks.withHero(thanker!, home + 1).open(home + 1);
+  assert.equal(thanks.moment, 'repay');
+  assert.ok((thanks.coins ?? 0) >= 20);
+  assert.notEqual(s.whereabouts(thanker!, home + 2).activity, 'thank_hero', 'thanked: back to their day');
+  assert.equal(s.owesHero(who, home + 2), null, 'repaid once, for the house');
 });
 
 test('raiders by night carry someone off from near their camp, and those held get away in time', () => {

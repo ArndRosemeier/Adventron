@@ -73,6 +73,8 @@ export interface TalkMark {
 const SIZE_RISK = { small: 0, middle: 1, big: 2 } as const;
 /** A camp within this of where a raid's taken are held is the one their trail leads to (m). */
 const TRAIL = 40;
+/** What one talking with the hero may be about and still be free to talk: answering, along with them, or come up to them. */
+const AT_HEROS_SIDE = new Set(['greet', 'follow', 'won_beside', 'freed_beside', 'ask_hero', 'thank_hero']);
 
 /**
  * What the hero can have of those who keep a trade for travellers (the game's side, src/game/upkeep.ts): a room at an
@@ -550,9 +552,8 @@ export class HeroTalk {
       const moment: SayWhen = this.guarded() ? 'notYet' : 'heldPlea';
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', foe: this.talks.speaking.name(s.captive(this.person)!.by) }), moment };
     }
-    // Set on something that cannot wait (a fight, fleeing): they say so and go on. (One walking with the hero is not busy for them.)
-    const doing = s.whereabouts(this.person, t).activity;
-    if (doing !== 'greet' && doing !== 'follow' && doing !== 'won_beside' && doing !== 'freed_beside') {
+    // Set on something that cannot wait (a fight, fleeing): they say so and go on. (Not one with the hero, or come up to them.)
+    if (!AT_HEROS_SIDE.has(s.whereabouts(this.person, t).activity)) {
       this.ended = true;
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'busy', { to: 'hero' }), moment: 'busy' };
     }

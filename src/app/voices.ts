@@ -20,6 +20,8 @@ const EARSHOT = 16, EDGE = 24;
 const TICK = 18;
 /** Someone this near counts as passing (m). */
 const PASS = 3.2;
+/** One come up to thank the hero speaks to them from this close (m). */
+const THANK_AT = 3;
 /** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */
 const TALK_NEAR = 4, TALK_FAR = 7;
 /** Someone this far above or below the hero is on another storey (m). */
@@ -135,6 +137,8 @@ export class Voices {
       const w = s.whereabouts(id, t);
       if (w.activity === 'sleep' || listening) continue;
       if (this.hero?.person === id || this.gathering?.a === id || this.gathering?.b === id) { this.lastActivity.set(id, w.activity); continue; }
+      // Come up to thank the hero for one of their house freed: at their side, they speak to the hero (their thanks, what they give).
+      if (w.activity === 'thank_hero' && d < THANK_AT && this.within(id, THANK_AT)) { this.lastActivity.set(id, w.activity); this.openWith(talks, id); return; }
       // A greeting stopped them: they say so.
       const was = this.lastActivity.get(id);
       this.lastActivity.set(id, w.activity);

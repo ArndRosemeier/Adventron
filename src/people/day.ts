@@ -126,6 +126,8 @@ export const REACTIONS: readonly ReactionSpec[] = [
   { kind: 'nurse', priority: 7, responses: [{ id: 'nurse', activity: 'nurse', considerations: [] }] },
   // Asking the hero for help: up to them, and say it (plan 4d).
   { kind: 'ask_hero', priority: 6, responses: [{ id: 'ask', activity: 'ask_hero', here: true, minutes: 12, considerations: [] }] },
+  // Thanking the hero for one of their house they freed: up to them, and say it (and give what they can).
+  { kind: 'thank_hero', priority: 6, responses: [{ id: 'thank', activity: 'thank_hero', here: true, minutes: 8, considerations: [] }] },
   { kind: 'leave_night', priority: 7, responses: [{ id: 'go', activity: 'leave_night', here: true, minutes: 10, considerations: [] }] },
 ];
 

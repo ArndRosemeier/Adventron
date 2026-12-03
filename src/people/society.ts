@@ -282,6 +282,8 @@ export class Society implements World {
   /** Who asked the hero for help about whom (`id/who`: once each), and whom each is asking about now. */
   private readonly askedHero = new Set<string>();
   private readonly askingHero = new Map<string, { readonly who: string; readonly by: string }>();
+  /** Who went up to the hero to thank them for one freed (once each; not saved: what is owed is, `repaid`). */
+  private readonly thankedHero = new Set<string>();
   /** Those freed lately (game minute), on their way home from where they were held (not saved: a few hours' walk). */
   private readonly homeward = new Map<string, number>();
   /** The houses that have thanked the hero with coin for freeing one of theirs (`household/whom`). */
@@ -1324,6 +1326,27 @@ export class Society implements World {
     p.advance(t);
   }
 
+  /**
+   * Would `id`, seeing the hero near, go up to them to thank them for one of their house the hero freed (and give what
+   * they can)? Anyone of that house who owes it, awake and about, once. Whom they owe it for, or null.
+   */
+  wouldThankHero(id: string, t: number): string | null {
+    if (this.thankedHero.has(id) || this.homeward.has(id) || this.withHero.has(id) || this.captives.has(id) || this.visitors.has(id)) return null;
+    const v = this.people.get(id).now(t);
+    if (v.activity === 'sleep' || v.activity === 'thank_hero' || v.activity === 'ask_hero') return null;
+    return this.owesHero(id, t)?.whom ?? null;
+  }
+
+  /** `id` goes up to the hero to thank them (the thanks, and what is given, are said when they are there: HeroTalk.open). */
+  thankHero(id: string, t: number): void {
+    t = Math.max(t, this.time);
+    this.advance(t);
+    this.thankedHero.add(id);
+    const p = this.people.get(id);
+    p.notice({ id: `thank_hero:${id}:${Math.round(t * 60)}`, kind: 'thank_hero', t });
+    p.advance(t);
+  }
+
   /** Whom `id` is asking the hero about now (going up to them), and taken by what, if anyone. */
   askingAbout(id: string, t: number): { readonly who: string; readonly by: string } | null {
     return this.people.get(id).now(t).activity === 'ask_hero' ? this.askingHero.get(id) ?? null : null;
@@ -1593,6 +1616,8 @@ export class Society implements World {
       if (pay) {
         this.repaid.add(`${r.home.household}/${whom}`);
         this.community.impress(id, 'hero', { liking: 0.3, trust: 0.3 }, t);
+        const p = this.people.get(id), v = p.now(t);
+        if (v.activity === 'thank_hero') { p.reconsider(t); p.advance(t); }
       }
       return { whom, coins };
     }

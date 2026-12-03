@@ -211,7 +211,7 @@ const pickCamp = async (exclude) => {
 /** Before a camp said to be too many for one: find whom the town named to go along (else anyone near who would) and ask. */
 const findCompany = async () => {
   J = await journalNow();
-  const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|\. \1 likes|\. \1's always| to go with you|\.$| would go with you)/g)].map((m) => m[1])))];
+  const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|[.!] \1 likes|[.!] \1's always| to go with you|[.!]$| would go with you)/g)].map((m) => m[1])))];
   const NOT_NAMES = new Set(['There', 'Here', 'That', 'They', 'Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
   named.splice(0, named.length, ...named.filter((n) => !NOT_NAMES.has(n)));
   log('COMPANY named', JSON.stringify(named));
@@ -301,9 +301,17 @@ if (freedIds.length && (await st()).hp > 0) {
     log('HOME to', id, 'door', JSON.stringify(at)); if (!at || at.err) continue;
     const before = await st();
     await trip(at.x, at.z, `home-${id.replace(/\W/g, '')}`, 300, 30);
-    for (let i = 0; i < 45; i++) { const p = await page.evaluate((id) => window.game.peopleNear.drawnAt(id), id).catch(() => null), h = await st(); if (p && Math.hypot(p.x - h.x, p.z - h.z) < 10) { log('HOME', id, 'is here'); break; } await wait(4000); }
-    await shot(`home-${id.replace(/\W/g, '')}`);
-    await talkTo([/how are you/i], `thanks-${id.replace(/\W/g, '')}`, id);
+    // Waiting by their door: someone of the house may come up to thank the hero of their own accord (a talk opens).
+    let came = false;
+    for (let i = 0; i < 45 && !came; i++) {
+      const p = await page.evaluate((id) => window.game.peopleNear.drawnAt(id), id).catch(() => null), h = await st();
+      if (p && Math.hypot(p.x - h.x, p.z - h.z) < 10 && i % 5 === 0) log('HOME', id, 'is here', Math.hypot(p.x - h.x, p.z - h.z).toFixed(1), 'm');
+      came = h.coins > before.coins || !!(await page.evaluate(() => window.game.voices?.talkingWith).catch(() => null));
+      if (!came) await wait(4000);
+    }
+    log('HOME came up of their own accord:', came, await page.evaluate(() => window.game.voices?.talkingWith ?? null).catch(() => null));
+    await shot(`home-${id.replace(/\W/g, '')}`); await wait(3000); await shot(`home-${id.replace(/\W/g, '')}-thanks`);
+    if (came) { await key('Digit0'); await wait(1000); } else await talkTo([/how are you/i], `thanks-${id.replace(/\W/g, '')}`, id);
     const after = await st(); log('THANKED', id, 'coins', before.coins, '->', after.coins); (sum.thanked ??= {})[id] = after.coins - before.coins;
   }
 }

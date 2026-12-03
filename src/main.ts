@@ -603,7 +603,11 @@ export async function start(b: Boot): Promise<void> {
     };
     if (voices) voices.noted = (n) => {
       const def = nameOfPerson(n.who), who = def?.name ?? n.who, t = Math.round(hours() * 60);
-      if (n.kind === 'met') noteDown({ kind: 'met', who, ...(def?.known ? { about: cap(def.known) } : {}), text: metWhere(), t });
+      if (n.kind === 'met') {
+        noteDown({ kind: 'met', who, ...(def?.known ? { about: cap(def.known) } : {}), text: metWhere(), t });
+        // A talk begun: no foe fighting the hero, the weapon goes down for it.
+        leading()?.standDown();
+      }
       else if (n.kind === 'heard') noteDown({ kind: 'heard', who, text: n.text, ...(n.asked ? { about: n.asked } : {}), ...(n.marks ? { marks: n.marks.map((m) => ({ x: m.x, z: m.z, label: campLabel(m) })) } : {}), t });
       else noteDown({ kind: 'promised', who, about: n.said, text: n.text, t });
     };

@@ -22,9 +22,11 @@ const GREET_NEAR = 4.5, GREET_AGAIN = 120;
  * and then while they stay (every so many s); one who greets, asks or answers them looks at them all along. */
 const LOOK_NEAR = 7, LOOK_FOR: readonly [number, number] = [1.2, 3], LOOK_AGAIN: readonly [number, number] = [14, 40];
 /** Taken up with the hero: these look at them while at it. */
-const WITH_HERO = new Set(['greet', 'ask_hero', 'follow', 'nurse', 'won_beside', 'freed_beside']);
+const WITH_HERO = new Set(['greet', 'ask_hero', 'thank_hero', 'follow', 'nurse', 'won_beside', 'freed_beside']);
 /** Out with the hero: following them, or a moment's word beside them on the way (a fight won, one held got free). */
 const ALONG = new Set(['follow', 'won_beside', 'freed_beside']);
+/** Gone up to the hero of their own accord, to ask for help or to thank them: beside them, as those along are. */
+const UP_TO_HERO = new Set(['ask_hero', 'thank_hero']);
 /**
  * A greeting needs a reason: someone who knows the hero and likes them greets them often enough; a stranger to them
  * seldom, the outgoing more often, and most only look (chances each time the hero comes close).
@@ -220,7 +222,7 @@ export class Residents {
     // (Those with a home here, and those come from elsewhere: a town planned without a smithy has no smith.)
     for (const { def } of s.residents.values()) {
       const w = s.whereabouts(def.id, t);
-      if ((ALONG.has(w.activity) || w.activity === 'ask_hero') && !w.walking) about.push(def.id);
+      if ((ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking) about.push(def.id);
       this.meet(s, def, w, t, hero);
       if (!this.bodies) continue;
       if (w.hidden) {
@@ -287,7 +289,7 @@ export class Residents {
       const f = this.fray?.(id);
       if (f) return this.inFray(s, t, id, f);
     }
-    if ((ALONG.has(w.activity) || w.activity === 'ask_hero') && !w.walking) return this.alongWithHero(s, w, t, hero, id);
+    if ((ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking) return this.alongWithHero(s, w, t, hero, id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';
     const look = awake && this.looksAtHero(id, w, hero) ? { x: hero.x, y: hero.y + 1.6, z: hero.z } : null;
@@ -385,6 +387,8 @@ export class Residents {
       this.thought.set(id, Math.floor(t));
       const ask = s.wouldAskHero(id, t);
       if (ask) s.askHero(id, ask.who, ask.by, t);
+      // One of the house of someone the hero freed: up to them, to thank them.
+      else if (s.wouldThankHero(id, t)) s.thankHero(id, t);
     }
     if (far > GREET_NEAR) return;
     const last = this.greeted.get(id);

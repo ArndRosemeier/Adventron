@@ -260,6 +260,11 @@ export class Encounter {
     return rank.indexOf(it.rarity) > rank.indexOf(now.rarity);
   }
 
+  /** A talk begins: with none of its foes fighting the hero, the target is let go and the hero's arms come down. */
+  standDown(): void {
+    if (!this.delve.den.fighting.length) this.fight.pick(null);
+  }
+
   /** Not the one playing: its creatures shown or not. */
   rest(): void {
     this.active = false;
