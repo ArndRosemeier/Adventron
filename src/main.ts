@@ -615,6 +615,8 @@ export async function start(b: Boot): Promise<void> {
     const fightCue = (c: FightCue): void => {
       sounds?.cue(c);
       if (c.kind === 'battle') chat.battle(c.on);
+      // Struck in the middle of a talk: the talk is over (the number keys are the belt's again).
+      if (c.kind === 'hurt' || (c.kind === 'battle' && c.on)) voices?.breakOff();
       const line = combatLine(c, (id) => setting.abilities.find((a) => a.id === id)?.name);
       if (line) chat.fought(line);
     };

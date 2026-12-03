@@ -220,6 +220,9 @@ export class Voices {
   }
 
   /** T: talk with whoever is nearest in front of the hero, or end the talk. */
+  /** A fight broke in on the talk: it ends where it is, without farewells. */
+  breakOff(): void { if (this.hero) this.endTalk(false); }
+
   toggleTalk(): void {
     if (this.hero) { this.endTalk(true); return; }
     const talks = this.current(), best = this.talkable();
@@ -281,7 +284,8 @@ export class Voices {
     const at = this.residents.standing(id);
     if (at) this.frameTalk(talks, id, at);
     this.noted?.({ kind: 'met', who: id });
-    this.heroSays('Good day.');
+    // (To one tied up at a raiders' camp, the hero does not pass the time of day.)
+    this.heroSays(talks.society.captive(id) ? 'Easy. I\'m here to help.' : 'Good day.');
     this.show(this.hero.open(this.now));
     if (this.hero.ended) { this.endTalk(false); return; }
     this.offerTopics();

@@ -522,7 +522,9 @@ export class HeroTalk {
     // Held by raiders: a plea to be got out.
     if (s.captive(this.person)) {
       s.community.acquaint(this.person, { other: 'hero', familiarity: 0.2 }, t);
-      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'heldPlea', { to: 'hero', foe: this.talks.speaking.name(s.captive(this.person)!.by) }), moment: 'heldPlea' };
+      // (Their takers still about them: hush, not yet; else, their plea.)
+      const moment: SayWhen = this.guarded() ? 'notYet' : 'heldPlea';
+      return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, moment, { to: 'hero', foe: this.talks.speaking.name(s.captive(this.person)!.by) }), moment };
     }
     // Set on something that cannot wait (a fight, fleeing): they say so and go on.
     if (s.whereabouts(this.person, t).activity !== 'greet') {

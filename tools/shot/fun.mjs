@@ -104,6 +104,7 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
       if (Date.now() > end) break;
       if (Date.now() > next) { await shot(`to-${name}`); next = Date.now() + every * 1000; }
       if (until && await until()) { log('TRIP', name, 'stopped:', 'something came up'); return 'stopped'; }
+      if ((await st()).hp <= 0) { sum.fight.fell++; log('FELL on the way'); await wait(9000); await shot(`${name}-came-to`); return 'fell'; }
       if (await go(q[0], q[1], 1.2, 8) !== 'there') { log('TRIP leg blocked; routing again'); break; }
     }
   }
@@ -220,7 +221,7 @@ for (let round = 0; round < 3; round++) {
       log('NOT YET: fighting what is still about'); await fight(90, `fight${round}b`); await trip(h.x, h.z, 'held', 40, 15);
     }
     const free = await page.evaluate((who) => !window.game.peopleNear.held.some((x) => x.who === who), h.who);
-    log('FREED', h.name, free); sum.freed = free;
+    log('FREED', h.name, free); (sum.freed ??= {})[h.who] = free;
     if (free) { await wait(20000); await shot('going-home'); }
   }
 }

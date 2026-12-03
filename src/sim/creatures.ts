@@ -61,6 +61,8 @@ export interface Creature {
   struck: boolean;
   /** The one who breaks expectations. */
   surprise?: string;
+  /** It ran once for its life and came back: it will not run again, but fights on to the end. */
+  fled?: boolean;
   /** Seconds left of a staggered moment. */
   stagger: number;
   /** Share of its speed lost (a spell's chill, 0..1). */
@@ -919,7 +921,7 @@ export class Den {
       return true;
     }
     if (c.state === 'beg' || c.state === 'meek') { this.toFlee(c, out); return true; }
-    if (c.health < c.def.health * (1 - c.def.morale) && c.state !== 'flee') { this.toFlee(c, out); return true; }
+    if (c.health < c.def.health * (1 - c.def.morale) && c.state !== 'flee' && !c.fled) { c.fled = true; this.toFlee(c, out); return true; }
     return false;
   }
 
