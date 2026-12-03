@@ -34,6 +34,8 @@ const WATER_NEAR = 260;
 const COAST_ALONG = 0.6;
 /** How far either side (m) the shore is read for its way out to sea; how far back from it (shares of the radius) the market stands. */
 const SHORE_SPAN = 60, MARKET_BACK = 0.7;
+/** The start town's ground: at least this share of it room for houses (dry, no steeper than ROOM_STEEP over 20 m), read every ROOM_GRID m. */
+const ROOM = 0.65, ROOM_STEEP = 0.2, ROOM_GRID = 35;
 
 /** How deep (m) a ford reads to the road's route: shallow enough to cross, deep enough to cost. */
 const FORD = 0.5;
@@ -101,7 +103,12 @@ function startTown(t: Terrain, b: Basin, seed: number): TownSite {
     t.hydro.query(at.x, at.z, w);
     const water = w.river && w.dist - w.half < 60 ? (w.brook ? 1 : 2) + w.half / 10 : 0;
     const score = water - Math.abs(v) / H;
-    if (!best || score > best.score) best = { v, u, score };
+    if (best && score <= best.score) continue;
+    // (A river's mouth down a gorge or under a cliff has no room for a town: its houses find no lot, and a new game
+    // would begin among bare streets.)
+    const town = b.world(u - START.radius * MARKET_BACK, v);
+    if (roomShare(t, town.x, town.z, START.radius) < ROOM) continue;
+    best = { v, u, score };
   }
   const v = best?.v ?? 0, u = best?.u ?? b.coastAt(0);
   // The shore's own way out to sea there (the coast bends in bays and points), from the shore either side.
@@ -120,6 +127,21 @@ function startTown(t: Terrain, b: Basin, seed: number): TownSite {
   }
   const harbour: HarbourAt = { x: cm(shore.x), z: cm(shore.z), dx: cm(ox), dz: cm(oz) };
   return { kind: 'town', id: 'town:start', x: cm(mx), z: cm(mz), radius: START.radius, size: START.size, seed: deriveSeed(seed, 'town', 'start'), harbour };
+}
+
+/**
+ * How much of the ground within `r` of (x, z) a town's houses could stand on (dry, and no steeper than a lot is laid out
+ * on): the share of points on a grid.
+ */
+export function roomShare(t: Terrain, x: number, z: number, r: number): number {
+  let n = 0, ok = 0;
+  for (let dx = -r; dx <= r; dx += ROOM_GRID) for (let dz = -r; dz <= r; dz += ROOM_GRID) {
+    if (dx * dx + dz * dz > r * r) continue;
+    n++;
+    const h = t.height(x + dx, z + dz);
+    if (h > 1 && t.waterDepth(x + dx, z + dz, h) <= 0 && t.steepness(x + dx, z + dz, 20, h) <= ROOM_STEEP) ok++;
+  }
+  return n ? ok / n : 0;
 }
 
 /** Where the land meets the sea across the basin at `v` (u, m), walking out from inland; null if no shore is found. */

@@ -3,6 +3,7 @@
  * (@futuremagic/settlement), and what the ground is at a point of it (street, building, yard) for
  * the terrain, the plants and later the ground's look. Pure, runs in workers.
  */
+import { deriveSeed } from '@futuremagic/core';
 import { buildingEntrance, houseShape, interiorBlocked, planInterior, distToPoly, pierDist, fixtureBlocks, fixtureSight, wallBlocks, type Fixture, planTown, pointInPoly, polyBounds, polyCentroid, resample, type Entrance, type Field, type TownBuilding, type TownPlan, type HarbourPlan } from '@futuremagic/settlement';
 import type { TownSite } from './layout';
 import type { Terrain } from './terrain';
@@ -672,8 +673,22 @@ export function byHarbour(harbours: readonly Town[], x: number, z: number, withi
   return harbours.some((w) => Math.hypot(w.decision.x - x, w.decision.z - z) < within);
 }
 
+/** A settlement's plan is drawn again with another seed (up to this many times) while it has no house on it. */
+const REPLANS = 4;
+
+/**
+ * A settlement's plan: one with nobody's house on it (its lots fell where no house would stand: a bank, a road's
+ * bend) is no settlement, and is drawn again with a seed of its own, the same every time. A plan that had houses
+ * the first time is never drawn again (every world laid out so far stays as it was).
+ */
 export function townPlanOf(d: TownSite, t: Terrain): TownPlan {
-  return planTown({ grow: GROW, growMost: GROW_MOST, growHeight: GROW_HEIGHT, seed: d.seed ?? t.seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}), ...(d.roads ? { roads: [...d.roads] } : {}) });
+  let plan = planOnce(d, t, d.seed ?? t.seed);
+  for (let k = 1; k <= REPLANS && !plan.buildings.length; k++) plan = planOnce(d, t, deriveSeed(d.seed ?? t.seed, 'replan', k));
+  return plan;
+}
+
+function planOnce(d: TownSite, t: Terrain, seed: number): TownPlan {
+  return planTown({ grow: GROW, growMost: GROW_MOST, growHeight: GROW_HEIGHT, seed, size: d.size, x: d.x, z: d.z, radius: d.radius, height: t.height.bind(t), water: t.waterDepth.bind(t), farmland: d.size !== 'waystation', ...(d.harbour ? { harbour: d.harbour } : {}), ...(d.roads ? { roads: [...d.roads] } : {}) });
 }
 
 /** A building's key among every town's (building ids count from 0 in each town). */

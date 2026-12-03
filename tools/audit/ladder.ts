@@ -2,6 +2,7 @@
  * The levelling journey of a land (a slow check: `npm run check:ladder [seed ...]`). It reads the same seeded layout and
  * rules the game does, never one town: the camps each settlement's people talk of (people/lore.ts) and what they make
  * of each for a hero of each level (world/wilds.ts campRisk, the rule people speak by).
+ *  - The settlements: every one has houses, the start town a town's worth (START_HOUSES).
  *  - The start: the settlement nearest the start tells of a camp a level 1 hero can take on alone, within FIRST_FAR.
  *  - The journey: at every level up to the land's highest camps, some settlement tells of a camp to go on with, alone
  *    (risk -1 or 0) or with company (risk 1). A level nobody tells of anything for is a dead end on the way up.
@@ -17,6 +18,8 @@ import type { TownSite } from '../../src/world/layout';
 
 /** A first fight farther than this from the start's settlement (m) is no first fight: a fresh hero needs one within a walk. */
 const FIRST_FAR = 1000;
+/** The start town has at least this many houses: a new game begins among people. */
+const START_HOUSES = 20;
 /** Something to go on with at level `l`: a camp `l` can take on alone and still learn from, or one for company. */
 const fits = (risk: number) => risk >= -1 && risk <= 1;
 
@@ -30,6 +33,11 @@ for (const name of seeds) {
   const all = camps(laid.home.x, laid.home.z, Infinity);
   const top = all.reduce((m, c) => Math.max(m, c.level), 0);
   const towns = laid.layout.filter((p): p is TownSite => p.kind === 'town');
+  // Every settlement has houses (people to meet), the start a town's worth.
+  for (const t of laid.terrain.towns) {
+    const least = t.decision.id === 'town:start' ? START_HOUSES : 1;
+    if (t.plan.buildings.length < least) { failed++; console.log(`  FAIL ${name}: ${t.decision.id} has ${t.plan.buildings.length} houses (at least ${least})`); }
+  }
   const told = new Map(towns.map((t) => [t.id, campsTalkedOf(camps, t.x, t.z)]));
   // The start.
   const start = towns.reduce((b, t) => (Math.hypot(t.x - laid.home.x, t.z - laid.home.z) < Math.hypot(b.x - laid.home.x, b.z - laid.home.z) ? t : b));
