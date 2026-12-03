@@ -1,0 +1,689 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 23.3,
+  "asking": 46.3,
+  "to-0": 110.4,
+  "fight-0": 256.8,
+  "to-1": 293.2,
+  "fight-1": 439.8,
+  "home": 635.4,
+  "end": 1350.5
+ },
+ "said": [
+  [
+   29.8,
+   "Maud: Lovely, dear, just lovely."
+  ],
+  [
+   32.3,
+   "Tamsin: I've been thinking about the inn again."
+  ],
+  [
+   35.8,
+   "Maud: Go on, what's so good about it?"
+  ],
+  [
+   38.8,
+   "Tamsin: My Harl built that bar with his own hands."
+  ],
+  [
+   39.3,
+   "Maud: Dear!"
+  ],
+  [
+   41.4,
+   "Madlen: Could be better. The house never ends. How do you fare?"
+  ],
+  [
+   46.4,
+   "Maud: Grand, just grand!"
+  ],
+  [
+   48.4,
+   "Madlen: Wonder how Dowsabel does, over at the sailor's."
+  ],
+  [
+   48.9,
+   "You: Good day."
+  ],
+  [
+   48.9,
+   "Thomasin: Looking for someone? I'll fetch them."
+  ],
+  [
+   50.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   50.9,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! At Rohese's house, I saw Rohese. Why? There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   54.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   54.5,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!"
+  ],
+  [
+   57.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   57.5,
+   "Thomasin: I don't know. Should I?"
+  ],
+  [
+   61,
+   "You: Farewell."
+  ],
+  [
+   61,
+   "Thomasin: If you see Euphemia, say I asked after her."
+  ],
+  [
+   61,
+   "Tamsin: Good morning, all!"
+  ],
+  [
+   61,
+   "Thomasin: How goes it?"
+  ],
+  [
+   61,
+   "Sigurd: You have to help! Alwin, they took Alwin, the goblins!"
+  ],
+  [
+   61,
+   "Goda: Tired to the bone, if you must know. And you? Spit it out."
+  ],
+  [
+   62,
+   "You: Good day."
+  ],
+  [
+   62,
+   "Sigurd: You're not from here. Is something wrong?"
+  ],
+  [
+   64.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   64.1,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! Elfreda's house, I should think. I hope. There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   67.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   67.1,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!"
+  ],
+  [
+   70.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   70.6,
+   "Sigurd: Nobody tells me anything."
+  ],
+  [
+   74.1,
+   "You: Will you come along with me?"
+  ],
+  [
+   74.1,
+   "Sigurd: I'll come. I'm frightened, but I'll come."
+  ],
+  [
+   77.2,
+   "You: Farewell."
+  ],
+  [
+   77.2,
+   "Sigurd: Well, the house calls."
+  ],
+  [
+   77.2,
+   "Madlen: Hm."
+  ],
+  [
+   79.1,
+   "Goda: Could be better. Could be you. And you? Spit it out."
+  ],
+  [
+   79.7,
+   "Maud: Oh! A new face. Where have you come from, dear?"
+  ],
+  [
+   79.7,
+   "You: Good day."
+  ],
+  [
+   79.7,
+   "Madlen: Good day to you, traveller."
+  ],
+  [
+   81.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   81.7,
+   "Madlen: Goblins took Brannoc. There are goblins out in the fields north-west of town. Keep away from there. They're more than you could stand against. Matthias might go with you. Ask. At this hour, Matthias will be at the mill. There are giant spiders out in the fields north-east of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   85.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   85.3,
+   "Madlen: Goblins took Brannoc. There are goblins out in the fields north-west of town. Keep away from there. They're more than you could stand against."
+  ],
+  [
+   88.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   88.2,
+   "Madlen: That I couldn't tell you."
+  ],
+  [
+   91.7,
+   "You: Farewell."
+  ],
+  [
+   91.7,
+   "Madlen: Take care of yourself."
+  ],
+  [
+   91.7,
+   "Madlen: Good to see you."
+  ],
+  [
+   91.7,
+   "Rohese: Ah. Thought I heard trouble."
+  ],
+  [
+   94.3,
+   "Gerald: Some days are heavier than others."
+  ],
+  [
+   95.8,
+   "Maud: Grand, thank you, grand! And how are you, dear? Eating?"
+  ],
+  [
+   100.3,
+   "Rohese: The big house has been fighting me."
+  ],
+  [
+   102.3,
+   "Goda: Up! The day won't wait!"
+  ],
+  [
+   104.4,
+   "You: Good day."
+  ],
+  [
+   104.4,
+   "Rohese: Can I help you? Are you expected?"
+  ],
+  [
+   105.9,
+   "You: Will you come along with me?"
+  ],
+  [
+   105.9,
+   "Rohese: Fine. Don't make me regret it."
+  ],
+  [
+   109.4,
+   "You: Farewell."
+  ],
+  [
+   109.4,
+   "Rohese: Off you go, and I'll to the big house."
+  ],
+  [
+   109.4,
+   "Rohese: Still alive, then."
+  ],
+  [
+   109.9,
+   "Hawise: Forgive me, I'm not myself."
+  ],
+  [
+   112.9,
+   "Sigurd: Worried, if I'm honest. I always am. And you? You look pale."
+  ],
+  [
+   117.5,
+   "Rohese: Been worse. Not lately, mind."
+  ],
+  [
+   121.5,
+   "Sigurd: You can't have too much salt."
+  ],
+  [
+   124.5,
+   "Rohese: Can't argue with that. Not today."
+  ],
+  [
+   129.1,
+   "Sigurd: I do worry about Stigand."
+  ],
+  [
+   132.1,
+   "Rohese: Why on earth that?"
+  ],
+  [
+   137.1,
+   "Matilda: Good day to you. Not from round here, are you?"
+  ],
+  [
+   243,
+   "Rohese: All right?"
+  ],
+  [
+   274.2,
+   "Rohese: That's them seen to."
+  ],
+  [
+   274.2,
+   "Sigurd: Is it over? Truly? Oh, my hands won't stop shaking."
+  ],
+  [
+   277.7,
+   "Rohese: Hm. Rain."
+  ],
+  [
+   345.3,
+   "Rohese: Hm."
+  ],
+  [
+   347.8,
+   "Sigurd: Oh, I hardly slept. And you? You look pale."
+  ],
+  [
+   351.3,
+   "Rohese: Been better."
+  ],
+  [
+   354.3,
+   "Sigurd: Wonder how Stigand does, over at the watchman's."
+  ],
+  [
+   357.8,
+   "Rohese: Aye."
+  ],
+  [
+   360.4,
+   "Sigurd: Have you heard about the house?"
+  ],
+  [
+   363.4,
+   "Rohese: Why on earth that?"
+  ],
+  [
+   466.7,
+   "Rohese: Hm."
+  ],
+  [
+   469.3,
+   "Sigurd: Poorly, I think. Or worried. And you? You look pale."
+  ],
+  [
+   473.3,
+   "Rohese: Middling."
+  ],
+  [
+   475.8,
+   "Sigurd: I do worry about Stigand."
+  ],
+  [
+   478.8,
+   "Rohese: Why on earth that?"
+  ],
+  [
+   481.8,
+   "Sigurd: My brother Stigand married into the watchman's house. I miss the noise."
+  ],
+  [
+   487.4,
+   "Rohese: Fair enough."
+  ],
+  [
+   490.4,
+   "Sigurd: Everything'll be soaked!"
+  ],
+  [
+   538.7,
+   "Rohese: Done."
+  ],
+  [
+   538.7,
+   "Sigurd: We're alive! Let's not do that again soon."
+  ],
+  [
+   550.3,
+   "Rohese: Lovely. More rain."
+  ],
+  [
+   554.9,
+   "Brannoc: You're not one of them. Help me get away from these goblins."
+  ],
+  [
+   555.9,
+   "Brannoc: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   590.2,
+   "Sigurd: Hello there."
+  ],
+  [
+   592.2,
+   "Rohese: Tired. Nothing new there. And you? Don't say fine."
+  ],
+  [
+   598.2,
+   "Sigurd: Oh, don't ask."
+  ],
+  [
+   600.3,
+   "Rohese: I owe Cedric a mug. Or he owes me. One of us."
+  ],
+  [
+   605.8,
+   "Sigurd: That's what I was afraid of."
+  ],
+  [
+   607.3,
+   "Brannoc: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   608.3,
+   "Rohese: There's the big house. Somebody has to."
+  ],
+  [
+   609.9,
+   "Brannoc: You're not one of them. Help me get away from these goblins."
+  ],
+  [
+   610.4,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   610.4,
+   "Brannoc: Good. Cut me loose, quickly, and we'll go."
+  ],
+  [
+   612.4,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   612.4,
+   "Brannoc: I owe you a great deal. I'll make my own way home now."
+  ],
+  [
+   612.4,
+   "Rohese: Good. Now home."
+  ],
+  [
+   612.4,
+   "Sigurd: They're free! Oh, let's get away from here before more come."
+  ],
+  [
+   612.4,
+   "Sigurd: Rain again. The roof'll leak, I know it."
+  ],
+  [
+   642.1,
+   "Rohese: Guests mean work. Always."
+  ],
+  [
+   708.1,
+   "Sigurd: Not now, please, I can't."
+  ],
+  [
+   710.7,
+   "Sigurd: Oh, thank goodness."
+  ],
+  [
+   713.2,
+   "Rohese: The big house has been fighting me. And you? Don't say fine."
+  ],
+  [
+   719.7,
+   "Sigurd: Tired to the bone, if you must know."
+  ],
+  [
+   722.8,
+   "Rohese: There's Thomasin. Somebody has to."
+  ],
+  [
+   727.8,
+   "Sigurd: But is it safe?"
+  ],
+  [
+   729.8,
+   "Rohese: Thomasin worries about me, and I about her. That's family."
+  ],
+  [
+   736.3,
+   "Sigurd: Yes. Yes, I suppose so."
+  ],
+  [
+   738.9,
+   "Rohese: Rain. Who'd have guessed."
+  ],
+  [
+   760.5,
+   "Rohese: That's them seen to."
+  ],
+  [
+   761.6,
+   "Sigurd: Is it over? Truly? Oh, my hands won't stop shaking."
+  ],
+  [
+   787.3,
+   "Sigurd: Oh no, the rain!"
+  ],
+  [
+   826.7,
+   "Rohese: Done."
+  ],
+  [
+   826.7,
+   "Sigurd: We're alive! Let's not do that again soon."
+  ],
+  [
+   839.3,
+   "Rohese: Hm."
+  ],
+  [
+   841.8,
+   "Sigurd: Tired to the bone, if you must know. And you? You look pale."
+  ],
+  [
+   846.3,
+   "Rohese: The big house and me get on, mostly."
+  ],
+  [
+   850.9,
+   "Sigurd: A roof always wants something."
+  ],
+  [
+   853.9,
+   "Rohese: True."
+  ],
+  [
+   856.4,
+   "Sigurd: Have you heard about the house?"
+  ],
+  [
+   859.4,
+   "Rohese: Why on earth that?"
+  ],
+  [
+   900.3,
+   "Sigurd: Is it over? Truly? Oh, my hands won't stop shaking."
+  ],
+  [
+   900.8,
+   "Rohese: That's them seen to."
+  ],
+  [
+   988.7,
+   "Alden: Well, that's not good. Inside!"
+  ],
+  [
+   1005.3,
+   "Rohese: Fair. And you? Don't say fine."
+  ],
+  [
+   1013.4,
+   "Rohese: Thomasin will be wondering where I've got to."
+  ],
+  [
+   1014.4,
+   "Urien: Help! Someone!"
+  ],
+  [
+   1021,
+   "Rohese: There's the big house. Somebody has to."
+  ],
+  [
+   1023.5,
+   "Anwen: Wet."
+  ],
+  [
+   1121.8,
+   "Wilmot: Oh no, the rain!"
+  ],
+  [
+   1124.4,
+   "Wilmot: Who's that? Do we know them?"
+  ],
+  [
+   1130.9,
+   "Rohese: Still standing. I'll call that good. And you? Don't say fine."
+  ],
+  [
+   1141,
+   "Rohese: There's Thomasin. Somebody has to."
+  ],
+  [
+   1147.5,
+   "Rohese: I'd do anything for Thomasin. Don't tell her I said so."
+  ],
+  [
+   1167.7,
+   "Aelfric: There's the rain again."
+  ],
+  [
+   1218.8,
+   "Emmet: Hm. Rain."
+  ],
+  [
+   1250.6,
+   "Malcolm: Thank the gods that's over."
+  ],
+  [
+   1264.2,
+   "Rohese: Can't complain. And you? Don't say fine."
+  ],
+  [
+   1271.8,
+   "Rohese: There's the big house. Somebody has to."
+  ],
+  [
+   1276.8,
+   "Rohese: You see how the better sort live. Not so different, mostly."
+  ],
+  [
+   1284.4,
+   "Emmet: Some days aren't worth the candle."
+  ],
+  [
+   1312.6,
+   "Rohese: Lovely. More rain."
+  ],
+  [
+   1344.3,
+   "You: Good day."
+  ],
+  [
+   1344.3,
+   "Rohese: Ah. Thought I heard trouble."
+  ],
+  [
+   1346.3,
+   "You: How are you keeping?"
+  ],
+  [
+   1346.3,
+   "Rohese: Can't complain. Well, I could. And you? Don't say fine."
+  ],
+  [
+   1349.3,
+   "You: Farewell."
+  ],
+  [
+   1349.3,
+   "Rohese: Off you go, and I'll to the big house."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -18642.76,
+    "z": -19535.52,
+    "label": "Goblins (Brannoc taken)"
+   },
+   {
+    "x": -18118.52,
+    "z": -19664.34,
+    "label": "Giant spiders"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 25,
+  "drank": {
+   "224537377": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 26.099999999999994,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "brannoc": true
+ },
+ "thanked": {
+  "brannoc": 0
+ },
+ "end": {
+  "x": -18425.3,
+  "z": -19349.1,
+  "hour": 16.36,
+  "hp": 66,
+  "max": 66,
+  "xp": 71.5,
+  "lvl": 1,
+  "coins": 55
+ }
+}

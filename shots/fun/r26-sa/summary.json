@@ -1,0 +1,366 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 26.9,
+  "asking": 51.1,
+  "to-0": 130.2,
+  "fight-0": 234,
+  "home": 303.2,
+  "end": 1553.5
+ },
+ "said": [
+  [
+   33.4,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   36.4,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   40.9,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   43.5,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   53.1,
+   "You: Good day."
+  ],
+  [
+   53.1,
+   "Rufus: Looking for someone? I'll fetch them."
+  ],
+  [
+   55.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   55.1,
+   "Rufus: There are goblins out in the fields east of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   58.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   58.6,
+   "Rufus: Not me. Ask Dervla, Dervla knows that sort of thing. There. Dervla. Can't miss them."
+  ],
+  [
+   61.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   61.6,
+   "Rufus: How should I know?"
+  ],
+  [
+   65.2,
+   "You: Farewell."
+  ],
+  [
+   65.2,
+   "Rufus: If you see Madlen, say I asked after her."
+  ],
+  [
+   65.2,
+   "Rufus: Hm."
+  ],
+  [
+   65.2,
+   "Nicodem: There you are."
+  ],
+  [
+   67.2,
+   "You: Good day."
+  ],
+  [
+   67.2,
+   "Marian: Oh! Um... Hello."
+  ],
+  [
+   69.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   69.2,
+   "Marian: There are goblins out in the fields east of town. There aren't... There aren't many of them. You could manage, I think."
+  ],
+  [
+   72.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   72.8,
+   "Marian: Maybe ask Muriel? I think Muriel knows. Over there, I think. That's Muriel."
+  ],
+  [
+   76.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   76.3,
+   "Marian: I couldn't say."
+  ],
+  [
+   79.3,
+   "You: Farewell."
+  ],
+  [
+   79.3,
+   "Marian: The house won't wait. Mind how you go."
+  ],
+  [
+   79.3,
+   "Marian: Well met."
+  ],
+  [
+   79.3,
+   "Marian: G-good morning."
+  ],
+  [
+   79.3,
+   "Seren: How goes it?"
+  ],
+  [
+   81.3,
+   "Osyth: Could be better. The house never ends. And you? Don't say fine."
+  ],
+  [
+   83.4,
+   "You: Good day."
+  ],
+  [
+   83.4,
+   "Wolfram: That cloak needs a hem. Let me see."
+  ],
+  [
+   85.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   85.4,
+   "Wolfram: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   88.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   88.9,
+   "Wolfram: Ask Wace. Try home."
+  ],
+  [
+   91.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   91.9,
+   "Wolfram: No idea. Not my business."
+  ],
+  [
+   95.5,
+   "You: Farewell."
+  ],
+  [
+   95.5,
+   "Wolfram: Off you go, and I'll to the cutting table."
+  ],
+  [
+   95.5,
+   "Wolfram: Hello there."
+  ],
+  [
+   95.5,
+   "Seren: Come here, let me look at you."
+  ],
+  [
+   97,
+   "You: Good day."
+  ],
+  [
+   97,
+   "Wolfram: Ah. Thought I heard trouble."
+  ],
+  [
+   99,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   99,
+   "Wolfram: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   102.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   102.6,
+   "Wolfram: Not my business. Wace would know. Home, likely."
+  ],
+  [
+   106.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   106.1,
+   "Wolfram: Do I look like the town crier?"
+  ],
+  [
+   109.2,
+   "You: Farewell."
+  ],
+  [
+   109.2,
+   "Wolfram: If you see Osborn, say I asked after him."
+  ],
+  [
+   109.2,
+   "Agna: You're thin."
+  ],
+  [
+   111.2,
+   "Dervla: Hello."
+  ],
+  [
+   112.7,
+   "You: Good day."
+  ],
+  [
+   112.7,
+   "Osyth: Hm. Stranger."
+  ],
+  [
+   114.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   114.7,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   118.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   118.3,
+   "Osyth: Ask Muriel. Try home."
+  ],
+  [
+   121.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   121.4,
+   "Osyth: No idea. Not my business."
+  ],
+  [
+   124.8,
+   "You: Farewell."
+  ],
+  [
+   124.8,
+   "Osyth: Take care of yourself."
+  ],
+  [
+   124.8,
+   "Linnet: Morning already? Oh dear."
+  ],
+  [
+   124.8,
+   "Osyth: Still alive, then."
+  ],
+  [
+   124.8,
+   "Euphemia: All right?"
+  ],
+  [
+   127.9,
+   "Heledd: Could be better. The big house never ends. And you? You look pale."
+  ],
+  [
+   132.9,
+   "Euphemia: Tired. Nothing new there."
+  ],
+  [
+   136.5,
+   "Heledd: I owe Urien a mug. Or he owes me. One of us."
+  ],
+  [
+   140.5,
+   "Euphemia: Can't argue with that. Not today."
+  ],
+  [
+   145.1,
+   "Heledd: Have you heard about Yorick?"
+  ],
+  [
+   148.1,
+   "Euphemia: Why on earth that?"
+  ],
+  [
+   273.4,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   278,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   278.5,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   278.5,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   280.2,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   280.2,
+   "Harold: Owe you one. I'm going home."
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 56,
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true
+ },
+ "thanked": {
+  "farm:2/2/1": 0
+ },
+ "end": {
+  "x": 507.8,
+  "z": 8447.2,
+  "hour": 17.81,
+  "hp": 66,
+  "max": 66,
+  "xp": 36.7,
+  "lvl": 1,
+  "coins": 15
+ }
+}
