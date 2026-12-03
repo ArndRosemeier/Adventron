@@ -50,6 +50,7 @@ import { PortalStoneUse } from './app/portalStoneUse';
 import { CrossingFx } from './app/spellFx/crossingFx';
 import { cleanStoneSave, imprintSpawn } from './game/portalStone';
 import { PeopleNear } from './app/peopleNear';
+import { Companions } from './app/companions';
 import { FarmAnimals } from './app/farmAnimals';
 import { StockView } from './render/livestock/StockView';
 import { PoultryView } from './render/livestock/PoultryView';
@@ -696,6 +697,8 @@ export async function start(b: Boot): Promise<void> {
       // Seen far off by day, near by night.
       light: () => (view.sky.hour > 6 && view.sky.hour < 19.5 ? 40 : 14),
     }, campGround, camps, resume?.camps);
+    // Those out with the hero fight beside them (sim/allies.ts), drawn as themselves.
+    const companions = residents ? new Companions(campGround, setting, seed, residents, params.bodies ? null : people, () => ({ x: player.walker.pos.x, y: player.walker.pos.y, z: player.walker.pos.z, alive: character.alive }), () => hours() * 60, fightCue) : undefined;
     // The game is saved now and then while it is played, and when the page is left (step 1f).
     const saveNow = () => {
       if (!playing || !character.alive) return;
@@ -1074,7 +1077,7 @@ export async function start(b: Boot): Promise<void> {
         if ((burnClock -= dt) <= 0) { burnClock = 0.5; fightHud.hurt(); }
       }
       breathHud.showBreath(breath.share, under, character.gills);
-      stepEncounters(dt, encounters(), { hero: character, player, hud: fightHud, alone, notes, cues: aloneCues, fallen });
+      stepEncounters(dt, encounters(), { allies: companions, hero: character, player, hud: fightHud, alone, notes, cues: aloneCues, fallen });
       const lead = leading();
       const h = player.hero, act = player.stance.action, acting = !!act && !!h && h.clock - act.t0 < act.dur;
       const cheer = levelWatch.see(character.level, !inFight() && w.mode === 'ground' && !acting);

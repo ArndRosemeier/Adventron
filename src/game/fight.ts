@@ -37,7 +37,9 @@ export type FightEvent =
   /** A humanoid foe attacks of its own accord (D69): its one short cry. */
   | { readonly kind: 'cry'; readonly who: Creature }
   /** `byHero`: the hero hurt it (D65: only then it gives experience and counts against its faction); else others brought it down. */
-  | { readonly kind: 'killed'; readonly who: Creature; readonly loot: Loot; readonly xp: number; readonly byHero: boolean }
+  | { readonly kind: 'killed'; readonly who: Creature; readonly loot: Loot; readonly xp: number; readonly byHero: boolean; readonly by?: Creature }
+  /** A body of another den (`by`: one out with the hero, a beast of another band) struck one of these (`who`). */
+  | { readonly kind: 'bitten'; readonly who: Creature; readonly by: Creature; readonly strike: Strike }
   | { readonly kind: 'flee'; readonly who: Creature }
   | { readonly kind: 'plea'; readonly who: Creature; readonly text: string }
   | { readonly kind: 'spared'; readonly who: Creature }
@@ -327,7 +329,8 @@ export class Fight implements RecipeWorld {
       case 'spared': out.push({ kind: 'spared', who: e.who }); break;
       case 'unbarred': out.push({ kind: 'unbarred', link: e.link, from: [e.who.x, e.who.z] }); break;
       // Experience for the foe (D58), weighed by its danger against the hero's level.
-      case 'died': out.push({ kind: 'killed', who: e.who, loot: this.restoreBody(e.who), xp: e.who.struck ? this.earnFrom(e.who) : 0, byHero: e.who.struck }); break;
+      case 'died': out.push({ kind: 'killed', who: e.who, loot: this.restoreBody(e.who), xp: e.who.struck ? this.earnFrom(e.who) : 0, byHero: e.who.struck, ...(e.by ? { by: e.by } : {}) }); break;
+      case 'bitten': out.push({ kind: 'bitten', who: e.who, by: e.by, strike: e.strike }); break;
       default: break;
     }
   }

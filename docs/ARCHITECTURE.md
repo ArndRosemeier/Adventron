@@ -22,4 +22,5 @@ unless that costs more than the defect it prevents; then say so here, in the row
 | place a pattern, noise or mask in the world | `WORLD` / `ORIGIN` from [src/render/origin.ts](../src/render/origin.ts) (floating origin) | rules.json `positionWorld` | |
 | run work off the main thread | the worker pool ([src/workers/pool.ts](../src/workers/pool.ts)) | rules.json `new Worker` | |
 | keep something between sessions | [src/persist/](../src/persist/) | rules.json `localStorage` | |
+| let those out with the hero fight beside them (join a fight near the hero, take blows, go down and home hurt) | `Allies` ([src/sim/allies.ts](../src/sim/allies.ts)): a den per companion beside the foes' dens; the game's `Companions` ([src/app/companions.ts](../src/app/companions.ts)) feeds it the followers and turns its events into cues, body blows and `Society.woundedWithHero`; the body follows it through `Residents.fray` | [test/allies.test.ts](../test/allies.test.ts) | |
 | build people (minds, talk, routines) | `@futuremagic/*` packages and Adventron's own src/people, never MasterWorld's | tools/guards/cleanCut.mjs | |

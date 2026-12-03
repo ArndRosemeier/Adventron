@@ -106,6 +106,9 @@ export const ACTS: ActLibrary = {
   chop: { stand: { loop: [{ clip: 'chop wood' }], hold: { right: 'axe' } } },
   // Bent over a bench or a counter, the hands at work on it: kneading, cutting, a carpenter's or a cobbler's work.
   bench: { stand: { ...AT_BENCH, mirror: true } },
+  // Fighting beside the hero (sim/allies.ts), at close quarters with a foe: a hatchet in the right hand, blow after blow
+  // (Actors' one-handed slashes, the hero's own). On the way to the foe the body runs as anyone does.
+  fight: { stand: { loop: [{ clip: 'sword slash A' }, { clip: 'sword slash B' }], hold: { right: 'axe' } } },
   // A broom swept over the floor before the body, its foot swung from side to side (tools.ts `swing`).
   sweep: { stand: { loop: STAND, hold: { right: 'broom' } } },
   // Behind a counter or at a table with a jug, pouring now and then.

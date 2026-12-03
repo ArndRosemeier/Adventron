@@ -518,5 +518,17 @@
   {
     "key": "idiom: [.fk .wp] in adventron/people/body/body.ts + adventron/people/body/forged.ts + adventron/people/body/strike.ts",
     "reason": "Each overlay on a pose (bound hands, forged work, a strike) brings the PoseTurner's forward kinematics up to date and reads joint positions from it before reaching; the reaching itself is the one shared PoseTurner.reach."
+  },
+  {
+    "key": "idiom: [.by .who] in adventron/app/companions.ts + adventron/game/fight.ts + adventron/people/goals.ts",
+    "reason": "Each reads who struck whom off its own event (an ally's blow, a den's blow, a goal's trouble); the events differ, only the two field names match."
+  },
+  {
+    "key": "idiom: [.get .residents] in adventron/app/peopleNear.ts + adventron/app/residents.ts + adventron/people/talk/talks.ts",
+    "reason": "Each looks a person up in a society's residents map for its own purpose (followers to fight beside the hero, a body's day, a talk's speaker); a Map get is all they share."
+  },
+  {
+    "key": "idiom: [.x .y .yaw .z] in adventron/app/peopleNear.ts + adventron/app/residents.ts + adventron/people/society.ts",
+    "reason": "Places with a facing copied out of different records (where a nursed hero wakes, a body's place, a spot); plain point fields, nothing to fold."
   }
 ]

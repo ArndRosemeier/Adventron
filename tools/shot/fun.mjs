@@ -231,6 +231,12 @@ for (let round = 0; round < 3; round++) {
   await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);
   phase(`fight-${round}`); const before = await st();
   const how = await fight(150, `fight${round}`);
+  // Those out with the hero in it: the combat log's lines that name them (followers' first names).
+  log('ALLIES', JSON.stringify(await page.evaluate(() => {
+    const s = window.game.peopleNear.societyNow, names = (s?.followers ?? []).map((id) => s.residents.get(id)?.def.name).filter(Boolean);
+    const lines = [...document.querySelectorAll('.log.fights p')].map((p) => p.textContent ?? '');
+    return { with: names, lines: lines.filter((l) => /knocked down|falls to [A-Z]/.test(l) || names.some((n) => l.includes(n))).slice(-14) };
+  }).catch(() => null)));
   const after = await st(); log('FIGHT', round, how, 'xp', before.xp, '->', after.xp, 'coins', before.coins, '->', after.coins, 'hp', after.hp, '/', after.max, 'lvl', after.lvl);
   sum.fight[`r${round}`] = { how, xp: after.xp - before.xp, lvl: after.lvl };
   if (how === 'fell' || how === 'timeout') continue;
