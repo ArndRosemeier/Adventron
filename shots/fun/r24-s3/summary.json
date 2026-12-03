@@ -1,0 +1,633 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 23.1,
+  "asking": 46.7,
+  "to-0": 155.7,
+  "fight-0": 282.8,
+  "to-1": 348,
+  "fight-1": 348.1,
+  "to-2": 391.2,
+  "fight-2": 391.4,
+  "end": 430.7
+ },
+ "said": [
+  [
+   30.2,
+   "Maud: Lovely, dear, just lovely."
+  ],
+  [
+   32.7,
+   "Tamsin: Have I told you about the inn?"
+  ],
+  [
+   35.8,
+   "Maud: Go on, what's so good about it?"
+  ],
+  [
+   38.8,
+   "Tamsin: My Harl built that bar with his own hands."
+  ],
+  [
+   39.3,
+   "Maud: Dear!"
+  ],
+  [
+   40.8,
+   "Madlen: Could be better. The house never ends. How do you fare?"
+  ],
+  [
+   45.8,
+   "Maud: Grand, just grand!"
+  ],
+  [
+   48.4,
+   "Madlen: Wonder how Dowsabel does, over at the sailor's."
+  ],
+  [
+   49.4,
+   "You: Good day."
+  ],
+  [
+   49.4,
+   "Thomasin: Looking for someone? I'll fetch them."
+  ],
+  [
+   50.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   50.9,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! Rohese was at Rohese's house! Not long ago. Is something the matter? There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   54.4,
+   "You: Has anyone been taken?"
+  ],
+  [
+   54.4,
+   "Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!"
+  ],
+  [
+   58,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   58,
+   "Thomasin: I don't know. Should I?"
+  ],
+  [
+   61,
+   "You: Farewell."
+  ],
+  [
+   61,
+   "Thomasin: If you see Euphemia, say I asked after her."
+  ],
+  [
+   61,
+   "Tamsin: Morning, all! Sleep well?"
+  ],
+  [
+   61,
+   "Thomasin: How goes it?"
+  ],
+  [
+   61,
+   "Sigurd: You have to help! Alwin, they took Alwin, the goblins!"
+  ],
+  [
+   61.5,
+   "Goda: Tired to the bone, if you must know. And you? Spit it out."
+  ],
+  [
+   62.5,
+   "You: Good day."
+  ],
+  [
+   62.5,
+   "Sigurd: Oh! A stranger. Is something wrong?"
+  ],
+  [
+   64,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   64,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! Elfreda's house, I should think. I hope. There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   67.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   67.5,
+   "Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!"
+  ],
+  [
+   71.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   71.1,
+   "Sigurd: Nobody tells me anything."
+  ],
+  [
+   74.1,
+   "You: Will you come along with me?"
+  ],
+  [
+   74.1,
+   "Sigurd: Oh, no, no, I couldn't. Not out there."
+  ],
+  [
+   77.6,
+   "You: Farewell."
+  ],
+  [
+   77.6,
+   "Sigurd: Well, the house calls."
+  ],
+  [
+   77.6,
+   "Sigurd: Not now, please, I can't."
+  ],
+  [
+   77.6,
+   "Goda: Leave me be."
+  ],
+  [
+   77.6,
+   "Madlen: Hm."
+  ],
+  [
+   79.6,
+   "Goda: Bad day. Don't push it. And you? Spit it out."
+  ],
+  [
+   81.6,
+   "You: Good day."
+  ],
+  [
+   81.6,
+   "Farrell: Candles? Rushlights, tallow, good wax."
+  ],
+  [
+   83.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   83.6,
+   "Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Go there and you're dead. I'd not bet a penny on you. Take Goda. Goda likes a scrap. There. Goda. Can't miss them. There are giant spider out in the fields north-east of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   86.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   86.7,
+   "Farrell: Goblins took Alwin. There are goblins out in the fields north of town. Too many for one, even a big lump like you. Take a mate."
+  ],
+  [
+   90.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   90.2,
+   "Farrell: How should I know?"
+  ],
+  [
+   93.2,
+   "You: Will you come along with me?"
+  ],
+  [
+   93.2,
+   "Farrell: Not today, friend. Got my own business."
+  ],
+  [
+   96.8,
+   "You: Farewell."
+  ],
+  [
+   96.8,
+   "Farrell: Off you go, and I'll to the dipping vat."
+  ],
+  [
+   96.8,
+   "Farrell: Still standing, I see."
+  ],
+  [
+   96.8,
+   "Maud: Oh, good, I wanted to see you."
+  ],
+  [
+   99.8,
+   "Rohese: The big house has been fighting me. And you? Don't say fine."
+  ],
+  [
+   106.3,
+   "Maud: Never better!"
+  ],
+  [
+   108.4,
+   "Rohese: There's family. Somebody has to."
+  ],
+  [
+   109.4,
+   "Hawise: A good morning to start in."
+  ],
+  [
+   111.5,
+   "You: Good day."
+  ],
+  [
+   111.5,
+   "Rohese: Can I help you? Are you expected?"
+  ],
+  [
+   113.4,
+   "You: Will you come along with me?"
+  ],
+  [
+   113.4,
+   "Rohese: No."
+  ],
+  [
+   117,
+   "You: Farewell."
+  ],
+  [
+   117,
+   "Rohese: If you see Cedric, say I asked after him."
+  ],
+  [
+   117,
+   "Rohese: Still alive, then."
+  ],
+  [
+   118,
+   "You: Good day."
+  ],
+  [
+   118,
+   "Rohese: All right?"
+  ],
+  [
+   120,
+   "You: Will you come along with me?"
+  ],
+  [
+   120,
+   "Rohese: Not today. Ask someone else."
+  ],
+  [
+   123.5,
+   "You: Farewell."
+  ],
+  [
+   123.5,
+   "Rohese: Off you go, and I'll to the big house."
+  ],
+  [
+   123.5,
+   "Rohese: Hm. Bad day."
+  ],
+  [
+   128.1,
+   "Wenonah: Hm. New face."
+  ],
+  [
+   132.1,
+   "Aveline: There you are."
+  ],
+  [
+   134.2,
+   "Lark: Good, thanks. Hands busy, head clear. And you? Keeping well?"
+  ],
+  [
+   139.7,
+   "Aveline: Stiff in every joint."
+  ],
+  [
+   142.2,
+   "Lark: I've been thinking about the temple again."
+  ],
+  [
+   144.8,
+   "Rohese: Ah. Thought I heard trouble."
+  ],
+  [
+   149.3,
+   "You: Good day."
+  ],
+  [
+   149.3,
+   "Bowen: Who are you? Sorry, sorry, hello."
+  ],
+  [
+   151.3,
+   "You: Will you come along with me?"
+  ],
+  [
+   151.3,
+   "Bowen: I'll come. I'm frightened, but I'll come."
+  ],
+  [
+   154.9,
+   "You: Farewell."
+  ],
+  [
+   154.9,
+   "Bowen: If you see Sorrel, say I asked after her."
+  ],
+  [
+   154.9,
+   "Sigurd: Morning already? Oh dear."
+  ],
+  [
+   154.9,
+   "Goda: Sweep, dust, mend..."
+  ],
+  [
+   337.9,
+   "Rhiannon: Weary. The house takes more out of me every year. And you?"
+  ],
+  [
+   344.5,
+   "Matthias: Weary. The mill takes more out of me every year."
+  ],
+  [
+   350,
+   "Rhiannon: There's always the old days."
+  ],
+  [
+   351,
+   "Bowen: Oh, thank goodness, you're awake! I thought you were dead!"
+  ],
+  [
+   354.6,
+   "Matthias: What keeps you at it?"
+  ],
+  [
+   358.1,
+   "Rhiannon: Winters were winters, then."
+  ],
+  [
+   359.1,
+   "Olwen: Lost, are you? Ask anyone, we don't bite."
+  ],
+  [
+   362.2,
+   "Matthias: I'd say the same."
+  ],
+  [
+   362.7,
+   "You: Good day."
+  ],
+  [
+   362.7,
+   "Heledd: Lost? The road's that way."
+  ],
+  [
+   364.7,
+   "You: Farewell."
+  ],
+  [
+   364.7,
+   "Heledd: Till the next time."
+  ],
+  [
+   364.7,
+   "Olwen: Matthias! Keeping well?"
+  ],
+  [
+   367.7,
+   "Matthias: A little tired. Nothing a night's rest won't mend. How do you fare?"
+  ],
+  [
+   372.3,
+   "You: Good day."
+  ],
+  [
+   372.3,
+   "Heledd: There's a face I'm glad of."
+  ],
+  [
+   374.3,
+   "You: Farewell."
+  ],
+  [
+   374.3,
+   "Heledd: If you see Alys, say I asked after her."
+  ],
+  [
+   374.3,
+   "Enid: Hello there!"
+  ],
+  [
+   374.3,
+   "Enid: Tamsin! Look who it is!"
+  ],
+  [
+   375.3,
+   "Bowen: Everything's going wrong."
+  ],
+  [
+   376.8,
+   "Tamsin: Busy, love. Busy is good. And you, love? Eating?"
+  ],
+  [
+   379.8,
+   "Sigurd: Please, not now."
+  ],
+  [
+   380.8,
+   "Enid: Could be better. The washing never ends."
+  ],
+  [
+   381.8,
+   "You: Good day."
+  ],
+  [
+   381.8,
+   "Heledd: Come here, let me look at you."
+  ],
+  [
+   383.8,
+   "You: Farewell."
+  ],
+  [
+   383.8,
+   "Heledd: Go well, now."
+  ],
+  [
+   383.8,
+   "Elaine: Matthias! Is everything all right?"
+  ],
+  [
+   386.9,
+   "Matthias: A little worn, but well enough. And you?"
+  ],
+  [
+   389.9,
+   "Tamsin: Sit with me a while, if you like."
+  ],
+  [
+   389.9,
+   "Elaine: Everything'll be soaked!"
+  ],
+  [
+   389.9,
+   "Matthias: Ah. All well?"
+  ],
+  [
+   392.9,
+   "Sigurd: Poorly, I think. Or worried. And you? You look pale."
+  ],
+  [
+   397,
+   "Matthias: Tired, but no matter."
+  ],
+  [
+   400.5,
+   "Sigurd: You can't have too much salt."
+  ],
+  [
+   403.5,
+   "Matthias: Just so."
+  ],
+  [
+   406.1,
+   "Enid: Good day to you!"
+  ],
+  [
+   406.1,
+   "You: Good day."
+  ],
+  [
+   406.1,
+   "Bowen: Can it wait? The house won't do itself."
+  ],
+  [
+   408.1,
+   "Kit: Saw a three-master off the headland! How about yourself?"
+  ],
+  [
+   408.6,
+   "Aldo: One day I'll sail."
+  ],
+  [
+   413.1,
+   "Enid: Not my best, but the day's young!"
+  ],
+  [
+   414.6,
+   "You: Good day."
+  ],
+  [
+   414.6,
+   "Bowen: Oh, not now, not now! I have to go!"
+  ],
+  [
+   416.6,
+   "Kit: I wonder where the river comes from."
+  ],
+  [
+   420.2,
+   "Enid: Couldn't have said it better!"
+  ],
+  [
+   422.7,
+   "You: Good day."
+  ],
+  [
+   422.7,
+   "Bowen: I can't stop, I'm sorry, I really can't!"
+  ],
+  [
+   423.2,
+   "Kit: I've been thinking about ships again."
+  ],
+  [
+   427.2,
+   "Enid: What do you like about it?"
+  ],
+  [
+   428.7,
+   "Griffin: Rain again. The roof'll leak, I know it."
+  ],
+  [
+   429.8,
+   "Olwen: Wonder what Kester is doing."
+  ],
+  [
+   429.8,
+   "Fenella: A stranger."
+  ],
+  [
+   429.8,
+   "Kit: Oh! Ewan."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -18642.76,
+    "z": -19535.52,
+    "label": "Goblins (Brannoc taken)"
+   },
+   {
+    "x": -18118.52,
+    "z": -19664.34,
+    "label": "Giant spider"
+   },
+   {
+    "x": -18142.58,
+    "z": -19797.88,
+    "label": "Goblins (Alwin taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "drank": {
+   "224536924": 1,
+   "224536925": 1,
+   "224536927": 1,
+   "224536928": 1
+  },
+  "r0": {
+   "how": "fell",
+   "xp": 0,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  },
+  "r2": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "brannoc": false,
+  "town:start/71/2": false
+ },
+ "end": {
+  "x": -18250.6,
+  "z": -19158.5,
+  "hour": 11.84,
+  "hp": 66,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}

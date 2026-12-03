@@ -1,0 +1,385 @@
+[0.5] == PHASE title
+[23.1] == PHASE playing
+[25.9] SHOT 001-first-look.jpg {"x":-18326.8,"z":-19211.5,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[26.5] WORLD {"held":[{"who":"brannoc","name":"Brannoc","x":-18639.33,"z":-19533.47,"d":448.7260407871782,"by":"goblin"},{"who":"town:start/71/2","name":"Alwin","x":-18144.36,"z":-19794.3,"d":610.7291868773015,"by":"goblin"}]}
+[30.2] CHAT Maud: Lovely, dear, just lovely.
+[32.7] CHAT Tamsin: Have I told you about the inn?
+[35.8] CHAT Maud: Go on, what's so good about it?
+[36.6] SHOT 002-standing.jpg {"x":-18326.8,"z":-19211.5,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[38.8] CHAT Tamsin: My Harl built that bar with his own hands.
+[39.3] CHAT Maud: Dear!
+[40.8] CHAT Madlen: Could be better. The house never ends. How do you fare?
+[45.8] CHAT Maud: Grand, just grand!
+[46.7] SHOT 003-standing.jpg {"x":-18326.8,"z":-19211.5,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[46.7] == PHASE asking
+[48.4] CHAT Madlen: Wonder how Dowsabel does, over at the sailor's.
+[49.4] CHAT You: Good day.
+[49.4] CHAT Thomasin: Looking for someone? I'll fetch them.
+[50.7] TALK ask1 with town:start/25/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Rohese?","9.Where might I find Beatrix?","Where might I find Oswin?","0.Farewell."]
+[50.8] SHOT 004-ask1-open.jpg {"x":-18325.8,"z":-19206.1,"hour":7.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[50.8] PICK 3.Any trouble about? Foes, beasts?
+[50.9] CHAT You: Any trouble about? Foes, beasts?
+[50.9] CHAT Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! Rohese was at Rohese's house! Not long ago. Is something the matter? There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?
+[54.3] SHOT 005-ask1-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.84,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[54.3] PICK 4.Has anyone been taken?
+[54.4] CHAT You: Has anyone been taken?
+[54.4] CHAT Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!
+[57.6] SHOT 006-ask1-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.86,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[57.6] PICK 3.Is anyone looking for help?
+[58.0] CHAT You: Is anyone looking for help?
+[58.0] CHAT Thomasin: I don't know. Should I?
+[60.9] SHOT 007-ask1-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[60.9] NO CHOICE like /along/i
+[61.0] CHAT You: Farewell.
+[61.0] CHAT Thomasin: If you see Euphemia, say I asked after her.
+[61.0] CHAT Tamsin: Morning, all! Sleep well?
+[61.0] CHAT Thomasin: How goes it?
+[61.0] CHAT Sigurd: You have to help! Alwin, they took Alwin, the goblins!
+[61.5] CHAT Goda: Tired to the bone, if you must know. And you? Spit it out.
+[62.5] CHAT You: Good day.
+[62.5] CHAT Sigurd: Oh! A stranger. Is something wrong?
+[63.8] TALK ask2 with town:start/37/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Elfreda?","Where might I find Swain?","Where might I find Alys?","0.Farewell."]
+[63.9] SHOT 008-ask2-open.jpg {"x":-18325.8,"z":-19206.1,"hour":7.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.9] PICK 3.Any trouble about? Foes, beasts?
+[64.0] CHAT You: Any trouble about? Foes, beasts?
+[64.0] CHAT Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! Elfreda's house, I should think. I hope. There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?
+[67.2] SHOT 009-ask2-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[67.2] PICK 4.Has anyone been taken?
+[67.5] CHAT You: Has anyone been taken?
+[67.5] CHAT Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!
+[70.6] SHOT 010-ask2-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[70.6] PICK 3.Is anyone looking for help?
+[71.1] CHAT You: Is anyone looking for help?
+[71.1] CHAT Sigurd: Nobody tells me anything.
+[74.0] SHOT 011-ask2-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[74.0] PICK 5.Will you come along with me?
+[74.1] CHAT You: Will you come along with me?
+[74.1] CHAT Sigurd: Oh, no, no, I couldn't. Not out there.
+[77.3] SHOT 012-ask2-reply.jpg {"x":-18325.8,"z":-19206.1,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[77.6] CHAT You: Farewell.
+[77.6] CHAT Sigurd: Well, the house calls.
+[77.6] CHAT Sigurd: Not now, please, I can't.
+[77.6] CHAT Goda: Leave me be.
+[77.6] CHAT Madlen: Hm.
+[79.6] CHAT Goda: Bad day. Don't push it. And you? Spit it out.
+[81.6] CHAT You: Good day.
+[81.6] CHAT Farrell: Candles? Rushlights, tallow, good wax.
+[83.1] TALK ask3 with town:start/56/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Goda?","Where might I find Hawise?","Where might I find Fabian?","0.Farewell."]
+[83.2] SHOT 013-ask3-open.jpg {"x":-18318.7,"z":-19208.1,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[83.2] PICK 3.Any trouble about? Foes, beasts?
+[83.6] CHAT You: Any trouble about? Foes, beasts?
+[83.6] CHAT Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Go there and you're dead. I'd not bet a penny on you. Take Goda. Goda likes a scrap. There. Goda. Can't miss them. There are giant spider out in the fields north-east of town. A handful of them. You'd sweep them off before breakfast.
+[86.5] SHOT 014-ask3-reply.jpg {"x":-18318.7,"z":-19208.1,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[86.5] PICK 4.Has anyone been taken?
+[86.7] CHAT You: Has anyone been taken?
+[86.7] CHAT Farrell: Goblins took Alwin. There are goblins out in the fields north of town. Too many for one, even a big lump like you. Take a mate.
+[89.8] SHOT 015-ask3-reply.jpg {"x":-18318.7,"z":-19208.1,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.8] PICK 3.Is anyone looking for help?
+[90.2] CHAT You: Is anyone looking for help?
+[90.2] CHAT Farrell: How should I know?
+[93.2] SHOT 016-ask3-reply.jpg {"x":-18318.7,"z":-19208.1,"hour":8.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[93.2] PICK 5.Will you come along with me?
+[93.2] CHAT You: Will you come along with me?
+[93.2] CHAT Farrell: Not today, friend. Got my own business.
+[96.5] SHOT 017-ask3-reply.jpg {"x":-18318.7,"z":-19208.1,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[96.8] CHAT You: Farewell.
+[96.8] CHAT Farrell: Off you go, and I'll to the dipping vat.
+[96.8] CHAT Farrell: Still standing, I see.
+[96.8] CHAT Maud: Oh, good, I wanted to see you.
+[99.1] SHOT 018-journal.jpg {"x":-18318.7,"z":-19208.1,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[99.8] CHAT Rohese: The big house has been fighting me. And you? Don't say fine.
+[101.3] SHOT 019-map.jpg {"x":-18318.7,"z":-19208.1,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[101.9] JOURNAL {"places":[{"x":-18642.76,"z":-19535.52,"label":"Goblins (Brannoc taken)"},{"x":-18118.52,"z":-19664.34,"label":"Giant spider"},{"x":-18142.58,"z":-19797.88,"label":"Goblins (Alwin taken)"}],"heard":["Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! Rohese was at Rohese's house! Not long ago. Is something the matter? There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?","Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!","Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! Elfreda's house, I should think. I hope. There are giant spider out in the fields north-east of town. Not many, they say. But do be careful, won't you?","Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!","Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Go there and you're dead. I'd not bet a penny on you. Take Goda. Goda likes a scrap. There. Goda. Can't miss them. There are giant spider out in the fields north-east of town. A handful of them. You'd sweep them off before breakfast.","Farrell: Goblins took Alwin. There are goblins out in the fields north of town. Too many for one, even a big lump like you. Take a mate."]}
+[101.9] COMPANY named ["Rohese","Elfreda","Goda"]
+[101.9] COMPANY going to ask town:start/25/0
+[106.3] CHAT Maud: Never better!
+[108.4] CHAT Rohese: There's family. Somebody has to.
+[109.4] CHAT Hawise: A good morning to start in.
+[111.3] TRIP company left 0.6 m
+[111.5] CHAT You: Good day.
+[111.5] CHAT Rohese: Can I help you? Are you expected?
+[113.1] TALK along-townstart250 with town:start/25/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Beatrix?","Where might I find Oswin?","Where might I find Ragnild?","0.Farewell."]
+[113.2] SHOT 020-along-townstart250-open.jpg {"x":-18321.8,"z":-19196.8,"hour":8.24,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[113.2] PICK 8.Will you come along with me?
+[113.4] CHAT You: Will you come along with me?
+[113.4] CHAT Rohese: No.
+[116.6] SHOT 021-along-townstart250-reply.jpg {"x":-18321.8,"z":-19196.8,"hour":8.26,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[117.0] CHAT You: Farewell.
+[117.0] CHAT Rohese: If you see Cedric, say I asked after him.
+[117.0] CHAT Rohese: Still alive, then.
+[117.9] FOLLOWERS []
+[117.9] COMPANY town:start/37/0 not to be found
+[117.9] COMPANY going to ask town:start/56/1
+[117.9] TRIP company left 1.7 m
+[118.0] CHAT You: Good day.
+[118.0] CHAT Rohese: All right?
+[119.6] TALK along-townstart561 with town:start/25/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Beatrix?","Where might I find Oswin?","Where might I find Ragnild?","0.Farewell."]
+[119.7] SHOT 022-along-townstart561-open.jpg {"x":-18321.8,"z":-19196.8,"hour":8.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[119.7] PICK 8.Will you come along with me?
+[120.0] CHAT You: Will you come along with me?
+[120.0] CHAT Rohese: Not today. Ask someone else.
+[123.1] SHOT 023-along-townstart561-reply.jpg {"x":-18321.8,"z":-19196.8,"hour":8.3,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[123.5] CHAT You: Farewell.
+[123.5] CHAT Rohese: Off you go, and I'll to the big house.
+[123.5] CHAT Rohese: Hm. Bad day.
+[124.4] FOLLOWERS []
+[124.4] COMPANY going to ask wenna
+[128.1] CHAT Wenonah: Hm. New face.
+[132.1] CHAT Aveline: There you are.
+[132.9] TRIP leg blocked; routing again
+[134.2] CHAT Lark: Good, thanks. Hands busy, head clear. And you? Keeping well?
+[139.7] CHAT Aveline: Stiff in every joint.
+[142.2] CHAT Lark: I've been thinking about the temple again.
+[144.6] SHOT 024-to-company.jpg {"x":-18330.5,"z":-19212.5,"hour":8.44,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[144.8] CHAT Rohese: Ah. Thought I heard trouble.
+[149.1] TRIP company left 0.9 m
+[149.3] CHAT You: Good day.
+[149.3] CHAT Bowen: Who are you? Sorry, sorry, hello.
+[150.8] TALK along-wenna with town:start/34/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Yvette?","Where might I find Cuthbert?","Where might I find Olwen?","0.Farewell."]
+[150.9] SHOT 025-along-wenna-open.jpg {"x":-18334.9,"z":-19225.4,"hour":8.49,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[151.0] PICK 8.Will you come along with me?
+[151.3] CHAT You: Will you come along with me?
+[151.3] CHAT Bowen: I'll come. I'm frightened, but I'll come.
+[154.3] SHOT 026-along-wenna-reply.jpg {"x":-18334.9,"z":-19225.4,"hour":8.51,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[154.9] CHAT You: Farewell.
+[154.9] CHAT Bowen: If you see Sorrel, say I asked after her.
+[154.9] CHAT Sigurd: Morning already? Oh dear.
+[154.9] CHAT Goda: Sweep, dust, mend...
+[155.6] FOLLOWERS ["town:start/34/3"]
+[155.7] == PHASE to-0
+[155.7] GOING with ["town:start/34/3"] to Giant spider at {"x":-18118.52,"z":-19664.34,"label":"Giant spider"} from {"x":-18334.9,"z":-19225.4,"hour":8.52,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[176.1] SHOT 027-to-camp0.jpg {"x":-18298.9,"z":-19287.8,"hour":8.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[190.1] TRIP camp0 leg 0 with town:start/34/3:4m
+[190.1] ALONGBODY [{"id":"town:start/34/3","state":"idle","at":{"x":-18284,"z":-19328},"told":{"x":-18283,"z":-19330,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18282,"z":-19332}}]
+[196.6] SHOT 028-to-camp0.jpg {"x":-18261.4,"z":-19352.6,"hour":8.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[216.7] SHOT 029-to-camp0.jpg {"x":-18237,"z":-19422.3,"hour":8.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[221.5] TRIP camp0 leg 1 with town:start/34/3:10m
+[221.5] ALONGBODY [{"id":"town:start/34/3","state":"idle","at":{"x":-18234,"z":-19430},"told":{"x":-18230,"z":-19437,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18229,"z":-19439}}]
+[237.1] SHOT 030-to-camp0.jpg {"x":-18195.4,"z":-19493.5,"hour":9.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[251.9] TRIP camp0 leg 2 with town:start/34/3:27m
+[251.9] ALONGBODY [{"id":"town:start/34/3","state":"idle","at":{"x":-18186,"z":-19520},"told":{"x":-18177,"z":-19544,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18176,"z":-19546}}]
+[257.5] SHOT 031-to-camp0.jpg {"x":-18156.4,"z":-19565.8,"hour":9.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[277.6] SHOT 032-to-camp0.jpg {"x":-18130.9,"z":-19635.2,"hour":9.33,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[282.8] TRIP camp0 leg 3 with town:start/34/3:28m
+[282.8] ALONGBODY [{"id":"town:start/34/3","state":"idle","at":{"x":-18134,"z":-19627},"told":{"x":-18125,"z":-19651,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18124,"z":-19653}}]
+[282.8] TRIP camp0 stopped: something came up
+[282.8] == PHASE fight-0
+[282.9] SHOT 033-fight0.jpg {"x":-18124.1,"z":-19653.6,"hour":9.37,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[282.9] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18133.756297615535,"z":-19627.635254811474,"prey":null,"at":{"x":-18133.756297615535,"z":-19627.635254811474},"told":{"x":-18125,"z":-19651,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18124,"z":-19654}}]
+[284.0] FIGHTLOG Your strike hit the giant spider for 3.
+[284.5] FIGHTLOG The giant spider missed you.
+[286.0] FIGHTLOG Your strike hit the giant spider for 6.
+[287.0] FIGHTLOG The giant spider hit you for 4.
+[288.0] FIGHTLOG Your shove struck the giant spider hard for 2.
+[288.0] FIGHTLOG The giant spider missed you.
+[290.0] FIGHTLOG Your strike hit the giant spider for 4.
+[290.0] FIGHTLOG The giant spider missed you.
+[290.2] SHOT 034-fight0.jpg {"x":-18122.5,"z":-19656.3,"hour":9.41,"hp":58,"max":66,"xp":0,"lvl":1,"coins":14}
+[290.2] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18129.141142765035,"z":-19639.9058436712,"prey":null,"at":{"x":-18129.141142765035,"z":-19639.9058436712},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[290.5] FIGHTLOG The giant spider hit you for 4.
+[290.5] FIGHTLOG You recovered 8.
+[291.6] FIGHTLOG Your strike missed the giant spider.
+[292.6] FIGHTLOG The giant spider struck you hard for 8.
+[292.6] FIGHTLOG The giant spider hit you for 7.
+[293.6] FIGHTLOG Your strike missed the giant spider.
+[294.6] FIGHTLOG The giant spider hit you for 3.
+[294.6] FIGHTLOG The giant spider struck you hard for 12.
+[294.9] NO BLOW 5 s on 0 attacking true d 0.9 act fight hp 17
+[296.6] FIGHTLOG The giant spider hit you for 2.
+[296.6] FIGHTLOG The giant spider hit you for 4.
+[297.5] SHOT 035-fight0.jpg {"x":-18122.5,"z":-19656.3,"hour":9.46,"hp":30,"max":66,"xp":0,"lvl":1,"coins":14}
+[297.5] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18123.39597623777,"z":-19654.21133345967,"prey":null,"at":{"x":-18123.39597623777,"z":-19654.21133345967},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[298.6] DRINK at 27
+[298.6] FIGHTLOG The giant spider hit you for 3.
+[298.6] FIGHTLOG You recovered 25.
+[298.6] FIGHTLOG The giant spider hit you for 4.
+[300.4] NO BLOW 5 s on 1 attacking true d 2.1 act fight hp 25
+[300.6] FIGHTLOG Your shove hit the giant spider for 1.
+[300.6] FIGHTLOG The giant spider struck you hard for 8.
+[302.6] FIGHTLOG Your strike missed the giant spider.
+[302.6] FIGHTLOG The giant spider missed you.
+[302.6] FIGHTLOG The giant spider missed you.
+[304.7] FIGHTLOG Your strike missed the giant spider.
+[304.7] FIGHTLOG The giant spider missed you.
+[304.8] SHOT 036-fight0.jpg {"x":-18122.5,"z":-19656.3,"hour":9.51,"hp":40,"max":66,"xp":0,"lvl":1,"coins":14}
+[304.8] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18123.38497571998,"z":-19654.206487848962,"prey":null,"at":{"x":-18123.38497571998,"z":-19654.206487848962},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[305.2] FIGHTLOG The giant spider missed you.
+[305.9] NO BLOW 5 s on 0 attacking true d 0.9 act fight hp 16
+[306.7] FIGHTLOG The giant spider hit you for 5.
+[307.2] FIGHTLOG The giant spider hit you for 4.
+[309.1] DRINK at 28
+[309.2] FIGHTLOG The giant spider missed you.
+[309.2] FIGHTLOG The giant spider hit you for 3.
+[309.2] FIGHTLOG You recovered 25.
+[311.2] FIGHTLOG The giant spider hit you for 3.
+[311.2] FIGHTLOG The giant spider hit you for 3.
+[311.3] NO BLOW 5 s on 1 attacking true d 2.1 act fight hp 25
+[311.7] FIGHTLOG Your heavy blow hit the giant spider for 7.
+[312.0] SHOT 037-fight0.jpg {"x":-18122.5,"z":-19656.3,"hour":9.56,"hp":47,"max":66,"xp":0,"lvl":1,"coins":14}
+[312.0] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18123.383566699635,"z":-19654.204718475205,"prey":null,"at":{"x":-18123.383566699635,"z":-19654.204718475205},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[313.2] FIGHTLOG The giant spider hit you for 3.
+[313.2] FIGHTLOG The giant spider hit you for 3.
+[313.7] FIGHTLOG Your strike missed the giant spider.
+[315.2] FIGHTLOG The giant spider hit you for 3.
+[315.7] FIGHTLOG The giant spider missed you.
+[315.7] FIGHTLOG Your strike missed the giant spider.
+[316.8] NO BLOW 5 s on 0 attacking true d 0.9 act fight hp 9
+[317.3] FIGHTLOG The giant spider missed you.
+[317.8] FIGHTLOG The giant spider missed you.
+[319.4] SHOT 038-fight0.jpg {"x":-18122.5,"z":-19656.3,"hour":9.61,"hp":34,"max":66,"xp":0,"lvl":1,"coins":14}
+[319.4] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18123.38239248318,"z":-19654.20411901786,"prey":null,"at":{"x":-18123.38239248318,"z":-19654.20411901786},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[319.8] FIGHTLOG The giant spider hit you for 4.
+[319.8] FIGHTLOG The giant spider hit you for 4.
+[321.8] FIGHTLOG The giant spider missed you.
+[321.8] FIGHTLOG The giant spider hit you for 5.
+[321.9] DRINK at 25
+[322.2] NO BLOW 5 s on 1 attacking true d 2.1 act fight hp 25
+[322.4] FIGHTLOG Your shove hit the giant spider for 1.
+[324.3] FIGHTLOG The giant spider hit you for 4.
+[324.3] FIGHTLOG Your strike hit the giant spider for 5.
+[324.3] FIGHTLOG The giant spider flees.
+[326.3] FIGHTLOG The giant spider hit you for 3.
+[326.8] SHOT 039-fight0.jpg {"x":-18124.8,"z":-19657.7,"hour":9.66,"hp":18,"max":66,"xp":0,"lvl":1,"coins":14}
+[326.8] BESIDE [{"id":"town:start/34/3","state":"idle","act":"watch","health":42,"x":-18123.38855257012,"z":-19654.577218425675,"prey":null,"at":{"x":-18123.38855257012,"z":-19654.577218425675},"told":{"x":-18124,"z":-19656,"seen":true,"activity":"follow","place":"at:-18332.33,-19222.71","drawn":true},"hero":{"x":-18125,"z":-19658}}]
+[326.8] FIGHTLOG Your heavy blow missed the giant spider.
+[327.4] FIGHTLOG The giant spider hit you for 6.
+[328.4] FIGHTLOG The giant spider hit you for 3.
+[328.9] FIGHTLOG Your strike missed the giant spider.
+[329.0] DRINK at 9
+[329.4] FIGHTLOG The giant spider hit you for 7.
+[329.7] NO BLOW 5 s on 0 attacking true d 1.0 act fight hp 3
+[330.4] FIGHTLOG The giant spider hit you for 3.
+[330.4] FIGHTLOG You fall.
+[330.4] FELL
+[330.4] SHOT 040-fight0-fallen.jpg {"x":-18124.8,"z":-19657.7,"hour":9.68,"hp":0,"max":66,"xp":0,"lvl":1,"coins":14}
+[335.6] SHOT 041-fight0-came-to-1s.jpg {"x":-18250.6,"z":-19158.5,"hour":11.21,"hp":33,"max":66,"xp":0,"lvl":1,"coins":14}
+[337.7] SHOT 042-fight0-came-to-3s.jpg {"x":-18250.6,"z":-19158.5,"hour":11.22,"hp":34,"max":66,"xp":0,"lvl":1,"coins":14}
+[337.7] ALLIES {"with":[],"beside":[],"lines":[]}
+[337.7] FIGHT 0 fell xp 0 -> 0 coins 14 -> 14 hp 34 / 66 lvl 1
+[337.7] RESTING at 34
+[337.9] CHAT Rhiannon: Weary. The house takes more out of me every year. And you?
+[344.5] CHAT Matthias: Weary. The mill takes more out of me every year.
+[348.0] RESTED to 66
+[348.0] == PHASE to-1
+[348.0] GOING with [] to Goblins (Brannoc taken) at {"x":-18642.76,"z":-19535.52,"label":"Goblins (Brannoc taken)"} from {"x":-18250.6,"z":-19158.5,"hour":11.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[348.1] TRIP camp1 stopped: something came up
+[348.1] == PHASE fight-1
+[350.0] CHAT Rhiannon: There's always the old days.
+[351.0] CHAT Bowen: Oh, thank goodness, you're awake! I thought you were dead!
+[351.2] NO FOES LEFT near
+[351.3] ALLIES {"with":[],"beside":[],"lines":[]}
+[351.3] FIGHT 1 won xp 0 -> 0 coins 14 -> 14 hp 66 / 66 lvl 1
+[354.6] CHAT Matthias: What keeps you at it?
+[358.1] CHAT Rhiannon: Winters were winters, then.
+[359.1] CHAT Olwen: Lost, are you? Ask anyone, we don't bite.
+[359.3] BODIES 0
+[359.4] SHOT 043-searched1.jpg {"x":-18250.6,"z":-19158.5,"hour":11.37,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[359.5] AFTER SEARCH {"x":-18250.6,"z":-19158.5,"hour":11.37,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[359.5] HELD here {"who":"brannoc","x":-18639.33,"z":-19533.47,"yaw":-2.109499090554844,"midst":{"x":-18642.76,"z":-19535.52},"name":"brannoc"}
+[359.5] TRIP held stopped: something came up
+[362.2] CHAT Matthias: I'd say the same.
+[362.5] NO FOES LEFT near
+[362.7] CHAT You: Good day.
+[362.7] CHAT Heledd: Lost? The road's that way.
+[364.2] TALK free with town:start/77/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Drogo?","Where might I find Aelfwyn?","Where might I find Ambrose?","0.Farewell."]
+[364.3] SHOT 044-free-open.jpg {"x":-18250.6,"z":-19158.5,"hour":11.4,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[364.3] NO CHOICE like /come with me/i
+[364.7] CHAT You: Farewell.
+[364.7] CHAT Heledd: Till the next time.
+[364.7] CHAT Olwen: Matthias! Keeping well?
+[365.6] NOT YET: fighting what is still about
+[367.7] CHAT Matthias: A little tired. Nothing a night's rest won't mend. How do you fare?
+[368.9] NO FOES LEFT near
+[369.0] TRIP held stopped: something came up
+[372.1] NO FOES LEFT near
+[372.3] CHAT You: Good day.
+[372.3] CHAT Heledd: There's a face I'm glad of.
+[373.8] TALK free with town:start/77/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Drogo?","Where might I find Aelfwyn?","Where might I find Ambrose?","0.Farewell."]
+[373.9] SHOT 045-free-open.jpg {"x":-18250.6,"z":-19158.5,"hour":11.47,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[373.9] NO CHOICE like /come with me/i
+[374.3] CHAT You: Farewell.
+[374.3] CHAT Heledd: If you see Alys, say I asked after her.
+[374.3] CHAT Enid: Hello there!
+[374.3] CHAT Enid: Tamsin! Look who it is!
+[375.2] NOT YET: fighting what is still about
+[375.3] CHAT Bowen: Everything's going wrong.
+[376.8] CHAT Tamsin: Busy, love. Busy is good. And you, love? Eating?
+[378.4] NO FOES LEFT near
+[378.5] TRIP held stopped: something came up
+[379.8] CHAT Sigurd: Please, not now.
+[380.8] CHAT Enid: Could be better. The washing never ends.
+[381.6] NO FOES LEFT near
+[381.8] CHAT You: Good day.
+[381.8] CHAT Heledd: Come here, let me look at you.
+[383.3] TALK free with town:start/77/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Drogo?","Where might I find Aelfwyn?","Where might I find Ambrose?","0.Farewell."]
+[383.5] SHOT 046-free-open.jpg {"x":-18250.6,"z":-19158.5,"hour":11.53,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[383.6] NO CHOICE like /come with me/i
+[383.8] CHAT You: Farewell.
+[383.8] CHAT Heledd: Go well, now.
+[383.8] CHAT Elaine: Matthias! Is everything all right?
+[384.9] NOT YET: fighting what is still about
+[386.9] CHAT Matthias: A little worn, but well enough. And you?
+[388.0] NO FOES LEFT near
+[388.1] TRIP held stopped: something came up
+[389.9] CHAT Tamsin: Sit with me a while, if you like.
+[389.9] CHAT Elaine: Everything'll be soaked!
+[389.9] CHAT Matthias: Ah. All well?
+[391.1] NO FOES LEFT near
+[391.2] FREED brannoc false
+[391.2] == PHASE to-2
+[391.2] GOING with [] to Goblins (Alwin taken) at {"x":-18142.58,"z":-19797.88,"label":"Goblins (Alwin taken)"} from {"x":-18250.6,"z":-19158.5,"hour":11.58,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[391.3] TRIP camp2 stopped: something came up
+[391.4] == PHASE fight-2
+[392.9] CHAT Sigurd: Poorly, I think. Or worried. And you? You look pale.
+[394.5] NO FOES LEFT near
+[394.5] ALLIES {"with":[],"beside":[],"lines":[]}
+[394.5] FIGHT 2 won xp 0 -> 0 coins 14 -> 14 hp 66 / 66 lvl 1
+[397.0] CHAT Matthias: Tired, but no matter.
+[400.5] CHAT Sigurd: You can't have too much salt.
+[402.5] BODIES 0
+[402.7] SHOT 047-searched2.jpg {"x":-18250.6,"z":-19158.5,"hour":11.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[402.7] AFTER SEARCH {"x":-18250.6,"z":-19158.5,"hour":11.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[402.7] HELD here {"who":"town:start/71/2","x":-18144.36,"z":-19794.3,"yaw":2.680182177322653,"midst":{"x":-18142.58,"z":-19797.88},"name":"town:start/71/2"}
+[402.8] TRIP held stopped: something came up
+[403.5] CHAT Matthias: Just so.
+[406.0] NO FOES LEFT near
+[406.1] CHAT Enid: Good day to you!
+[406.1] CHAT You: Good day.
+[406.1] CHAT Bowen: Can it wait? The house won't do itself.
+[407.7] TALK free with ? choices []
+[407.8] SHOT 048-free-nothing.jpg {"x":-18250.6,"z":-19158.5,"hour":11.69,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[407.8] NOT YET: fighting what is still about
+[408.1] CHAT Kit: Saw a three-master off the headland! How about yourself?
+[408.6] CHAT Aldo: One day I'll sail.
+[411.0] NO FOES LEFT near
+[411.1] TRIP held stopped: something came up
+[413.1] CHAT Enid: Not my best, but the day's young!
+[414.2] NO FOES LEFT near
+[414.6] CHAT You: Good day.
+[414.6] CHAT Bowen: Oh, not now, not now! I have to go!
+[415.9] TALK free with ? choices []
+[416.1] SHOT 049-free-nothing.jpg {"x":-18250.6,"z":-19158.5,"hour":11.75,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[416.1] NOT YET: fighting what is still about
+[416.6] CHAT Kit: I wonder where the river comes from.
+[419.2] NO FOES LEFT near
+[419.3] TRIP held stopped: something came up
+[420.2] CHAT Enid: Couldn't have said it better!
+[422.4] NO FOES LEFT near
+[422.7] CHAT You: Good day.
+[422.7] CHAT Bowen: I can't stop, I'm sorry, I really can't!
+[423.2] CHAT Kit: I've been thinking about ships again.
+[424.1] TALK free with ? choices []
+[424.3] SHOT 050-free-nothing.jpg {"x":-18250.6,"z":-19158.5,"hour":11.8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[424.3] NOT YET: fighting what is still about
+[427.2] CHAT Enid: What do you like about it?
+[427.4] NO FOES LEFT near
+[427.5] TRIP held stopped: something came up
+[428.7] CHAT Griffin: Rain again. The roof'll leak, I know it.
+[429.8] CHAT Olwen: Wonder what Kester is doing.
+[429.8] CHAT Fenella: A stranger.
+[429.8] CHAT Kit: Oh! Ewan.
+[430.7] NO FOES LEFT near
+[430.7] FREED town:start/71/2 false
+[430.7] NOWHERE told of to go
+[430.7] == PHASE end
+[430.7] END {"x":-18250.6,"z":-19158.5,"hour":11.84,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
