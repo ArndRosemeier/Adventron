@@ -29,7 +29,7 @@ let failed = 0;
 for (const name of seeds) {
   const t0 = performance.now();
   const laid = openLand(parseSeed(name), setting);
-  const camps = wildsNear(laid.layout, setting.camps);
+  const camps = wildsNear(laid.layout, setting.camps, setting.growth);
   const all = camps(laid.home.x, laid.home.z, Infinity);
   const top = all.reduce((m, c) => Math.max(m, c.level), 0);
   const towns = laid.layout.filter((p): p is TownSite => p.kind === 'town');

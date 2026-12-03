@@ -14,6 +14,7 @@ import { defOf, rollLoot, type Item, type Loot } from './items';
 import { blowOf, mendCaster, Recipes, SELF, type Mark, type RecipeEvent, type RecipeWorld, type TerrainEdit } from './recipe';
 import { WEAR, type WearState } from './upkeep';
 import { evenDanger, fightXp } from './growth';
+import { levelAlone } from '../setting/danger';
 import { conOf, foeLevel, type Con } from '../sim/aggro';
 import type { Tier } from '../setting/contract';
 import { opposed } from '../sim/factions';
@@ -124,7 +125,12 @@ export class Fight implements RecipeWorld {
   threat(c: Creature): { readonly threat: Threat; readonly together: boolean } {
     const others = this.den.fighting.filter((o) => o !== c);
     const danger = c.def.danger + others.reduce((a, o) => a + o.def.danger, 0);
-    return { threat: threatOf(danger, evenDanger(this.setting.growth, this.hero.level)), together: others.length > 0 };
+    // (Several at once are read as people read a camp, world/wilds.ts campRisk: the level they are an even fight for,
+    // alone, against the hero's: fair up to it, stronger one above, far beyond two above. One foe against an even
+    // fight, the scale its card's level is on.)
+    if (!others.length) return { threat: threatOf(danger, evenDanger(this.setting.growth, this.hero.level)), together: false };
+    const over = Math.round(levelAlone(this.setting.growth, danger) - this.hero.level);
+    return { threat: over <= -3 ? 'trivial' : over <= -1 ? 'easy' : over === 0 ? 'even' : over === 1 ? 'hard' : 'deadly', together: true };
   }
 
   /** Seconds left of the current swing (0: the next blow can start). */

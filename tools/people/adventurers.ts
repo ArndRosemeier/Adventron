@@ -29,7 +29,7 @@ const world: SocietyWorld = {
   light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)),
   height: (x, z) => terrain.height(x, z),
   whereFrom: fetchFrom(terrain),
-  camps: wildsNear(layout, classic.camps),
+  camps: wildsNear(layout, classic.camps, classic.growth),
 };
 const societies = new Map(ids.map((id) => {
   const t = terrain.town(id)!;

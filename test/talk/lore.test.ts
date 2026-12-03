@@ -12,7 +12,7 @@ import { startLand } from '../startLand';
 
 const { terrain, layout } = startLand();
 const town = terrain.town('town:start')!;
-const camps = wildsNear(layout, classic.camps);
+const camps = wildsNear(layout, classic.camps, classic.growth);
 const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps };
 const t = 9 * 60;
 const s = new Society(77, town, classic.inhabitants!, world, t - 20);

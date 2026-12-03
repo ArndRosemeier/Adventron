@@ -14,7 +14,7 @@ import { startLand } from './startLand';
 
 const { terrain, layout } = startLand();
 const town = terrain.town('town:start')!;
-const camps = wildsNear(layout, classic.camps);
+const camps = wildsNear(layout, classic.camps, classic.growth);
 const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps };
 const [cx, cz] = town.plan.centre;
 const DAY = 1440;

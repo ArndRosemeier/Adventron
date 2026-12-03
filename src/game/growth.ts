@@ -16,8 +16,9 @@ export function levelOf(g: GrowthDef, xp: number): number {
   return l;
 }
 
-/** The foe danger that is an even fight for a hero of `level`. */
-export const evenDanger = (g: GrowthDef, level: number): number => g.even.base + g.even.step * (level - 1);
+// (The one scale of danger, setting/danger.ts: here too, for the hero's growth.)
+import { evenDanger } from '../setting/danger';
+export { evenDanger };
 
 /** The level whose even fight a foe of `danger` is (the target card's number; at least 1). */
 export function levelOfDanger(g: GrowthDef, danger: number): number {

@@ -35,7 +35,7 @@ const world: SocietyWorld = {
   light: (t) => Math.max(0, Math.sin((((t / 60) % 24) - 6) / 12 * Math.PI)),
   height: (x, z) => terrain.height(x, z),
   whereFrom: fetchFrom(terrain),
-  camps: wildsNear(layout, classic.camps),
+  camps: wildsNear(layout, classic.camps, classic.growth),
   travel: travelWorld(journeys, (id) => societies.get(id) ?? null),
 };
 for (const t of towns) {

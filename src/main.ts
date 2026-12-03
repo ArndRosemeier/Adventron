@@ -366,7 +366,7 @@ export async function start(b: Boot): Promise<void> {
       light: (t) => Math.max(0, Math.sin(((t / 60) % 24 - 6) / 12 * Math.PI)),
       height: (x, z) => terrain.height(x, z),
       whereFrom: fetchFrom(terrain),
-      camps: wildsNear(layout, setting.camps),
+      camps: wildsNear(layout, setting.camps, setting.growth),
     }, params.bodies ? null : people, () => performance.now(), keptPeople, layout) : null;
     const captiveProps = new CaptiveProps(view.stage, (x, z) => terrain.height(x, z));
     let sinceHeld = Infinity;
