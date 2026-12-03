@@ -235,7 +235,7 @@ export class PeopleNear {
 
   /** Those out with the hero now, where their bodies stand (sim/allies.ts takes them into a fight near the hero). */
   companions(): Companion[] {
-    const s = this.all.find((x) => x.ready && x.residents?.societyNow?.followers.length), r = s?.residents, soc = r?.societyNow;
+    const r = this.company(), soc = r?.societyNow;
     if (!r || !soc) return [];
     const out: Companion[] = [];
     for (const id of soc.followers) {
@@ -243,6 +243,11 @@ export class PeopleNear {
       if (at && p) out.push({ id, name: p.def.name, adventures: soc.calling(id) !== undefined, x: at.x, y: at.y, z: at.z });
     }
     return out;
+  }
+
+  /** The residents of the settlement whose people are out with the hero now (none: nobody is). */
+  company(): Residents | null {
+    return this.all.find((x) => x.ready && x.residents?.societyNow?.followers.length)?.residents ?? null;
   }
 
   /** Person `id`, out with the hero, was knocked down by a `foe` (a kind) and got up hurt: they go home to mend. */

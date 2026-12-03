@@ -80,7 +80,7 @@ export class Voices {
   private heroYaw = 0;
 
   constructor(
-    private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'>,
+    private readonly residents: Pick<Residents, 'societyNow' | 'standing' | 'drawnAt'> & { readonly company?: () => Pick<Residents, 'societyNow' | 'drawnAt'> | null },
     private readonly talk: TalkDef,
     private readonly seed: number,
     private readonly speech: Speech,
@@ -159,6 +159,7 @@ export class Voices {
         this.show(talks.bark(id, t, 'tick'));
       }
     }
+    if (!listening) this.company(t);
     if (!listening) this.among(dt, t, near);
     else if (this.gathering) this.part(this.gathering, t);
     if (this.hero) {
@@ -166,6 +167,27 @@ export class Voices {
       const at = this.residents.standing(this.hero.person);
       if (!at || Math.hypot(at.x - hero.x, at.z - hero.z) > TALK_FAR || Math.hypot(this.talkFrom.x - hero.x, this.talkFrom.z - hero.z) > WALK_OFF) this.endTalk(false);
       else if (Math.hypot(at.x - this.framedAt.x, at.z - this.framedAt.z) > REFRAME && talks) this.frameTalk(talks, this.hero.person, at);
+    }
+  }
+
+  /** The talks of those out with the hero when their settlement is not the one in focus (a camp holding someone of another place). */
+  private companyTalks: Talks | null = null;
+
+  /**
+   * Those out with the hero whose settlement is not the one in focus (the hero at a camp where someone of another place is
+   * held): what they say as it begins (a fight won, one got free, leaving) is said all the same.
+   */
+  private company(t: number): void {
+    const r = this.residents.company?.(), s = r?.societyNow;
+    if (!r || !s || s === this.talks?.society) return;
+    if (this.companyTalks?.society !== s) {
+      this.companyTalks = new Talks(s, this.talk, this.seed);
+      this.companyTalks.heroAt = () => this.heroAt;
+    }
+    for (const id of s.followers) {
+      const w = s.whereabouts(id, t), was = this.lastActivity.get(id);
+      this.lastActivity.set(id, w.activity);
+      if (AT_ONCE.has(w.activity) && was !== undefined && was !== w.activity) this.show(this.companyTalks.bark(id, t, 'tick'), { talks: this.companyTalks, speakerAt: () => r.drawnAt(id) });
     }
   }
 
@@ -372,7 +394,8 @@ export class Voices {
   }
 
   /** A line said: over the speaker's head, and in the chat if within earshot. How long it is shown (s). */
-  private show(said: Said | null): number {
+  /** `of`: the talks and the body of one whose settlement is not the one in focus (one out with the hero, app/peopleNear.ts `company`). */
+  private show(said: Said | null, of?: { readonly talks: Talks; readonly speakerAt: () => { x: number; y: number; z: number } | null }): number {
     if (!said) return 0;
     // Barks the same as words lately heard (from them or another) are let go.
     if (said.to !== 'hero' || this.hero?.person !== said.speaker) {
@@ -384,16 +407,17 @@ export class Voices {
       if (last !== undefined && this.now - last < SAME_MOMENT) return 0;
     }
     this.lately.set(said.text, this.now);
-    const def = this.talks?.society.residents.get(said.speaker)?.def;
+    const talks = of?.talks ?? this.talks, seen = () => (of ? of.speakerAt() : this.seen(said.speaker));
+    const def = talks?.society.residents.get(said.speaker)?.def;
     if (said.coins) this.around.given?.(said.coins, def?.name ?? said.speaker);
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
     // Only those seen are heard: nobody speaks from where no body is, or through a house's walls.
-    const at = this.seen(said.speaker);
+    const at = seen();
     const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
     if (d > EDGE) return secs;
-    this.talks?.hear(said.text, this.now);
+    talks?.hear(said.text, this.now);
     if (said.moment && SHARED_MOMENTS.has(said.moment)) this.momentHeard.set(said.moment, this.now);
-    this.speech.say(said.text, () => this.seen(said.speaker), `p:${said.speaker}`, secs);
+    this.speech.say(said.text, seen, `p:${said.speaker}`, secs);
     // (By name, as over their head: convenient over realistic, Arnd 2 Dec.)
     const name = def?.name ?? said.speaker;
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
