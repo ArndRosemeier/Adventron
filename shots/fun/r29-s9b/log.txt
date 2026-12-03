@@ -1,0 +1,150 @@
+[0.4] == PHASE title
+[19.2] == PHASE playing
+[21.7] SHOT 001-first-look.jpg {"x":45992.3,"z":17381.9,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[21.7] WORLD {"held":[{"who":"finch","name":"Finch","x":45744.34,"z":17664.82,"d":376.1929072891031,"by":"goblin"},{"who":"morwen","name":"Morwen","x":46142.94,"z":16917.76,"d":487.9601192176823,"by":"goblin"}]}
+[24.7] CHAT Humphrey: Well enough. The house keeps me out of mischief.
+[29.3] CHAT Tamsin: There's a face I'm glad of.
+[31.8] SHOT 002-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[32.3] CHAT Robin: Weary. The house takes more out of me every year. And you? You look pale.
+[38.4] CHAT Tamsin: Full house last night. Can't complain.
+[41.9] SHOT 003-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[41.9] == PHASE asking
+[41.9] CHAT Robin: I do worry about the house.
+[44.9] CHAT Tamsin: What is it you love about it?
+[46.4] CHAT Robin: Morning already? I've so much to do.
+[46.4] CHAT Robin: Ah, Seward. All well?
+[49.4] CHAT Seward: The house has been fighting me. And you? You look pale.
+[53.5] CHAT Robin: Poorly, I think. Or worried.
+[56.0] CHAT You: Good day.
+[56.0] CHAT Tamsin: Good day to you. Not from round here, are you?
+[57.2] TALK ask1 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","Where might I find Leofric?","0.Farewell."]
+[57.2] SHOT 004-ask1-open.jpg {"x":45994.7,"z":17377,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[57.2] PICK 3.Any trouble about? Foes, beasts?
+[57.5] CHAT You: Any trouble about? Foes, beasts?
+[57.5] CHAT Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Try Leofric's house. Leofric's usually there about now. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[60.5] SHOT 005-ask1-reply.jpg {"x":45994.7,"z":17377,"hour":7.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[60.5] PICK 4.Has anyone been taken?
+[61.0] CHAT You: Has anyone been taken?
+[61.0] CHAT Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[63.8] SHOT 006-ask1-reply.jpg {"x":45994.7,"z":17377,"hour":7.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.8] PICK 3.Is anyone looking for help?
+[64.0] CHAT You: Is anyone looking for help?
+[64.0] CHAT Tamsin: Haven't heard. Ask me tomorrow.
+[67.0] SHOT 007-ask1-reply.jpg {"x":45994.7,"z":17377,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[67.0] NO CHOICE like /along/i
+[67.5] CHAT You: Farewell.
+[67.5] CHAT Tamsin: Mind the step!
+[67.5] CHAT Tamsin: Come here, let me look at you.
+[68.5] CHAT You: Good day.
+[68.5] CHAT Tamsin: There you are. Keeping well?
+[69.9] TALK ask2 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","Where might I find Leofric?","0.Farewell."]
+[69.9] SHOT 008-ask2-open.jpg {"x":45994.7,"z":17377,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.9] PICK 3.Any trouble about? Foes, beasts?
+[70.1] CHAT You: Any trouble about? Foes, beasts?
+[70.1] CHAT Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Leofric'll be at Leofric's house, this time of day. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[73.2] SHOT 009-ask2-reply.jpg {"x":45994.7,"z":17377,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.2] PICK 4.Has anyone been taken?
+[73.6] CHAT You: Has anyone been taken?
+[73.6] CHAT Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[76.4] SHOT 010-ask2-reply.jpg {"x":45994.7,"z":17377,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[76.5] PICK 3.Is anyone looking for help?
+[76.6] CHAT You: Is anyone looking for help?
+[76.6] CHAT Tamsin: Nobody's told me that one yet. Give it a day.
+[79.7] SHOT 011-ask2-reply.jpg {"x":45994.7,"z":17377,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[79.7] NO CHOICE like /along/i
+[80.1] CHAT You: Farewell.
+[80.1] CHAT Tamsin: Come back thirsty.
+[81.1] CHAT You: Good day.
+[81.1] CHAT Tamsin: Hello! Good to see you.
+[82.6] TALK ask3 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","Where might I find Leofric?","0.Farewell."]
+[82.6] SHOT 012-ask3-open.jpg {"x":45994.7,"z":17377,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[82.6] PICK 3.Any trouble about? Foes, beasts?
+[82.6] CHAT You: Any trouble about? Foes, beasts?
+[82.6] CHAT Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Leofric'll be at Leofric's house, this time of day. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[85.9] SHOT 013-ask3-reply.jpg {"x":45994.7,"z":17377,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[85.9] PICK 4.Has anyone been taken?
+[86.2] CHAT You: Has anyone been taken?
+[86.2] CHAT Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[89.2] SHOT 014-ask3-reply.jpg {"x":45994.7,"z":17377,"hour":8.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.2] PICK 3.Is anyone looking for help?
+[89.7] CHAT You: Is anyone looking for help?
+[89.7] CHAT Tamsin: I wish I could tell you. I've not heard.
+[92.4] SHOT 015-ask3-reply.jpg {"x":45994.7,"z":17377,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[92.4] NO CHOICE like /along/i
+[92.7] CHAT You: Farewell.
+[92.7] CHAT Tamsin: Take care of yourself.
+[94.9] SHOT 016-journal.jpg {"x":45994.7,"z":17377,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.1] SHOT 017-map.jpg {"x":45994.7,"z":17377,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.6] JOURNAL {"places":[{"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"},{"x":45744.58,"z":17668.81,"label":"Goblins"}],"heard":["Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Try Leofric's house. Leofric's usually there about now. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?","Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?","Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. Leofric'll be at Leofric's house, this time of day. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?"]}
+[97.6] COMPANY named ["Leofric"]
+[97.6] COMPANY leofric out of sight; to their door {"x":45968.903857776444,"z":17452.9068497875,"hidden":true,"now":"work","nx":45968.903857776444,"nz":17452.9068497875}
+[106.3] CHAT Tamsin: There's a face I'm glad of.
+[106.8] TRIP leg blocked; routing again
+[108.8] CHAT Seward: Oh, I hardly slept. And you? You look pale.
+[112.8] CHAT Tamsin: Busy, love. Busy is good.
+[115.3] CHAT Seward: Have you heard about the old days?
+[117.0] TRIP leg blocked; routing again
+[117.0] TRIP company-door stuck at 45995 17377 - out by the door 45984 17362
+[118.4] CHAT Tamsin: What keeps you at it?
+[120.9] CHAT Seward: Winters were winters, then.
+[123.9] CHAT Tamsin: Right you are, love.
+[126.4] CHAT Tamsin: The cider's turning. Corwin swears it isn't.
+[128.8] SHOT 018-to-company-door.jpg {"x":45981.6,"z":17364.2,"hour":8.37,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[149.0] SHOT 019-to-company-door.jpg {"x":45970.5,"z":17447.6,"hour":8.5,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[150.4] TRIP company-door left 0.5 m
+[155.4] COMPANY at the door of leofric met []
+[155.4] SHOT 020-door-leofric.jpg {"x":45968.9,"z":17452.7,"hour":8.55,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[155.4] COMPANY leofric not to be found at their door
+[155.5] COMPANY edwin out of sight; to their door {"x":46022.079916683295,"z":17365.70290218197,"hidden":true,"now":"sleep","nx":46022.079916683295,"nz":17365.70290218197}
+[175.6] SHOT 021-to-company-door.jpg {"x":46012.7,"z":17390.8,"hour":8.68,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[177.8] CHAT Tamsin: Aldo! Come here, let me look at you.
+[180.8] CHAT Aldo: Only broke one mug today! Have you been to the sea beyond the cliffs?
+[185.8] CHAT Tamsin: Better for seeing a friendly face.
+[189.3] CHAT Aldo: I wonder what's past the passes.
+[190.2] TRIP leg blocked; routing again
+[192.4] CHAT Tamsin: I know just what you mean.
+[194.9] CHAT Aldo: I'd spend all day on far places if I could!
+[195.9] CHAT Maud: Dear!
+[197.9] CHAT Tamsin: Very well, and better for the company. And you, love? Eating?
+[200.1] TRIP leg blocked; routing again
+[200.2] SHOT 022-to-company-door.jpg {"x":46014.8,"z":17389.7,"hour":8.84,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[202.4] CHAT Maud: Lovely, dear, just lovely.
+[205.5] CHAT Maud: Oh, good, I wanted to see you.
+[208.5] CHAT Aldo: Good! Busy! And yourself? Tell me!
+[209.5] TRIP leg blocked; routing again
+[209.5] TRIP company-door stuck at 46015 17390 - stepping off
+[212.0] CHAT Maud: Grand, just grand!
+[214.0] CHAT Aldo: Have I told you about far places? I love it!
+[218.1] CHAT Maud: Go on, what's so good about it?
+[221.1] CHAT Aldo: Sailors say past the cliffs the sea goes on forever.
+[221.1] CHAT Elaine: Hm.
+[223.6] CHAT Agna: Bones creak like the cart. And you? Don't say fine.
+[225.8] TRIP leg blocked; routing again
+[225.8] TRIP company-door stuck at 46015 17389 - stepping off
+[230.7] CHAT Tamsin: Rain fills the tables. I'll not complain.
+[231.7] CHAT Tamsin: Elaine, there you are. Keeping well?
+[233.7] SHOT 023-to-company-door.jpg {"x":46018.1,"z":17385.6,"hour":9.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[234.7] CHAT Elaine: Well. There's always the house, and that's a comfort. And you?
+[239.1] TRIP company-door left 1.0 m
+[241.7] CHAT Tamsin: Can't complain, and wouldn't if I could.
+[244.2] COMPANY at the door of edwin met []
+[244.2] SHOT 024-door-edwin.jpg {"x":46022.1,"z":17366.3,"hour":9.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[244.2] COMPANY edwin not to be found at their door
+[244.2] COMPANY ewan out of sight; to their door {"x":45976.98600824354,"z":17253.258516454323,"hidden":true,"now":"work","nx":45976.98600824354,"nz":17253.258516454323}
+[264.3] SHOT 025-to-company-door.jpg {"x":46007.1,"z":17340.5,"hour":9.21,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[284.5] SHOT 026-to-company-door.jpg {"x":45988.9,"z":17284.2,"hour":9.34,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[288.0] CHAT Robin: Who's that? Do we know them?
+[292.7] TRIP company-door left 1.0 m
+[297.7] COMPANY at the door of ewan met []
+[297.7] SHOT 027-door-ewan.jpg {"x":45977.7,"z":17253.1,"hour":9.43,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[297.7] COMPANY ewan not to be found at their door
+[297.7] COMPANY kit out of sight; to their door {"x":45976.98600824354,"z":17253.258516454323,"hidden":true,"now":"work","nx":45976.98600824354,"nz":17253.258516454323}
+[297.7] TRIP company-door left 0.7 m
+[302.7] COMPANY at the door of kit met []
+[302.8] SHOT 028-door-kit.jpg {"x":45977.7,"z":17253.1,"hour":9.46,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[302.8] COMPANY kit not to be found at their door
+[302.8] == PHASE to-0
+[302.8] GOING with [] to Goblins (Morwen taken) at {"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"} from {"x":45977.7,"z":17253.1,"hour":9.46,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[322.9] SHOT 029-to-camp0.jpg {"x":46015.6,"z":17184.4,"hour":9.6,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[329.8] ERROR The AudioContext encountered an error from the audio device or the WebAudio renderer.
+[329.8] ERROR The AudioContext encountered an error from the audio device or the WebAudio renderer.
