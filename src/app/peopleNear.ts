@@ -45,6 +45,8 @@ const AFAR = 2, AFAR_BEHIND = 120;
 const CARRIED_IN = 90, FOUND_AFTER = 360, BRING_IN = 30;
 /** Settlements asked in turn, nearest first, whether anyone there would take the fallen hero in. */
 const NURSE_TRIES = 4;
+/** Within this much past a settlement's edge (m) the hero is among its people, before anyone come along with them. */
+const AMONG = 25;
 
 interface Settlement {
   readonly town: Town;
@@ -176,7 +178,10 @@ export class PeopleNear {
     // By one of theirs held at a camp: theirs (the one held is talked with, and got out), even with company along.
     const byHeld = this.all.find((s) => s.ready && heldNear(s, { x, z }, HELD_TALK));
     if (byHeld) return byHeld;
-    // With someone come along with the hero, theirs is the society the hero is among (they talk, are heard, are let go).
+    // Within a settlement: its people are those the hero is among (who thank them, answer them), company along or not.
+    const among = this.all.find((s) => s.ready && fromMiddle(s, { x, z }) < s.town.decision.radius + AMONG);
+    if (among) return among;
+    // Out on the land with someone come along: theirs is the society the hero is among (they talk, are heard, are let go).
     const withThem = this.all.find((s) => s.ready && s.residents?.societyNow?.followers.length);
     if (withThem) return withThem;
     let best: Settlement | null = null;

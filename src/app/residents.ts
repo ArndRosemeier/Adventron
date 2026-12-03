@@ -27,6 +27,8 @@ const WITH_HERO = new Set(['greet', 'ask_hero', 'thank_hero', 'follow', 'nurse',
 const ALONG = new Set(['follow', 'won_beside', 'freed_beside']);
 /** Gone up to the hero of their own accord, to ask for help or to thank them: beside them, as those along are. */
 const UP_TO_HERO = new Set(['ask_hero', 'thank_hero']);
+/** One indoors who owes the hero thanks comes out to them within this far of where they are (m: at the door, or by the house). */
+const THANK_FROM_INSIDE = 18;
 /**
  * A greeting needs a reason: someone who knows the hero and likes them greets them often enough; a stranger to them
  * seldom, the outgoing more often, and most only look (chances each time the hero comes close).
@@ -380,8 +382,16 @@ export class Residents {
   /** The hero close by and seen: a stranger come by, which a person may answer with a greeting. */
   private meet(s: Society, def: InhabitantDef, w: Whereabouts, t: number, hero: Hero): void {
     const id = def.id, place = this.town.decision.id;
-    if (w.hidden || w.activity === 'sleep') return;
+    if (w.activity === 'sleep') return;
     const far = Math.hypot(hero.x - w.x, hero.z - w.z);
+    // Indoors, they hear the hero at the door: one who owes them thanks comes out to them; nobody else is met.
+    if (w.hidden) {
+      if (far < THANK_FROM_INSIDE && Math.floor(t) !== this.thought.get(id)) {
+        this.thought.set(id, Math.floor(t));
+        if (s.wouldThankHero(id, t)) s.thankHero(id, t);
+      }
+      return;
+    }
     // Someone in trouble who sees the hero near may come up and ask them for help (looked at once a game minute each).
     if (far < ASK_NEAR && Math.floor(t) !== this.thought.get(id)) {
       this.thought.set(id, Math.floor(t));

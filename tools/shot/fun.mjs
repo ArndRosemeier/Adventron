@@ -247,13 +247,18 @@ const findCompany = async () => {
 // Company sought in town, before setting out, if any camp told of is not said to be few.
 { J = await journalNow(); if (J.places.some((m) => !FEW.test(saidOf(J.heard, m)))) await findCompany(); }
 const done = new Set();
-for (let round = 0; round < 3; round++) {
+for (let round = 0, retries = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
   phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
-  await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);
+  for (let leg2 = 0; leg2 < 2; leg2++) {
+    if (await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp) === 'stopped') break;
+    const p = await st(); if (Math.hypot(p.x - m.x, p.z - m.z) < 40) break;
+  }
+  // Not got there (a way not found): not counted as a fight; tried again later, once.
+  { const p = await st(), d = Math.hypot(p.x - m.x, p.z - m.z); if (d > 60 && !(await foesUp())) { log('NOT THERE:', m.label, d.toFixed(0), 'm short'); if (retries++ < 1) done.delete(`${Math.round(m.x)},${Math.round(m.z)}`); continue; } }
   phase(`fight-${round}`); const before = await st();
   const how = await fight(150, `fight${round}`);
   // Those out with the hero in it: the combat log's lines that name them (followers' first names).
@@ -266,7 +271,7 @@ for (let round = 0; round < 3; round++) {
   sum.fight[`r${round}`] = { how, xp: after.xp - before.xp, lvl: after.lvl };
   if (how === 'fell' || how === 'timeout') continue;
   // Fallen after all (carried off and nursed far away): nothing to search here.
-  { const p = await st(); if (Math.hypot(p.x - m.x, p.z - m.z) > 150) { sum.fight.fell++; log('FELL after the fight; came to at', JSON.stringify(p)); await shot(`fight${round}-came-to`); sum.fight[`r${round}`].how = 'fell'; continue; } }
+  { const p = await st(); if (how === 'won' && Math.hypot(p.x - m.x, p.z - m.z) > 150 && p.hp < p.max * 0.5) { sum.fight.fell++; log('FELL after the fight; came to at', JSON.stringify(p)); await shot(`fight${round}-came-to`); sum.fight[`r${round}`].how = 'fell'; continue; } }
   // Search the fallen (G) a few times, as one would.
   // To each of the fallen near, and search it (G), as one would.
   const bodies = await page.evaluate(() => { const g = window.game, w = g.player.walker.pos, out = []; for (const e of g.camps.encounters) { const O = e.creatures.group.position; for (const c of e.delve.den.creatures) if (c.state === 'dead' && Math.hypot(O.x + c.x - w.x, O.z + c.z - w.z) < 60) out.push({ x: O.x + c.x, z: O.z + c.z }); } return out; });

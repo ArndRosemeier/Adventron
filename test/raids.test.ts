@@ -86,6 +86,7 @@ test('one taken in the days before the game is held still, their house and the i
   assert.ok(thanker, 'someone of the house would come up to thank the hero');
   s.thankHero(thanker!, home);
   assert.equal(s.whereabouts(thanker!, home + 0.5).activity, 'thank_hero');
+  assert.equal(s.whereabouts(thanker!, home + 0.5).hidden, false, 'out of doors to the hero, seen');
   assert.equal(s.wouldThankHero(thanker!, home + 1), null, 'once');
   const thanks = talks.withHero(thanker!, home + 1).open(home + 1);
   assert.equal(thanks.moment, 'repay');

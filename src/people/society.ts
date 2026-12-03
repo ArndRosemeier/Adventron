@@ -2014,7 +2014,9 @@ export class Society implements World {
     const yaw = by && Math.hypot(by.x - to.x, by.z - to.z) > 0.3 ? Math.atan2(to.x - by.x, to.z - by.z) : to.yaw;
     // (Held by raiders: on their knees, bound, facing out from the camp's middle; src/render/captives.ts draws the stake and the fire.)
     if (view.activity === 'held') { const h = this.heldYaw(id); return { x: to.x, y: to.y, z: to.z, yaw: h ?? yaw, walking: false, act, posture: 'kneel', hidden: false, activity: view.activity, view }; }
-    return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: to.posture, hidden: !!to.hidden, activity: view.activity, view };
+    // (Gone up to the hero from indoors, to ask or to thank: out of the door to them, seen.)
+    const out = view.activity === 'thank_hero' || view.activity === 'ask_hero';
+    return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: out ? 'stand' : to.posture, hidden: !out && !!to.hidden, activity: view.activity, view };
   }
 
   /**
