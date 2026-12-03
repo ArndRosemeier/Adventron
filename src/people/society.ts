@@ -277,6 +277,8 @@ export class Society implements World {
   private readonly parties = new Map<string, Party>();
   /** Who has gone along with the hero (plan 4c): with them until they part. */
   private readonly withHero = new Set<string>();
+  /** When each was last hurt out with the hero (game minute): they will not come along again till mended (MENDING). Not saved: a day's caution. */
+  private readonly hurtWithHero = new Map<string, number>();
   /** Who asked the hero for help about whom (`id/who`: once each), and whom each is asking about now. */
   private readonly askedHero = new Set<string>();
   private readonly askingHero = new Map<string, { readonly who: string; readonly by: string }>();
@@ -1163,7 +1165,7 @@ export class Society implements World {
     this.advance(t);
     if (!this.mayAskAlong(id, t)) return false;
     const c = this.adventurers.get(id), aim = this.people.get(id).now(t).aim ?? '';
-    if ((c?.mending !== undefined && c.mending > t) || this.troubleAtHome(id, t)) return false;
+    if ((c?.mending !== undefined && c.mending > t) || (this.hurtWithHero.get(id) ?? -Infinity) > t - MENDING || this.troubleAtHome(id, t)) return false;
     const rel = this.community.relation(id, 'hero', t), tr = this.community.traits(id);
     const going = aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null;
     const yes = 0.15 + 0.35 * (rel?.liking ?? 0) + 0.25 * (rel?.trust ?? 0) + 0.15 * tr.extraversion + 0.1 * tr.agreeableness + (going ? 0.35 : 0) + (c ? 0.15 : 0) - (this.partyOf(id) ? 0.25 : 0);
@@ -1187,6 +1189,22 @@ export class Society implements World {
     t = Math.max(t, this.time);
     this.advance(t);
     this.leaveHero(id, null, t);
+  }
+
+  /**
+   * `id`, out with the hero, was knocked down fighting beside them by a `foe` (a kind: 'bandit') and has got up: hurt, they go
+   * home to mend, as one leaves a party for a wound (party.ts); an adventurer mends as after a day out gone wrong. Seen by them
+   * and talked of.
+   */
+  woundedWithHero(id: string, foe: string, t: number): void {
+    t = Math.max(t, this.time);
+    this.advance(t);
+    if (!this.withHero.has(id)) return;
+    const c = this.adventurers.get(id);
+    if (c) { c.hurt++; c.mending = t + MENDING; }
+    this.hurtWithHero.set(id, t);
+    this.note(`wounded:${id}:hero:${Math.round(t * 60)}`, [{ predicate: 'wounded', args: { who: id, by: foe } }], this.town.decision.id, t, [id]);
+    this.leaveHero(id, 'hurt', t);
   }
 
   /** `id` leaves the hero: told to (null), or of their own accord, for `why`, which they say as they go. */

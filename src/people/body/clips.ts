@@ -17,7 +17,7 @@ export const PEOPLE_CLIPS = [
   'jog start', 'walk to run', 'run turn back right', 'run turn back left',
   'turn left 90', 'turn right 90', 'turn left 180', 'turn right 180', 'pivot left', 'pivot right',
   'idle', 'arms folded', 'talk', 'sit', 'sit and talk', 'sit down', 'stand up', 'get up from lying', 'eat or drink',
-  'pick up', 'harvest', 'repair (kneeling)', 'chop wood',
+  'pick up', 'harvest', 'repair (kneeling)', 'chop wood', 'sword slash A', 'sword slash B',
 ];
 
 /** The locomotion takes and the turns on the spot: the motion database's walking. */

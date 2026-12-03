@@ -137,6 +137,10 @@ export interface Prey {
 const SIGNAL = 2.2;
 /** A creature looks about for a quarrel this often (s), and a brawl is loud this long after each blow (s). */
 const LOOK = 0.6, DIN = 4;
+/** Fighting the hero and struck by another (one beside them), the chance a blow turns it on the striker though the hero is as near. */
+const TURN_ON = 0.4;
+/** A brawler struck within this many seconds keeps to its quarrel even with the hero in reach. */
+const HELD_BY_BLOW = 4;
 /** A brawler's blow at a prey that runs reaches this much further (m): it springs after it. */
 const LUNGE = 2.5;
 /** A hunter creeping up on shy prey goes at this share of its pace, and a failed hunt leaves it winded, and a kill leaves it fed, this long (s). */
@@ -173,6 +177,8 @@ export type DenEvent =
   | { readonly kind: 'alarm'; readonly who: Creature }
   | { readonly kind: 'swing'; readonly who: Creature }
   | { readonly kind: 'blow'; readonly who: Creature; readonly strike: Strike }
+  /** A creature of another den (`by`) struck this one (`bitten`): the blow, before what came of it (a fall, a flight). */
+  | { readonly kind: 'bitten'; readonly who: Creature; readonly by: Creature; readonly strike: Strike }
   | { readonly kind: 'flee'; readonly who: Creature }
   /** `by`: the creature that dealt the blow, none when the hero did (or a spell, or bleeding). */
   | { readonly kind: 'died'; readonly who: Creature; readonly by?: Creature }
@@ -426,7 +432,8 @@ export class Den {
     if (c.def.temper === 'placid' && c.state !== 'fight') return;
     // Leashed, it walks home whatever the hero does; having left a hero it could not reach, it keeps to itself a while.
     if (c.state === 'home' || (c.spurn > 0 && c.state === 'idle')) return;
-    const free = c.state === 'idle' || c.state === 'alert' || c.state === 'brawl';
+    // (One struck a moment ago by the body it brawls with keeps at it: the blow has its mind, not the hero.)
+    const free = c.state === 'idle' || c.state === 'alert' || (c.state === 'brawl' && c.calm >= HELD_BY_BLOW);
     // A shy one that has noticed the hero near runs (or, with friends about or cornered, stands); the rest attack within their radius (D69).
     if (free && (c.def.temper === 'skittish' ? c.aware >= 1 && !this.keepsOff(c, q) : this.pulls(c, q))) this.notice(c, q, out);
     else if (c.state === 'idle' && c.aware > 0.35) { c.state = 'alert'; c.path = []; }
@@ -691,6 +698,11 @@ export class Den {
     if (c.state !== 'dead' && c.state !== 'down' && c.state !== 'flee') Object.assign(c, { state: 'brawl', prey, path: [], seen: { x: prey.c.x, y: prey.c.y, z: prey.c.z }, lost: 0 });
   }
 
+  /** It leaves off the quarrel it is in (one who keeps by someone, called off a foe run too far). */
+  letBe(c: Creature): void {
+    if (c.state === 'brawl') this.settleDown(c);
+  }
+
   /** The quarrel is over (its prey is down, away or lost): back to its ways. */
   private settleDown(c: Creature): void {
     c.state = 'idle';
@@ -934,7 +946,15 @@ export class Den {
     c.health -= s.damage;
     if (s.damage > 0) c.calm = 0;
     c.din = DIN;
+    this.outbox.push({ kind: 'bitten', who: c, by, strike: s });
     if (this.afterBlow(c, s, 0, true, this.outbox, by)) return;
+    // Fighting the hero, it turns on whoever struck it when they are the nearer, or now and then all the same (one beside the
+    // hero draws blows off them).
+    if (c.state === 'fight' && c.def.temper !== 'skittish') {
+      const q = this.quarry;
+      if (!q || !q.alive || Math.hypot(by.x - c.x, by.z - c.z) < Math.hypot(q.x - c.x, q.z - c.z) - 0.5 || c.rng.chance(TURN_ON)) { c.state = 'brawl'; c.prey = { c: by, den: from }; c.path = []; c.windup = 0; }
+      return;
+    }
     if (c.state !== 'idle' && c.state !== 'alert') return;
     if (c.def.temper === 'skittish') this.toFlee(c, this.outbox);
     else { c.state = 'brawl'; c.prey = { c: by, den: from }; c.path = []; }

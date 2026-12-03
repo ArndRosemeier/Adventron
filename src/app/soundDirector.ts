@@ -200,6 +200,13 @@ export class SoundDirector {
         break;
       }
       case 'swing': e.play('fight/swing', { at: spotOf(c.who), gain: 0.7, pitch: 0.9 }); break;
+      // A blow between others (one out with the hero and a foe): heard where it lands.
+      case 'bitten': {
+        const o = c.strike.outcome;
+        e.play(o === 'miss' ? 'fight/swing' : o === 'block' ? 'fight/block' : 'fight/hit', { at: spotOf(c.who), gain: o === 'miss' ? 0.6 : 0.85 });
+        break;
+      }
+      case 'felled': e.play('fight/fall', { at: spotOf(c.who), gain: 0.9 }); break;
       case 'notice': case 'flee': {
         const k = CRIES[c.who.def.id];
         if (k) e.play(k.cry, { at: spotOf(c.who), pitch: k.pitch * (c.kind === 'flee' ? 1.2 : 1) });

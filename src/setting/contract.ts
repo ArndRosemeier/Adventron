@@ -943,6 +943,8 @@ export interface CreatureDef {
   readonly id: string;
   readonly name: string;
   readonly plural: string;
+  /** Someone known by name (one out with the hero, fighting beside them): named so, never "the ...". */
+  readonly proper?: boolean;
   readonly body: CreatureBody;
   readonly health: number;
   /** Damage taken off every blow. */

@@ -36,6 +36,8 @@ const BESIDE = 2.2;
  * run); within FOLLOW_SLACK (m) of their place beside the hero they only stand; beyond FOLLOW_LOST (m) they are lost and
  * put beside the hero where they cannot be seen. */
 const FOLLOW_GAIN = 1.6, FOLLOW_TOP = 5.4, FOLLOW_SLACK = 0.6, FOLLOW_LOST = 30;
+/** In a fight the body keeps closer to where they fight (m). */
+const FRAY_SLACK = 0.25;
 /** Someone in trouble within this of the hero may come up to ask them for help (m). */
 const ASK_NEAR = 12;
 /** The last of a walk to a spot the body takes on its own, stepping onto it (m); before it, it walks the day's way (round the furniture). */
@@ -83,10 +85,30 @@ export interface ResidentBodies {
    * frame (their bearing, the pace of their walk); anyone else is told only where they stand (review P11).
    */
   whole?(id: string): boolean;
+  /** Person `id` struck: pushed along (dx, dz), `k` how hard; they reel and catch themselves. */
+  blowTo?(id: string, dx: number, dz: number, k?: number): void;
+  /** Person `id` falls where they stand (knocked down, guarding the head; `dead`: limp). */
+  fell?(id: string, dead: boolean): void;
+  /** Person `id` gets up from where they fell. */
+  rose?(id: string, secs?: number): void;
   /** The smith's tools laid on an anvil, standing at `spot` and working at `work`, before anyone takes them up. */
   anvil?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
   /** The smith's tongs laid on a forge's hearth's edge, standing at `spot` and working at `work`. */
   forge?(spot: { readonly x: number; readonly z: number }, work: { readonly x: number; readonly y: number; readonly z: number }): void;
+}
+
+/**
+ * One out with the hero in a fight (sim/allies.ts): where their body is (world), which way it faces (the walker's yaw), at close
+ * quarters with its foe (it stands and strikes), knocked down (it lies where it fell), and the foe it fights.
+ */
+export interface Fray {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly close: boolean;
+  readonly down: boolean;
+  readonly foe: { readonly x: number; readonly y: number; readonly z: number } | null;
 }
 
 export interface Hero {
@@ -111,6 +133,9 @@ export class Residents {
   private readonly walked = new Map<string, readonly number[]>();
   /** Where the day last had each person (a place's name: walking, where they walk to). */
   private readonly lastPlace = new Map<string, string>();
+
+  /** Where each one out with the hero is in a fight (none: in none): their body goes there rather than beside the hero. */
+  fray: ((id: string) => Fray | null) | null = null;
 
   constructor(
     private readonly seed: number,
@@ -233,6 +258,19 @@ export class Residents {
       bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
   }
 
+  /**
+   * One out with the hero in a fight: the body runs after where they fight (the den's body), stands to it striking at close
+   * quarters (the act 'fight': an axe in hand, blows over a stance), and lies where they were knocked down.
+   */
+  private inFray(s: Society, t: number, id: string, f: Fray): ResidentBody {
+    const at = this.bodies?.where?.(id) ?? f;
+    const dx = f.x - at.x, dz = f.z - at.z, gap = Math.hypot(dx, dz), pace = Math.min(FOLLOW_TOP, gap * FOLLOW_GAIN * 2);
+    const want = !f.down && gap > FRAY_SLACK ? { vx: (dx / gap) * pace, vz: (dz / gap) * pace, yaw: yawTowards(dx, dz) } : null;
+    const act = f.close && !f.down ? { id: 'fight', posture: 'stand', x: f.x, y: f.y, z: f.z, yaw: f.yaw } : null;
+    return { x: f.x, y: f.y, z: f.z, yaw: f.yaw, want, way: null, act, look: f.foe ? { x: f.foe.x, y: f.foe.y + 1.5, z: f.foe.z } : null,
+      seen: gap < FOLLOW_LOST, hold: null, bearing: s.community.expression(id, t).bearing as unknown as Record<string, number> };
+  }
+
   /** Where `id` stands now, and no more (one not drawn whole: a far figure, or nobody): their way kept up all the same. */
   private standsNow(s: Society, w: Whereabouts, hero: Hero, id: string): ResidentBody {
     const seen = Math.hypot(hero.x - w.x, hero.z - w.z) < SEEN;
@@ -241,6 +279,10 @@ export class Residents {
 
   /** What `id`'s body should do now. */
   bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
+    if (w.activity === 'follow' && !w.walking) {
+      const f = this.fray?.(id);
+      if (f) return this.inFray(s, t, id, f);
+    }
     if ((w.activity === 'follow' || w.activity === 'ask_hero') && !w.walking) return this.alongWithHero(s, w, t, hero, id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
     const awake = w.activity !== 'sleep';

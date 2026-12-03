@@ -78,7 +78,16 @@ export type FightCue =
   | { readonly kind: 'quiet' }
   | { readonly kind: 'found'; readonly loot: Loot }
   | { readonly kind: 'woke' }
-  | { readonly kind: 'paid'; readonly coins: number };
+  | { readonly kind: 'paid'; readonly coins: number }
+  /** One out with the hero knocked down by a foe (they get up hurt, and go home). */
+  | { readonly kind: 'felled'; readonly who: Creature; readonly by: Creature };
+
+/** Those out with the hero (sim/allies.ts), as the frame's fights step them: beside the foes on the land, joining the fight near the hero. */
+export interface AlliesStep {
+  readonly fighters: readonly Den[];
+  /** One step against the foes' dens about (`foes`), the hero going for `aim`. */
+  fightBeside(dt: number, foes: readonly Den[], aim: Creature | null): void;
+}
 
 /** What G does to what is near, as the HUD offers it. */
 const PROMPT: Record<Lootable['kind'], string> = { body: 'Search', hoard: 'Search' };
@@ -371,7 +380,7 @@ export class Encounter {
  * One frame of every encounter: those the hero is in play (the most stirred leads), the others rest;
  * with none, the hero catches breath and the HUD shows only while they are hurt.
  */
-export function stepEncounters(dt: number, all: readonly Encounter[], calm: { readonly townDens?: readonly Den[]; readonly hero: Character; readonly player: Player; readonly hud: FightHud; readonly alone?: Recipes; readonly notes?: Notes; readonly cues?: RecipeEvent[]; readonly fallen?: Fallen }): void {
+export function stepEncounters(dt: number, all: readonly Encounter[], calm: { readonly allies?: AlliesStep; readonly hero: Character; readonly player: Player; readonly hud: FightHud; readonly alone?: Recipes; readonly notes?: Notes; readonly cues?: RecipeEvent[]; readonly fallen?: Fallen }): void {
   // A fall is seen through whichever fight (if any) dealt it.
   calm.fallen?.seeTo(dt, calm.hero);
   let best: Encounter | null = null;
@@ -381,8 +390,10 @@ export function stepEncounters(dt: number, all: readonly Encounter[], calm: { re
   // Out on the land, the bodies of different groups block each other too (cellars have frames of their own).
   const open: Den[] = [];
   for (const e of all) if (!flown && e.stir >= 0 && !e.arena.enclosed) open.push(e.delve.den);
-  // (A town's fighters, R6, stand beside them too: the raiders see and fight them.)
-  for (const d of open) d.neighbours = [...open.filter((o) => o !== d), ...(calm.townDens ?? [])];
+  // (Those out with the hero stand beside them too: the foes see and fight them, and they join the fight.)
+  for (const d of open) d.neighbours = [...open.filter((o) => o !== d), ...(calm.allies?.fighters ?? [])];
+  const aim = best?.fighting.attacking ? best.fighting.target : null;
+  calm.allies?.fightBeside(dt, open, aim);
   for (const e of all) {
     if (flown || e.stir < 0) { e.rest(); e.delve.den.neighbours = []; }
     else e.play(dt, e === best);

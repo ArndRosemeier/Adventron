@@ -21,7 +21,8 @@ import type { CastDef, InhabitantDef } from '../setting/contract';
 import { castOf } from '../people/cast';
 import type { Society, SocietySnapshot, SocietyWorld } from '../people/society';
 import type { KeptTown } from './peopleSave';
-import { Residents, type Hero, type ResidentBodies } from './residents';
+import { Residents, type Fray, type Hero, type ResidentBodies } from './residents';
+import type { Companion } from '../sim/allies';
 
 /**
  * Within this of a settlement's ground (m) its day is brought on and its people drawn; past the further one it is let
@@ -98,7 +99,10 @@ export class PeopleNear {
 
   /** Settlement `town`'s people (made when first asked). */
   private residentsOf(s: Settlement): Residents {
-    s.residents ??= new Residents(this.seed, s.town, this.casts.get(s.town.decision.id)!, this.world, this.bodies, this.saved?.[s.town.decision.id] ?? null);
+    if (!s.residents) {
+      s.residents = new Residents(this.seed, s.town, this.casts.get(s.town.decision.id)!, this.world, this.bodies, this.saved?.[s.town.decision.id] ?? null);
+      s.residents.fray = this.frayOf;
+    }
     return s.residents;
   }
 
@@ -221,6 +225,33 @@ export class PeopleNear {
 
   /** Where person `id` of the nearest settlement is drawn (see Residents.drawnAt). */
   drawnAt(id: string): { x: number; y: number; z: number; head?: number } | null { return this.nearest?.drawnAt(id) ?? null; }
+
+  /** Those out with the hero now, where their bodies stand (sim/allies.ts takes them into a fight near the hero). */
+  companions(): Companion[] {
+    const s = this.all.find((x) => x.ready && x.residents?.societyNow?.followers.length), r = s?.residents, soc = r?.societyNow;
+    if (!r || !soc) return [];
+    const out: Companion[] = [];
+    for (const id of soc.followers) {
+      const at = r.standing(id), p = soc.residents.get(id);
+      if (at && p) out.push({ id, name: p.def.name, adventures: soc.calling(id) !== undefined, x: at.x, y: at.y, z: at.z });
+    }
+    return out;
+  }
+
+  /** Person `id`, out with the hero, was knocked down by a `foe` (a kind) and got up hurt: they go home to mend. */
+  wounded(id: string, foe: string, t: number): void {
+    for (const s of this.all) {
+      const soc = s.residents?.societyNow;
+      if (soc?.followers.includes(id)) { soc.woundedWithHero(id, foe, t); return; }
+    }
+  }
+
+  /** Where each one out with the hero is in a fight (app/companions.ts): their body goes there. */
+  set fray(f: ((id: string) => Fray | null) | null) {
+    this.frayOf = f;
+    for (const s of this.all) if (s.residents) s.residents.fray = f;
+  }
+  private frayOf: ((id: string) => Fray | null) | null = null;
 
   /** Each person drawn within `r` of (x, z), of every settlement shown: their settlement's people with them (see Residents.drawnNear). */
   drawnAround(x: number, z: number, r: number, each: (of: Residents, def: InhabitantDef, adventures: boolean) => void): void {
