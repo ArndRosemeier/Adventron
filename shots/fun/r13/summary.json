@@ -1,0 +1,438 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 24.7,
+  "asking": 48.2,
+  "to-0": 220.6,
+  "fight-0": 424.7,
+  "to-1": 474.5,
+  "fight-1": 628,
+  "home": 631.2,
+  "end": 956.7
+ },
+ "said": [
+  [
+   31,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   34,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   38.5,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   41.6,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   53.3,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   64.9,
+   "Muriel: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   65.9,
+   "You: Good day."
+  ],
+  [
+   65.9,
+   "Dowsabel: Eh? Who are you, then?"
+  ],
+  [
+   67.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   67.5,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   71,
+   "You: Has anyone been taken?"
+  ],
+  [
+   71,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   74.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   74.1,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   77.7,
+   "You: Farewell."
+  ],
+  [
+   77.7,
+   "Dowsabel: If you see Wace, say I asked after him."
+  ],
+  [
+   77.7,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   77.7,
+   "Seren: How goes it?"
+  ],
+  [
+   79.2,
+   "You: Good day."
+  ],
+  [
+   79.2,
+   "Dowsabel: Look who it is!"
+  ],
+  [
+   80.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   80.7,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   84.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   84.2,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   87.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   87.3,
+   "Dowsabel: No idea at all, sorry!"
+  ],
+  [
+   90.8,
+   "You: Farewell."
+  ],
+  [
+   90.8,
+   "Dowsabel: I'd best get back to the house."
+  ],
+  [
+   90.8,
+   "Heledd: There you are. Is everything all right?"
+  ],
+  [
+   91.8,
+   "You: Good day."
+  ],
+  [
+   91.8,
+   "Dowsabel: Good day to you!"
+  ],
+  [
+   93.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   93.9,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   96.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   96.9,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   100.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   100.5,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   103.5,
+   "You: Farewell."
+  ],
+  [
+   103.5,
+   "Dowsabel: Off you go! Come back soon!"
+  ],
+  [
+   103.5,
+   "Osyth: Morning. Too early for it."
+  ],
+  [
+   103.5,
+   "Rufus: Watch yourself, stranger."
+  ],
+  [
+   103.5,
+   "Marian: Well met."
+  ],
+  [
+   106.5,
+   "Agna: Bones creak like the cart. And you? Don't say fine."
+  ],
+  [
+   110.6,
+   "Muriel: Oh, thank goodness."
+  ],
+  [
+   113.1,
+   "Yseult: The house has been kind to me lately. How about yourself?"
+  ],
+  [
+   113.6,
+   "Jocelin: Hello."
+  ],
+  [
+   114.1,
+   "Rufus: Hm."
+  ],
+  [
+   129.4,
+   "Osyth: Ah. Thought I heard trouble."
+  ],
+  [
+   132.9,
+   "Heledd: Oh! You gave me a start."
+  ],
+  [
+   144.1,
+   "Nicodem: There you are, Fenella."
+  ],
+  [
+   148.1,
+   "Fenella: Can't complain. The house goes as it should. How do you fare?"
+  ],
+  [
+   154.7,
+   "Nicodem: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   160.8,
+   "Humphrey: There's a face I'm glad of."
+  ],
+  [
+   163.3,
+   "Hilary: Faramund. Well met."
+  ],
+  [
+   165.9,
+   "Faramund: Grand, thank you, grand! And yourself? Tell me!"
+  ],
+  [
+   169.9,
+   "Hilary: Well. There's always the house, and that's a comfort."
+  ],
+  [
+   174.5,
+   "Faramund: You can't have too much salt."
+  ],
+  [
+   177.5,
+   "Hilary: I'd not argue with that."
+  ],
+  [
+   214.6,
+   "You: Good day."
+  ],
+  [
+   214.6,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   216.1,
+   "You: Will you come along with me?"
+  ],
+  [
+   216.1,
+   "Bertram: Aye, I'll come. Keep a steady pace."
+  ],
+  [
+   219.7,
+   "You: Farewell."
+  ],
+  [
+   219.7,
+   "Bertram: Aye, go on."
+  ],
+  [
+   235,
+   "Bertram: A fresh morning. Good."
+  ],
+  [
+   262.3,
+   "Wat: Hey, Tobin!"
+  ],
+  [
+   264.4,
+   "Tobin: Square and true. And you?"
+  ],
+  [
+   268.4,
+   "Wat: Great! Only bashed my thumb once!"
+  ],
+  [
+   271.4,
+   "Tobin: Follow the grain."
+  ],
+  [
+   292.2,
+   "Nicodem: Good to see you, Cordelia."
+  ],
+  [
+   296.3,
+   "Cordelia: Content enough. And you?"
+  ],
+  [
+   304.3,
+   "Agathe: Still alive, then."
+  ],
+  [
+   307.9,
+   "Alys: Could be better. The house never ends. And you? Don't say fine."
+  ],
+  [
+   315,
+   "Gilbert: All right?"
+  ],
+  [
+   319.1,
+   "Joan: Ah. All well?"
+  ],
+  [
+   321.1,
+   "Gilbert: Stiff in every joint. And you? Don't say fine."
+  ],
+  [
+   324.2,
+   "Joan: Still standing, I see!"
+  ],
+  [
+   326.7,
+   "Euphemia: Been better. And you? Don't say fine."
+  ],
+  [
+   327.2,
+   "Ottilie: There you are. Keeping well?"
+  ],
+  [
+   336.8,
+   "Bertram: Elda would have known what to do."
+  ],
+  [
+   435.2,
+   "Harold: Deal with them first."
+  ],
+  [
+   449.5,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   450,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   450,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   451.5,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   451.5,
+   "Harold: Owe you one. I'm going home."
+  ],
+  [
+   787.1,
+   "Bertram: The rain will do its work."
+  ],
+  [
+   912.1,
+   "Bertram: Rain. The fields will be glad of it."
+  ],
+  [
+   950.6,
+   "You: Good day."
+  ],
+  [
+   950.6,
+   "Bertram: Eh."
+  ],
+  [
+   952.7,
+   "You: How are you keeping?"
+  ],
+  [
+   952.7,
+   "Bertram: Knees held up today. And you?"
+  ],
+  [
+   955.7,
+   "You: Farewell."
+  ],
+  [
+   955.7,
+   "Bertram: Aye, go on."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 1,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "fell",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true
+ },
+ "thanked": {
+  "farm:2/2/1": 0
+ },
+ "end": {
+  "x": -315.5,
+  "z": 7990.5,
+  "hour": 13.83,
+  "hp": 66,
+  "max": 66,
+  "xp": 45.4,
+  "lvl": 1,
+  "coins": 26
+ }
+}
