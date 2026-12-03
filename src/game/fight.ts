@@ -18,6 +18,7 @@ import { levelAlone } from '../setting/danger';
 import { conOf, foeLevel, type Con } from '../sim/aggro';
 import type { Tier } from '../setting/contract';
 import { opposed } from '../sim/factions';
+import { isAllyBody } from '../sim/allies';
 
 export interface HeroPose {
   readonly x: number;
@@ -338,7 +339,8 @@ export class Fight implements RecipeWorld {
       case 'spared': out.push({ kind: 'spared', who: e.who }); break;
       case 'unbarred': out.push({ kind: 'unbarred', link: e.link, from: [e.who.x, e.who.z] }); break;
       // Experience for the foe (D58), weighed by its danger against the hero's level.
-      case 'died': out.push({ kind: 'killed', who: e.who, loot: this.restoreBody(e.who), xp: e.who.struck ? this.earnFrom(e.who) : 0, byHero: e.who.struck, ...(e.by ? { by: e.by } : {}) }); break;
+      // (One laid low by whoever came along with the hero counts as the hero's own: they fought it out together.)
+      case 'died': out.push({ kind: 'killed', who: e.who, loot: this.restoreBody(e.who), xp: e.who.struck || (!!e.by && isAllyBody(e.by) && hero.alive) ? this.earnFrom(e.who) : 0, byHero: e.who.struck, ...(e.by ? { by: e.by } : {}) }); break;
       case 'bitten': out.push({ kind: 'bitten', who: e.who, by: e.by, strike: e.strike }); break;
       default: break;
     }

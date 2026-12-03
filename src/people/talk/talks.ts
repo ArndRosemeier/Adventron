@@ -196,6 +196,12 @@ export class Talks {
    * A bark of person `id` at game minute `t`, if the rules give one: prompted by `cue`, with `near` before them. The
    * line is in their voice; `{them}` is whom they face as they would name them.
    */
+  /** The camp of `by` that the raiders' trail with `who` led to (followed the morning after as far as anyone dared; the word of it went round with the word of the taking), while they are held. */
+  trailOf(who: string, by: string): Wild | null {
+    const s = this.society, trail = s.captive(who)?.midst;
+    return trail ? s.campsNear(trail.x, trail.z, TRAIL).find((w) => w.foe === by) ?? null : null;
+  }
+
   bark(id: string, t: number, cue: Cue, near?: string): Said | null {
     this.now = t;
     const def = this.defs.get(id);
@@ -215,7 +221,11 @@ export class Talks {
     const foe = Array.isArray(facts.foes) && facts.foes.length ? this.speaking.name(String(facts.foes[0])) : undefined;
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
     this.written.set(text, got.line);
-    return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say };
+    // (Begging the hero's help for one taken: where the raiders' trail led goes with it, for the hero's map.)
+    const asked = near === 'hero' && got.rule.say === 'askHelp' ? this.society.askingAbout(id, t) : null;
+    const camp = asked ? this.trailOf(asked.who, asked.by) : null;
+    const marks = camp ? [{ x: camp.x, z: camp.z, what: this.speaking.name(asked!.by), took: this.speaking.name(asked!.who) }] : null;
+    return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say, ...(marks ? { told: true, marks } : {}) };
   }
 
   /**
@@ -697,11 +707,7 @@ export class HeroTalk {
     return { text: parts.join(' '), marks };
   }
 
-  /** The camp of `by` that the raiders' trail with `who` led to (followed the morning after as far as anyone dared; the word of it went round with the word of the taking), while they are held. */
-  private trailOf(who: string, by: string): Wild | null {
-    const s = this.talks.society, trail = s.captive(who)?.midst;
-    return trail ? s.campsNear(trail.x, trail.z, TRAIL).find((w) => w.foe === by) ?? null : null;
-  }
+  private trailOf(who: string, by: string): Wild | null { return this.talks.trailOf(who, by); }
 
   /** What they make of a camp for the hero, as they see them: a few they could see off, too many for one, or death; and (`mates`) who might go along. */
   private sizeUp(camp: Wild, foe: string, mates = true): string | null {

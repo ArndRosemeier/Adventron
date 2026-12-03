@@ -36,6 +36,10 @@ export type AllyEvent =
   /** The fight they stood in is over, and nobody near fights on: won. */
   | { readonly kind: 'won'; readonly id: string; readonly who: Creature };
 
+/** The body kind of one out with the hero (person `id`), and whether a body is one of those. */
+const ALLY_KIND = 'ally:';
+export const isAllyBody = (c: Pick<Creature, 'def'>): boolean => c.def.id.startsWith(ALLY_KIND);
+
 /** Their side (D65): the town's own. */
 export const ALLY_FACTION = 'watch';
 /** A foe this near the hero (m) is one they join the fight against. */
@@ -132,7 +136,7 @@ export class Allies {
     if (!base) return null;
     const { loot: _loot, ...rest } = base, k = p.adventures ? 1 : 0;
     const attacks = base.attacks.map((a, i) => (i ? a : { ...a, name: 'hatchet', prowess: a.prowess + k * PRACTISED.prowess }));
-    return { ...rest, id: `ally:${p.id}`, name: p.name, plural: p.name, proper: true, faction: ALLY_FACTION, morale: 1, health: base.health + k * PRACTISED.health, attacks };
+    return { ...rest, id: `${ALLY_KIND}${p.id}`, name: p.name, plural: p.name, proper: true, faction: ALLY_FACTION, morale: 1, health: base.health + k * PRACTISED.health, attacks };
   }
 
   /**

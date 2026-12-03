@@ -152,5 +152,9 @@ test('one dear to someone held may be asked along at any hour; and once the hero
   for (const id of ids) assert.ok(s.mayAskAlong(id, t0), `${id} would be asked along whatever their day has them at`);
   const by = String(s.concerns(ids[0], t0).find((c) => c.kind === 'taken')!.args!.by);
   s.askHero(ids[0], who, by, t0 + 1);
+  // The plea says where the raiders' trail led, for the hero's map.
+  const plea = new Talks(s, classic.talk!, 5).bark(ids[0], t0 + 1.5, 'pass', 'hero');
+  assert.equal(plea?.moment, 'askHelp');
+  assert.ok(plea?.told && plea.marks?.length && camps(plea.marks[0].x, plea.marks[0].z, 1).length, `the plea marks the takers' camp: "${plea?.text}"`);
   for (let t = t0 + 2; t < t0 + 120; t += 30) for (const id of ids.slice(1)) assert.notEqual(s.wouldAskHero(id, t)?.who, who, `${id} does not ask again so soon`);
 });

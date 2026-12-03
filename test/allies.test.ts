@@ -102,3 +102,11 @@ test('allies: a fight they stood in, won, is told once (a word from them follows
   const { ally } = play(allies, foes, hero, () => [wenna(0, true)], 40);
   assert.equal(ally.filter((e) => e.kind === 'won').length, 1);
 });
+
+test('allies: a foe laid low by one along with the hero is the hero\'s to learn from too', async () => {
+  const { isAllyBody } = await import('../src/sim/allies');
+  const allies = new Allies(flat, classic, 1), foes = bandits(1, 4), hero = heroAt(2);
+  play(allies, foes, hero, () => [wenna(0, true)], 1);
+  assert.ok(isAllyBody(allies.fighterOf('wenna')!), 'their body is known as one of them');
+  assert.ok(!isAllyBody(foes.creatures[0]), 'a bandit is not');
+});

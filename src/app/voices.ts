@@ -445,6 +445,9 @@ export class Voices {
     // (By name, as over their head: convenient over realistic, Arnd 2 Dec.)
     const name = def?.name ?? said.speaker;
     this.chat.heard(name, said.text, d > EARSHOT ? 'far' : 'say');
+    // (Said to the hero unasked, a plea naming where the raiders keep: written down as what the hero was told. In a talk,
+    // `answered` writes it.)
+    if (said.to === 'hero' && said.marks?.length && this.hero?.person !== said.speaker) this.noted?.({ kind: 'heard', who: said.speaker, text: said.text, marks: said.marks });
     return secs;
   }
 
