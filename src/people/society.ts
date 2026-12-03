@@ -233,6 +233,8 @@ const HOMEWARD = 4 * 60;
 const SEEN_FREE = 2 * DAY;
 /** Once someone asked the hero for help with one taken, nobody else asks about them for this long (game minutes). */
 const ASKED_LATELY = 3 * 60;
+/** Activities at the hero's side (or just leaving it): never hidden indoors, whatever room they began in. */
+const OUT_WITH_HERO: ReadonlySet<string> = new Set(['thank_hero', 'ask_hero', 'follow', 'won_beside', 'freed_beside', 'leave_hurt', 'leave_home', 'leave_night']);
 /** Of a settlement's people neither of the house nor close to them, the share who heard of a raid of the days before. */
 const WORD_GOT_ROUND = 0.4;
 /** A house repays the hero who freed one of theirs with this many coins, and up to `REWARD_MORE` more. */
@@ -2077,8 +2079,9 @@ export class Society implements World {
     const yaw = by && Math.hypot(by.x - to.x, by.z - to.z) > 0.3 ? Math.atan2(to.x - by.x, to.z - by.z) : to.yaw;
     // (Held by raiders: on their knees, bound, facing out from the camp's middle; src/render/captives.ts draws the stake and the fire.)
     if (view.activity === 'held') { const h = this.heldYaw(id); return { x: to.x, y: to.y, z: to.z, yaw: h ?? yaw, walking: false, act, posture: 'kneel', hidden: false, activity: view.activity, view }; }
-    // (Gone up to the hero from indoors, to ask or to thank: out of the door to them, seen.)
-    const out = view.activity === 'thank_hero' || view.activity === 'ask_hero';
+    // (Gone up to the hero from indoors, to ask or to thank, or out with them, or just leaving them: out of the door at
+    // the hero's side, seen. One asked along in the inn's taproom was kept hidden in it, and walked nowhere with the hero.)
+    const out = OUT_WITH_HERO.has(view.activity);
     return { x: to.x, y: to.y, z: to.z, yaw, walking: false, act, posture: out ? 'stand' : to.posture, hidden: !out && !!to.hidden, activity: view.activity, view };
   }
 

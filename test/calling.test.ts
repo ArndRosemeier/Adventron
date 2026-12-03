@@ -125,6 +125,7 @@ test('asked along by the hero, an adventurer may come, goes with them, and goes 
   s.advance(t + 30);
   assert.deepEqual(s.followers, [who]);
   assert.equal(s.people.get(who).now(t + 30).activity, 'follow');
+  assert.equal(s.whereabouts(who, t + 30).hidden, false, `out with the hero, never kept indoors where they were asked (${s.whereabouts(who, t + 30).view.place})`);
   assert.notEqual(new Talks(s, classic.talk!, 5).withHero(who, t + 30).open(t + 30).moment, 'busy', 'one along with the hero talks with them');
   // A fight they stood in, won: a word from them at once, and on with the hero.
   s.wonWithHero(who, t + 31);
@@ -190,4 +191,22 @@ test('someone whose own is taken goes up to the hero near and asks for help, onc
   let yes = false;
   for (let u = t + 2; u < t + 12 && !yes; u++) yes = s.askAlong(kin.id, u);
   assert.ok(yes, 'and come along');
+});
+
+test('one asked along indoors comes out with the hero, never kept hidden in the room they were asked in', () => {
+  const town = terrain.town('town:start')!;
+  const folk = castOf(SEED, { id: 'town:start', plan: town.plan }, classic).filter((d) => !d.tags.includes('child') && d.day !== 'carter').slice(0, 6);
+  const world: SocietyWorld = { rain: () => 0, light: () => 1, height: (x, z) => terrain.height(x, z), camps: () => [] };
+  const s = new Society(SEED, town, folk, world, 0);
+  let asked = -1;
+  for (const d of folk) {
+    s.takeUpAdventuring(d.id, 'fame', 300);
+    for (let t = 300; t < 1300 && asked < 0; t += 5) if (s.whereabouts(d.id, t).hidden && s.askAlong(d.id, t)) asked = t;
+    if (asked >= 0) {
+      assert.equal(s.whereabouts(d.id, asked + 1).activity, 'follow');
+      assert.equal(s.whereabouts(d.id, asked + 1).hidden, false, `${d.id} at ${s.whereabouts(d.id, asked + 1).view.place}`);
+      return;
+    }
+  }
+  assert.fail('nobody indoors said yes');
 });
