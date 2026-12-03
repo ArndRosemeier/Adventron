@@ -124,7 +124,8 @@ const talkTo = async (wanted, label, who = null) => {
     u = await ui(); const i = u.choices.findIndex((c) => re.test(c)); if (i < 0) { log('NO CHOICE like', re); continue; }
     log('PICK', u.choices[i]); await key(`Digit${(i + 1) % 10}`); await wait(3200); await shot(`${label}-reply`);
   }
-  if ((await ui()).choices.length) { const c = (await ui()).choices; await key(`Digit${c.length % 10}`); await wait(1200); }
+  // Leave the talk: Farewell is always on 0, however many choices there are.
+  if ((await ui()).choices.length) { await key('Digit0'); await wait(1200); }
   return true;
 };
 
@@ -207,7 +208,7 @@ const pickCamp = async (exclude) => {
 const findCompany = async () => {
   J = await journalNow();
   const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|\. \1 likes|\. \1's always| to go with you|\.$| would go with you)/g)].map((m) => m[1])))];
-  const NOT_NAMES = new Set(['Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
+  const NOT_NAMES = new Set(['There', 'Here', 'That', 'They', 'Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
   named.splice(0, named.length, ...named.filter((n) => !NOT_NAMES.has(n)));
   log('COMPANY named', JSON.stringify(named));
   const who = await page.evaluate((names) => {

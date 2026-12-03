@@ -130,7 +130,7 @@ export class Fight implements RecipeWorld {
 
   /**
    * Tab: the next hostile creature in front, nearest and most threatening first; again goes on to the
-   * next. Null if there is none in sight.
+   * next. One that runs, begs or yields comes last. Null if there is none in sight.
    */
   tab(p: HeroPose): Creature | null {
     const face = yawToDir(p.yaw);
@@ -138,7 +138,7 @@ export class Fight implements RecipeWorld {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       return d < TAB_RANGE && Math.abs(c.y - p.y) < 3 && Math.abs(angleDiff(Math.atan2(c.z - p.z, c.x - p.x), face)) < 1.4 && this.den.ground.sees(p.x, p.y, p.z, c.x, c.y, c.z, 1.1);
     });
-    const score = (c: Creature) => Math.hypot(c.x - p.x, c.z - p.z) - (c.state === 'fight' ? 6 : 0) - c.def.danger * 0.1 + (c.state === 'meek' || c.state === 'beg' ? 30 : 0);
+    const score = (c: Creature) => Math.hypot(c.x - p.x, c.z - p.z) - (c.state === 'fight' ? 6 : 0) - c.def.danger * 0.1 + (c.state === 'meek' || c.state === 'beg' || c.state === 'flee' ? 30 : 0);
     live.sort((a, b) => score(a) - score(b));
     if (!live.length) { this.target = null; return null; }
     const i = this.target ? live.indexOf(this.target) : -1;
