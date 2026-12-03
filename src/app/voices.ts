@@ -106,6 +106,7 @@ export class Voices {
       this.talks = new Talks(s, this.talk, this.seed);
       this.talks.heroAt = () => this.heroAt;
       if (this.around.heroLevel) this.talks.heroLevel = this.around.heroLevel;
+      if (this.around.guarded) this.talks.guardedAt = this.around.guarded;
       this.exchangesSeen = this.now;
       this.gathering = null;
       this.endTalk(false);

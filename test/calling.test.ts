@@ -142,6 +142,7 @@ test('the hero fallen is found, brought into a house with an open door and the f
   const n = s.nurseHero(`at:${cx + 400},${cz}`, 15 * 60);
   assert.ok(n, 'someone finds them');
   assert.ok(n.place.startsWith('home:') && s.placeOf(n.place).inside !== undefined, 'in a house one can see into');
+  assert.ok(s.insideAt(n.x, n.z), 'and the hero comes to inside it, not on the doorstep');
   s.advance(15 * 60 + 10);
   const v = s.people.get(n.who).now(15 * 60 + 10);
   assert.equal(v.activity, 'nurse');

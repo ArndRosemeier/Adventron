@@ -217,6 +217,8 @@ const WORD_KEPT = 20 * 1440;
 const DAY = 1440;
 /** Those out with the hero go home at this minute of the day (21:30). */
 const HOME_AT = 21 * 60 + 30;
+/** The fallen hero comes to this far inside the doorway of the house that took them in (m). */
+const NURSED_IN = 2.2;
 /** Those taken are held this far short of their takers' camp's middle (m), on the side they came from. */
 const HELD_SHORT = 4;
 /** Past the houses, the fields round a town its ways are searched over (m); further out, ways go straight. */
@@ -1234,8 +1236,8 @@ export class Society implements World {
     const p = this.people.get(id);
     p.notice({ id: `nurse:${id}:${Math.round(t * 60)}`, kind: 'nurse', t, until: t + NURSE_FOR, place });
     p.advance(t);
-    // Just inside, a stride further in than they stand, facing them and the door.
-    const d = this.placeOf(place), x = d.x - Math.sin(d.yaw) * 1.4, z = d.z - Math.cos(d.yaw) * 1.4;
+    // Inside, a couple of strides in from the doorway (a door's place looks out of the house), facing into the room.
+    const d = this.placeOf(place), x = d.x + Math.sin(d.yaw) * NURSED_IN, z = d.z + Math.cos(d.yaw) * NURSED_IN;
     return { who: id, place, x, y: d.y, z, yaw: d.yaw };
   }
 

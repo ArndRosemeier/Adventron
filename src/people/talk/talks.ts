@@ -117,6 +117,8 @@ export class Talks {
   heroAt?: () => { readonly x: number; readonly z: number };
   /** How seasoned the hero looks (their level, as the game knows it): what they would make of a camp for them. */
   heroLevel?: () => number;
+  /** Are a held one's takers about them at (x, z) (the game says: living foes near)? */
+  guardedAt?: (x: number, z: number) => boolean;
   /** What the hero has heard lately (line as written, game minute): another line is said in its place where there is one. */
   private readonly heard = new Map<string, number>();
   /** The line as written that each text said came from. */
@@ -200,7 +202,11 @@ export class Talks {
     if (!def) return null;
     // One held by raiders says nothing of the weather or their day: only, to the hero come near, their plea.
     const held = this.society.captive(id);
-    if (held) return near === 'hero' && cue !== 'tick' ? { speaker: id, to: 'hero', text: this.lineOf(id, 'heldPlea', { to: 'hero', foe: this.speaking.name(held.by) }), moment: 'heldPlea' } : null;
+    if (held) {
+      if (near !== 'hero' || cue === 'tick') return null;
+      const w = this.society.whereabouts(id, t), moment: SayWhen = this.guardedAt?.(w.x, w.z) ? 'notYet' : 'heldPlea';
+      return { speaker: id, to: 'hero', text: this.lineOf(id, moment, { to: 'hero', foe: this.speaking.name(held.by) }), moment };
+    }
     const facts = factsOf(this.society, id, t, cue, near);
     const at = this.momentOf(id, t, near);
     const got = this.barks.say(id, facts, t, (m) => this.fitting(def, m, at, t));
