@@ -101,7 +101,17 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
   for (let leg = 0; leg < 30 && Date.now() < end; leg++) {
     const p = await st(), d = Math.hypot(x - p.x, z - p.z);
     // Blocked again and again from the same spot: step off a few metres a different way each time, then route afresh.
-    if (stuckAt && Math.hypot(p.x - stuckAt.x, p.z - stuckAt.z) < 3) { if (++stuckN >= 2) { const a = stuckN * 2.1; log('TRIP', name, 'stuck at', p.x.toFixed(0), p.z.toFixed(0), '- stepping off'); await go(p.x + Math.cos(a) * 8, p.z + Math.sin(a) * 8, 1.5, 6); } } else stuckN = 0;
+    if (stuckAt && Math.hypot(p.x - stuckAt.x, p.z - stuckAt.z) < 3) {
+      if (++stuckN >= 2) {
+        // Inside a house (woken in one, gone in): out of its door first, as a player would; else a few metres a different way.
+        const door = await page.evaluate(([x, z]) => { let best = null, bd = 25; for (const t of window.game.terrain.towns) for (const b of t.plan?.buildings ?? []) { if (!b.door) continue; const d = Math.hypot(b.cx - x, b.cz - z); if (d < bd && Math.hypot(b.door[0] - x, b.door[1] - z) < 30) { bd = d; best = { x: b.door[0], z: b.door[1], cx: b.cx, cz: b.cz }; } } return best; }, [p.x, p.z]).catch(() => null);
+        if (door && stuckN % 2 === 0) {
+          const ox = door.x - door.cx, oz = door.z - door.cz, ol = Math.hypot(ox, oz) || 1;
+          log('TRIP', name, 'stuck at', p.x.toFixed(0), p.z.toFixed(0), '- out by the door', door.x.toFixed(0), door.z.toFixed(0));
+          await go(door.x - (ox / ol) * 1.5, door.z - (oz / ol) * 1.5, 0.8, 10); await go(door.x + (ox / ol) * 4, door.z + (oz / ol) * 4, 1, 6);
+        } else { const a = stuckN * 2.1; log('TRIP', name, 'stuck at', p.x.toFixed(0), p.z.toFixed(0), '- stepping off'); await go(p.x + Math.cos(a) * 8, p.z + Math.sin(a) * 8, 1.5, 6); }
+      }
+    } else stuckN = 0;
     stuckAt = { x: p.x, z: p.z };
     if (d < 2) break;
     const f = Math.min(1, 120 / d), r = await route(p.x + (x - p.x) * f, p.z + (z - p.z) * f);
