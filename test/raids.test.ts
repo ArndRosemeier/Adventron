@@ -142,3 +142,15 @@ test('one got free is seen about again, and the town soon stops thinking them he
   const after = thinkHeld(t0 + 10 + 4.5 * 60);
   assert.ok(after <= before / 2, `seen about, most know them free within hours (${before} -> ${after})`);
 });
+
+test('one dear to someone held may be asked along at any hour; and once the hero is asked about them, the rest do not crowd in', () => {
+  const t0 = 9 * 60;
+  const s = new Society(77, town, classic.inhabitants!, world, t0);
+  const who = s.holding[0].who;
+  const ids = [...s.residents.keys()].filter((id) => id !== who && s.concerns(id, t0).some((c) => c.kind === 'taken' && c.args?.who === who));
+  assert.ok(ids.length >= 2, `several are troubled for them (${ids.length})`);
+  for (const id of ids) assert.ok(s.mayAskAlong(id, t0), `${id} would be asked along whatever their day has them at`);
+  const by = String(s.concerns(ids[0], t0).find((c) => c.kind === 'taken')!.args!.by);
+  s.askHero(ids[0], who, by, t0 + 1);
+  for (let t = t0 + 2; t < t0 + 120; t += 30) for (const id of ids.slice(1)) assert.notEqual(s.wouldAskHero(id, t)?.who, who, `${id} does not ask again so soon`);
+});

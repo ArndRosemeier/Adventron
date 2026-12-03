@@ -231,6 +231,8 @@ const SEARCHED = 30;
 const HOMEWARD = 4 * 60;
 /** One got free is news to whoever sees them about for this long after (game minutes). */
 const SEEN_FREE = 2 * DAY;
+/** Once someone asked the hero for help with one taken, nobody else asks about them for this long (game minutes). */
+const ASKED_LATELY = 3 * 60;
 /** Of a settlement's people neither of the house nor close to them, the share who heard of a raid of the days before. */
 const WORD_GOT_ROUND = 0.4;
 /** A house repays the hero who freed one of theirs with this many coins, and up to `REWARD_MORE` more. */
@@ -292,6 +294,8 @@ export class Society implements World {
    * Those lately got free (from their takers, by the hero or by themselves): the happening of it, and until when being
    * seen about again tells whoever sees them (`seenFree`). (Not saved: after a load, the word goes round by talk alone.)
    */
+  /** When the hero was last asked for help with each one taken (by anyone of here). */
+  private readonly heroAskedAbout = new Map<string, number>();
   private readonly freedLately = new Map<string, { readonly hid: string; readonly until: number }>();
   /** The houses that have thanked the hero with coin for freeing one of theirs (`household/whom`). */
   private readonly repaid = new Set<string>();
@@ -1166,7 +1170,10 @@ export class Society implements World {
     const r = this.residents.get(id);
     if (!r || this.withHero.has(id) || this.visitors.has(id) || this.captives.has(id) || r.def.tags.includes('child')) return false;
     const aim = this.people.get(id).now(t).aim ?? '';
-    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null || this.kinHeld(id, t) !== null;
+    // (Someone dear to them held is on their mind all day, not only while their day is set on it: one sent to them
+    // to ask along is still asked along when the hero finds them at their supper.)
+    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null || this.kinHeld(id, t) !== null
+      || this.concerns(id, t).some((c) => c.kind === 'taken');
   }
 
   /** Does `id` go out adventuring (plan 4b)? */
@@ -1309,7 +1316,9 @@ export class Society implements World {
     if (!this.onMind(id) || this.withHero.has(id) || this.captives.has(id) || this.visitors.has(id)) return null;
     const v = this.people.get(id).now(t);
     if (v.activity === 'sleep' || v.activity === 'ask_hero' || v.walking && !v.aim) return null;
-    const c = this.concerns(id, t).filter((x) => (x.kind === 'taken' || x.kind === 'asked') && !x.data?.persuaded && !this.askedHero.has(`${id}/${x.args?.who}`))
+    // (One of theirs already asked the hero about them lately: the hero has heard it; four in a row is a crowd, not a plea.)
+    const lately = (who: string) => t - (this.heroAskedAbout.get(who) ?? -Infinity) < ASKED_LATELY;
+    const c = this.concerns(id, t).filter((x) => (x.kind === 'taken' || x.kind === 'asked') && !x.data?.persuaded && !this.askedHero.has(`${id}/${x.args?.who}`) && !lately(String(x.args?.who)))
       .sort((a, b) => b.stake - a.stake)[0];
     if (!c) return null;
     const rel = this.community.relation(id, 'hero', t), tr = this.community.traits(id), known = !!rel && rel.familiarity > 0.05;
@@ -1324,6 +1333,7 @@ export class Society implements World {
     t = Math.max(t, this.time);
     this.advance(t);
     this.askedHero.add(`${id}/${who}`);
+    this.heroAskedAbout.set(who, t);
     this.askingHero.set(id, { who, by });
     const hid = `asked_help:${id}:${who}:hero:${Math.round(t * 60)}`;
     this.community.record({ id: hid, time: t, atoms: [{ predicate: 'asked_help', args: { asker: id, who, by } }, { predicate: 'taken', args: { who, by } }], kind: 'asked_help', place: this.town.decision.id, salience: 0.7 });
