@@ -1,0 +1,196 @@
+[0.4] == PHASE title
+[20.9] == PHASE playing
+[23.7] SHOT 001-first-look.jpg {"x":-3595.1,"z":-3008.1,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[23.8] WORLD {"held":[]}
+[33.8] SHOT 002-standing.jpg {"x":-3595.1,"z":-3008.1,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[43.9] SHOT 003-standing.jpg {"x":-3595.1,"z":-3008.1,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[43.9] == PHASE asking
+[45.6] CHAT You: Good day.
+[45.6] CHAT Tilda: Oh, hello. Your cloak is a lovely colour.
+[46.8] TALK ask1 with tilda choices ["1.Let me see your wares.","2.How are you keeping?","3.What keeps you busy?","4.Any trouble about? Foes, beasts?","5.Is anyone looking for help?","6.Has anyone been taken?","7.Has anyone lost anything?","8.How has the weather been?","9.Where might I find Linnet?","Where might I find Edwin?","Where might I find Fenn?","0.Farewell."]
+[46.9] SHOT 004-ask1-open.jpg {"x":-3593.8,"z":-3008.7,"hour":7.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[46.9] PICK 4.Any trouble about? Foes, beasts?
+[47.1] CHAT You: Any trouble about? Foes, beasts?
+[47.1] CHAT Tilda: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.
+[50.2] SHOT 005-ask1-reply.jpg {"x":-3593.8,"z":-3008.7,"hour":7.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[50.2] PICK 5.Has anyone been taken?
+[50.2] CHAT You: Has anyone been taken?
+[50.2] CHAT Tilda: I wouldn't know.
+[53.5] SHOT 006-ask1-reply.jpg {"x":-3593.8,"z":-3008.7,"hour":7.85,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[53.5] PICK 4.Is anyone looking for help?
+[53.7] CHAT You: Is anyone looking for help?
+[53.7] CHAT Tilda: That I don't know, I'm sorry.
+[56.7] SHOT 007-ask1-reply.jpg {"x":-3593.8,"z":-3008.7,"hour":7.88,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[56.7] NO CHOICE like /along/i
+[56.8] CHAT You: Farewell.
+[56.8] CHAT Tilda: Bye now.
+[56.8] CHAT Tilda: Hello.
+[56.8] CHAT Tilda: A fine morning for it.
+[56.8] CHAT Nesta: Hm. Tamsin.
+[59.3] CHAT Tamsin: Busy, love. Busy is good. And you, love? Eating?
+[59.3] CHAT You: Good day.
+[59.3] CHAT Guinevere: Can I help you? Are you expected?
+[60.7] TALK ask2 with town:start/10/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Lowell?","9.Where might I find Katherine?","Where might I find Thomasin?","0.Farewell."]
+[60.8] SHOT 008-ask2-open.jpg {"x":-3590.4,"z":-3012.5,"hour":7.9,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[60.8] PICK 3.Any trouble about? Foes, beasts?
+[60.9] CHAT You: Any trouble about? Foes, beasts?
+[60.9] CHAT Guinevere: There are goblins out in the fields north of town. Not many, they say. But do be careful, won't you?
+[64.0] SHOT 009-ask2-reply.jpg {"x":-3590.4,"z":-3012.5,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[64.0] PICK 4.Has anyone been taken?
+[64.4] CHAT You: Has anyone been taken?
+[64.4] CHAT Guinevere: I don't know. Should I?
+[67.3] SHOT 010-ask2-reply.jpg {"x":-3590.4,"z":-3012.5,"hour":7.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[67.3] PICK 3.Is anyone looking for help?
+[67.5] CHAT You: Is anyone looking for help?
+[67.5] CHAT Guinevere: Nobody tells me anything.
+[70.6] SHOT 011-ask2-reply.jpg {"x":-3590.4,"z":-3012.5,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[70.6] NO CHOICE like /along/i
+[71.0] CHAT You: Farewell.
+[71.0] CHAT Guinevere: The big house won't wait. Mind how you go.
+[71.0] CHAT Guinevere: How goes it?
+[74.1] CHAT You: Good day.
+[74.1] CHAT Katherine: Hello there. If you need anything, just ask.
+[75.3] TALK ask3 with town:start/10/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Guinevere?","9.Where might I find Lowell?","Where might I find Thomasin?","0.Farewell."]
+[75.4] SHOT 012-ask3-open.jpg {"x":-3590.3,"z":-3009.5,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[75.4] PICK 3.Any trouble about? Foes, beasts?
+[75.6] CHAT You: Any trouble about? Foes, beasts?
+[75.6] CHAT Katherine: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.
+[78.7] SHOT 013-ask3-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[78.7] PICK 4.Has anyone been taken?
+[79.2] CHAT You: Has anyone been taken?
+[79.2] CHAT Katherine: I wish I could tell you. I've not heard.
+[81.9] SHOT 014-ask3-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[81.9] PICK 3.Is anyone looking for help?
+[82.2] CHAT You: Is anyone looking for help?
+[82.2] CHAT Katherine: That I don't know, I'm sorry.
+[85.2] SHOT 015-ask3-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[85.2] NO CHOICE like /along/i
+[85.2] CHAT You: Farewell.
+[85.2] CHAT Katherine: I'd best get back to the big house.
+[85.2] CHAT Katherine: Good to see you.
+[86.7] CHAT You: Good day.
+[86.7] CHAT Tamsin: Welcome, traveller. You look like you've come a way.
+[88.0] TALK ask4 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","0.Farewell."]
+[88.1] SHOT 016-ask4-open.jpg {"x":-3590.3,"z":-3009.5,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[88.1] PICK 3.Any trouble about? Foes, beasts?
+[88.3] CHAT You: Any trouble about? Foes, beasts?
+[88.3] CHAT Tamsin: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.
+[91.4] SHOT 017-ask4-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[91.4] PICK 4.Has anyone been taken?
+[91.8] CHAT You: Has anyone been taken?
+[91.8] CHAT Tamsin: Nobody's told me that one yet. Give it a day.
+[94.6] SHOT 018-ask4-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[94.6] PICK 3.Is anyone looking for help?
+[94.9] CHAT You: Is anyone looking for help?
+[94.9] CHAT Tamsin: Haven't heard. Ask me tomorrow.
+[97.9] SHOT 019-ask4-reply.jpg {"x":-3590.3,"z":-3009.5,"hour":8.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.9] NO CHOICE like /along/i
+[97.9] CHAT You: Farewell.
+[97.9] CHAT Tamsin: Come back thirsty.
+[97.9] CHAT Tamsin: Hello! Good to see you.
+[104.1] CHAT Nesta: Ah. All well with you?
+[106.1] CHAT You: Good day.
+[106.1] CHAT Nesta: Looking for someone? I'll fetch them.
+[107.6] TALK ask5 with town:start/14/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Harlan?","9.Where might I find Godiva?","Where might I find Hawise?","0.Farewell."]
+[107.6] SHOT 020-ask5-open.jpg {"x":-3584.7,"z":-2998,"hour":8.21,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[107.6] PICK 3.Any trouble about? Foes, beasts?
+[108.1] CHAT You: Any trouble about? Foes, beasts?
+[108.1] CHAT Nesta: There are goblins out in the fields north of town. There are few of them. You could see them off, I'd judge.
+[110.9] SHOT 021-ask5-reply.jpg {"x":-3584.7,"z":-2998,"hour":8.24,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[110.9] PICK 4.Has anyone been taken?
+[111.1] CHAT You: Has anyone been taken?
+[111.1] CHAT Nesta: That I couldn't tell you.
+[114.2] SHOT 022-ask5-reply.jpg {"x":-3584.7,"z":-2998,"hour":8.26,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[114.2] PICK 3.Is anyone looking for help?
+[114.2] CHAT You: Is anyone looking for help?
+[114.2] CHAT Nesta: I've not heard, I'm afraid.
+[117.5] SHOT 023-ask5-reply.jpg {"x":-3584.7,"z":-2998,"hour":8.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[117.5] NO CHOICE like /along/i
+[117.8] CHAT You: Farewell.
+[117.8] CHAT Nesta: If you see Maud, say I asked after her.
+[117.8] CHAT Tamsin: Come here, let me look at you.
+[119.3] CHAT Katherine: Morning, all! Sleep well?
+[120.0] SHOT 024-journal.jpg {"x":-3584.7,"z":-2998,"hour":8.3,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[120.8] CHAT Guinevere: Busy, which is how I like it. And you? You look pale.
+[122.1] SHOT 025-map.jpg {"x":-3584.7,"z":-2998,"hour":8.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[122.6] JOURNAL {"places":[{"x":-3707.92,"z":-3330.65,"label":"Goblins"}],"heard":["Tilda: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.","Guinevere: There are goblins out in the fields north of town. Not many, they say. But do be careful, won't you?","Katherine: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.","Tamsin: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing.","Nesta: There are goblins out in the fields north of town. There are few of them. You could see them off, I'd judge."]}
+[122.6] == PHASE to-0
+[122.6] GOING with [] to Goblins at {"x":-3707.92,"z":-3330.65,"label":"Goblins"} from {"x":-3584.7,"z":-2998,"hour":8.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[125.9] CHAT Tamsin: Full house last night. Can't complain.
+[128.9] CHAT Guinevere: Linnet had best keep out of my way.
+[132.4] TRIP leg blocked; routing again
+[133.0] CHAT Tamsin: Right you are, love.
+[134.0] CHAT Godiva: Hello there, Tamsin.
+[137.0] CHAT Tamsin: Very well, and better for the company. How about yourself?
+[141.6] CHAT Godiva: The house and me get on, mostly.
+[141.8] TRIP leg blocked; routing again
+[143.0] SHOT 026-to-camp0.jpg {"x":-3590.2,"z":-3010.9,"hour":8.45,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[145.1] CHAT Tamsin: Have I told you about news?
+[148.1] CHAT Godiva: What keeps you at it?
+[149.1] CHAT Osyth: Tamsin, there you are. Keeping well?
+[149.1] CHAT Lowell: Guinevere. All right?
+[153.2] CHAT Guinevere: All right, for now. And you? You look pale.
+[154.7] CHAT Helewise: There you are, Guinevere.
+[163.2] SHOT 027-to-camp0.jpg {"x":-3607.8,"z":-3059,"hour":8.58,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[174.5] CHAT Zelda: Neville! Keeping well?
+[177.0] CHAT Neville: The field has been kind to me lately. And you? You look pale.
+[180.1] CHAT Nicodem: Ah, Zelda. All well?
+[182.6] CHAT Zelda: Good, thanks. Hands busy, head clear. And you? You look pale.
+[183.5] SHOT 028-to-camp0.jpg {"x":-3633.7,"z":-3129.7,"hour":8.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[187.2] CHAT Neville: Well met, Nicodem.
+[187.2] CHAT Lambert: Brand! Hello, hello!
+[189.7] CHAT Brand: The field and me get on, mostly. And you?
+[203.8] SHOT 029-to-camp0.jpg {"x":-3659.7,"z":-3200.6,"hour":8.86,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[223.8] SHOT 030-to-camp0.jpg {"x":-3686.1,"z":-3270.9,"hour":8.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[242.4] TRIP camp0 stopped: something came up
+[242.4] == PHASE fight-0
+[242.5] SHOT 031-fight0.jpg {"x":-3704.1,"z":-3320.4,"hour":9.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[242.5] BESIDE []
+[244.5] FIGHTLOG Your strike missed the goblin.
+[245.0] FIGHTLOG The goblin hit you for 3.
+[246.0] FIGHTLOG Your heavy blow missed the goblin.
+[246.5] FIGHTLOG The goblin missed you.
+[247.0] FIGHTLOG The goblin hit you for 4.
+[248.3] NO BLOW 5 s on 0 attacking true d 0.7 act fight hp 33
+[248.6] FIGHTLOG Your shove hit the goblin for 1.
+[249.1] FIGHTLOG The goblin missed you.
+[249.8] SHOT 032-fight0.jpg {"x":-3707,"z":-3325.1,"hour":9.16,"hp":59,"max":66,"xp":0,"lvl":1,"coins":14}
+[249.8] BESIDE []
+[250.1] FIGHTLOG You recovered 7.
+[250.6] FIGHTLOG Your strike missed the goblin.
+[250.6] FIGHTLOG The goblin hit you for 1.
+[251.1] FIGHTLOG The goblin missed you.
+[252.1] FIGHTLOG Your strike hit the goblin for 3.
+[253.1] FIGHTLOG The goblin hit you for 6.
+[253.1] FIGHTLOG The goblin hit you for 2.
+[254.1] FIGHTLOG Your strike missed the goblin.
+[255.2] FIGHTLOG The goblin missed you.
+[255.2] FIGHTLOG The goblin missed you.
+[256.2] FIGHTLOG Your heavy blow missed the goblin.
+[257.1] SHOT 033-fight0.jpg {"x":-3707,"z":-3325.1,"hour":9.21,"hp":51,"max":66,"xp":0,"lvl":1,"coins":14}
+[257.1] BESIDE []
+[257.2] FIGHTLOG The goblin hit you for 5.
+[257.2] FIGHTLOG The goblin hit you for 1.
+[257.4] NO BLOW 5 s on 0 attacking true d 0.7 act fight hp 29
+[258.7] FIGHTLOG Your strike hit the goblin for 6.
+[259.3] FIGHTLOG The goblin struck you hard for 7.
+[259.3] FIGHTLOG The goblin hit you for 1.
+[260.3] FIGHTLOG Your shove struck the goblin hard for 3.
+[261.8] FIGHTLOG The goblin hit you for 1.
+[262.3] FIGHTLOG Your strike hit the goblin for 6.
+[262.3] FIGHTLOG The goblin flees.
+[264.2] SHOT 034-fight0.jpg {"x":-3707.6,"z":-3328.3,"hour":9.26,"hp":42,"max":66,"xp":0,"lvl":1,"coins":14}
+[264.2] BESIDE []
+[267.9] FIGHTLOG Your heavy blow hit the goblin for 14.
+[267.9] FIGHTLOG The goblin falls to you (36.7 experience).
+[267.9] FIGHTLOG The goblin flees.
+[270.6] NO FOES LEFT near
+[270.6] ALLIES {"with":[],"beside":[],"lines":[]}
+[270.6] FIGHT 0 won xp 0 -> 36.7 coins 14 -> 14 hp 42 / 66 lvl 1
+[278.6] BODIES 1
+[278.7] SEARCH AT {"leading":0,"of":3,"d":0.83,"within":"the goblin","coins":14}
+[281.8] SHOT 035-searched0.jpg {"x":-3708.1,"z":-3334.2,"hour":9.38,"hp":49,"max":66,"xp":36.7,"lvl":1,"coins":24}
+[281.8] AFTER SEARCH {"x":-3708.1,"z":-3334.2,"hour":9.38,"hp":49,"max":66,"xp":36.7,"lvl":1,"coins":24}
+[281.8] NOWHERE told of to go
+[281.8] == PHASE end
+[281.8] END {"x":-3708.1,"z":-3334.2,"hour":9.38,"hp":49,"max":66,"xp":36.7,"lvl":1,"coins":24}

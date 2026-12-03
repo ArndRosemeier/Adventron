@@ -1,0 +1,363 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 20.9,
+  "asking": 43.9,
+  "to-0": 122.6,
+  "fight-0": 242.4,
+  "end": 281.8
+ },
+ "said": [
+  [
+   45.6,
+   "You: Good day."
+  ],
+  [
+   45.6,
+   "Tilda: Oh, hello. Your cloak is a lovely colour."
+  ],
+  [
+   47.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   47.1,
+   "Tilda: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   50.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   50.2,
+   "Tilda: I wouldn't know."
+  ],
+  [
+   53.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   53.7,
+   "Tilda: That I don't know, I'm sorry."
+  ],
+  [
+   56.8,
+   "You: Farewell."
+  ],
+  [
+   56.8,
+   "Tilda: Bye now."
+  ],
+  [
+   56.8,
+   "Tilda: Hello."
+  ],
+  [
+   56.8,
+   "Tilda: A fine morning for it."
+  ],
+  [
+   56.8,
+   "Nesta: Hm. Tamsin."
+  ],
+  [
+   59.3,
+   "Tamsin: Busy, love. Busy is good. And you, love? Eating?"
+  ],
+  [
+   59.3,
+   "You: Good day."
+  ],
+  [
+   59.3,
+   "Guinevere: Can I help you? Are you expected?"
+  ],
+  [
+   60.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   60.9,
+   "Guinevere: There are goblins out in the fields north of town. Not many, they say. But do be careful, won't you?"
+  ],
+  [
+   64.4,
+   "You: Has anyone been taken?"
+  ],
+  [
+   64.4,
+   "Guinevere: I don't know. Should I?"
+  ],
+  [
+   67.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   67.5,
+   "Guinevere: Nobody tells me anything."
+  ],
+  [
+   71,
+   "You: Farewell."
+  ],
+  [
+   71,
+   "Guinevere: The big house won't wait. Mind how you go."
+  ],
+  [
+   71,
+   "Guinevere: How goes it?"
+  ],
+  [
+   74.1,
+   "You: Good day."
+  ],
+  [
+   74.1,
+   "Katherine: Hello there. If you need anything, just ask."
+  ],
+  [
+   75.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   75.6,
+   "Katherine: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   79.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   79.2,
+   "Katherine: I wish I could tell you. I've not heard."
+  ],
+  [
+   82.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.2,
+   "Katherine: That I don't know, I'm sorry."
+  ],
+  [
+   85.2,
+   "You: Farewell."
+  ],
+  [
+   85.2,
+   "Katherine: I'd best get back to the big house."
+  ],
+  [
+   85.2,
+   "Katherine: Good to see you."
+  ],
+  [
+   86.7,
+   "You: Good day."
+  ],
+  [
+   86.7,
+   "Tamsin: Welcome, traveller. You look like you've come a way."
+  ],
+  [
+   88.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   88.3,
+   "Tamsin: There are goblins out in the fields north of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   91.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   91.8,
+   "Tamsin: Nobody's told me that one yet. Give it a day."
+  ],
+  [
+   94.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   94.9,
+   "Tamsin: Haven't heard. Ask me tomorrow."
+  ],
+  [
+   97.9,
+   "You: Farewell."
+  ],
+  [
+   97.9,
+   "Tamsin: Come back thirsty."
+  ],
+  [
+   97.9,
+   "Tamsin: Hello! Good to see you."
+  ],
+  [
+   104.1,
+   "Nesta: Ah. All well with you?"
+  ],
+  [
+   106.1,
+   "You: Good day."
+  ],
+  [
+   106.1,
+   "Nesta: Looking for someone? I'll fetch them."
+  ],
+  [
+   108.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   108.1,
+   "Nesta: There are goblins out in the fields north of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   111.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   111.1,
+   "Nesta: That I couldn't tell you."
+  ],
+  [
+   114.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   114.2,
+   "Nesta: I've not heard, I'm afraid."
+  ],
+  [
+   117.8,
+   "You: Farewell."
+  ],
+  [
+   117.8,
+   "Nesta: If you see Maud, say I asked after her."
+  ],
+  [
+   117.8,
+   "Tamsin: Come here, let me look at you."
+  ],
+  [
+   119.3,
+   "Katherine: Morning, all! Sleep well?"
+  ],
+  [
+   120.8,
+   "Guinevere: Busy, which is how I like it. And you? You look pale."
+  ],
+  [
+   125.9,
+   "Tamsin: Full house last night. Can't complain."
+  ],
+  [
+   128.9,
+   "Guinevere: Linnet had best keep out of my way."
+  ],
+  [
+   133,
+   "Tamsin: Right you are, love."
+  ],
+  [
+   134,
+   "Godiva: Hello there, Tamsin."
+  ],
+  [
+   137,
+   "Tamsin: Very well, and better for the company. How about yourself?"
+  ],
+  [
+   141.6,
+   "Godiva: The house and me get on, mostly."
+  ],
+  [
+   145.1,
+   "Tamsin: Have I told you about news?"
+  ],
+  [
+   148.1,
+   "Godiva: What keeps you at it?"
+  ],
+  [
+   149.1,
+   "Osyth: Tamsin, there you are. Keeping well?"
+  ],
+  [
+   149.1,
+   "Lowell: Guinevere. All right?"
+  ],
+  [
+   153.2,
+   "Guinevere: All right, for now. And you? You look pale."
+  ],
+  [
+   154.7,
+   "Helewise: There you are, Guinevere."
+  ],
+  [
+   174.5,
+   "Zelda: Neville! Keeping well?"
+  ],
+  [
+   177,
+   "Neville: The field has been kind to me lately. And you? You look pale."
+  ],
+  [
+   180.1,
+   "Nicodem: Ah, Zelda. All well?"
+  ],
+  [
+   182.6,
+   "Zelda: Good, thanks. Hands busy, head clear. And you? You look pale."
+  ],
+  [
+   187.2,
+   "Neville: Well met, Nicodem."
+  ],
+  [
+   187.2,
+   "Lambert: Brand! Hello, hello!"
+  ],
+  [
+   189.7,
+   "Brand: The field and me get on, mostly. And you?"
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -3707.92,
+    "z": -3330.65,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 42,
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "end": {
+  "x": -3708.1,
+  "z": -3334.2,
+  "hour": 9.38,
+  "hp": 49,
+  "max": 66,
+  "xp": 36.7,
+  "lvl": 1,
+  "coins": 24
+ }
+}

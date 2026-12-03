@@ -1,0 +1,506 @@
+{
+ "phases": {
+  "title": 0.6,
+  "playing": 25.5,
+  "asking": 48.6,
+  "to-0": 460,
+  "fight-0": 571.9,
+  "to-1": 659.5,
+  "fight-1": 697.3,
+  "to-2": 938.6,
+  "fight-2": 1392.4,
+  "home": 1456.7,
+  "end": 1456.7
+ },
+ "said": [
+  [
+   32,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   35.5,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   39.6,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   42.6,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   50.7,
+   "You: Good day."
+  ],
+  [
+   50.7,
+   "Rufus: Looking for someone? I'll fetch them."
+  ],
+  [
+   52.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   52.8,
+   "Rufus: There are goblins out in the fields east of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   56.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   56.3,
+   "Rufus: Go and bother Dervla. Dervla'll know. There. Dervla. Can't miss them."
+  ],
+  [
+   59.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   59.3,
+   "Rufus: How should I know?"
+  ],
+  [
+   62.8,
+   "You: Farewell."
+  ],
+  [
+   62.8,
+   "Rufus: Take care of yourself."
+  ],
+  [
+   62.8,
+   "Rufus: Hm."
+  ],
+  [
+   62.8,
+   "Nicodem: There you are."
+  ],
+  [
+   65.4,
+   "You: Good day."
+  ],
+  [
+   65.4,
+   "Marian: Can I help you?"
+  ],
+  [
+   67.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   67.4,
+   "Marian: There are goblins out in the fields east of town. There aren't... There aren't many of them. You could manage, I think."
+  ],
+  [
+   70.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   70.5,
+   "Marian: Maybe ask Muriel? I think Muriel knows. Um... Muriel's just there."
+  ],
+  [
+   74,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   74,
+   "Marian: I don't know."
+  ],
+  [
+   77.5,
+   "You: Farewell."
+  ],
+  [
+   77.5,
+   "Marian: If you see Rook, say I asked after him."
+  ],
+  [
+   77.5,
+   "Marian: Well met."
+  ],
+  [
+   77.5,
+   "Osyth: Ah. Thought I heard trouble."
+  ],
+  [
+   80.5,
+   "Seren: Very well, and better for the company. How about yourself?"
+  ],
+  [
+   81.6,
+   "You: Good day."
+  ],
+  [
+   81.6,
+   "Wolfram: That cloak needs a hem. Let me see."
+  ],
+  [
+   83.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   83.1,
+   "Wolfram: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   86.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   86.7,
+   "Wolfram: Ask Wace. Try home."
+  ],
+  [
+   90.2,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   90.2,
+   "Wolfram: Do I look like the town crier?"
+  ],
+  [
+   93.7,
+   "You: Farewell."
+  ],
+  [
+   93.7,
+   "Wolfram: Off you go, and I'll to the cutting table."
+  ],
+  [
+   93.7,
+   "Tilda: Morning, all! Sleep well?"
+  ],
+  [
+   93.7,
+   "Wolfram: Hello there."
+  ],
+  [
+   93.7,
+   "Seren: How goes it?"
+  ],
+  [
+   95.8,
+   "You: Good day."
+  ],
+  [
+   95.8,
+   "Agna: Who are you, then? Where are your people?"
+  ],
+  [
+   97.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   97.3,
+   "Agna: Bandits took Hild. There are bandits out in the fields north-west of town. Stay away. They'd have your hide. Ask Ida. Ida's house, likely. There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   100.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   100.8,
+   "Agna: Bandits took Col. There are bandits out in the fields west of town. Stay away. They'd have your hide."
+  ],
+  [
+   104.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   104.4,
+   "Agna: Never heard such a thing."
+  ],
+  [
+   107.4,
+   "You: Farewell."
+  ],
+  [
+   107.4,
+   "Agna: Go on, go on."
+  ],
+  [
+   107.4,
+   "Agna: You're thin."
+  ],
+  [
+   107.4,
+   "Muriel: Good to see you."
+  ],
+  [
+   110,
+   "Dervla: Well. There's always the house, and that's a comfort. And you?"
+  ],
+  [
+   114,
+   "Agna: Eh? About time."
+  ],
+  [
+   114.5,
+   "Dowsabel: Ooh, who's this?"
+  ],
+  [
+   117.5,
+   "Heledd: Could be better. The big house never ends. And you? You look pale."
+  ],
+  [
+   122.6,
+   "Euphemia: All right?"
+  ],
+  [
+   125.1,
+   "Heledd: Oh, don't ask. And you? You look pale."
+  ],
+  [
+   128.7,
+   "Euphemia: Could be better. The house never ends."
+  ],
+  [
+   133.8,
+   "Heledd: I do worry about the old days."
+  ],
+  [
+   136.8,
+   "Euphemia: Why on earth that?"
+  ],
+  [
+   138.3,
+   "Muriel: Morning already? Oh dear."
+  ],
+  [
+   139.8,
+   "Heledd: Things were different before. Not better, maybe. Different."
+  ],
+  [
+   144.4,
+   "Euphemia: True."
+  ],
+  [
+   146.9,
+   "Heledd: Is everything all right?"
+  ],
+  [
+   149.4,
+   "Muriel: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   153.4,
+   "Euphemia: Still alive, then."
+  ],
+  [
+   162.5,
+   "Fenella: Ah, Nicodem. All well with you?"
+  ],
+  [
+   166.6,
+   "Nicodem: Well enough. The house keeps me out of mischief. How do you fare?"
+  ],
+  [
+   173.7,
+   "Fenella: Can't complain. The house goes as it should."
+  ],
+  [
+   179.2,
+   "Nicodem: Wonder what Anwen is doing."
+  ],
+  [
+   183.3,
+   "Fenella: Just so."
+  ],
+  [
+   198,
+   "Tobin: Morning, Wat."
+  ],
+  [
+   201,
+   "Wat: Great! Only bashed my thumb once! And you? Keeping well?"
+  ],
+  [
+   205.1,
+   "Tobin: Square and true."
+  ],
+  [
+   277.2,
+   "Lanfrid: Ah, Ansel. All well?"
+  ],
+  [
+   279.7,
+   "Ansel: The field has been kind to me lately. How do you fare?"
+  ],
+  [
+   284.7,
+   "Lanfrid: Could be better. The field never ends."
+  ],
+  [
+   317,
+   "Bram: Mm. Cade."
+  ],
+  [
+   319.6,
+   "Cade: Never better, mate! You? Seen anything good out there?"
+  ],
+  [
+   322.6,
+   "Bennet: Good day, Anwen."
+  ],
+  [
+   326.1,
+   "Anwen: Well. There's always the quay, and that's a comfort. And you? You look pale."
+  ],
+  [
+   394.2,
+   "Jocelin: Hello."
+  ],
+  [
+   395.7,
+   "Guinevere: All right, for now. And you? You look pale."
+  ],
+  [
+   399.2,
+   "Jocelin: Never been better. Why?"
+  ],
+  [
+   401.3,
+   "Aldo: Hello, Tamsin!"
+  ],
+  [
+   403.3,
+   "Tamsin: Busy, love. Busy is good. And you, love? Eating?"
+  ],
+  [
+   404.3,
+   "Beorn: Tamsin, there you are. Keeping well?"
+  ],
+  [
+   404.8,
+   "Philippa: Good to see you."
+  ],
+  [
+   405.8,
+   "Philippa: Well met."
+  ],
+  [
+   412.3,
+   "Dulcie: A traveller."
+  ],
+  [
+   420.9,
+   "Isabeau: Oh, Herne, thank goodness."
+  ],
+  [
+   423.9,
+   "Herne: Can't complain. The cutting table goes as it should. And you? Don't say fine."
+  ],
+  [
+   425.9,
+   "Berenice: Hello, hello! Come for the fun?"
+  ],
+  [
+   425.9,
+   "Berenice: Keeping well?"
+  ],
+  [
+   428.4,
+   "Herne: Still standing. I'll call that good. And you? Don't say fine."
+  ],
+  [
+   432,
+   "Herne: Hm. New face."
+  ],
+  [
+   583.5,
+   "Harold: Deal with them first."
+  ],
+  [
+   616.8,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   620.8,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   634.9,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   634.9,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   636.4,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   636.4,
+   "Harold: Owe you one. I'm going home."
+  ],
+  [
+   1456.5,
+   "Edwin: Splendid. Father's away. And you? Say something exciting."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   },
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": -845.82,
+    "z": 8203.03,
+    "label": "Bandits (Col taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  },
+  "drank": {
+   "224537302": 1,
+   "224537303": 1,
+   "224537304": 1,
+   "224537305": 1
+  },
+  "r2": {
+   "how": "fell",
+   "xp": 33.6,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true,
+  "town:start/50/0": false
+ },
+ "end": {
+  "x": 195.9,
+  "z": 8588.5,
+  "hour": 23.07,
+  "hp": 34,
+  "max": 66,
+  "xp": 79,
+  "lvl": 1,
+  "coins": 15
+ }
+}
