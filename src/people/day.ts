@@ -117,6 +117,9 @@ export const REACTIONS: readonly ReactionSpec[] = [
   { kind: 'visit', priority: 8, responses: [{ id: 'stay', activity: 'visit', considerations: [] }] },
   // Gone along with the hero (plan 4c): with them until they part; leaving of their own accord, they say why and go.
   { kind: 'follow', priority: 6, responses: [{ id: 'follow', activity: 'follow', here: true, considerations: [] }] },
+  // A word beside the hero as a fight they stood in is won, or one held is got free; then on with them.
+  { kind: 'won_beside', priority: 7, responses: [{ id: 'say', activity: 'won_beside', here: true, minutes: 2, considerations: [] }] },
+  { kind: 'freed_beside', priority: 7, responses: [{ id: 'say', activity: 'freed_beside', here: true, minutes: 2, considerations: [] }] },
   { kind: 'leave_hurt', priority: 7, responses: [{ id: 'go', activity: 'leave_hurt', here: true, minutes: 10, considerations: [] }] },
   { kind: 'leave_home', priority: 7, responses: [{ id: 'go', activity: 'leave_home', here: true, minutes: 10, considerations: [] }] },
   // Found the hero fallen and brought them in: by them, at their house, until they are up and about (plan 4c).

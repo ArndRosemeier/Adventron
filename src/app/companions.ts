@@ -75,6 +75,7 @@ export class Companions implements AlliesStep {
         this.cue({ kind: 'felled', who: e.who, by: e.by });
         this.bodies?.fell?.(e.id, false);
         break;
+      case 'won': this.people.won(e.id, this.clock()); break;
       case 'up':
         this.bodies?.rose?.(e.id);
         this.people.wounded(e.id, this.downBy.get(e.id) ?? 'foe', this.clock());

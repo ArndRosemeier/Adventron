@@ -1207,6 +1207,21 @@ export class Society implements World {
     this.leaveHero(id, null, t);
   }
 
+  /** `id`, out with the hero, saw a fight they stood in won beside them: a word, then on with the hero. */
+  wonWithHero(id: string, t: number): void {
+    t = Math.max(t, this.time);
+    this.advance(t);
+    this.besideHero(id, 'won_beside', t);
+  }
+
+  /** `id`, out with the hero, has a word for a moment (`kind`: a day reaction of a couple of minutes) and goes on with them. */
+  private besideHero(id: string, kind: 'won_beside' | 'freed_beside', t: number): void {
+    if (!this.withHero.has(id)) return;
+    const p = this.people.get(id);
+    p.notice({ id: `${kind}:${id}:${Math.round(t * 60)}`, kind, t, place: this.town.decision.id });
+    p.advance(t);
+  }
+
   /**
    * `id`, out with the hero, was knocked down fighting beside them by a `foe` (a kind: 'bandit') and has got up: hurt, they go
    * home to mend, as one leaves a party for a wound (party.ts); an adventurer mends as after a day out gone wrong. Seen by them
@@ -1555,6 +1570,11 @@ export class Society implements World {
     this.freeCaptive(who, [who], t);
     this.note(`freed:hero:${who}:${Math.round(t * 60)}`, [{ predicate: 'freed', args: { who: 'hero', whom: who } }], c.place, t, [who]);
     this.community.impress(who, 'hero', { liking: 0.5, trust: 0.4, respect: 0.4 }, t);
+    // Those with the hero saw it: a word from them, and they think the better of the hero for it.
+    for (const id of [...this.withHero].sort()) {
+      this.community.impress(id, 'hero', { liking: 0.1, respect: 0.15 }, t);
+      this.besideHero(id, 'freed_beside', t);
+    }
     return true;
   }
 

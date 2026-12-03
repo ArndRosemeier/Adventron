@@ -85,3 +85,10 @@ test('allies: a foe that runs is let go; they turn to whoever still fights the h
   assert.notEqual(body.prey?.c, prey, 'not after the one running');
   assert.ok(body.state !== 'brawl' || body.prey?.c === other);
 });
+
+test('allies: a fight they stood in, won, is told once (a word from them follows)', () => {
+  const allies = new Allies(flat, classic, 1), foes = bandits(1, 3), hero = heroAt(1);
+  foes.creatures[0].health = 4;
+  const { ally } = play(allies, foes, hero, () => [wenna(0, true)], 40);
+  assert.equal(ally.filter((e) => e.kind === 'won').length, 1);
+});

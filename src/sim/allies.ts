@@ -32,7 +32,9 @@ export type AllyEvent =
   | { readonly kind: 'swing'; readonly id: string; readonly who: Creature }
   /** Knocked down by `by`: they lie a while, and get up hurt. */
   | { readonly kind: 'down'; readonly id: string; readonly who: Creature; readonly by: Creature }
-  | { readonly kind: 'up'; readonly id: string; readonly who: Creature };
+  | { readonly kind: 'up'; readonly id: string; readonly who: Creature }
+  /** The fight they stood in is over, and nobody near fights on: won. */
+  | { readonly kind: 'won'; readonly id: string; readonly who: Creature };
 
 /** Their side (D65): the town's own. */
 export const ALLY_FACTION = 'watch';
@@ -58,6 +60,8 @@ export class Allies {
   private readonly dens = new Map<string, Den>();
   /** Who each body is (the person's id). */
   private readonly who = new Map<Creature, string>();
+  /** Those who struck or were struck since the fight they are in began. */
+  private readonly fought = new Set<string>();
 
   constructor(private readonly land: Land, private readonly setting: Pick<SettingModule, 'creatures' | 'factions' | 'aggro' | 'growth'>, private readonly seed: number) {}
 
@@ -86,15 +90,16 @@ export class Allies {
         Object.assign(c, { x: p.x, y: p.y, z: p.z, path: [], pi: 0 });
         const foe = this.foeNear(c, hero, foes, aim);
         if (foe) den.engage(c, foe);
+        else if (this.fought.delete(p.id) && hero.alive) out.push({ kind: 'won', id: p.id, who: c });
       } else if (c.state === 'brawl') {
         const t = c.prey?.c;
         // (One that runs, begs or lies is let be: they stay by the hero and turn to whoever still fights.)
         if (!hero.alive || !t || GIVEN_UP.has(t.state) || Math.hypot(t.x - hero.x, t.z - hero.z) > LEASH || Math.hypot(c.x - hero.x, c.z - hero.z) > LEASH) den.letBe(c);
       }
       for (const e of den.step(dt, q)) {
-        if (e.kind === 'bitten' && e.who === c) out.push({ kind: 'bitten', id: p.id, who: c, by: e.by, strike: e.strike });
-        else if (e.kind === 'swing') out.push({ kind: 'swing', id: p.id, who: c });
-        else if (e.kind === 'down') out.push({ kind: 'down', id: p.id, who: c, by: e.by });
+        if (e.kind === 'bitten' && e.who === c) { this.fought.add(p.id); out.push({ kind: 'bitten', id: p.id, who: c, by: e.by, strike: e.strike }); }
+        else if (e.kind === 'swing') { this.fought.add(p.id); out.push({ kind: 'swing', id: p.id, who: c }); }
+        else if (e.kind === 'down') { this.fought.delete(p.id); out.push({ kind: 'down', id: p.id, who: c, by: e.by }); }
         else if (e.kind === 'up') out.push({ kind: 'up', id: p.id, who: c });
       }
     }
@@ -104,7 +109,7 @@ export class Allies {
   /** Those gone from the hero's side leave the field; those come along take it (as hurt as they were, if they were here before). */
   private muster(list: readonly Companion[]): void {
     const ids = new Set(list.map((p) => p.id));
-    for (const [id, den] of this.dens) if (!ids.has(id)) { this.dens.delete(id); this.who.delete(den.creatures[0]); }
+    for (const [id, den] of this.dens) if (!ids.has(id)) { this.dens.delete(id); this.who.delete(den.creatures[0]); this.fought.delete(id); }
     for (const p of list) {
       if (this.dens.has(p.id)) continue;
       const def = this.defOf(p);

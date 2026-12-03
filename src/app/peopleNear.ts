@@ -239,12 +239,19 @@ export class PeopleNear {
   }
 
   /** Person `id`, out with the hero, was knocked down by a `foe` (a kind) and got up hurt: they go home to mend. */
-  wounded(id: string, foe: string, t: number): void {
+  wounded(id: string, foe: string, t: number): void { this.withHero(id)?.woundedWithHero(id, foe, t); }
+
+  /** The society whose person `id` is out with the hero now, if any. */
+  private withHero(id: string): Society | null {
     for (const s of this.all) {
       const soc = s.residents?.societyNow;
-      if (soc?.followers.includes(id)) { soc.woundedWithHero(id, foe, t); return; }
+      if (soc?.followers.includes(id)) return soc;
     }
+    return null;
   }
+
+  /** Person `id`, out with the hero, stood in a fight beside them that is won: a word from them. */
+  won(id: string, t: number): void { this.withHero(id)?.wonWithHero(id, t); }
 
   /** Where each one out with the hero is in a fight (app/companions.ts): their body goes there. */
   set fray(f: ((id: string) => Fray | null) | null) {

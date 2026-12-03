@@ -552,7 +552,7 @@ export class HeroTalk {
     }
     // Set on something that cannot wait (a fight, fleeing): they say so and go on. (One walking with the hero is not busy for them.)
     const doing = s.whereabouts(this.person, t).activity;
-    if (doing !== 'greet' && doing !== 'follow') {
+    if (doing !== 'greet' && doing !== 'follow' && doing !== 'won_beside' && doing !== 'freed_beside') {
       this.ended = true;
       return { speaker: this.person, to: 'hero', text: this.talks.lineOf(this.person, 'busy', { to: 'hero' }), moment: 'busy' };
     }
