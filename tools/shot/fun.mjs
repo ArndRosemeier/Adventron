@@ -180,7 +180,7 @@ const asked = new Set();
 for (let k = 0, tries = 0; k < 5 && tries < 9; tries++) {
   const p = (await near(20)).find((q) => !asked.has(q.id) && q.d < 45); if (!p) break; asked.add(p.id);
   await go(p.x, p.z, 2, 15);
-  if (await talkTo([/trouble/i, /taken/i, /help/i], `ask${k + 1}`)) k++;
+  if (await talkTo([/trouble/i, /taken/i, /help/i, /along/i], `ask${k + 1}`)) k++;
   if ((await journalNow()).places.length >= 2 && k >= 3) break;
 }
 await key('KeyJ'); await wait(1200); await shot('journal'); await key('KeyJ'); await wait(500);
@@ -201,7 +201,7 @@ for (let round = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
-  phase(`to-${round}`); log('GOING to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
+  phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
   await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);
   phase(`fight-${round}`); const before = await st();
