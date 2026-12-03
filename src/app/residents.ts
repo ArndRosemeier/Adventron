@@ -48,9 +48,9 @@ const KNOWN = 0.05;
 /** One out with the hero keeps about this far from them (m). */
 const BESIDE = 2.2;
 /** Following the hero: no slower than this share of the gap a second (1/s), up to FOLLOW_TOP (m/s, about the hero's
- * run); within FOLLOW_SLACK (m) of their place beside the hero they only stand; beyond FOLLOW_LOST (m) they are lost and
+ * run, a little over it so they keep up); within FOLLOW_SLACK (m) of their place beside the hero they only stand; beyond FOLLOW_LOST (m) they are lost and
  * put beside the hero where they cannot be seen. */
-const FOLLOW_GAIN = 1.6, FOLLOW_TOP = 5.4, FOLLOW_SLACK = 0.6, FOLLOW_LOST = 30;
+const FOLLOW_GAIN = 1.6, FOLLOW_TOP = 6.5, FOLLOW_SLACK = 0.6, FOLLOW_LOST = 30;
 /** In a fight the body keeps closer to where they fight (m). */
 const FRAY_SLACK = 0.25;
 /** Someone in trouble within this of the hero may come up to ask them for help (m). */

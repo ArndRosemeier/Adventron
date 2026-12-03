@@ -33,6 +33,8 @@ const HEARD_AGAIN = 6 * 60;
 const IN_SIGHT = 14;
 /** Someone known this well (familiarity) is someone to send a stranger to. */
 const LEAD_KNOWN = 0.1;
+/** The most a camp may be over the hero (campRisk) for one more beside them to make it a fight (a companion is worth about a level or two). */
+const MATE_HELPS = 2;
 /** Those where word gathers: sent to first. */
 const WORD_GATHERS = ['innkeeper', 'reeve', 'elder'];
 /** Where someone was seen within this is worth saying (game minutes). */
@@ -718,8 +720,8 @@ export class HeroTalk {
     if (level === undefined) return null;
     const risk = campRisk(camp, level);
     const said = this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
-    // Too many for one: whom they know who would go with the hero, if anyone.
-    const mate = risk >= 1 && mates ? this.talks.companionFor(this.person, this.talks.now) : null;
+    // Too many for one: whom they know who would go with the hero, if anyone (far too many even for two: nobody is sent to die with them).
+    const mate = risk >= 1 && risk <= MATE_HELPS && mates ? this.talks.companionFor(this.person, this.talks.now) : null;
     if (!mate) return said;
     const who = this.talks.speaking.name(mate), where = this.talks.whereIs(this.person, mate, this.talks.now);
     return `${said} ${this.talks.lineOf(this.person, 'goWith', { to: 'hero', who })}${where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : ''}`;
