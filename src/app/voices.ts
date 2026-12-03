@@ -431,11 +431,14 @@ export class Voices {
       if (last !== undefined && this.now - last < SAME_MOMENT) return 0;
     }
     this.lately.set(said.text, this.now);
-    const talks = of?.talks ?? this.talks, seen = () => (of ? of.speakerAt() : this.seen(said.speaker));
+    // Only those seen are heard (nobody speaks from where no body is, or through a house's walls), except words to the hero
+    // from the one they talk with or one handing them something: those are by the hero, wherever their body is drawn.
+    const byHero = !of && said.to === 'hero' && (!!said.coins || this.hero?.person === said.speaker);
+    const talks = of?.talks ?? this.talks;
+    const seen = () => (of ? of.speakerAt() : this.seen(said.speaker) ?? (byHero ? this.residents.drawnAt(said.speaker) ?? this.residents.standing(said.speaker) ?? this.heroWhere() : null));
     const def = talks?.society.residents.get(said.speaker)?.def;
     if (said.coins) this.around.given?.(said.coins, def?.name ?? said.speaker);
     const secs = read(said.text, PACE[def?.voice?.pace ?? 'even']);
-    // Only those seen are heard: nobody speaks from where no body is, or through a house's walls.
     const at = seen();
     const d = at ? Math.hypot(at.x - this.heroAt.x, at.z - this.heroAt.z) : Infinity;
     if (d > EDGE) return secs;

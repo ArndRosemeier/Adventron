@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Walker, WALK, type WalkIntent, type WalkWorld } from '../src/game/walker';
+import { Walker, WALK, CLIMB_STUCK, type WalkIntent, type WalkWorld } from '../src/game/walker';
 
 /** Flat land at 10 m; a rock slab 2 m high from x 20 to 30 (a box); a lake (level 5) where the land dips at x < -20. */
 const box = (x: number, y: number, z: number) => {
@@ -142,4 +142,17 @@ test('walker: in a cave it climbs up to an opening in a wall and pulls itself up
   assert.ok(seen.has('climb') && seen.has('pull'), [...seen].join(' '));
   assert.equal(w.mode, 'ground');
   assert.ok(Math.abs(w.pos.y - 2.6) < 0.05 && w.pos.x > 3, `at ${w.pos.x.toFixed(2)}, ${w.pos.y.toFixed(2)}`);
+});
+
+test('walker: hung on a face with nowhere to go, pushing on lets go of it; hanging still does not', () => {
+  // A sheer cliff 50 m high from x 0 on, with no holds anywhere on it.
+  const cliff: WalkWorld = { height: (x) => (x < 0 ? 0 : 50), rockSurface: () => null, waterLevel: () => null };
+  const w = new Walker(cliff);
+  w.place(-0.4, 0, 5);
+  w.mode = 'climb';
+  w.face.nx = 1; w.face.nz = 0;
+  run(w, go(), CLIMB_STUCK + 1);
+  assert.equal(w.mode, 'climb');
+  run(w, go({ forward: 1 }), CLIMB_STUCK + 0.2);
+  assert.notEqual(w.mode, 'climb');
 });

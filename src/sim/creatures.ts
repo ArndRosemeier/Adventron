@@ -992,6 +992,11 @@ export class Den {
     out.push({ kind: 'flee', who: c });
   }
 
+  /** The hero is gone from here (fallen and carried off, hours away): all that fought them give up and go home. */
+  giveUp(): void {
+    for (const c of this.creatures) if (c.state === 'fight' || c.state === 'alert') this.goHome(c, []);
+  }
+
   /** It gives up the hero (lost, leashed, the hero fallen or out of reach): back to where it was pulled from, healing on the way (D69). */
   private goHome(c: Creature, out: DenEvent[]): void {
     c.state = 'home';

@@ -327,6 +327,12 @@ export class Encounter {
     this.hud.follow(this.fight, this.hero, this.near ? `${PROMPT[this.near.kind]} ${this.near.name}` : null, pose);
   }
 
+  /** The hero fell and was carried off: the den gives them up, its fighters go home, and nothing is picked. */
+  heroGone(): void {
+    this.delve.den.giveUp();
+    this.fight.pick(null);
+  }
+
   /** Who fights the hero, and how much danger knows of them (the music's threat, resting). */
   get pressure(): { readonly fighting: number; readonly pressure: number } {
     const den = this.delve.den;

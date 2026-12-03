@@ -110,6 +110,8 @@ const ASIDE_MOST = 1.2;
 const FLUSH = 0.08;
 /** How far off a cave's face (m) a climber hangs by the hands from a ledge's lip that juts out over it. */
 const HANG_MOST = 1.6;
+/** Seconds of pushing on a face without moving before the climber lets go of it. */
+export const CLIMB_STUCK = 2.5;
 /** In a cave the pull-up looks for the top up to this far in past the face (m). */
 const PULL_REACH = 1.4;
 /** Pushing into a climbable face this long starts a climb (s): no climb by brushing past. */
@@ -168,6 +170,8 @@ export class Walker {
   private pushing = 0;
   /** On a cave's face under rock it cannot climb past: the way along the face (1 right, -1 left) it works round it, 0 none. */
   private aside = 0;
+  /** How long it has pushed on a face without getting anywhere. */
+  private stuckOnFace = 0;
 
   constructor(private readonly world: WalkWorld, readonly spec: WalkSpec = WALK) {
     this.height = spec.height;
@@ -551,7 +555,7 @@ export class Walker {
 
   /** On a face (climbing up, down or along it as the keys say) or pulling up over its top. */
   private climbStep(intent: WalkIntent, dt: number): void {
-    const p = this.pos, F = this.face;
+    const p = this.pos;
     this.vel.x = this.vel.y = this.vel.z = 0;
     if (this.mode === 'pull') {
       const q = this.pull;
@@ -565,6 +569,18 @@ export class Walker {
     const moving = Math.abs(intent.forward) > 0.1 || Math.abs(intent.strafe) > 0.1;
     const ladder = this.world.ladderAt?.(p.x, p.y, p.z) ?? null;
     if (intent.up || (!ladder && this.tire && !this.tire(dt, moving ? 1 : 0.35))) { this.letGo(); return; }
+    // Pushed on the face for a while and gone nowhere (no hold, no top, no way round in reach): it lets go, so no face in any
+    // world holds a climber who does not know to jump off it.
+    const x0 = p.x, y0 = p.y, z0 = p.z;
+    this.climbFace(intent, ladder, dt);
+    const moved = Math.abs(p.x - x0) + Math.abs(p.y - y0) + Math.abs(p.z - z0) > 1e-4;
+    if (this.mode !== 'climb' || !moving || moved) this.stuckOnFace = 0;
+    else if ((this.stuckOnFace += dt) > CLIMB_STUCK) { this.stuckOnFace = 0; this.letGo(); }
+  }
+
+  /** One step on the face as the keys say: up, down, along, over its top or off at its foot. */
+  private climbFace(intent: WalkIntent, ladder: LadderGrip | null, dt: number): void {
+    const p = this.pos, F = this.face;
     const v = ladder ? Math.max(1.1, this.spec.climb ?? 0.8) : (this.spec.climb ?? 0.8);
     const rock = this.inRock() && !ladder;
     if (rock) { this.climbRock(intent, v, dt); return; }

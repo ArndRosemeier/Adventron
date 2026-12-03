@@ -634,6 +634,8 @@ export async function start(b: Boot): Promise<void> {
       // finds them and brings them in; they come to hours later in that house, the finder by them. Nobody: where the road began.
       wake: () => {
         character.health = Math.max(1, Math.round(character.maxHealth * 0.5));
+        // Whoever fought them gives them up: they are carried off, hours pass.
+        for (const e of encounters()) e.heroGone();
         const n = residents?.nurseHero(player.walker.pos.x, player.walker.pos.z, hours() * 60) ?? null;
         if (!n) {
           player.teleport(begin.x, undefined, begin.z, player.walker.yaw);
