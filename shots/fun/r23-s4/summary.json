@@ -1,0 +1,257 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 20.4,
+  "asking": 43.3,
+  "to-0": 95.7,
+  "fight-0": 209.5,
+  "to-1": 246.1,
+  "to-2": 851.3,
+  "end": 1455.4
+ },
+ "said": [
+  [
+   28.2,
+   "Ida: Twelve eggs today! Twelve!"
+  ],
+  [
+   32.2,
+   "Agathe: The marsh gives the best mint. And the worst fevers."
+  ],
+  [
+   38.3,
+   "Ida: I know just what you mean."
+  ],
+  [
+   42.3,
+   "Agathe: There's herbs. Somebody has to."
+  ],
+  [
+   46.8,
+   "Ida: What is it you love about it?"
+  ],
+  [
+   51.3,
+   "Agathe: Up early. As ever."
+  ],
+  [
+   53.3,
+   "You: Good day."
+  ],
+  [
+   53.3,
+   "Agathe: You're limping. Or you will be. What do you want?"
+  ],
+  [
+   55.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   55.4,
+   "Agathe: There are goblins out in the fields south of town. Few of them. You'd do."
+  ],
+  [
+   58.4,
+   "You: Has anyone been taken?"
+  ],
+  [
+   58.4,
+   "Agathe: Ask Isolde. Home, likely."
+  ],
+  [
+   61.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   61.9,
+   "Agathe: Not a thing. I mind my pots."
+  ],
+  [
+   65,
+   "You: Farewell."
+  ],
+  [
+   65,
+   "Agathe: Go on, then."
+  ],
+  [
+   65,
+   "Agathe: Hm."
+  ],
+  [
+   65,
+   "Robin: Ah. All well?"
+  ],
+  [
+   66.5,
+   "You: Good day."
+  ],
+  [
+   66.5,
+   "Robin: Looking for someone? I'll fetch them."
+  ],
+  [
+   68,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   68,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you. Take Madlen. Madlen likes a scrap. Madlen? At Clement's house, this time of day. There are goblins out in the fields south of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   71,
+   "You: Has anyone been taken?"
+  ],
+  [
+   71,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you."
+  ],
+  [
+   74.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   74.5,
+   "Robin: How should I know?"
+  ],
+  [
+   78,
+   "You: Farewell."
+  ],
+  [
+   78,
+   "Robin: Off you go, and I'll to the house."
+  ],
+  [
+   78,
+   "Robin: Oi!"
+  ],
+  [
+   79,
+   "You: Good day."
+  ],
+  [
+   79,
+   "Robin: Still standing, I see."
+  ],
+  [
+   81.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   81.1,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you. Take Madlen. Madlen likes a scrap. Clement's house. Where else would Madlen be? There are goblins out in the fields south of town. A handful of them. You'd sweep them off before breakfast."
+  ],
+  [
+   84.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   84.1,
+   "Robin: Goblins took Arlen. There are goblins out in the fields west of town. Go there and you're dead. I'd not bet a penny on you."
+  ],
+  [
+   87.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   87.6,
+   "Robin: Never heard of it."
+  ],
+  [
+   90.6,
+   "You: Farewell."
+  ],
+  [
+   90.6,
+   "Robin: If you see Greta, say I asked after her."
+  ],
+  [
+   90.6,
+   "Tamsin: A new face. Hm."
+  ],
+  [
+   91.1,
+   "Tamsin: There you are. Keeping well?"
+  ],
+  [
+   94.2,
+   "Ida: Well, thank you. The day's been kind. Are you eating, dear?"
+  ],
+  [
+   100.7,
+   "Tamsin: Busy, love. Busy is good."
+  ],
+  [
+   103.2,
+   "Ida: Now where did I put the basket?"
+  ],
+  [
+   107.8,
+   "Tamsin: Right you are, love."
+  ],
+  [
+   110.3,
+   "Ida: Have I told you about my hens?"
+  ],
+  [
+   114.3,
+   "Tamsin: What keeps you at it?"
+  ],
+  [
+   116.8,
+   "Robin: Tamsin! Out of my way. Ha, no. Hello."
+  ],
+  [
+   120.9,
+   "Tamsin: Full house last night. Can't complain. And you, love? Eating?"
+  ],
+  [
+   125.4,
+   "Robin: The house has been kind to me lately."
+  ],
+  [
+   129.4,
+   "Madoc: Good to see you."
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -13575.57,
+    "z": -15410.21,
+    "label": "Goblins"
+   },
+   {
+    "x": -14395.36,
+    "z": -15914.19,
+    "label": "Goblins (Arlen taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 29,
+  "drank": {
+   "224536664": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "end": {
+  "x": -14284.4,
+  "z": -15807.3,
+  "hour": 17.2,
+  "hp": 66,
+  "max": 66,
+  "xp": 8.7,
+  "lvl": 1,
+  "coins": 18
+ }
+}
