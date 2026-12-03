@@ -42,6 +42,8 @@ const SETTLE_SLICE = 40;
 const AFAR = 2, AFAR_BEHIND = 120;
 /** The hero fallen comes to this long after (game minutes): carried in by one out with them, or found by someone passing. */
 const CARRIED_IN = 90, FOUND_AFTER = 360, BRING_IN = 30;
+/** Settlements asked in turn, nearest first, whether anyone there would take the fallen hero in. */
+const NURSE_TRIES = 4;
 
 interface Settlement {
   readonly town: Town;
@@ -186,13 +188,16 @@ export class PeopleNear {
    */
   nurseHero(x: number, z: number, t: number): { readonly t: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly who: string; readonly town: string } | null {
     const withThem = this.all.find((s) => s.residents?.societyNow?.followers.length);
-    const s = withThem ?? [...this.all].sort((a, b) => fromMiddle(a, { x, z }) - fromMiddle(b, { x, z }))[0];
-    if (!s) return null;
-    const at = t + (withThem ? CARRIED_IN : FOUND_AFTER);
-    // (They set out for home with the hero a while before the hero comes to, so they are there by then.)
-    const r = this.residentsOf(s), society = r.at(at - BRING_IN);
-    const n = society.nurseHero(`at:${x.toFixed(2)},${z.toFixed(2)}`, at - BRING_IN);
-    return n && { t: at, x: n.x, y: n.y, z: n.z, yaw: n.yaw, who: society.residents.get(n.who)!.def.name, town: s.town.decision.id };
+    // One out with them, else the nearest settlement where someone would take them in (a farm may have no open door).
+    const tries = withThem ? [withThem] : [...this.all].sort((a, b) => fromMiddle(a, { x, z }) - fromMiddle(b, { x, z })).slice(0, NURSE_TRIES);
+    for (const s of tries) {
+      const at = t + (withThem ? CARRIED_IN : FOUND_AFTER);
+      // (They set out for home with the hero a while before the hero comes to, so they are there by then.)
+      const r = this.residentsOf(s), society = r.at(at - BRING_IN);
+      const n = society.nurseHero(`at:${x.toFixed(2)},${z.toFixed(2)}`, at - BRING_IN);
+      if (n) return { t: at, x: n.x, y: n.y, z: n.z, yaw: n.yaw, who: society.residents.get(n.who)!.def.name, town: s.town.decision.id };
+    }
+    return null;
   }
 
   societyOf(town: Town): Society | null {

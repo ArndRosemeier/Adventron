@@ -56,8 +56,8 @@ test('one taken in the days before the game is held still, their house and the i
   const mark = told.marks?.[0];
   assert.ok(told.told && mark?.took, `a lead to the takers: "${told.text}"`);
   assert.equal(mark!.what, talks.speaking.name(c.by), 'a camp of those who took them');
-  const mid = c.midst!, knowsIt = s.community.beliefs(house[0], { predicate: 'camp_at' }, 9 * 60).some((b) => { const p = s.placeOf(String(b.atom.args.place)); return Math.hypot(p.x - mid.x, p.z - mid.z) < 40; });
-  if (knowsIt) assert.ok(Math.hypot(mark!.x - mid.x, mark!.z - mid.z) < 40, 'the one their trail leads to');
+  const mid = c.midst!;
+  assert.ok(Math.hypot(mark!.x - mid.x, mark!.z - mid.z) < 40, 'the camp their trail led to');
   // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
   const h = talks.withHero(who, 9 * 60);
   assert.equal(h.open(9 * 60).moment, 'heldPlea');

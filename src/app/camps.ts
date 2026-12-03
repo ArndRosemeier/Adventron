@@ -20,6 +20,9 @@ import type { FightHud } from './fightHud';
 import type { Notes } from './notes';
 import type { Player } from './player';
 
+/** A camp's foes in these states stop nobody freeing the one they hold. */
+const GIVEN_UP: ReadonlySet<string> = new Set(['dead', 'down', 'flee', 'meek', 'beg']);
+
 export interface CampsHost {
   readonly stage: Stage;
   readonly renderer: WebGPURenderer;
@@ -169,9 +172,12 @@ export class Camps {
     return out;
   }
 
-  /** Is any living foe of a camp shown within `r` m of (x, z)? (One held there cannot be got out under their eyes.) */
+  /**
+   * Is any foe of a camp shown within `r` m of (x, z) who would stop the hero? (One held there cannot be got out under
+   * their eyes; one dead, down, running for its life or spared and cowed stops nobody.)
+   */
   foesNear(x: number, z: number, r: number): boolean {
-    for (const c of this.camps) for (const b of c.delve?.den.creatures ?? []) if (b.state !== 'dead' && Math.hypot(b.x - x, b.z - z) <= r) return true;
+    for (const c of this.camps) for (const b of c.delve?.den.creatures ?? []) if (!GIVEN_UP.has(b.state) && Math.hypot(b.x - x, b.z - z) <= r) return true;
     return false;
   }
 

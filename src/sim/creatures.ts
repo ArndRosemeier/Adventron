@@ -16,6 +16,8 @@ import { strike, type Guard, type Strike } from './combat';
 import { DungeonGround, type DenGround, type DungeonNav, type P3 } from './dungeonNav';
 
 /** `home`: leashed (D69), it walks back to where it was pulled from, takes no notice of the hero on the way, and is whole when it gets there. */
+/** A runner's pace at no health left, against its full pace; it grows with health up to half way to full. */
+const FLEE_PACE = 0.6;
 export type CreatureState = 'idle' | 'alert' | 'fight' | 'home' | 'brawl' | 'flee' | 'beg' | 'meek' | 'down' | 'dead';
 
 /** What the body shows (the renderer picks a clip or a pose for it). */
@@ -824,7 +826,8 @@ export class Den {
 
   /** Off to the room farthest from the hero; cornered there, it fights. */
   private flee(c: Creature, q: Quarry, dt: number, out: DenEvent[]): void {
-    if (this.move(c, dt, 1)) return;
+    // Wounds slow a runner: the worse hurt, the sooner it is caught (a fight is not won by outrunning the hero).
+    if (this.move(c, dt, FLEE_PACE + (1 - FLEE_PACE) * 0.5 * Math.max(0, c.health) / c.def.health)) return;
     // From whoever hunts it: a body at feud with it, else the hero.
     const from = this.dread(c, q);
     const d = from ? Math.hypot(from.x - c.x, from.z - c.z) : Infinity;

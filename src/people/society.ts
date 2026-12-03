@@ -447,6 +447,9 @@ export class Society implements World {
     return this.world.camps(Number(p[1]), Number(p[2]), 1).find((c) => c.place === place) ?? null;
   }
 
+  /** The land's camps within `r` m of (x, z), nearest first (world/wilds.ts). */
+  campsNear(x: number, z: number, r: number): Wild[] { return this.world.camps?.(x, z, r) ?? []; }
+
   /** The game day (for a stall's stock: people/stalls.ts). */
   get day(): number { return dayOf(this.time); }
 

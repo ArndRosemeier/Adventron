@@ -636,24 +636,23 @@ export class HeroTalk {
       .map((b) => ({ b, care: (c.relation(this.person, String(b.atom.args.who), t)?.familiarity ?? 0) + (s.residents.get(String(b.atom.args.who))?.home.household === r.home.household ? 1 : 0) }))
       .sort((a, b) => b.care - a.care || b.b.aboutTime - a.b.aboutTime)[0]?.b;
     const home = 'building' in r.home ? s.placeOf(`home:${r.home.building.id}`) : s.whereabouts(this.person, t);
-    // The camp they name: if someone was taken, the one whose way the raiders' trail led (the morning after, a raid's
-    // tracks are followed as far as anyone dares), else one of the takers' kind; with nobody taken, the nearest.
+    // The camp they name: if someone was taken, the one the raiders' trail led to (followed the morning after as far as
+    // anyone dared; the word of it went round with the word of the taking), else the nearest they know of.
     const by = taken ? String(taken.atom.args.by) : null, trail = taken ? s.captive(String(taken.atom.args.who))?.midst : undefined;
-    const camps = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
+    const trailed = by && trail ? s.campsNear(trail.x, trail.z, TRAIL).find((w) => w.foe === by) ?? null : null;
+    const known = c.beliefs(this.person, { predicate: 'camp_at' }, t).filter(held)
       .map((b) => ({ b, at: s.placeOf(String(b.atom.args.place)) }))
-      .map(({ b, at }) => ({ b, takers: by === null || String(b.atom.args.foe) !== by ? 2 : trail && Math.hypot(at.x - trail.x, at.z - trail.z) < TRAIL ? 0 : 1, off: Math.hypot(at.x - home.x, at.z - home.z) }))
-      .sort((a, b) => a.takers - b.takers || a.off - b.off || (a.b.key < b.b.key ? -1 : 1));
-    const camp = camps[0]?.b;
-    const parts = [taken, camp].filter((x): x is NonNullable<typeof x> => !!x).map((b) => sentence(sp.claim(b.atom, this.person)));
+      .sort((a, b) => Math.hypot(a.at.x - home.x, a.at.z - home.z) - Math.hypot(b.at.x - home.x, b.at.z - home.z) || (a.b.key < b.b.key ? -1 : 1))[0]?.b;
+    const camp = trailed ? { predicate: 'camp_at', args: { foe: trailed.foe, place: trailed.place } } : known?.atom;
+    const parts = [taken?.atom, camp].filter((x): x is NonNullable<typeof x> => !!x).map((a) => sentence(sp.claim(a as never, this.person)));
     if (!parts.length) return null;
     const marks: TalkMark[] = [];
-    if (camp) {
-      const wild = s.campAt(String(camp.atom.args.place)), foe = sp.name(String(camp.atom.args.foe));
-      if (wild) {
-        marks.push({ x: wild.x, z: wild.z, what: foe, ...(taken && camps[0].takers < 2 ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
-        const size = this.sizeUp(wild, foe);
-        if (size) parts.push(size);
-      }
+    const wild = camp ? s.campAt(String(camp.args.place)) : null;
+    if (camp && wild) {
+      const foe = sp.name(String(camp.args.foe));
+      marks.push({ x: wild.x, z: wild.z, what: foe, ...(trailed && taken ? { took: sp.name(String(taken.atom.args.who)) } : {}) });
+      const size = this.sizeUp(wild, foe);
+      if (size) parts.push(size);
     }
     return { text: parts.join(' '), marks };
   }

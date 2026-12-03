@@ -75,5 +75,5 @@ export function spoken(line: string, slots: Slots): string {
   const filled = fillSlots(line, all);
   // A line for someone named, said with no one to name: leave the address out ("Morning, {them}!" -> "Morning!").
   // ("{them}, my dear!" -> "My dear!"; "{them}." alone -> "Hm.")
-  return filled.replace(/^\s*\{\w+\}\s*[,!.?]?\s*/, '').replace(/,?\s*\{\w+\}/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/^\s*$/, 'Hm.').replace(/^./, (c) => c.toUpperCase()).replace(/([.!?] )([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase());
+  return filled.replace(/^\s*\{\w+\}\s*[,!.?]?\s*/, '').replace(/,?\s*\{\w+\}/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/([?!])\.(?!\.)/g, '$1').replace(/^\s*$/, 'Hm.').replace(/^./, (c) => c.toUpperCase()).replace(/([.!?] )([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase());
 }
