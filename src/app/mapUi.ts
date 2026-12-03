@@ -115,19 +115,21 @@ export class MapUi extends KeyWindow {
   private readonly marksSeen = new Set<string>();
 
   protected opened(): void {
-    // The map always opens on the hero, and wide enough to show any camp told of since it was last open.
+    this.lookAtNews();
+    this.drawSheet();
+  }
+
+  /** The map always opens on the hero, and wide enough to show any camp told of since it was last open. */
+  private lookAtNews(): void {
     const hero = this.map.heroAt();
     [this.cx, this.cz] = [hero.x, hero.z];
     const fresh = this.map.signs().filter((sg) => sg.kind === 'heard' && !this.marksSeen.has(`${Math.round(sg.x)},${Math.round(sg.z)}`));
     for (const sg of fresh) this.marksSeen.add(`${Math.round(sg.x)},${Math.round(sg.z)}`);
-    if (fresh.length) {
-      const xs = [hero.x, ...fresh.map((m) => m.x)], zs = [hero.z, ...fresh.map((m) => m.z)];
-      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-      [this.cx, this.cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-      // A margin round them for the names.
-      this.zoom = Math.min(this.zoom, Math.max(ZOOM_MIN, SPAN / (Math.max(x1 - x0, z1 - z0) * 1.35 + 120)));
-    }
-    this.drawSheet();
+    if (!fresh.length) return;
+    // Half way between the hero and the farthest of them, and wide enough for it with a margin for the names.
+    const far = fresh.reduce((a, m) => (Math.hypot(m.x - hero.x, m.z - hero.z) > Math.hypot(a.x - hero.x, a.z - hero.z) ? m : a));
+    [this.cx, this.cz] = [(hero.x + far.x) / 2, (hero.z + far.z) / 2];
+    this.zoom = Math.min(this.zoom, Math.max(ZOOM_MIN, SPAN / (Math.hypot(far.x - hero.x, far.z - hero.z) * 1.35 + 120)));
   }
 
   private drawSheet(): void {
