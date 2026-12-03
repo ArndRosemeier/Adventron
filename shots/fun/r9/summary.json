@@ -1,0 +1,396 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 26,
+  "asking": 50.1,
+  "to-0": 228.1,
+  "fight-0": 528.2,
+  "end": 619.2
+ },
+ "said": [
+  [
+   32.3,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   35.8,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   39.9,
+   "Seren: What keeps you at it?"
+  ],
+  [
+   42.4,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   55.1,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   55.6,
+   "Nicodem: Someone new. Good."
+  ],
+  [
+   57.1,
+   "You: Good day."
+  ],
+  [
+   57.1,
+   "Dowsabel: Eh? Who are you, then?"
+  ],
+  [
+   58.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   58.7,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there."
+  ],
+  [
+   62.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   62.1,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   65.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   65.6,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   71.2,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   71.7,
+   "Muriel: Oh! You gave me a start."
+  ],
+  [
+   71.7,
+   "You: Good day."
+  ],
+  [
+   71.7,
+   "Dowsabel: Hello, hello!"
+  ],
+  [
+   73.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   73.2,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour."
+  ],
+  [
+   76.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   76.7,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   79.8,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   79.8,
+   "Dowsabel: No idea at all, sorry!"
+  ],
+  [
+   84.8,
+   "You: Farewell."
+  ],
+  [
+   84.8,
+   "Dowsabel: I'd best get back to the house."
+  ],
+  [
+   84.8,
+   "Wolfram: Another one passing through."
+  ],
+  [
+   84.8,
+   "Seren: How goes it?"
+  ],
+  [
+   86.3,
+   "You: Good day."
+  ],
+  [
+   86.3,
+   "Dowsabel: Good day to you!"
+  ],
+  [
+   88.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   88.3,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour."
+  ],
+  [
+   91.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   91.9,
+   "Dowsabel: Bandits took Col."
+  ],
+  [
+   94.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   94.9,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   100,
+   "You: Farewell."
+  ],
+  [
+   100,
+   "Dowsabel: If you see Wace, say I asked after him."
+  ],
+  [
+   100,
+   "Muriel: Morning already? I've so much to do."
+  ],
+  [
+   100,
+   "Agna: Eh? About time."
+  ],
+  [
+   102,
+   "You: Good day."
+  ],
+  [
+   102,
+   "Seren: You're welcome here, friend. Mind the cobbles."
+  ],
+  [
+   104,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   104,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Try Bertram's house. Bertram's usually there about now."
+  ],
+  [
+   107.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   107.5,
+   "Seren: Bandits took Col."
+  ],
+  [
+   110.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   110.6,
+   "Seren: That I don't know, I'm sorry."
+  ],
+  [
+   115.6,
+   "You: Farewell."
+  ],
+  [
+   115.6,
+   "Seren: If you see Bertram, say I asked after him."
+  ],
+  [
+   115.6,
+   "Agna: Watch yourself, stranger."
+  ],
+  [
+   115.6,
+   "Seren: Hello! Good to see you."
+  ],
+  [
+   115.6,
+   "Yseult: Ah. All well?"
+  ],
+  [
+   117.1,
+   "You: Good day."
+  ],
+  [
+   117.1,
+   "Agna: Who are you, then? Where are your people?"
+  ],
+  [
+   119.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   119.1,
+   "Agna: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one. Take someone. Ask Ida. Ida's house, likely."
+  ],
+  [
+   122.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   122.7,
+   "Agna: Bandits took Col."
+  ],
+  [
+   125.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   125.7,
+   "Agna: Never heard such a thing."
+  ],
+  [
+   139.3,
+   "Agna: You're thin."
+  ],
+  [
+   139.3,
+   "Osyth: Hm. New face."
+  ],
+  [
+   139.3,
+   "Heledd: Is everything all right?"
+  ],
+  [
+   141.8,
+   "Oswin: Grand, just grand! And yourself? Tell me!"
+  ],
+  [
+   145.3,
+   "Heledd: Could be better. The big house never ends."
+  ],
+  [
+   146.8,
+   "Oswin: Morning, everyone!"
+  ],
+  [
+   153.9,
+   "Nicodem: There you are, Fenella."
+  ],
+  [
+   158,
+   "Fenella: Can't complain. The house goes as it should. And you?"
+  ],
+  [
+   164,
+   "Nicodem: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   177.1,
+   "Tobin: Wat."
+  ],
+  [
+   179.7,
+   "Wat: Great! Only bashed my thumb once! And you? Keeping well?"
+  ],
+  [
+   183.7,
+   "Tobin: Square and true."
+  ],
+  [
+   222.2,
+   "You: Good day."
+  ],
+  [
+   222.2,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   223.7,
+   "You: Will you come along with me?"
+  ],
+  [
+   223.7,
+   "Bertram: Aye, I'll come. Keep a steady pace."
+  ],
+  [
+   227.2,
+   "You: What keeps you busy?"
+  ],
+  [
+   227.2,
+   "Bertram: I've been minding the land, as ever. Every stone in that field I've lifted twice."
+  ],
+  [
+   243.9,
+   "Bertram: A good morning to start in."
+  ],
+  [
+   504.1,
+   "Bertram: Elda would have known what to do."
+  ],
+  [
+   603.1,
+   "Tamsin: Aldo, love! Your usual?"
+  ],
+  [
+   605.6,
+   "Aldo: Good! Busy! Have you been to the sea beyond the cliffs?"
+  ],
+  [
+   609.7,
+   "Tamsin: Full house last night. Can't complain."
+  ],
+  [
+   613.2,
+   "Aldo: I'd spend all day on far places if I could!"
+  ],
+  [
+   616.7,
+   "Tamsin: What is it you love about it?"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 2,
+  "drank": {
+   "224533003": 1,
+   "224533004": 1,
+   "224533006": 1,
+   "224533007": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 33.6,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "town:start/50/0": false
+ },
+ "end": {
+  "x": 187.3,
+  "z": 8577.3,
+  "hour": 13.08,
+  "hp": 43,
+  "max": 66,
+  "xp": 33.6,
+  "lvl": 1,
+  "coins": 14
+ }
+}
