@@ -43,10 +43,10 @@ export class Companions implements AlliesStep {
   }
 
   /** Each one beside the hero as the fight has them (for checks): who, where their fighting body is and what it does, and where their person stands. */
-  get report(): { id: string; state: string; act: string; health: number; x: number; z: number; prey: string | null; at: { x: number; z: number } | null }[] {
+  get report(): { id: string; state: string; act: string; health: number; x: number; z: number; prey: string | null; at: { x: number; z: number } | null; told: unknown; hero: { x: number; z: number } }[] {
     return this.people.companions().map((p) => {
       const c = this.allies.fighterOf(p.id);
-      return { id: p.id, state: c?.state ?? 'none', act: c?.act ?? '', health: c ? Math.round(c.health) : 0, x: c?.x ?? NaN, z: c?.z ?? NaN, prey: c?.prey ? `${c.prey.c.def.name}:${c.prey.c.state}` : null, at: { x: p.x, z: p.z } };
+      return { id: p.id, state: c?.state ?? 'none', act: c?.act ?? '', health: c ? Math.round(c.health) : 0, x: c?.x ?? NaN, z: c?.z ?? NaN, prey: c?.prey ? `${c.prey.c.def.name}:${c.prey.c.state}` : null, at: { x: p.x, z: p.z }, told: this.people.company()?.toldBody.get(p.id) ?? null, hero: { x: Math.round(this.hero().x), z: Math.round(this.hero().z) } };
     });
   }
 

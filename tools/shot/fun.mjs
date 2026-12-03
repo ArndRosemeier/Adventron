@@ -125,6 +125,7 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
     }
     const along = await page.evaluate(() => { const g = window.game, s = g.peopleNear.societyNow, w = g.player.walker.pos; return (s?.followers ?? []).map((id) => { const a = g.peopleNear.drawnAt(id) ?? g.peopleNear.standing(id); return `${id}:${a ? Math.hypot(a.x - w.x, a.z - w.z).toFixed(0) + 'm' : 'unseen'}`; }); }).catch(() => []);
     if (along.length) log('TRIP', name, 'leg', leg, 'with', along.join(' '));
+    if (along.length) log('ALONGBODY', JSON.stringify(await page.evaluate(() => window.game.companions?.report?.map((r) => ({ id: r.id, state: r.state, at: r.at && { x: Math.round(r.at.x), z: Math.round(r.at.z) }, told: r.told, hero: r.hero })) ?? null).catch(() => null)));
   }
   const p = await st(); log('TRIP', name, 'left', Math.hypot(x - p.x, z - p.z).toFixed(1), 'm'); return 'done';
 };

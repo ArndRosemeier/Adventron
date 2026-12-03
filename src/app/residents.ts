@@ -231,7 +231,9 @@ export class Residents {
     // (Those with a home here, and those come from elsewhere: a town planned without a smithy has no smith.)
     for (const { def } of s.residents.values()) {
       const w = s.whereabouts(def.id, t);
-      if ((ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking) about.push(def.id);
+      // (At the hero's side whatever walk their day still has them on: one asked along mid-stride across the square was
+      // left walking it out, and then stood there, never coming after the hero.)
+      if (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) about.push(def.id);
       this.meet(s, def, w, t, hero);
       if (!this.bodies) continue;
       if (w.hidden) {
@@ -240,8 +242,10 @@ export class Residents {
       }
       if (!this.shown.has(def.id)) { this.shown.add(def.id); this.bodies.add(def.id, lookOf(def, deriveSeed(this.seed, 'person', def.id))); }
       // (One with the hero, or gone up to them, is where the hero is, drawn whole or not: never back at the spot their day left them.)
-      const withHero = (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity) || LEAVING.has(w.activity)) && !w.walking;
-      this.bodies.frame(dt, def.id, !withHero && this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id));
+      const withHero = ALONG.has(w.activity) || UP_TO_HERO.has(w.activity) || (LEAVING.has(w.activity) && !w.walking);
+      const b = !withHero && this.bodies.whole?.(def.id) === false ? this.standsNow(s, w, hero, def.id) : this.bodyNow(s, w, t, rate, hero, def.id);
+      if (withHero) this.toldBody.set(def.id, { x: Math.round(b.x), z: Math.round(b.z), seen: b.seen, activity: w.activity, place: w.view.place, drawn: !!this.bodies.where?.(def.id) });
+      this.bodies.frame(dt, def.id, b);
     }
     this.nearHero = about.sort();
   }
@@ -311,11 +315,11 @@ export class Residents {
 
   /** What `id`'s body should do now. */
   bodyNow(s: Society, w: Whereabouts, t: number, rate: number, hero: Hero, id: string): ResidentBody {
-    if (ALONG.has(w.activity) && !w.walking) {
+    if (ALONG.has(w.activity)) {
       const f = this.fray?.(id);
       if (f) return this.inFray(s, t, id, f);
     }
-    if ((ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) && !w.walking) return this.alongWithHero(s, w, t, hero, id);
+    if (ALONG.has(w.activity) || UP_TO_HERO.has(w.activity)) return this.alongWithHero(s, w, t, hero, id);
     if (LEAVING.has(w.activity) && !w.walking) { const b = this.leaving(s, t, id); if (b) return b; }
     this.goneFrom.delete(id);
     const bearing = s.community.expression(id, t).bearing as unknown as Record<string, number>;
@@ -444,6 +448,9 @@ export class Residents {
   get societyNow(): Society | null { return this.society; }
 
   /** Where person `id` stands as drawn (their feet), else where their day has them; null when out of sight. */
+  /** For checks: what the body of one at the hero's side was last told (where, seen), their day's activity and place, and whether it is drawn whole. */
+  readonly toldBody = new Map<string, { x: number; z: number; seen: boolean; activity: string; place: string; drawn: boolean }>();
+
   standing(id: string): { x: number; y: number; z: number; head?: number } | null {
     const s = this.society;
     if (!s || !s.residents.has(id)) return null;
