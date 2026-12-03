@@ -74,6 +74,8 @@ const SAVE_EVERY = 20;
 const WARES_SEEN = 70;
 /** Real seconds between writes of the people's minds (packing a big town's takes a few hundred ms; also on leaving). */
 const PEOPLE_EVERY = 300;
+/** A fall that takes this share of the hero's health or more is said ("You land hard."). */
+const HARD_FALL = 0.15;
 import { useGroundTextures } from './render/materials';
 import { settingById } from './setting/index';
 import { abilityOf, validateSetting } from './setting/contract';
@@ -1068,7 +1070,12 @@ export async function start(b: Boot): Promise<void> {
       if (w.fell > 0) {
         const hurt = fallHurt(w.fell);
         w.fell = 0;
-        if (hurt > 0 && character.alive) { character.health = Math.max(1, character.health - hurt); fightHud.hurt(); }
+        if (hurt > 0 && character.alive) {
+          character.health = Math.max(1, character.health - hurt);
+          fightHud.hurt();
+          // (Felt, not only seen as the vial drops: a fall that took much is said.)
+          if (hurt >= character.maxHealth * HARD_FALL) notes.say(hurt >= character.maxHealth * 0.6 ? 'You land hard, and badly. Every bone aches.' : 'You land hard.', 3);
+        }
       }
       const under = w.headUnder && !player.offFoot;
       const lost = breath.breathe(dt, under, character.gills, character.maxHealth, 1);

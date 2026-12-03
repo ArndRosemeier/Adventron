@@ -87,6 +87,8 @@ const route = (x, z) => page.evaluate(([x, z]) => {
     const [, a, b] = pop(), h = Math.hypot(a - gx, b - gz); if (h < best[0]) best = [h, a, b]; if (h < 0.5) break;
     for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const na = a + da, nb = b + db; if (bad(na, nb) || (da && db && (bad(a + da, b) || bad(a, b + db)))) continue;
+      // (No step down a drop: a player sees a cliff edge.)
+      if (t.height(a, b) - t.height(na, nb) > 1.3) continue;
       const c = cost.get(K(a, b)) + Math.hypot(da, db), k = K(na, nb); if (c < (cost.get(k) ?? 1e9)) { cost.set(k, c); from.set(k, [a, b]); push([c + 1.2 * Math.hypot(na - gx, nb - gz), na, nb]); }
     }
   }
@@ -103,7 +105,7 @@ const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
     for (const q of r.path) {
       if (Date.now() > end) break;
       if (Date.now() > next) { await shot(`to-${name}`); next = Date.now() + every * 1000; }
-      const hp = (await st()).hp; if (until && hp < lastHp) { log('TRIP', name, 'stopped: struck'); return 'stopped'; } lastHp = hp;
+      const hp = (await st()).hp; if (until && hp < lastHp && await until()) { log('TRIP', name, 'stopped: struck'); return 'stopped'; } if (hp < lastHp - 5) log('TRIP', name, 'hurt by', lastHp - hp, 'with no foe up'); lastHp = hp;
       if (until && await until()) { log('TRIP', name, 'stopped:', 'something came up'); return 'stopped'; }
       if ((await st()).hp <= 0) { sum.fight.fell++; log('FELL on the way'); await wait(9000); await shot(`${name}-came-to`); return 'fell'; }
       if (await go(q[0], q[1], 1.2, 8) !== 'there') { log('TRIP leg blocked; routing again'); break; }
@@ -295,7 +297,9 @@ for (let round = 0; round < 3; round++) {
 const freedIds = Object.entries(sum.freed ?? {}).filter(([, v]) => v).map(([k]) => k);
 if (freedIds.length && (await st()).hp > 0) {
   phase('home');
+  // The nearest first; each only once home (they walk, the hero runs): the hero waits till they are.
   for (const id of freedIds) {
+    for (let i = 0; i < 60 && await page.evaluate((id) => window.game.peopleNear.all.some((t) => t.residents?.societyNow?.homewardNow?.some((x) => x.who === id)), id).catch(() => false); i++) { if (i === 0) log('HOME', id, 'still on the way home: waiting'); await wait(10000); }
     // Their own door (they walk home slower than the hero: wait there for them).
     const at = await page.evaluate((id) => { const pn = window.game.peopleNear; for (const t of pn.all) { const s = t.residents?.societyNow; const r = s?.residents.get(id); if (r) return s.placeOf(s.homePlace(r)); } return null; }, id).catch((e) => ({ err: String(e) }));
     log('HOME to', id, 'door', JSON.stringify(at)); if (!at || at.err) continue;
