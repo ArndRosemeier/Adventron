@@ -228,6 +228,8 @@ const pickCamp = async (exclude) => {
 const findCompany = async () => {
   J = await journalNow();
   const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|[.!] \1 likes|[.!] \1's always| to go with you|[.!]$| would go with you)/g)].map((m) => m[1])))];
+  // "Ask Ida. Ida's house, likely.": only in a line that warns of a camp's size (said of one taken, it is who knows, not who would come).
+  for (const l of J.heard) if (/there are|out in/i.test(l)) for (const m of l.matchAll(/\b(?:Ask|Take) ([A-Z][a-z]+)\b/g)) if (!named.includes(m[1])) named.push(m[1]);
   const NOT_NAMES = new Set(['There', 'Here', 'That', 'They', 'Look', 'Well', 'Aye', 'Yes', 'No', 'Oh', 'Ah', 'Mind', 'Careful', 'Go', 'Easy', 'Hush']);
   named.splice(0, named.length, ...named.filter((n) => !NOT_NAMES.has(n)));
   log('COMPANY named', JSON.stringify(named));
@@ -243,7 +245,7 @@ const findCompany = async () => {
     log('COMPANY going to ask', id); await trip(at.x, at.z, 'company', 120, 20);
     const p = (await near(10)).find((q) => q.id === id);
     if (p) await go(p.x, p.z, 1.8, 10);
-    await talkTo([/along/i], `along-${id.replace(/\W/g, '')}`);
+    await talkTo([/along/i], `along-${id.replace(/\W/g, '')}`, id);
     const f = await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => []);
     log('FOLLOWERS', JSON.stringify(f)); if (f.length) return;
   }
@@ -267,12 +269,21 @@ for (let round = 0, retries = 0; round < 5; round++) {
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
   phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
+  // Struck on the way, far from the camp: that fight is its own (foes left over from another camp, one roaming), and the way goes on after it.
+  const short = async () => { const p = await st(); return Math.hypot(p.x - m.x, p.z - m.z); };
+  let wayFights = 0, fellOnWay = false;
   for (let leg2 = 0; leg2 < 2; leg2++) {
-    if (await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp) === 'stopped') break;
-    const p = await st(); if (Math.hypot(p.x - m.x, p.z - m.z) < 40) break;
+    if (await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp) === 'stopped') {
+      if (await short() <= 60) break;
+      const x0 = (await st()).xp, how = await fight(90, `way${round}`);
+      log('FIGHT ON THE WAY', round, how, 'xp', x0, '->', (await st()).xp, 'camp', (await short()).toFixed(0), 'm on');
+      if (how === 'fell') { fellOnWay = true; break; }
+      if (++wayFights < 4) leg2--; continue;
+    }
+    if (await short() < 40) break;
   }
-  // Not got there (a way not found): not counted as a fight; tried again later, once.
-  { const p = await st(), d = Math.hypot(p.x - m.x, p.z - m.z); if (d > 60 && !(await foesUp())) { log('NOT THERE:', m.label, d.toFixed(0), 'm short'); if (retries++ < 1) done.delete(`${Math.round(m.x)},${Math.round(m.z)}`); continue; } }
+  // Not got there (a way not found, fallen on it): not counted as a fight; tried again later, once.
+  { const d = await short(); if (fellOnWay || d > 60) { log('NOT THERE:', m.label, d.toFixed(0), 'm short'); if (retries++ < 1) done.delete(`${Math.round(m.x)},${Math.round(m.z)}`); continue; } }
   phase(`fight-${round}`); const before = await st();
   const how = await fight(150, `fight${round}`);
   // Those out with the hero in it: the combat log's lines that name them (followers' first names).

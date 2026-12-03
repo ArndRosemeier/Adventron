@@ -1,0 +1,330 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 23.3,
+  "asking": 46.5,
+  "to-0": 121.5,
+  "to-1": 725.8,
+  "end": 1337.2
+ },
+ "said": [
+  [
+   48.3,
+   "You: Good day."
+  ],
+  [
+   48.3,
+   "Osborn: Looking for someone? I'll fetch them."
+  ],
+  [
+   50.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   50.3,
+   "Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   53.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   53.3,
+   "Osborn: That I couldn't tell you."
+  ],
+  [
+   56.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   56.9,
+   "Osborn: I've not heard, I'm afraid."
+  ],
+  [
+   60,
+   "You: Farewell."
+  ],
+  [
+   60,
+   "Osborn: Go careful."
+  ],
+  [
+   60,
+   "Osborn: Ah. All well?"
+  ],
+  [
+   61,
+   "You: Good day."
+  ],
+  [
+   61,
+   "Osborn: Well met."
+  ],
+  [
+   63,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   63,
+   "Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   66.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   66.1,
+   "Osborn: That I couldn't tell you."
+  ],
+  [
+   69.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   69.1,
+   "Osborn: I've not heard, I'm afraid."
+  ],
+  [
+   72.7,
+   "You: Farewell."
+  ],
+  [
+   72.7,
+   "Osborn: Good roads to you."
+  ],
+  [
+   73.8,
+   "Everard: Tamsin. How goes it?"
+  ],
+  [
+   73.8,
+   "You: Good day."
+  ],
+  [
+   73.8,
+   "Gilbert: Well met. Passing through?"
+  ],
+  [
+   75.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   75.8,
+   "Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   79.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   79.1,
+   "Gilbert: That I couldn't tell you."
+  ],
+  [
+   82.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.4,
+   "Gilbert: I've not heard, I'm afraid."
+  ],
+  [
+   85.9,
+   "You: Farewell."
+  ],
+  [
+   85.9,
+   "Gilbert: If you see Maud, say I asked after her."
+  ],
+  [
+   85.9,
+   "Tilda: Lost, are you? Ask anyone, we don't bite."
+  ],
+  [
+   85.9,
+   "Gilbert: Hello there."
+  ],
+  [
+   87,
+   "You: Good day."
+  ],
+  [
+   87,
+   "Gilbert: Good to see you."
+  ],
+  [
+   88.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   88.5,
+   "Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge."
+  ],
+  [
+   92,
+   "You: Has anyone been taken?"
+  ],
+  [
+   92,
+   "Gilbert: That I couldn't tell you."
+  ],
+  [
+   95.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   95.1,
+   "Gilbert: I've not heard, I'm afraid."
+  ],
+  [
+   98.7,
+   "You: Farewell."
+  ],
+  [
+   98.7,
+   "Gilbert: Off you go, and I'll to the house."
+  ],
+  [
+   98.7,
+   "Wenna: There you are."
+  ],
+  [
+   100.7,
+   "Tamsin: Busy, love. Busy is good. And you, love? Eating?"
+  ],
+  [
+   104.3,
+   "Wenna: Grand, thank you!"
+  ],
+  [
+   105.3,
+   "You: Good day."
+  ],
+  [
+   105.3,
+   "Tilda: Oh, hello. Your cloak is a lovely colour."
+  ],
+  [
+   106.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   106.8,
+   "Tilda: There are bandits out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."
+  ],
+  [
+   109.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   109.8,
+   "Tilda: I wouldn't know."
+  ],
+  [
+   113.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   113.4,
+   "Tilda: That I don't know, I'm sorry."
+  ],
+  [
+   116.5,
+   "You: Farewell."
+  ],
+  [
+   116.5,
+   "Tilda: Bye now."
+  ],
+  [
+   116.5,
+   "Tilda: Hello."
+  ],
+  [
+   116.5,
+   "Osborn: Ah, Tamsin. All well with you?"
+  ],
+  [
+   120,
+   "Tamsin: Full house last night. Can't complain. How about yourself?"
+  ],
+  [
+   121.5,
+   "Gilbert: A fresh morning. Good."
+  ],
+  [
+   124.6,
+   "Osborn: The house and me get on, mostly."
+  ],
+  [
+   128.1,
+   "Tamsin: The cider's turning. Corwin swears it isn't."
+  ],
+  [
+   131.6,
+   "Osborn: I'd not argue with that."
+  ],
+  [
+   135.2,
+   "Tamsin: I've been thinking about news again."
+  ],
+  [
+   135.2,
+   "Tamsin: There's a face I'm glad of."
+  ],
+  [
+   135.7,
+   "Howell: Tamsin, there you are. Is everything all right?"
+  ],
+  [
+   136.2,
+   "Howell: Is everything all right?"
+  ],
+  [
+   159,
+   "Guinevere: Good day, Seward."
+  ],
+  [
+   161.6,
+   "Seward: Can't complain. The block goes as it should. And you?"
+  ],
+  [
+   163.6,
+   "Wat: Tobin! Oi!"
+  ],
+  [
+   165.7,
+   "Tobin: Square and true. How do you fare?"
+  ],
+  [
+   206.3,
+   "Emmeline: Keep to the edges, the crop's in."
+  ]
+ ],
+ "told": {
+  "heldNamed": false,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -32231.3,
+    "z": 36874.28,
+    "label": "Bandits"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 999
+ },
+ "errors": [],
+ "end": {
+  "x": -32320.2,
+  "z": 36835.8,
+  "hour": 13.58,
+  "hp": 66,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}

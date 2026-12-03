@@ -1,0 +1,288 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 19.6,
+  "asking": 42.3,
+  "to-0": 91,
+  "fight-0": 195.2,
+  "to-1": 439,
+  "fight-1": 667,
+  "home": 709.8,
+  "end": 766.8
+ },
+ "said": [
+  [
+   26.3,
+   "Humphrey: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   29.8,
+   "Tamsin: There's a face I'm glad of."
+  ],
+  [
+   32.9,
+   "Robin: Weary. The house takes more out of me every year. And you? You look pale."
+  ],
+  [
+   39,
+   "Tamsin: Busy, love. Busy is good."
+  ],
+  [
+   41.5,
+   "Robin: Have you heard about the house?"
+  ],
+  [
+   44.1,
+   "You: Good day."
+  ],
+  [
+   44.1,
+   "Seward: Eh? Who are you, then?"
+  ],
+  [
+   45.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   45.6,
+   "Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   48.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   48.7,
+   "Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   52.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   52.3,
+   "Seward: I don't know. Should I?"
+  ],
+  [
+   55.3,
+   "You: Farewell."
+  ],
+  [
+   55.3,
+   "Seward: If you see Faramund, say I asked after him."
+  ],
+  [
+   55.3,
+   "Robin: Morning already? I've so much to do."
+  ],
+  [
+   55.3,
+   "Seward: Hello there."
+  ],
+  [
+   56.8,
+   "You: Good day."
+  ],
+  [
+   56.8,
+   "Seward: Is everything all right?"
+  ],
+  [
+   58.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   58.4,
+   "Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   61.4,
+   "You: Has anyone been taken?"
+  ],
+  [
+   61.4,
+   "Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   65,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   65,
+   "Seward: Nobody tells me anything."
+  ],
+  [
+   68,
+   "You: Farewell."
+  ],
+  [
+   68,
+   "Seward: Back to the house, then."
+  ],
+  [
+   74.7,
+   "You: Good day."
+  ],
+  [
+   74.7,
+   "Robin: Looking for someone? I'll fetch them."
+  ],
+  [
+   76.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   76.2,
+   "Robin: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   79.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   79.7,
+   "Robin: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   82.8,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.8,
+   "Robin: Nobody tells me anything."
+  ],
+  [
+   86.3,
+   "You: Farewell."
+  ],
+  [
+   86.3,
+   "Robin: If you see Bram, say I asked after him."
+  ],
+  [
+   86.3,
+   "Robin: Ah. All well?"
+  ],
+  [
+   92.9,
+   "Robin: Oh, Seward, thank goodness."
+  ],
+  [
+   96,
+   "Seward: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   100.6,
+   "Robin: Worried, if I'm honest. I always am."
+  ],
+  [
+   104.1,
+   "Seward: I do worry about the road."
+  ],
+  [
+   107.2,
+   "Robin: But is it safe?"
+  ],
+  [
+   109.7,
+   "Seward: Strangers come by it, and news, and trouble."
+  ],
+  [
+   231,
+   "Finch: Not yet! They've still got their eyes on us!"
+  ],
+  [
+   244.2,
+   "Finch: Ooh, careful, they're still about!"
+  ],
+  [
+   283.9,
+   "Finch: A friendly face! Oh, get me out of here, these goblins have no manners at all!"
+  ],
+  [
+   321.9,
+   "Finch: Rescue at last! Quick, before they come back!"
+  ],
+  [
+   410.5,
+   "Finch: A friendly face! Oh, get me out of here, these goblins have no manners at all!"
+  ],
+  [
+   414.5,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   414.5,
+   "Finch: A friendly face! Oh, get me out of here, these goblins have no manners at all!"
+  ],
+  [
+   416.1,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   416.1,
+   "Finch: Free as a bird! Thank you! I'm off home, come and find me, I owe you a drink!"
+  ],
+  [
+   758.6,
+   "You: Good day."
+  ],
+  [
+   758.6,
+   "Finch: My rescuer! Here, take this, and the next drink's on me!"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 46142.8,
+    "z": 16913.76,
+    "label": "Goblins (Morwen taken)"
+   },
+   {
+    "x": 45744.58,
+    "z": 17668.81,
+    "label": "Goblins (Finch taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "drank": {
+   "224539501": 1,
+   "224539556": 1,
+   "224539558": 1,
+   "224539559": 1
+  },
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "fell",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "finch": true
+ },
+ "thanked": {
+  "finch": 32
+ },
+ "end": {
+  "x": 45969,
+  "z": 17452.3,
+  "hour": 18.07,
+  "hp": 51,
+  "max": 66,
+  "xp": 45.4,
+  "lvl": 1,
+  "coins": 47
+ }
+}

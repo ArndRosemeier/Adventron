@@ -1,0 +1,617 @@
+[0.4] == PHASE title
+[23.0] == PHASE playing
+[26.6] SHOT 001-first-look.jpg {"x":-18326.8,"z":-19211.5,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[26.8] WORLD {"held":[{"who":"brannoc","name":"Brannoc","x":-18639.33,"z":-19533.47,"d":448.7260407871782,"by":"goblin"},{"who":"town:start/71/2","name":"Alwin","x":-18144.36,"z":-19794.3,"d":610.7291868773015,"by":"goblin"}]}
+[29.4] CHAT Maud: Lovely, dear, just lovely.
+[31.9] CHAT Tamsin: I've been thinking about the inn again.
+[35.5] CHAT Maud: What do you like about it?
+[36.9] SHOT 002-standing.jpg {"x":-18326.8,"z":-19211.5,"hour":7.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[38.0] CHAT Tamsin: Every carter and sailor in the basin drinks here sooner or later.
+[39.0] CHAT Maud: Dear!
+[41.1] CHAT Madlen: Could be better. The house never ends. How do you fare?
+[45.7] CHAT Maud: Grand, just grand!
+[47.0] SHOT 003-standing.jpg {"x":-18326.8,"z":-19211.5,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[47.0] == PHASE asking
+[48.2] CHAT Madlen: Wonder how Dowsabel does, over at the sailor's.
+[49.8] CHAT You: Good day.
+[49.8] CHAT Thomasin: Looking for someone? I'll fetch them.
+[50.9] TALK ask1 with town:start/25/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Rohese?","9.Where might I find Beatrix?","Where might I find Oswin?","0.Farewell."]
+[51.0] SHOT 004-ask1-open.jpg {"x":-18326.1,"z":-19206.3,"hour":7.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[51.0] PICK 3.Any trouble about? Foes, beasts?
+[51.3] CHAT You: Any trouble about? Foes, beasts?
+[51.3] CHAT Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! Rohese was at Rohese's house! Not long ago. Is something the matter? There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?
+[54.3] SHOT 005-ask1-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.84,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[54.3] PICK 4.Has anyone been taken?
+[54.8] CHAT You: Has anyone been taken?
+[54.8] CHAT Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!
+[57.6] SHOT 006-ask1-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.87,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[57.6] PICK 3.Is anyone looking for help?
+[57.9] CHAT You: Is anyone looking for help?
+[57.9] CHAT Thomasin: Nobody tells me anything.
+[60.9] SHOT 007-ask1-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[60.9] NO CHOICE like /along/i
+[61.0] CHAT You: Farewell.
+[61.0] CHAT Thomasin: If you see Euphemia, say I asked after her.
+[61.0] CHAT Tilda: A fine morning for it.
+[61.0] CHAT Thomasin: How goes it?
+[61.0] CHAT Sigurd: Please, please help me! Goblins took Alwin!
+[61.5] CHAT Goda: Tired to the bone, if you must know. And you? Spit it out.
+[62.5] CHAT You: Good day.
+[62.5] CHAT Sigurd: Who are you? Sorry, sorry, hello.
+[63.9] TALK ask2 with town:start/37/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Elfreda?","Where might I find Swain?","Where might I find Alys?","0.Farewell."]
+[63.9] SHOT 008-ask2-open.jpg {"x":-18326.1,"z":-19206.3,"hour":7.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.9] PICK 3.Any trouble about? Foes, beasts?
+[64.0] CHAT You: Any trouble about? Foes, beasts?
+[64.0] CHAT Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! At Elfreda's house, surely. Elfreda always is, this hour. There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?
+[67.3] SHOT 009-ask2-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[67.3] PICK 4.Has anyone been taken?
+[67.6] CHAT You: Has anyone been taken?
+[67.6] CHAT Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!
+[70.5] SHOT 010-ask2-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[70.5] PICK 3.Is anyone looking for help?
+[70.6] CHAT You: Is anyone looking for help?
+[70.6] CHAT Sigurd: I don't know. Should I?
+[73.8] SHOT 011-ask2-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[73.8] PICK 5.Will you come along with me?
+[74.1] CHAT You: Will you come along with me?
+[74.1] CHAT Sigurd: I'll come. I'm frightened, but I'll come.
+[77.1] SHOT 012-ask2-reply.jpg {"x":-18326.1,"z":-19206.3,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[77.2] CHAT You: Farewell.
+[77.2] CHAT Sigurd: Well, the house calls.
+[77.7] CHAT Madlen: Hm.
+[79.2] CHAT Goda: Rotten, since you ask. And you? Spit it out.
+[81.7] CHAT You: Good day.
+[81.7] CHAT Farrell: Candles? Rushlights, tallow, good wax.
+[82.8] TALK ask3 with town:start/56/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Goda?","Where might I find Hawise?","Where might I find Fabian?","0.Farewell."]
+[82.9] SHOT 013-ask3-open.jpg {"x":-18318.9,"z":-19207.8,"hour":8.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[82.9] PICK 3.Any trouble about? Foes, beasts?
+[83.2] CHAT You: Any trouble about? Foes, beasts?
+[83.2] CHAT Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Go there and you're dead. I'd not bet a penny on you. Take Goda. Goda likes a scrap. Goda? Open your eyes. Right there. There are giant spiders out in the fields north-east of town. A handful of them. You'd sweep them off before breakfast.
+[86.2] SHOT 014-ask3-reply.jpg {"x":-18318.9,"z":-19207.8,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[86.2] PICK 4.Has anyone been taken?
+[86.2] CHAT You: Has anyone been taken?
+[86.2] CHAT Farrell: Goblins took Alwin. There are goblins out in the fields north of town. Too many for one, even a big lump like you. Take a mate.
+[89.5] SHOT 015-ask3-reply.jpg {"x":-18318.9,"z":-19207.8,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[89.5] PICK 3.Is anyone looking for help?
+[89.8] CHAT You: Is anyone looking for help?
+[89.8] CHAT Farrell: Never heard of it.
+[92.8] SHOT 016-ask3-reply.jpg {"x":-18318.9,"z":-19207.8,"hour":8.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[92.8] PICK 5.Will you come along with me?
+[92.8] CHAT You: Will you come along with me?
+[92.8] CHAT Farrell: With you? Try and stop me.
+[96.0] SHOT 017-ask3-reply.jpg {"x":-18318.9,"z":-19207.8,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[96.4] CHAT You: Farewell.
+[96.4] CHAT Farrell: Off you go, and I'll to the dipping vat.
+[96.4] CHAT Tilda: Blue like the sea in summer. That's the colour.
+[96.4] CHAT Madlen: Not now, if you please.
+[96.4] CHAT Maud: Oh, good, I wanted to see you.
+[98.6] SHOT 018-journal.jpg {"x":-18318.9,"z":-19207.8,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[99.5] CHAT Rohese: The big house has been fighting me. And you? Don't say fine.
+[100.8] SHOT 019-map.jpg {"x":-18318.9,"z":-19207.8,"hour":8.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[101.3] JOURNAL {"places":[{"x":-18642.76,"z":-19535.52,"label":"Goblins (Brannoc taken)"},{"x":-18118.52,"z":-19664.34,"label":"Giant spiders"},{"x":-18142.58,"z":-19797.88,"label":"Goblins (Alwin taken)"}],"heard":["Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Rohese to go with you, please! Don't go alone! Rohese was at Rohese's house! Not long ago. Is something the matter? There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?","Thomasin: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!","Sigurd: Please, please help me! Goblins took Alwin!","Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would! Ask Elfreda to go with you, please! Don't go alone! At Elfreda's house, surely. Elfreda always is, this hour. There are giant spiders out in the fields north-east of town. Not many, they say. But do be careful, won't you?","Sigurd: Goblins took Brannoc. There are goblins out in the fields north-west of town. Don't go! They'd kill you, I know they would!","Farrell: Goblins took Brannoc. There are goblins out in the fields north-west of town. Go there and you're dead. I'd not bet a penny on you. Take Goda. Goda likes a scrap. Goda? Open your eyes. Right there. There are giant spiders out in the fields north-east of town. A handful of them. You'd sweep them off before breakfast.","Farrell: Goblins took Alwin. There are goblins out in the fields north of town. Too many for one, even a big lump like you. Take a mate."]}
+[101.4] COMPANY named ["Rohese","Elfreda","Goda"]
+[101.4] COMPANY going to ask town:start/25/0
+[104.0] CHAT Ida: Morning, all! Sleep well?
+[106.1] CHAT Maud: Grand, thank you, grand!
+[108.6] CHAT Rohese: There's family. Somebody has to.
+[112.8] TRIP leg blocked; routing again
+[112.8] TRIP company leg 0 with town:start/37/3:4m town:start/56/0:4m
+[112.8] ALONGBODY [{"id":"town:start/37/3","state":"idle","at":{"x":-18324,"z":-19200},"told":{"x":-18323,"z":-19201,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18321,"z":-19202}},{"id":"town:start/56/0","state":"idle","at":{"x":-18322,"z":-19198},"told":{"x":-18320,"z":-19200,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18321,"z":-19202}}]
+[113.2] CHAT Maud: Go on, what's so good about it?
+[114.2] CHAT Goda: Who's that, gawping?
+[116.2] CHAT Rohese: Kin is all you have when the harvest fails.
+[121.8] CHAT Maud: Couldn't have said it better!
+[122.2] TRIP leg blocked; routing again
+[122.2] TRIP company leg 1 with town:start/37/3:5m town:start/56/0:3m
+[122.3] ALONGBODY [{"id":"town:start/37/3","state":"idle","at":{"x":-18325,"z":-19198},"told":{"x":-18323,"z":-19200,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18322,"z":-19202}},{"id":"town:start/56/0","state":"idle","at":{"x":-18321,"z":-19199},"told":{"x":-18320,"z":-19201,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18322,"z":-19202}}]
+[122.3] SHOT 020-to-company.jpg {"x":-18321.7,"z":-19202.5,"hour":8.3,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[124.3] CHAT Maud: That Tilda would suit our Edwin.
+[124.3] CHAT Rohese: Hm. New face.
+[124.3] CHAT Rohese: All right?
+[127.4] CHAT Goda: Bad day. Don't push it. And you? Spit it out.
+[130.9] CHAT Rohese: Middling.
+[132.4] TRIP leg blocked; routing again
+[132.4] TRIP company leg 2 with town:start/37/3:2m town:start/56/0:3m
+[132.4] ALONGBODY [{"id":"town:start/37/3","state":"idle","at":{"x":-18325,"z":-19197},"told":{"x":-18325,"z":-19196,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18323,"z":-19198}},{"id":"town:start/56/0","state":"idle","at":{"x":-18321,"z":-19197},"told":{"x":-18321,"z":-19199,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18323,"z":-19198}}]
+[133.5] CHAT Maud: Ooh, who's this?
+[134.0] CHAT Goda: Nobody knows the family like I do.
+[134.0] TRIP company leg 3 with town:start/37/3:3m town:start/56/0:3m
+[134.0] ALONGBODY [{"id":"town:start/37/3","state":"idle","at":{"x":-18325,"z":-19197},"told":{"x":-18324,"z":-19197,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18322,"z":-19197}},{"id":"town:start/56/0","state":"idle","at":{"x":-18324,"z":-19199},"told":{"x":-18324,"z":-19197,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18322,"z":-19197}}]
+[134.0] TRIP company left 0.7 m
+[134.5] CHAT You: Good day.
+[134.5] CHAT Rohese: Can I help you? Are you expected?
+[135.6] TALK along-townstart250 with town:start/25/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Beatrix?","Where might I find Oswin?","Where might I find Ragnild?","0.Farewell."]
+[135.7] SHOT 021-along-townstart250-open.jpg {"x":-18321.8,"z":-19196.9,"hour":8.39,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[135.7] PICK 8.Will you come along with me?
+[136.0] CHAT You: Will you come along with me?
+[136.0] CHAT Rohese: Hm. I'll come.
+[139.1] SHOT 022-along-townstart250-reply.jpg {"x":-18321.8,"z":-19196.9,"hour":8.41,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[139.5] CHAT You: Farewell.
+[139.5] CHAT Rohese: Off you go, and I'll to the big house.
+[139.5] CHAT Aveline: There you are.
+[140.4] FOLLOWERS ["town:start/25/0","town:start/37/3","town:start/56/0"]
+[140.4] == PHASE to-0
+[140.5] GOING with ["town:start/25/0","town:start/37/3","town:start/56/0"] to Giant spiders at {"x":-18118.52,"z":-19664.34,"label":"Giant spiders"} from {"x":-18321.8,"z":-19196.9,"hour":8.42,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[141.6] CHAT Lark: Good, thanks. Hands busy, head clear. How about yourself?
+[142.1] CHAT Eleanor: Good day to you. Not from round here, are you?
+[146.6] CHAT Aveline: Stiff in every joint.
+[149.2] CHAT Lark: I should look in on Ebba at the fiddler's.
+[149.2] CHAT Rohese: Still alive, then.
+[152.7] CHAT Sigurd: Oh, don't ask. And you? You look pale.
+[156.3] CHAT Rohese: Been better.
+[159.3] CHAT Sigurd: I do worry about Blythe.
+[160.7] SHOT 023-to-camp0.jpg {"x":-18289.6,"z":-19244.3,"hour":8.55,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[161.8] CHAT Rohese: Why on earth that?
+[165.4] CHAT Sigurd: I might have walked Blythe home once. Or twice. Is that a crime?
+[170.0] CHAT Rohese: Aye.
+[172.5] CHAT Rohese: Morning. Too early for it.
+[180.8] SHOT 024-to-camp0.jpg {"x":-18280.4,"z":-19299.4,"hour":8.69,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[183.9] TRIP camp0 leg 0 with town:start/25/0:24m town:start/37/3:24m town:start/56/0:27m
+[183.9] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18283,"z":-19285},"told":{"x":-18275,"z":-19305,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18274,"z":-19307}},{"id":"town:start/37/3","state":"idle","at":{"x":-18281,"z":-19285},"told":{"x":-18273,"z":-19305,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18274,"z":-19307}},{"id":"town:start/56/0","state":"idle","at":{"x":-18285,"z":-19283},"told":{"x":-18276,"z":-19306,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18274,"z":-19307}}]
+[201.1] SHOT 025-to-camp0.jpg {"x":-18264.4,"z":-19343.5,"hour":8.77,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[221.6] SHOT 026-to-camp0.jpg {"x":-18224.9,"z":-19413.8,"hour":8.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[221.9] TRIP camp0 leg 1 with town:start/25/0:4m town:start/37/3:4m town:start/56/0:16m
+[221.9] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18226,"z":-19411},"told":{"x":-18226,"z":-19413,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18225,"z":-19415}},{"id":"town:start/37/3","state":"idle","at":{"x":-18224,"z":-19411},"told":{"x":-18223,"z":-19414,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18225,"z":-19415}},{"id":"town:start/56/0","state":"idle","at":{"x":-18232,"z":-19401},"told":{"x":-18227,"z":-19414,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18225,"z":-19415}}]
+[228.1] CHAT Sigurd: Not now, please, I can't.
+[232.7] CHAT Farrell: Leave me be.
+[241.7] SHOT 027-to-camp0.jpg {"x":-18193.2,"z":-19483.2,"hour":9.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[253.1] TRIP camp0 leg 2 with town:start/25/0:26m town:start/37/3:24m town:start/56/0:8m
+[253.1] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18187,"z":-19499},"told":{"x":-18179,"z":-19522,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18178,"z":-19524}},{"id":"town:start/37/3","state":"idle","at":{"x":-18185,"z":-19501},"told":{"x":-18177,"z":-19522,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18178,"z":-19524}},{"id":"town:start/56/0","state":"idle","at":{"x":-18183,"z":-19518},"told":{"x":-18180,"z":-19523,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18178,"z":-19524}}]
+[261.8] SHOT 028-to-camp0.jpg {"x":-18160.1,"z":-19554.4,"hour":9.18,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[279.8] CHAT Sigurd: Hello there.
+[281.9] CHAT Rohese: Tired. Nothing new there. And you? Don't say fine.
+[282.3] SHOT 029-to-camp0.jpg {"x":-18133.9,"z":-19626.8,"hour":9.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[284.1] TRIP camp0 leg 3 with town:start/25/0:7m town:start/37/3:24m town:start/56/0:7m
+[284.1] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18134,"z":-19626},"told":{"x":-18132,"z":-19631,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18131,"z":-19633}},{"id":"town:start/37/3","state":"idle","at":{"x":-18138,"z":-19610},"told":{"x":-18131,"z":-19631,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18131,"z":-19633}},{"id":"town:start/56/0","state":"idle","at":{"x":-18136,"z":-19627},"told":{"x":-18134,"z":-19632,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18131,"z":-19633}}]
+[290.0] TRIP camp0 stopped: something came up
+[290.0] == PHASE fight-0
+[290.1] SHOT 030-fight0.jpg {"x":-18122.9,"z":-19653.6,"hour":9.36,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[290.1] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18128.83652932778,"z":-19638.643759928502,"prey":"giant spider:fight","at":{"x":-18129.31424171185,"z":-19636.86761643627},"told":{"x":-18129,"z":-19639,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18123,"z":-19654}},{"id":"town:start/37/3","state":"idle","act":"watch","health":42,"x":-18130.143265619507,"z":-19630.420133525564,"prey":null,"at":{"x":-18130.143265619507,"z":-19630.420133525564},"told":{"x":-18122,"z":-19652,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18123,"z":-19654}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18130.021519207123,"z":-19639.31079027044,"prey":"giant spider:fight","at":{"x":-18130.89206523874,"z":-19637.72140626889},"told":{"x":-18130,"z":-19639,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18123,"z":-19654}}]
+[291.0] FIGHTLOG Your strike hit the giant spider for 3.
+[292.0] FIGHTLOG The giant spider missed you.
+[293.0] FIGHTLOG The giant spider hit you for 2.
+[293.0] FIGHTLOG Your strike hit the giant spider for 6.
+[294.0] FIGHTLOG The giant spider hit you for 4.
+[294.0] FIGHTLOG Farrell hit the giant spider for 7.
+[294.0] FIGHTLOG Rohese hit the giant spider for 5.
+[295.0] FIGHTLOG Your shove struck the giant spider hard for 2.
+[295.0] FIGHTLOG The giant spider hit you for 3.
+[295.0] FIGHTLOG You recovered 9.
+[296.1] FIGHTLOG Farrell struck the giant spider hard for 9.
+[296.1] FIGHTLOG The giant spider falls to Farrell (36.7 experience).
+[296.1] FIGHTLOG Rohese missed the giant spider.
+[297.1] FIGHTLOG Your strike hit the giant spider for 4.
+[297.1] FIGHTLOG Sigurd missed the giant spider.
+[297.3] SHOT 031-fight0.jpg {"x":-18121.8,"z":-19656.2,"hour":9.41,"hp":66,"max":66,"xp":36.7,"lvl":1,"coins":14}
+[297.3] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"stand","health":42,"x":-18122.760769149227,"z":-19654.774455876694,"prey":"giant spider:brawl","at":{"x":-18122.91305043406,"z":-19655.064424014094},"told":{"x":-18123,"z":-19655,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18122,"z":-19656}},{"id":"town:start/37/3","state":"brawl","act":"stand","health":39,"x":-18124.076317894953,"z":-19654.076029915374,"prey":"giant spider:brawl","at":{"x":-18124.233438659936,"z":-19652.626184980956},"told":{"x":-18124,"z":-19654,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18122,"z":-19656}},{"id":"town:start/56/0","state":"brawl","act":"stand","health":50,"x":-18123.23975065637,"z":-19655.236302365767,"prey":"giant spider:brawl","at":{"x":-18123.872654723258,"z":-19655.75086393797},"told":{"x":-18123,"z":-19655,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18122,"z":-19656}}]
+[297.6] FIGHTLOG The giant spider hit Sigurd for 3.
+[298.1] FIGHTLOG Farrell missed the giant spider.
+[298.6] FIGHTLOG Rohese missed the giant spider.
+[298.6] FIGHTLOG Your strike missed the giant spider.
+[299.1] FIGHTLOG Sigurd missed the giant spider.
+[299.6] FIGHTLOG The giant spider hit Sigurd for 5.
+[300.6] FIGHTLOG Farrell missed the giant spider.
+[300.6] FIGHTLOG Rohese missed the giant spider.
+[300.6] FIGHTLOG Your heavy blow missed the giant spider.
+[301.6] FIGHTLOG Sigurd missed the giant spider.
+[301.6] FIGHTLOG The giant spider hit you for 4.
+[302.0] NO BLOW 5 s on 1 attacking true d 1.9 act fight hp 21
+[302.7] FIGHTLOG Farrell hit the giant spider for 7.
+[302.7] FIGHTLOG Rohese hit the giant spider for 7.
+[303.2] FIGHTLOG Your strike hit the giant spider for 3.
+[303.7] CHAT Farrell: A drop of rain never hurt me.
+[303.7] CHAT Farrell: Ha! Did you see them run? Who's next?
+[303.7] CHAT Rohese: That's them seen to.
+[303.7] CHAT Sigurd: We're alive! Let's not do that again soon.
+[303.7] FIGHTLOG Sigurd hit the giant spider for 7.
+[303.7] FIGHTLOG The giant spider falls to Sigurd (22.5 experience).
+[307.0] NO FOES LEFT near
+[307.0] ALLIES {"with":["Rohese","Sigurd","Farrell"],"beside":[{"id":"town:start/25/0","state":"idle","act":"watch","health":42,"x":-18122.804357623714,"z":-19654.212523172297,"prey":null,"at":{"x":-18122.804357623714,"z":-19654.212523172297},"told":{"x":-18123,"z":-19654,"seen":true,"activity":"won_beside","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18122,"z":-19656}},{"id":"town:start/37/3","state":"idle","act":"watch","health":36,"x":-18119.3748636848,"z":-19656.461115897233,"prey":null,"at":{"x":-18119.3748636848,"z":-19656.461115897233},"told":{"x":-18120,"z":-19658,"seen":true,"activity":"won_beside","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18122,"z":-19656}},{"id":"town:start/56/0","state":"idle","act":"watch","health":50,"x":-18119.938115744357,"z":-19657.56437074372,"prey":null,"at":{"x":-18119.938115744357,"z":-19657.56437074372},"told":{"x":-18120,"z":-19656,"seen":true,"activity":"won_beside","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18122,"z":-19656}}],"lines":["Rohese missed the giant spider.","Sigurd missed the giant spider.","The giant spider hit Sigurd for 3.","Farrell missed the giant spider.","Rohese missed the giant spider.","Sigurd missed the giant spider.","The giant spider hit Sigurd for 5.","Farrell missed the giant spider.","Rohese missed the giant spider.","Sigurd missed the giant spider.","Farrell hit the giant spider for 7.","Rohese hit the giant spider for 7.","Sigurd hit the giant spider for 7.","The giant spider falls to Sigurd (22.5 experience)."]}
+[307.0] FIGHT 0 won xp 0 -> 59.2 coins 14 -> 14 hp 66 / 66 lvl 1
+[315.0] BODIES 2
+[315.0] SEARCH AT {"leading":1,"of":5,"d":0.92,"within":null,"coins":14}
+[318.3] SEARCH AT {"leading":1,"of":5,"d":0.83,"within":null,"coins":14}
+[321.3] SHOT 032-searched0.jpg {"x":-18123.2,"z":-19656,"hour":9.57,"hp":66,"max":66,"xp":59.2,"lvl":1,"coins":14}
+[321.4] AFTER SEARCH {"x":-18123.2,"z":-19656,"hour":9.57,"hp":66,"max":66,"xp":59.2,"lvl":1,"coins":14}
+[321.4] == PHASE to-1
+[321.4] GOING with ["town:start/25/0","town:start/37/3","town:start/56/0"] to Goblins (Alwin taken) at {"x":-18142.58,"z":-19797.88,"label":"Goblins (Alwin taken)"} from {"x":-18123.2,"z":-19656,"hour":9.57,"hp":66,"max":66,"xp":59.2,"lvl":1,"coins":14}
+[341.4] SHOT 033-to-camp1.jpg {"x":-18126.9,"z":-19719.2,"hour":9.68,"hp":66,"max":66,"xp":59.2,"lvl":1,"coins":14}
+[346.8] CHAT Sigurd: Oh no, the rain!
+[355.1] TRIP camp1 leg 0 with town:start/25/0:17m town:start/37/3:17m town:start/56/0:3m
+[355.1] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18138,"z":-19769},"told":{"x":-18138,"z":-19772,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18139,"z":-19774}},{"id":"town:start/37/3","state":"idle","at":{"x":-18136,"z":-19770},"told":{"x":-18137,"z":-19773,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18139,"z":-19774}},{"id":"town:start/56/0","state":"brawl","at":{"x":-18137,"z":-19773},"told":{"x":-18138,"z":-19776,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18139,"z":-19774}}]
+[356.7] TRIP camp1 stopped: something came up
+[356.7] == PHASE fight-1
+[356.8] SHOT 034-fight1.jpg {"x":-18138.9,"z":-19782.5,"hour":9.79,"hp":66,"max":66,"xp":59.2,"lvl":1,"coins":14}
+[356.8] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18139.460063165578,"z":-19780.957542486816,"prey":"goblin:fight","at":{"x":-18138.78412745134,"z":-19776.059341606022},"told":{"x":-18139,"z":-19781,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18139,"z":-19783}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18138.814088173298,"z":-19781.816073331232,"prey":"goblin:fight","at":{"x":-18137.595749658714,"z":-19775.302589658157},"told":{"x":-18139,"z":-19782,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18139,"z":-19783}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18139.363935461348,"z":-19784.922479988018,"prey":"goblin:fight","at":{"x":-18137.802435995538,"z":-19776.01584116284},"told":{"x":-18139,"z":-19785,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18139,"z":-19783}}]
+[357.9] FIGHTLOG Farrell hit the goblin for 5.
+[358.4] FIGHTLOG Your strike hit the goblin for 4.
+[358.4] FIGHTLOG Sigurd hit the goblin for 4.
+[358.4] FIGHTLOG The goblin flees.
+[358.4] FIGHTLOG Rohese hit the goblin for 8.
+[358.4] FIGHTLOG The goblin falls to Rohese (8.7 experience).
+[359.4] FIGHTLOG The goblin hit you for 7.
+[360.4] FIGHTLOG Farrell hit the goblin for 8.
+[360.4] FIGHTLOG Your strike hit the goblin for 6.
+[360.4] FIGHTLOG Sigurd hit the goblin for 8.
+[360.4] FIGHTLOG The goblin flees.
+[360.9] FIGHTLOG Rohese hit the goblin for 6.
+[362.9] FIGHTLOG Sigurd hit the goblin for 3.
+[362.9] FIGHTLOG Your heavy blow struck the goblin hard for 20.
+[362.9] FIGHTLOG The goblin falls to you (36.7 experience).
+[363.9] CHAT Alwin: Not while they're watching. Clear them off.
+[364.9] FIGHTLOG Farrell hit the goblin for 7.
+[365.0] FIGHTLOG Sigurd hit the goblin for 7.
+[365.0] FIGHTLOG The goblin flees.
+[365.5] CHAT Sigurd: Is it over? Truly? Oh, my hands won't stop shaking.
+[365.5] CHAT Farrell: That's how it's done! Not bad yourself.
+[365.5] CHAT Rohese: Done.
+[365.5] FIGHTLOG Rohese hit the goblin for 6.
+[365.5] FIGHTLOG The goblin falls to Rohese.
+[368.9] NO FOES LEFT near
+[368.9] ALLIES {"with":["Rohese","Sigurd","Farrell"],"beside":[{"id":"town:start/25/0","state":"idle","act":"watch","health":42,"x":-18141.13916775721,"z":-19801.794973010416,"prey":null,"at":{"x":-18141.13916775721,"z":-19801.794973010416},"told":{"x":-18141,"z":-19801,"seen":true,"activity":"won_beside","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18141,"z":-19804}},{"id":"town:start/37/3","state":"idle","act":"watch","health":42,"x":-18140.809780666772,"z":-19806.090537069264,"prey":null,"at":{"x":-18140.809780666772,"z":-19806.090537069264},"told":{"x":-18142,"z":-19805,"seen":true,"activity":"won_beside","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18141,"z":-19804}},{"id":"town:start/56/0","state":"idle","act":"watch","health":50,"x":-18142.403714115786,"z":-19805.609848522505,"prey":null,"at":{"x":-18142.403714115786,"z":-19805.609848522505},"told":{"x":-18141,"z":-19806,"seen":true,"activity":"won_beside","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18141,"z":-19804}}],"lines":["Sigurd hit the giant spider for 7.","The giant spider falls to Sigurd (22.5 experience).","Farrell hit the goblin for 5.","Sigurd hit the goblin for 4.","Rohese hit the goblin for 8.","The goblin falls to Rohese (8.7 experience).","Farrell hit the goblin for 8.","Sigurd hit the goblin for 8.","Rohese hit the goblin for 6.","Sigurd hit the goblin for 3.","Farrell hit the goblin for 7.","Sigurd hit the goblin for 7.","Rohese hit the goblin for 6.","The goblin falls to Rohese."]}
+[369.0] FIGHT 1 won xp 59.2 -> 108.6 coins 14 -> 14 hp 66 / 72 lvl 2
+[377.0] BODIES 3
+[380.7] CHAT Alwin: You're not one of them. Help me get away from these goblins.
+[381.0] SEARCH AT {"leading":0,"of":5,"d":1.12,"within":null,"coins":14}
+[386.7] CHAT Rohese: Ah. Thought I heard trouble.
+[386.9] SEARCH AT {"leading":0,"of":5,"d":0.71,"within":null,"coins":14}
+[390.8] CHAT Sigurd: Poorly, I think. Or worried. And you? You look pale.
+[393.6] SEARCH AT {"leading":0,"of":5,"d":0.88,"within":null,"coins":14}
+[395.4] CHAT Rohese: Been worse. Not lately, mind.
+[396.7] SHOT 035-searched1.jpg {"x":-18138.8,"z":-19788.5,"hour":10.05,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[396.7] AFTER SEARCH {"x":-18138.8,"z":-19788.5,"hour":10.05,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[396.7] HELD here {"who":"town:start/71/2","x":-18144.36,"z":-19794.3,"yaw":2.680182177322653,"midst":{"x":-18142.58,"z":-19797.88},"name":"town:start/71/2"}
+[399.4] CHAT Alwin: Good. Cut me loose, quickly, and we'll go.
+[399.4] CHAT Sigurd: Wonder how Stigand does, over at the watchman's.
+[399.8] TRIP held leg 0 with town:start/25/0:5m town:start/37/3:4m town:start/56/0:5m
+[399.8] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18140,"z":-19791},"told":{"x":-18142,"z":-19792,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18144,"z":-19794}},{"id":"town:start/37/3","state":"idle","at":{"x":-18140,"z":-19792},"told":{"x":-18142,"z":-19794,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18144,"z":-19794}},{"id":"town:start/56/0","state":"idle","at":{"x":-18144,"z":-19789},"told":{"x":-18145,"z":-19792,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18144,"z":-19794}}]
+[399.8] TRIP held left 0.5 m
+[399.9] CHAT You: Easy. I'm here to help.
+[399.9] CHAT Alwin: You're not one of them. Help me get away from these goblins.
+[401.4] TALK free with town:start/71/2 choices ["1.Come with me. I'll get you out of here."]
+[401.5] SHOT 036-free-open.jpg {"x":-18144.2,"z":-19793.8,"hour":10.08,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[401.5] PICK 1.Come with me. I'll get you out of here.
+[401.9] CHAT You: Come with me. I'll get you out of here.
+[401.9] CHAT Alwin: Thank you. I can find my way from here.
+[401.9] CHAT Rohese: Good. Now home.
+[401.9] CHAT Sigurd: They're free! Oh, let's get away from here before more come.
+[401.9] CHAT Farrell: Ha! Snatched right from under their noses!
+[404.8] SHOT 037-free-reply.jpg {"x":-18144.2,"z":-19793.8,"hour":10.11,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[404.8] FREED town:start/71/2 true
+[424.8] SHOT 038-going-home.jpg {"x":-18144.2,"z":-19793.8,"hour":10.24,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[424.9] == PHASE to-2
+[424.9] GOING with ["town:start/25/0","town:start/37/3","town:start/56/0"] to Goblins (Brannoc taken) at {"x":-18642.76,"z":-19535.52,"label":"Goblins (Brannoc taken)"} from {"x":-18144.2,"z":-19793.8,"hour":10.24,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[445.1] SHOT 039-to-camp2.jpg {"x":-18202.3,"z":-19756.9,"hour":10.37,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[459.5] TRIP camp2 leg 0 with town:start/25/0:11m town:start/37/3:13m town:start/56/0:5m
+[459.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18240,"z":-19743},"told":{"x":-18248,"z":-19740,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18250,"z":-19739}},{"id":"town:start/37/3","state":"idle","at":{"x":-18239,"z":-19745},"told":{"x":-18249,"z":-19741,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18250,"z":-19739}},{"id":"town:start/56/0","state":"idle","at":{"x":-18245,"z":-19739},"told":{"x":-18249,"z":-19738,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18250,"z":-19739}}]
+[465.3] SHOT 040-to-camp2.jpg {"x":-18268.8,"z":-19725.2,"hour":10.51,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[485.5] SHOT 041-to-camp2.jpg {"x":-18344.4,"z":-19690.6,"hour":10.64,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[488.6] TRIP camp2 leg 1 with town:start/25/0:9m town:start/37/3:11m town:start/56/0:4m
+[488.6] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18348,"z":-19688},"told":{"x":-18354,"z":-19685,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18356,"z":-19684}},{"id":"town:start/37/3","state":"idle","at":{"x":-18348,"z":-19691},"told":{"x":-18356,"z":-19686,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18356,"z":-19684}},{"id":"town:start/56/0","state":"idle","at":{"x":-18352,"z":-19683},"told":{"x":-18355,"z":-19683,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18356,"z":-19684}}]
+[505.7] SHOT 042-to-camp2.jpg {"x":-18414.7,"z":-19646.4,"hour":10.78,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[513.1] CHAT Rohese: Hm.
+[515.1] CHAT Sigurd: Worried, if I'm honest. I always am. And you? You look pale.
+[518.5] TRIP camp2 leg 2 with town:start/25/0:4m town:start/37/3:4m town:start/56/0:3m
+[518.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18457,"z":-19631},"told":{"x":-18459,"z":-19630,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18461,"z":-19629}},{"id":"town:start/37/3","state":"idle","at":{"x":-18459,"z":-19632},"told":{"x":-18461,"z":-19631,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18461,"z":-19629}},{"id":"town:start/56/0","state":"idle","at":{"x":-18458,"z":-19628},"told":{"x":-18460,"z":-19627,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18461,"z":-19629}}]
+[519.7] CHAT Rohese: The big house has been fighting me.
+[525.9] SHOT 043-to-camp2.jpg {"x":-18484.6,"z":-19607.4,"hour":10.91,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[545.9] SHOT 044-to-camp2.jpg {"x":-18553.3,"z":-19579.5,"hour":11.05,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[549.8] TRIP camp2 leg 3 with town:start/25/0:17m town:start/37/3:5m town:start/56/0:13m
+[549.8] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18551,"z":-19580},"told":{"x":-18565,"z":-19575,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18567,"z":-19574}},{"id":"town:start/37/3","state":"idle","at":{"x":-18563,"z":-19577},"told":{"x":-18567,"z":-19576,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18567,"z":-19574}},{"id":"town:start/56/0","state":"idle","at":{"x":-18555,"z":-19577},"told":{"x":-18565,"z":-19573,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18567,"z":-19574}}]
+[566.1] SHOT 045-to-camp2.jpg {"x":-18587.5,"z":-19570.9,"hour":11.11,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[574.6] TRIP camp2 stopped: something came up
+[574.6] == PHASE fight-2
+[574.7] SHOT 046-fight2.jpg {"x":-18619.4,"z":-19552.5,"hour":11.16,"hp":72,"max":72,"xp":108.6,"lvl":2,"coins":14}
+[574.7] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"stand","health":42,"x":-18610.047055872386,"z":-19564.552996068312,"prey":"goblin:fight","at":{"x":-18607.720234981352,"z":-19565.263262622866},"told":{"x":-18610,"z":-19565,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18619,"z":-19552}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18627.050133887864,"z":-19558.35176500736,"prey":"goblin:fight","at":{"x":-18612.9025464052,"z":-19564.98532035691},"told":{"x":-18627,"z":-19558,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18619,"z":-19552}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18621.512931708916,"z":-19559.6680458574,"prey":"goblin:fight","at":{"x":-18611.526031157693,"z":-19562.834374073333},"told":{"x":-18621,"z":-19560,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18619,"z":-19552}}]
+[575.7] FIGHTLOG Your strike hit the goblin for 4.
+[576.2] FIGHTLOG The goblin hit you for 2.
+[577.2] FIGHTLOG The goblin hit you for 3.
+[577.7] FIGHTLOG Sigurd hit the goblin for 5.
+[577.7] FIGHTLOG Your strike hit the goblin for 7.
+[578.2] FIGHTLOG Farrell hit the goblin for 6.
+[578.7] FIGHTLOG The goblin struck you hard for 9.
+[579.2] FIGHTLOG The goblin hit you for 1.
+[579.2] FIGHTLOG The goblin hit you for 1.
+[579.7] FIGHTLOG Your cleave struck the goblin hard for 11.
+[579.7] FIGHTLOG The goblin falls to you (4 experience).
+[579.7] FIGHTLOG Your cleave hit the goblin for 3.
+[579.7] FIGHTLOG Your cleave hit the goblin for 4.
+[579.7] FIGHTLOG The goblin flees.
+[579.7] FIGHTLOG Sigurd hit the goblin for 4.
+[579.7] FIGHTLOG Rohese hit the goblin for 4.
+[580.7] FIGHTLOG Farrell hit the goblin for 5.
+[580.7] FIGHTLOG The goblin flees.
+[581.2] FIGHTLOG Your heavy blow missed the goblin.
+[581.7] FIGHTLOG The goblin hit you for 1.
+[582.0] SHOT 047-fight2.jpg {"x":-18620.7,"z":-19552,"hour":11.21,"hp":55,"max":72,"xp":112.6,"lvl":2,"coins":14}
+[582.0] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"stand","health":42,"x":-18621.364022809194,"z":-19552.140459614166,"prey":"goblin:fight","at":{"x":-18621.44584660457,"z":-19552.10262792726},"told":{"x":-18621,"z":-19552,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18621,"z":-19552}},{"id":"town:start/37/3","state":"brawl","act":"stand","health":42,"x":-18621.7439452466,"z":-19551.580057776166,"prey":"goblin:fight","at":{"x":-18622.109850716464,"z":-19552.267277501753},"told":{"x":-18622,"z":-19552,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18621,"z":-19552}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18622.069045716395,"z":-19552.154219212956,"prey":"goblin:fight","at":{"x":-18621.732475166806,"z":-19552.398751802615},"told":{"x":-18622,"z":-19552,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18621,"z":-19552}}]
+[583.7] FIGHTLOG Your shove hit the goblin for 2.
+[583.7] FIGHTLOG The goblin falls to you (4 experience).
+[586.3] FIGHTLOG Farrell hit the goblin for 5.
+[586.3] FIGHTLOG Sigurd missed the goblin.
+[586.8] CHAT Sigurd: We're alive! Let's not do that again soon.
+[586.8] CHAT Farrell: Ha! Did you see them run? Who's next?
+[586.8] CHAT Rohese: That's them seen to.
+[586.8] FIGHTLOG Rohese hit the goblin for 7.
+[586.8] FIGHTLOG The goblin falls to Rohese (4 experience).
+[590.7] SHOT 048-fight2.jpg {"x":-18638.7,"z":-19539.5,"hour":11.27,"hp":49,"max":72,"xp":120.6,"lvl":2,"coins":14}
+[590.7] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18632.117218066414,"z":-19541.362279759975,"prey":"goblin:fight","at":{"x":-18624.05116462284,"z":-19544.264096232197},"told":{"x":-18632,"z":-19541,"seen":true,"activity":"won_beside","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18639,"z":-19540}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18634.28573274304,"z":-19540.70647658881,"prey":"goblin:fight","at":{"x":-18622.482445178808,"z":-19545.111078684495},"told":{"x":-18634,"z":-19541,"seen":true,"activity":"won_beside","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18639,"z":-19540}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18634.93480856715,"z":-19540.35947222818,"prey":"goblin:fight","at":{"x":-18625.56524248138,"z":-19543.470322967652},"told":{"x":-18635,"z":-19540,"seen":true,"activity":"won_beside","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18639,"z":-19540}}]
+[590.8] FIGHTLOG The goblin hit you for 6.
+[590.8] FIGHTLOG Your strike hit the goblin for 4.
+[592.8] FIGHTLOG The goblin hit you for 7.
+[592.8] FIGHTLOG Your heavy blow missed the goblin.
+[594.8] FIGHTLOG The goblin hit you for 3.
+[595.3] FIGHTLOG Your shove missed the goblin.
+[595.3] FIGHTLOG You recovered 15.
+[596.6] NO BLOW 5 s on 0 attacking true d 1.4 act fight hp 29
+[596.9] FIGHTLOG The goblin missed you.
+[597.4] FIGHTLOG Your strike hit the goblin for 5.
+[597.9] SHOT 049-fight2.jpg {"x":-18638.7,"z":-19539.5,"hour":11.32,"hp":54,"max":72,"xp":120.6,"lvl":2,"coins":14}
+[597.9] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18637.689099597144,"z":-19538.514181551665,"prey":"goblin:fight","at":{"x":-18637.53227119629,"z":-19538.64683311021},"told":{"x":-18638,"z":-19539,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18639,"z":-19540}},{"id":"town:start/37/3","state":"brawl","act":"stand","health":42,"x":-18637.995137168968,"z":-19539.6396633211,"prey":"goblin:fight","at":{"x":-18638.46141653492,"z":-19539.072698524076},"told":{"x":-18638,"z":-19540,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18639,"z":-19540}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18638.15197464561,"z":-19538.997094326776,"prey":"goblin:fight","at":{"x":-18638.08678972656,"z":-19539.00563571288},"told":{"x":-18638,"z":-19539,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18639,"z":-19540}}]
+[598.9] FIGHTLOG Your cleave hit the goblin for 6.
+[598.9] FIGHTLOG Your cleave hit the goblin for 3.
+[599.9] FIGHTLOG The goblin hit you for 2.
+[600.9] FIGHTLOG Your heavy blow hit the goblin for 9.
+[600.9] FIGHTLOG The goblin flees.
+[604.6] target runs; let go
+[605.1] SHOT 050-fight2.jpg {"x":-18641.5,"z":-19542.5,"hour":11.37,"hp":52,"max":72,"xp":120.6,"lvl":2,"coins":14}
+[605.1] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18640.129200909316,"z":-19541.040959188875,"prey":"goblin:flee","at":{"x":-18640.13030239117,"z":-19540.876845955896},"told":{"x":-18640,"z":-19541,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18642,"z":-19543}},{"id":"town:start/37/3","state":"brawl","act":"stand","health":42,"x":-18641.093469652922,"z":-19542.020280258534,"prey":"goblin:flee","at":{"x":-18641.44396106612,"z":-19542.05382480199},"told":{"x":-18641,"z":-19542,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18642,"z":-19543}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18640.645104743217,"z":-19541.548602813462,"prey":"goblin:flee","at":{"x":-18640.946555775034,"z":-19541.573310919593},"told":{"x":-18641,"z":-19542,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18642,"z":-19543}}]
+[609.0] CHAT Farrell: Rain! Ha! Let it pour!
+[612.6] SHOT 051-fight2.jpg {"x":-18651.9,"z":-19536.3,"hour":11.42,"hp":54,"max":72,"xp":120.6,"lvl":2,"coins":14}
+[612.6] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18639.747206103915,"z":-19533.484085899418,"prey":"goblin:alert","at":{"x":-18637.117778937034,"z":-19536.515337474564},"told":{"x":-18640,"z":-19534,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18652,"z":-19536}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18648.35095450119,"z":-19537.82478783487,"prey":"goblin:alert","at":{"x":-18648.96231783787,"z":-19537.378383748215},"told":{"x":-18648,"z":-19538,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18652,"z":-19536}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18648.85371571093,"z":-19537.340199521546,"prey":"goblin:alert","at":{"x":-18648.572408227297,"z":-19538.043380329967},"told":{"x":-18649,"z":-19537,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18652,"z":-19536}}]
+[612.6] NO BLOW 5 s on 2 attacking true d 15.3 act alert hp 20
+[615.0] FIGHTLOG Your strike hit the goblin for 5.
+[616.1] FIGHTLOG The goblin hit you for 1.
+[616.6] FIGHTLOG Rohese hit the goblin for 9.
+[617.1] FIGHTLOG Your strike hit the goblin for 4.
+[618.1] FIGHTLOG The goblin hit you for 3.
+[618.6] FIGHTLOG Rohese missed the goblin.
+[619.1] FIGHTLOG Your cleave hit the goblin for 4.
+[619.1] FIGHTLOG The goblin flees.
+[619.1] FIGHTLOG Your cleave hit the goblin for 4.
+[619.8] SHOT 052-fight2.jpg {"x":-18656.7,"z":-19526.1,"hour":11.46,"hp":51,"max":72,"xp":120.6,"lvl":2,"coins":14}
+[619.8] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"stand","health":42,"x":-18643.000278100728,"z":-19529.63684246955,"prey":"goblin:brawl","at":{"x":-18643.26848115003,"z":-19529.81589908053},"told":{"x":-18643,"z":-19530,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18648.30939082215,"z":-19537.86580248719,"prey":"goblin:brawl","at":{"x":-18648.28383957538,"z":-19537.761654245758},"told":{"x":-18648,"z":-19538,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18648.858930419483,"z":-19537.34814358281,"prey":"goblin:brawl","at":{"x":-18648.738696359094,"z":-19537.456631430337},"told":{"x":-18649,"z":-19537,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18657,"z":-19526}}]
+[620.1] FIGHTLOG The goblin hit you for 1.
+[620.6] FIGHTLOG Rohese hit the goblin for 4.
+[620.6] FIGHTLOG The goblin flees.
+[621.1] FIGHTLOG Your heavy blow missed the goblin.
+[622.1] FIGHTLOG The goblin hit you for 1.
+[623.1] FIGHTLOG Rohese missed the goblin.
+[623.6] FIGHTLOG Your shove hit the goblin for 1.
+[625.1] FIGHTLOG Rohese hit the goblin for 9.
+[625.1] FIGHTLOG The goblin falls to Rohese (28.8 experience).
+[625.1] FIGHTLOG The goblin flees.
+[625.1] FIGHTLOG Your strike missed the goblin.
+[625.6] FIGHTLOG The goblin missed you.
+[626.9] SHOT 053-fight2.jpg {"x":-18656.7,"z":-19526.1,"hour":11.51,"hp":49,"max":72,"xp":149.4,"lvl":2,"coins":14}
+[626.9] BESIDE [{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18643.040003405247,"z":-19529.68716330742,"prey":"goblin:flee","at":{"x":-18643.41927121772,"z":-19529.65193638224},"told":{"x":-18643,"z":-19530,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18653.471162495636,"z":-19532.57322274773,"prey":"goblin:fight","at":{"x":-18652.365281518923,"z":-19536.192820467557},"told":{"x":-18653,"z":-19533,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/56/0","state":"brawl","act":"run","health":50,"x":-18654.107923790856,"z":-19531.297569662427,"prey":"goblin:fight","at":{"x":-18652.7997524775,"z":-19535.318743792668},"told":{"x":-18654,"z":-19531,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18657,"z":-19526}}]
+[627.1] FIGHTLOG Your strike missed the goblin.
+[627.6] FIGHTLOG The goblin hit you for 1.
+[628.7] FIGHTLOG Farrell hit the goblin for 7.
+[628.7] FIGHTLOG The goblin falls to Farrell (4 experience).
+[631.2] FIGHTLOG Sigurd hit the goblin for 5.
+[631.6] NO FOES LEFT near
+[631.6] ALLIES {"with":["Rohese","Sigurd","Farrell"],"beside":[{"id":"town:start/25/0","state":"brawl","act":"run","health":42,"x":-18643.088357651093,"z":-19529.72445316137,"prey":"goblin:flee","at":{"x":-18643.227302901047,"z":-19529.65406158754},"told":{"x":-18643,"z":-19530,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/37/3","state":"brawl","act":"run","health":42,"x":-18657.35184105369,"z":-19514.559939541155,"prey":"goblin:flee","at":{"x":-18655.78978851206,"z":-19520.29156782008},"told":{"x":-18657,"z":-19515,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18657,"z":-19526}},{"id":"town:start/56/0","state":"brawl","act":"stand","health":50,"x":-18656.77146697109,"z":-19514.273479548985,"prey":"goblin:flee","at":{"x":-18655.77927189769,"z":-19519.92809611571},"told":{"x":-18657,"z":-19514,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18657,"z":-19526}}],"lines":["Farrell hit the goblin for 5.","Sigurd missed the goblin.","Rohese hit the goblin for 7.","The goblin falls to Rohese (4 experience).","Rohese hit the goblin for 9.","Rohese missed the goblin.","Rohese hit the goblin for 4.","Rohese missed the goblin.","Rohese hit the goblin for 9.","The goblin falls to Rohese (28.8 experience).","Farrell hit the goblin for 7.","The goblin falls to Farrell (4 experience).","Sigurd hit the goblin for 5.","Farrell missed the goblin."]}
+[631.6] FIGHT 2 won xp 108.6 -> 153.4 coins 14 -> 14 hp 48 / 72 lvl 2
+[631.7] FIGHTLOG Farrell missed the goblin.
+[633.7] CHAT Farrell: That's how it's done! Not bad yourself.
+[633.7] CHAT Rohese: Done.
+[633.7] CHAT Sigurd: Is it over? Truly? Oh, my hands won't stop shaking.
+[633.7] FIGHTLOG Sigurd hit the goblin for 9.
+[633.7] FIGHTLOG The goblin falls to Sigurd.
+[635.7] CHAT Sigurd: Oh! You gave me a start.
+[638.7] CHAT Rohese: The big house has been fighting me. And you? Don't say fine.
+[639.6] BODIES 6
+[645.3] CHAT Sigurd: Oh, I hardly slept.
+[647.8] CHAT Rohese: Thomasin will be wondering where I've got to.
+[653.4] CHAT Sigurd: Yes. Yes, I suppose so.
+[655.9] CHAT Rohese: There's the big house. Somebody has to.
+[659.9] SEARCH AT {"leading":0,"of":7,"d":3.86,"within":null,"coins":14}
+[660.9] CHAT Sigurd: But is it safe?
+[669.4] SEARCH AT {"leading":0,"of":7,"d":0.81,"within":"the goblin","coins":14}
+[683.5] SEARCH AT {"leading":1,"of":8,"d":1.13,"within":"the goblin","coins":21}
+[700.9] SEARCH AT {"leading":1,"of":8,"d":1.14,"within":"the goblin","coins":27}
+[710.0] CHAT Brannoc: You're not one of them. Help me get away from these goblins.
+[724.1] SEARCH AT {"leading":1,"of":8,"d":13.02,"within":null,"coins":39}
+[733.4] CHAT Brannoc: Good. Cut me loose, quickly, and we'll go.
+[741.1] SEARCH AT {"leading":1,"of":8,"d":0.95,"within":"the goblin","coins":39}
+[741.5] CHAT Farrell: Bah, rain! Let it come!
+[744.1] SHOT 054-searched2.jpg {"x":-18621.3,"z":-19550.8,"hour":12.29,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[744.2] AFTER SEARCH {"x":-18621.3,"z":-19550.8,"hour":12.29,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[744.2] HELD here {"who":"brannoc","x":-18639.33,"z":-19533.47,"yaw":-2.109499090554844,"midst":{"x":-18642.76,"z":-19535.52},"name":"brannoc"}
+[759.4] SHOT 055-to-held.jpg {"x":-18624.4,"z":-19547.7,"hour":12.31,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[764.6] TRIP held leg 0 with town:start/25/0:13m town:start/37/3:14m town:start/56/0:14m
+[764.6] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18629,"z":-19542},"told":{"x":-18636,"z":-19533,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/37/3","state":"idle","at":{"x":-18630,"z":-19543},"told":{"x":-18638,"z":-19534,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/56/0","state":"idle","at":{"x":-18628,"z":-19542},"told":{"x":-18636,"z":-19532,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18638,"z":-19532}}]
+[776.0] SHOT 056-to-held.jpg {"x":-18638,"z":-19531.7,"hour":12.35,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[776.1] TRIP held leg 1 with town:start/25/0:12m town:start/37/3:14m town:start/56/0:14m
+[776.1] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18630,"z":-19541},"told":{"x":-18637,"z":-19533,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/37/3","state":"idle","at":{"x":-18630,"z":-19543},"told":{"x":-18638,"z":-19534,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/56/0","state":"idle","at":{"x":-18628,"z":-19541},"told":{"x":-18636,"z":-19532,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18638,"z":-19532}}]
+[786.5] TRIP held leg 2 with town:start/25/0:11m town:start/37/3:14m town:start/56/0:13m
+[786.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18631,"z":-19540},"told":{"x":-18637,"z":-19533,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/37/3","state":"idle","at":{"x":-18630,"z":-19543},"told":{"x":-18638,"z":-19534,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18638,"z":-19532}},{"id":"town:start/56/0","state":"idle","at":{"x":-18628,"z":-19541},"told":{"x":-18636,"z":-19532,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18638,"z":-19532}}]
+[786.5] TRIP held left 2.2 m
+[786.6] CHAT You: Easy. I'm here to help.
+[786.6] CHAT Brannoc: You're not one of them. Help me get away from these goblins.
+[788.1] TALK free with brannoc choices ["1.Come with me. I'll get you out of here."]
+[788.2] SHOT 057-free-open.jpg {"x":-18638,"z":-19531.7,"hour":12.36,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[788.2] PICK 1.Come with me. I'll get you out of here.
+[788.6] CHAT You: Come with me. I'll get you out of here.
+[788.6] CHAT Brannoc: I owe you a great deal. I'll make my own way home now.
+[788.6] CHAT Rohese: Free. That's what we came for.
+[788.6] CHAT Sigurd: Free! Quick, before they come back!
+[788.6] CHAT Farrell: Free as a bird! Told you we'd manage.
+[791.6] SHOT 058-free-reply.jpg {"x":-18638,"z":-19531.7,"hour":12.38,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[791.6] FREED brannoc true
+[797.1] CHAT Sigurd: Is everything all right?
+[799.7] CHAT Rohese: The big house has been fighting me. And you? Don't say fine.
+[806.2] CHAT Sigurd: Tired to the bone, if you must know.
+[809.7] CHAT Rohese: I owe Cedric a mug. Or he owes me. One of us.
+[811.7] SHOT 059-going-home.jpg {"x":-18638,"z":-19531.7,"hour":12.52,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[811.7] NOWHERE told of to go
+[811.7] == PHASE home
+[811.7] HOME to town:start/71/2 door {"x":-18250.629466033843,"y":6.967651458125578,"z":-19438.774662831758,"yaw":0,"posture":"stand","hidden":true,"door":71}
+[815.3] CHAT Sigurd: Yes! That's what I'm afraid of.
+[818.3] CHAT Rohese: There's family. Somebody has to.
+[841.5] TRIP home-townstart712 leg 0 with town:start/25/0:23m town:start/37/3:18m town:start/56/0:21m
+[841.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18543,"z":-19513},"told":{"x":-18524,"z":-19506,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18522,"z":-19505}},{"id":"town:start/37/3","state":"idle","at":{"x":-18539,"z":-19509},"told":{"x":-18524,"z":-19504,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18522,"z":-19505}},{"id":"town:start/56/0","state":"idle","at":{"x":-18541,"z":-19514},"told":{"x":-18522,"z":-19507,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18522,"z":-19505}}]
+[842.3] SHOT 060-to-home-townstart712.jpg {"x":-18520.8,"z":-19504.7,"hour":12.72,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[871.5] TRIP home-townstart712 leg 1 with town:start/25/0:13m town:start/37/3:30m town:start/56/0:9m
+[871.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18418,"z":-19481},"told":{"x":-18408,"z":-19477,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18406,"z":-19476}},{"id":"town:start/37/3","state":"idle","at":{"x":-18434,"z":-19485},"told":{"x":-18408,"z":-19475,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18406,"z":-19476}},{"id":"town:start/56/0","state":"idle","at":{"x":-18414,"z":-19481},"told":{"x":-18406,"z":-19478,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18406,"z":-19476}}]
+[872.4] SHOT 061-to-home-townstart712.jpg {"x":-18401.6,"z":-19475.9,"hour":12.92,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[900.8] TRIP home-townstart712 leg 2 with town:start/25/0:8m town:start/37/3:21m town:start/56/0:4m
+[900.8] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18298,"z":-19451},"told":{"x":-18292,"z":-19449,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18290,"z":-19448}},{"id":"town:start/37/3","state":"idle","at":{"x":-18311,"z":-19454},"told":{"x":-18292,"z":-19447,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18290,"z":-19448}},{"id":"town:start/56/0","state":"idle","at":{"x":-18293,"z":-19451},"told":{"x":-18290,"z":-19450,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18290,"z":-19448}}]
+[902.6] SHOT 062-to-home-townstart712.jpg {"x":-18281.9,"z":-19448.1,"hour":13.12,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[910.8] TRIP home-townstart712 leg 3 with town:start/25/0:10m town:start/37/3:30m town:start/56/0:9m
+[910.9] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18261,"z":-19443},"told":{"x":-18254,"z":-19440,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18252,"z":-19439}},{"id":"town:start/37/3","state":"idle","at":{"x":-18280,"z":-19446},"told":{"x":-18253,"z":-19438,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18252,"z":-19439}},{"id":"town:start/56/0","state":"idle","at":{"x":-18260,"z":-19444},"told":{"x":-18252,"z":-19441,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18252,"z":-19439}}]
+[910.9] TRIP home-townstart712 left 0.9 m
+[921.6] CHAT Rohese: Hm.
+[924.2] CHAT Sigurd: Tired to the bone, if you must know. And you? You look pale.
+[928.8] CHAT Rohese: The big house and me get on, mostly.
+[933.4] CHAT Sigurd: A roof always wants something.
+[936.4] CHAT Rohese: True.
+[939.0] CHAT Sigurd: Have you heard about the house?
+[941.6] CHAT Rohese: Why on earth that?
+[1028.7] CHAT Sigurd: Rain again. The roof'll leak, I know it.
+[1045.3] CHAT Sigurd: Oh, thank goodness.
+[1047.8] CHAT Rohese: Still standing. I'll call that good. And you? Don't say fine.
+[1054.4] CHAT Sigurd: Tired to the bone, if you must know.
+[1058.0] CHAT Rohese: Guests mean work. Always.
+[1062.0] CHAT Sigurd: That's what I was afraid of.
+[1064.5] CHAT Rohese: There's Thomasin. Somebody has to.
+[1069.0] CHAT Sigurd: But is it safe?
+[1071.5] CHAT Sigurd: Everything's going wrong.
+[1127.0] CHAT Rohese: Yes, mistress.
+[1160.8] CHAT Sigurd: Everything'll be soaked!
+[1171.4] CHAT Rohese: All right?
+[1174.4] CHAT Sigurd: Oh, don't ask. And you? You look pale.
+[1177.5] CHAT Rohese: Fair.
+[1180.0] CHAT Sigurd: I do worry about Stigand.
+[1182.5] CHAT Rohese: Why on earth that?
+[1186.0] CHAT Sigurd: My brother Stigand is with the watchman's family now. We see each other when the work allows.
+[1192.6] CHAT Rohese: Fair enough.
+[1226.8] CHAT Rohese: Rain. Who'd have guessed.
+[1272.3] HOME came up of their own accord: false 
+[1272.4] SHOT 063-home-townstart712.jpg {"x":-18251.2,"z":-19438.8,"hour":15.58,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1275.4] SHOT 064-home-townstart712-thanks.jpg {"x":-18251.2,"z":-19438.8,"hour":15.6,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1275.6] CHAT You: Good day.
+[1275.6] CHAT Farrell: How goes it?
+[1277.1] TALK thanks-townstart712 with town:start/56/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.You can go your own way now. Thank you.","9.Where might I find Goda?","Where might I find Hawise?","Where might I find Fabian?","0.Farewell."]
+[1277.1] SHOT 065-thanks-townstart712-open.jpg {"x":-18251.2,"z":-19438.8,"hour":15.62,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1277.1] PICK 1.How are you keeping?
+[1277.6] CHAT You: How are you keeping?
+[1277.6] CHAT Farrell: Middling. I've had my fill of the dipping vat. And you? Spit it out.
+[1280.4] SHOT 066-thanks-townstart712-reply.jpg {"x":-18251.2,"z":-19438.8,"hour":15.64,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1280.6] CHAT You: Farewell.
+[1280.6] CHAT Farrell: Off you go, and I'll to the dipping vat.
+[1281.6] THANKED town:start/71/2 coins 47 -> 47
+[1281.6] HOME to brannoc door {"x":-18420.925928381548,"y":5.739807980991175,"z":-19341.997675006663,"yaw":-1.001544832510896,"posture":"stand","inside":59}
+[1303.3] CHAT Rohese: Still alive, then.
+[1306.8] CHAT Sigurd: Tired to the bone, if you must know. And you? You look pale.
+[1311.4] CHAT Rohese: Can't complain.
+[1311.7] SHOT 067-to-home-brannoc.jpg {"x":-18332.8,"z":-19386.9,"hour":15.79,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1314.4] CHAT Sigurd: Have you heard about the house?
+[1317.4] CHAT Rohese: Why on earth that?
+[1318.0] TRIP home-brannoc leg 0 with town:start/25/0:11m town:start/37/3:14m town:start/56/0:13m
+[1318.0] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18345,"z":-19384},"told":{"x":-18353,"z":-19382,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18356,"z":-19382}},{"id":"town:start/37/3","state":"idle","at":{"x":-18343,"z":-19387},"told":{"x":-18355,"z":-19384,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18356,"z":-19382}},{"id":"town:start/56/0","state":"idle","at":{"x":-18342,"z":-19384},"told":{"x":-18354,"z":-19381,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18356,"z":-19382}}]
+[1329.0] CHAT Sigurd: A house runs on someone minding it. That's me.
+[1333.1] CHAT Rohese: Can't argue with that. Not today.
+[1337.6] CHAT Sigurd: Oh no, the rain!
+[1341.8] SHOT 068-to-home-brannoc.jpg {"x":-18394.4,"z":-19359.5,"hour":15.94,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1349.5] TRIP home-brannoc leg 1 with town:start/25/0:4m town:start/37/3:4m town:start/56/0:3m
+[1349.5] ALONGBODY [{"id":"town:start/25/0","state":"idle","at":{"x":-18417,"z":-19346},"told":{"x":-18419,"z":-19345,"seen":true,"activity":"follow","place":"spot:well:town:start|0|2","drawn":true},"hero":{"x":-18419,"z":-19343}},{"id":"town:start/37/3","state":"idle","at":{"x":-18415,"z":-19342},"told":{"x":-18418,"z":-19341,"seen":true,"activity":"follow","place":"at:-18321.27,-19196.73","drawn":true},"hero":{"x":-18419,"z":-19343}},{"id":"town:start/56/0","state":"idle","at":{"x":-18418,"z":-19346},"told":{"x":-18421,"z":-19344,"seen":true,"activity":"follow","place":"at:-18318.60,-19210.24","drawn":true},"hero":{"x":-18419,"z":-19343}}]
+[1349.5] TRIP home-brannoc left 1.8 m
+[1349.5] HOME brannoc is here 6.5 m
+[1369.6] HOME brannoc is here 3.4 m
+[1379.9] CHAT Howell: Oh no, oh no. Inside!
+[1389.8] HOME brannoc is here 6.1 m
+[1409.8] HOME brannoc is here 6.1 m
+[1429.9] HOME brannoc is here 6.1 m
+[1430.8] CHAT Rhiannon: A traveller.
+[1436.8] CHAT Tace: Rain. The fields will be glad of it.
+[1437.3] CHAT Sigurd: Hello there.
+[1439.3] CHAT Rohese: Can't complain. Well, I could. And you? Don't say fine.
+[1445.9] CHAT Sigurd: Poorly, I think. Or worried.
+[1448.4] CHAT Rohese: Saints and the morning star!
+[1450.1] HOME brannoc is here 6.1 m
+[1452.9] CHAT Sigurd: Exactly, exactly.
+[1455.0] CHAT Rohese: There's Cedric. Somebody has to.
+[1459.0] CHAT Faramund: Thank the gods that's over.
+[1459.5] CHAT Sigurd: But is it safe?
+[1465.0] CHAT Rhiannon: Weary. The house takes more out of me every year. And you?
+[1470.2] HOME brannoc is here 6.1 m
+[1471.6] CHAT Rhiannon: There. It's passed.
+[1471.6] CHAT Faramund: There you are. Keeping well?
+[1481.7] CHAT Faramund: The flock has been kind to me lately.
+[1490.3] CHAT Faramund: You're right there.
+[1490.3] HOME brannoc is here 6.1 m
+[1496.8] CHAT Faramund: What keeps you at it?
+[1497.3] CHAT Brice: I've no laugh left. Brannoc's taken. Please, help me.
+[1510.4] HOME brannoc is here 6.1 m
+[1514.0] CHAT Thomasin: There you are. Is everything all right?
+[1523.5] CHAT Farrell: A drop of rain never hurt me.
+[1530.6] HOME brannoc is here 6.1 m
+[1537.1] CHAT Reinald: Busy, which is how I like it. And you? Keeping well?
+[1542.2] CHAT Reinald: Have I told you about Helewise?
+[1545.8] CHAT Reinald: Don't get me started on Helewise.
+[1550.7] HOME brannoc is here 6.1 m
+[1551.8] CHAT Reinald: There's a face I'm glad of.
+[1560.8] CHAT Dowsabel: The house and me get on, mostly. How do you fare?
+[1561.9] CHAT Owain: Ha! It's over! It's over!
+[1562.4] CHAT Sigurd: Rain again. The roof'll leak, I know it.
+[1569.5] CHAT Dowsabel: I've been minding the house, as ever.
+[1570.9] HOME brannoc is here 6.1 m
+[1576.1] CHAT Dowsabel: A house runs on someone minding it. That's me.
+[1580.5] CHAT Theobald: Good to see you.
+[1583.1] CHAT Dowsabel: Well, thank you. Quietly well. And you?
+[1587.1] CHAT Theobald: Not bad. The flock pays its way.
+[1590.6] CHAT Dowsabel: You can't have too much salt.
+[1591.0] HOME brannoc is here 6.1 m
+[1594.2] CHAT Theobald: I'd not argue with that.
+[1594.7] CHAT Rohese: Ah. Thought I heard trouble.
+[1598.7] CHAT Sigurd: Oh, I hardly slept. And you? You look pale.
+[1602.8] CHAT Rohese: The big house and me get on, mostly.
+[1607.3] CHAT Sigurd: I do worry about the market.
+[1610.3] CHAT Rohese: Why on earth that?
+[1611.1] HOME brannoc is here 6.1 m
+[1612.4] CHAT Brice: Splash! Ha!
+[1613.8] CHAT Sigurd: Everyone passes through. You hear all sorts.
+[1617.4] CHAT Rohese: Aye.
+[1631.0] CHAT Farrell: I should look in on Walter at the tailor's.
+[1631.3] HOME brannoc is here 6.1 m
+[1651.1] CHAT Rohese: Hm. Rain.
+[1651.4] HOME brannoc is here 6.1 m
+[1654.6] CHAT Wenonah: There. Over. As I said.
+[1655.7] CHAT Madlen: Ah. All well with you?
+[1658.7] CHAT Madlen: Could be better. The house never ends.
+[1666.8] CHAT Madlen: Wisely said.
+[1671.7] HOME brannoc is here 6.1 m
+[1672.4] CHAT Madlen: There. It's passed.
+[1672.4] CHAT Madlen: Well met.
+[1674.9] CHAT Oswin: The big house has been kind to me lately. How about yourself?
+[1685.0] CHAT Oswin: Rohese will be wondering where I've got to.
+[1689.0] CHAT Gerald: Thank the gods that's over.
+[1691.6] CHAT Oswin: I've been thinking about the weather again.
+[1692.0] HOME brannoc is here 6.1 m
+[1694.6] CHAT Farrell: Bah, rain! Let it come!
+[1698.6] CHAT Meriel: The nets has been fighting me. And you?
+[1702.7] CHAT Meriel: Good day.
+[1704.7] CHAT Wynne: Well, and glad of honest work. How do you fare?
+[1709.3] CHAT Meriel: The nets and me get on, mostly.
+[1712.3] HOME came up of their own accord: false 
+[1712.4] SHOT 069-home-brannoc.jpg {"x":-18419.8,"z":-19342.9,"hour":18.41,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1712.8] CHAT Wynne: There's always the market.
+[1715.7] SHOT 070-home-brannoc-thanks.jpg {"x":-18419.8,"z":-19342.9,"hour":18.43,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1716.4] CHAT Meriel: What keeps you at it?
+[1719.4] CHAT Wynne: Everyone passes through. You hear all sorts.
+[1720.4] CHAT Meriel: Content enough. How do you fare?
+[1721.0] CHAT You: Good day.
+[1721.0] CHAT Rohese: Hm.
+[1722.4] TALK thanks-brannoc with town:start/25/0 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.You can go your own way now. Thank you.","9.Where might I find Beatrix?","Where might I find Oswin?","Where might I find Ragnild?","0.Farewell."]
+[1722.6] SHOT 071-thanks-brannoc-open.jpg {"x":-18422.4,"z":-19347.1,"hour":18.48,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1722.6] PICK 1.How are you keeping?
+[1722.9] CHAT You: How are you keeping?
+[1722.9] CHAT Rohese: The big house and me get on, mostly. And you? Don't say fine.
+[1726.0] SHOT 072-thanks-brannoc-reply.jpg {"x":-18422.4,"z":-19347.1,"hour":18.5,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}
+[1726.5] CHAT You: Farewell.
+[1726.5] CHAT Rohese: Off you go, and I'll to the big house.
+[1727.3] THANKED brannoc coins 47 -> 47
+[1727.3] == PHASE end
+[1727.3] END {"x":-18422.4,"z":-19347.1,"hour":18.51,"hp":72,"max":72,"xp":157.4,"lvl":2,"coins":47}

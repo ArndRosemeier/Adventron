@@ -1,0 +1,279 @@
+[0.4] == PHASE title
+[23.3] == PHASE playing
+[26.3] SHOT 001-first-look.jpg {"x":-32711.7,"z":36764,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[26.4] WORLD {"held":[]}
+[36.4] SHOT 002-standing.jpg {"x":-32711.7,"z":36764,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[46.5] SHOT 003-standing.jpg {"x":-32711.7,"z":36764,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[46.5] == PHASE asking
+[48.3] CHAT You: Good day.
+[48.3] CHAT Osborn: Looking for someone? I'll fetch them.
+[49.8] TALK ask1 with town:start/23/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Everard?","9.Where might I find Jennet?","Where might I find Sabine?","0.Farewell."]
+[49.8] SHOT 004-ask1-open.jpg {"x":-32706.7,"z":36769.7,"hour":7.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[49.8] PICK 3.Any trouble about? Foes, beasts?
+[50.3] CHAT You: Any trouble about? Foes, beasts?
+[50.3] CHAT Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[53.1] SHOT 005-ask1-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[53.1] PICK 4.Has anyone been taken?
+[53.3] CHAT You: Has anyone been taken?
+[53.3] CHAT Osborn: That I couldn't tell you.
+[56.4] SHOT 006-ask1-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.85,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[56.4] PICK 3.Is anyone looking for help?
+[56.9] CHAT You: Is anyone looking for help?
+[56.9] CHAT Osborn: I've not heard, I'm afraid.
+[59.7] SHOT 007-ask1-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.88,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[59.7] NO CHOICE like /along/i
+[60.0] CHAT You: Farewell.
+[60.0] CHAT Osborn: Go careful.
+[60.0] CHAT Osborn: Ah. All well?
+[61.0] CHAT You: Good day.
+[61.0] CHAT Osborn: Well met.
+[62.5] TALK ask2 with town:start/23/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Everard?","9.Where might I find Jennet?","Where might I find Sabine?","0.Farewell."]
+[62.5] SHOT 008-ask2-open.jpg {"x":-32706.7,"z":36769.7,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[62.6] PICK 3.Any trouble about? Foes, beasts?
+[63.0] CHAT You: Any trouble about? Foes, beasts?
+[63.0] CHAT Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[65.8] SHOT 009-ask2-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[65.8] PICK 4.Has anyone been taken?
+[66.1] CHAT You: Has anyone been taken?
+[66.1] CHAT Osborn: That I couldn't tell you.
+[69.1] SHOT 010-ask2-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.1] PICK 3.Is anyone looking for help?
+[69.1] CHAT You: Is anyone looking for help?
+[69.1] CHAT Osborn: I've not heard, I'm afraid.
+[72.4] SHOT 011-ask2-reply.jpg {"x":-32706.7,"z":36769.7,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[72.4] NO CHOICE like /along/i
+[72.7] CHAT You: Farewell.
+[72.7] CHAT Osborn: Good roads to you.
+[73.8] CHAT Everard: Tamsin. How goes it?
+[73.8] CHAT You: Good day.
+[73.8] CHAT Gilbert: Well met. Passing through?
+[75.3] TALK ask3 with town:start/7/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Lucetta?","9.Where might I find Rufus?","Where might I find Oswald?","0.Farewell."]
+[75.3] SHOT 012-ask3-open.jpg {"x":-32706.7,"z":36769.7,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[75.3] PICK 3.Any trouble about? Foes, beasts?
+[75.8] CHAT You: Any trouble about? Foes, beasts?
+[75.8] CHAT Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[78.7] SHOT 013-ask3-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[78.8] PICK 4.Has anyone been taken?
+[79.1] CHAT You: Has anyone been taken?
+[79.1] CHAT Gilbert: That I couldn't tell you.
+[82.1] SHOT 014-ask3-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[82.1] PICK 3.Is anyone looking for help?
+[82.4] CHAT You: Is anyone looking for help?
+[82.4] CHAT Gilbert: I've not heard, I'm afraid.
+[85.4] SHOT 015-ask3-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[85.4] NO CHOICE like /along/i
+[85.9] CHAT You: Farewell.
+[85.9] CHAT Gilbert: If you see Maud, say I asked after her.
+[85.9] CHAT Tilda: Lost, are you? Ask anyone, we don't bite.
+[85.9] CHAT Gilbert: Hello there.
+[87.0] CHAT You: Good day.
+[87.0] CHAT Gilbert: Good to see you.
+[88.3] TALK ask4 with town:start/7/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Lucetta?","9.Where might I find Rufus?","Where might I find Oswald?","0.Farewell."]
+[88.4] SHOT 016-ask4-open.jpg {"x":-32706.7,"z":36769.7,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[88.4] PICK 3.Any trouble about? Foes, beasts?
+[88.5] CHAT You: Any trouble about? Foes, beasts?
+[88.5] CHAT Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[91.6] SHOT 017-ask4-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[91.6] PICK 4.Has anyone been taken?
+[92.0] CHAT You: Has anyone been taken?
+[92.0] CHAT Gilbert: That I couldn't tell you.
+[94.9] SHOT 018-ask4-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[94.9] PICK 3.Is anyone looking for help?
+[95.1] CHAT You: Is anyone looking for help?
+[95.1] CHAT Gilbert: I've not heard, I'm afraid.
+[98.2] SHOT 019-ask4-reply.jpg {"x":-32706.7,"z":36769.7,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[98.2] NO CHOICE like /along/i
+[98.7] CHAT You: Farewell.
+[98.7] CHAT Gilbert: Off you go, and I'll to the house.
+[98.7] CHAT Wenna: There you are.
+[100.7] CHAT Tamsin: Busy, love. Busy is good. And you, love? Eating?
+[104.3] CHAT Wenna: Grand, thank you!
+[105.3] CHAT You: Good day.
+[105.3] CHAT Tilda: Oh, hello. Your cloak is a lovely colour.
+[106.4] TALK ask5 with tilda choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Linnet?","9.Where might I find Edwin?","Where might I find Fenn?","0.Farewell."]
+[106.4] SHOT 020-ask5-open.jpg {"x":-32723.3,"z":36761.2,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[106.5] PICK 3.Any trouble about? Foes, beasts?
+[106.8] CHAT You: Any trouble about? Foes, beasts?
+[106.8] CHAT Tilda: There are bandits out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[109.7] SHOT 021-ask5-reply.jpg {"x":-32723.3,"z":36761.2,"hour":8.21,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.7] PICK 4.Has anyone been taken?
+[109.8] CHAT You: Has anyone been taken?
+[109.8] CHAT Tilda: I wouldn't know.
+[113.0] SHOT 022-ask5-reply.jpg {"x":-32723.3,"z":36761.2,"hour":8.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[113.0] PICK 3.Is anyone looking for help?
+[113.4] CHAT You: Is anyone looking for help?
+[113.4] CHAT Tilda: That I don't know, I'm sorry.
+[116.2] SHOT 023-ask5-reply.jpg {"x":-32723.3,"z":36761.2,"hour":8.25,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[116.3] NO CHOICE like /along/i
+[116.5] CHAT You: Farewell.
+[116.5] CHAT Tilda: Bye now.
+[116.5] CHAT Tilda: Hello.
+[116.5] CHAT Osborn: Ah, Tamsin. All well with you?
+[118.8] SHOT 024-journal.jpg {"x":-32723.3,"z":36761.2,"hour":8.27,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[120.0] CHAT Tamsin: Full house last night. Can't complain. How about yourself?
+[120.9] SHOT 025-map.jpg {"x":-32723.3,"z":36761.2,"hour":8.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[121.5] JOURNAL {"places":[{"x":-32231.3,"z":36874.28,"label":"Bandits"}],"heard":["Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.","Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.","Tilda: There are bandits out in the fields east of town. Only a few of them, mind. Someone like you could send them packing."]}
+[121.5] == PHASE to-0
+[121.5] GOING with [] to Bandits at {"x":-32231.3,"z":36874.28,"label":"Bandits"} from {"x":-32723.3,"z":36761.2,"hour":8.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[121.5] CHAT Gilbert: A fresh morning. Good.
+[124.6] CHAT Osborn: The house and me get on, mostly.
+[128.1] CHAT Tamsin: The cider's turning. Corwin swears it isn't.
+[131.6] CHAT Osborn: I'd not argue with that.
+[133.4] TRIP leg blocked; routing again
+[135.2] CHAT Tamsin: I've been thinking about news again.
+[135.2] CHAT Tamsin: There's a face I'm glad of.
+[135.7] CHAT Howell: Tamsin, there you are. Is everything all right?
+[136.2] CHAT Howell: Is everything all right?
+[147.6] TRIP leg blocked; routing again
+[147.9] SHOT 026-to-camp0.jpg {"x":-32684.6,"z":36751.7,"hour":8.46,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[159.0] CHAT Guinevere: Good day, Seward.
+[161.6] CHAT Seward: Can't complain. The block goes as it should. And you?
+[163.6] CHAT Wat: Tobin! Oi!
+[165.7] CHAT Tobin: Square and true. How do you fare?
+[168.2] SHOT 027-to-camp0.jpg {"x":-32609.8,"z":36767.5,"hour":8.6,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[178.0] TRIP leg blocked; routing again
+[190.5] SHOT 028-to-camp0.jpg {"x":-32562.6,"z":36772.5,"hour":8.74,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[206.3] CHAT Emmeline: Keep to the edges, the crop's in.
+[210.8] SHOT 029-to-camp0.jpg {"x":-32511.6,"z":36793.4,"hour":8.88,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[231.0] SHOT 030-to-camp0.jpg {"x":-32433.6,"z":36812,"hour":9.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[251.2] SHOT 031-to-camp0.jpg {"x":-32358.9,"z":36835.1,"hour":9.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[271.0] TRIP leg blocked; routing again
+[279.8] SHOT 032-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[288.1] TRIP leg blocked; routing again
+[304.8] TRIP leg blocked; routing again
+[304.8] TRIP camp0 stuck at -32324 36836 - stepping off
+[320.2] SHOT 033-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.43,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[328.4] TRIP leg blocked; routing again
+[328.4] TRIP camp0 stuck at -32324 36836 - stepping off
+[343.8] SHOT 034-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.53,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[352.0] TRIP leg blocked; routing again
+[352.1] TRIP camp0 stuck at -32324 36836 - stepping off
+[367.2] SHOT 035-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.63,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[375.4] TRIP leg blocked; routing again
+[375.4] TRIP camp0 stuck at -32324 36836 - stepping off
+[390.3] SHOT 036-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[398.5] TRIP leg blocked; routing again
+[398.5] TRIP camp0 stuck at -32324 36836 - stepping off
+[413.7] SHOT 037-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[422.0] TRIP leg blocked; routing again
+[422.0] TRIP camp0 left 100.1 m
+[438.7] TRIP leg blocked; routing again
+[447.3] SHOT 038-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":9.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[455.4] TRIP leg blocked; routing again
+[455.4] TRIP camp0 stuck at -32324 36836 - stepping off
+[470.8] SHOT 039-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[479.1] TRIP leg blocked; routing again
+[479.1] TRIP camp0 stuck at -32324 36836 - stepping off
+[494.2] SHOT 040-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[502.5] TRIP leg blocked; routing again
+[502.5] TRIP camp0 stuck at -32324 36836 - stepping off
+[517.4] SHOT 041-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.24,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[525.6] TRIP leg blocked; routing again
+[525.6] TRIP camp0 stuck at -32324 36836 - stepping off
+[540.7] SHOT 042-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.34,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[548.9] TRIP leg blocked; routing again
+[548.9] TRIP camp0 stuck at -32324 36836 - stepping off
+[563.8] SHOT 043-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.44,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[572.0] TRIP leg blocked; routing again
+[572.0] TRIP camp0 stuck at -32324 36836 - stepping off
+[587.1] SHOT 044-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.53,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[595.5] TRIP leg blocked; routing again
+[595.5] TRIP camp0 stuck at -32324 36836 - stepping off
+[610.7] SHOT 045-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.64,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[618.9] TRIP leg blocked; routing again
+[618.9] TRIP camp0 stuck at -32324 36836 - stepping off
+[633.9] SHOT 046-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[642.0] TRIP leg blocked; routing again
+[642.0] TRIP camp0 stuck at -32324 36836 - stepping off
+[656.5] SHOT 047-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[664.6] TRIP leg blocked; routing again
+[664.7] TRIP camp0 stuck at -32324 36836 - stepping off
+[679.9] SHOT 048-to-camp0.jpg {"x":-32323.8,"z":36836,"hour":10.93,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[688.1] TRIP leg blocked; routing again
+[688.1] TRIP camp0 stuck at -32324 36836 - stepping off
+[703.0] SHOT 049-to-camp0.jpg {"x":-32324,"z":36835.6,"hour":11.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[711.0] TRIP leg blocked; routing again
+[711.0] TRIP camp0 stuck at -32324 36836 - stepping off
+[725.8] TRIP camp0 left 100.4 m
+[725.8] NOT THERE: Bandits 100 m short
+[725.8] == PHASE to-1
+[725.8] GOING with [] to Bandits at {"x":-32231.3,"z":36874.28,"label":"Bandits"} from {"x":-32324,"z":36835.6,"hour":11.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[742.3] TRIP leg blocked; routing again
+[750.9] SHOT 050-to-camp1.jpg {"x":-32324,"z":36835.6,"hour":11.18,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[758.9] TRIP leg blocked; routing again
+[759.0] TRIP camp1 stuck at -32324 36836 - stepping off
+[774.3] SHOT 051-to-camp1.jpg {"x":-32324,"z":36835.6,"hour":11.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[782.6] TRIP leg blocked; routing again
+[782.6] TRIP camp1 stuck at -32324 36836 - stepping off
+[797.2] SHOT 052-to-camp1.jpg {"x":-32324,"z":36835.6,"hour":11.38,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[805.3] TRIP leg blocked; routing again
+[805.3] TRIP camp1 stuck at -32324 36836 - stepping off
+[820.0] SHOT 053-to-camp1.jpg {"x":-32324,"z":36835.6,"hour":11.47,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[828.3] TRIP leg blocked; routing again
+[828.3] TRIP camp1 stuck at -32324 36836 - stepping off
+[843.2] SHOT 054-to-camp1.jpg {"x":-32324,"z":36835.6,"hour":11.57,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[851.3] TRIP leg blocked; routing again
+[851.3] TRIP camp1 stuck at -32324 36835 - stepping off
+[866.8] SHOT 055-to-camp1.jpg {"x":-32321,"z":36831.4,"hour":11.67,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[879.0] TRIP leg blocked; routing again
+[887.5] SHOT 056-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":11.75,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[895.6] TRIP leg blocked; routing again
+[912.3] TRIP leg blocked; routing again
+[912.3] TRIP camp1 stuck at -32320 36836 - stepping off
+[927.3] SHOT 057-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":11.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[935.7] TRIP leg blocked; routing again
+[935.7] TRIP camp1 stuck at -32320 36836 - stepping off
+[950.3] SHOT 058-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[958.4] TRIP leg blocked; routing again
+[958.4] TRIP camp1 stuck at -32320 36836 - stepping off
+[973.5] SHOT 059-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[981.6] TRIP leg blocked; routing again
+[981.6] TRIP camp1 stuck at -32320 36836 - stepping off
+[996.3] SHOT 060-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1004.4] TRIP leg blocked; routing again
+[1004.4] TRIP camp1 stuck at -32320 36836 - stepping off
+[1019.5] SHOT 061-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.3,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1027.8] TRIP leg blocked; routing again
+[1027.8] TRIP camp1 left 97.0 m
+[1044.3] TRIP leg blocked; routing again
+[1053.1] SHOT 062-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.41,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1061.2] TRIP leg blocked; routing again
+[1061.2] TRIP camp1 stuck at -32320 36836 - stepping off
+[1076.4] SHOT 063-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.51,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1084.6] TRIP leg blocked; routing again
+[1084.6] TRIP camp1 stuck at -32320 36836 - stepping off
+[1099.5] SHOT 064-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.61,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1107.6] TRIP leg blocked; routing again
+[1107.7] TRIP camp1 stuck at -32320 36836 - stepping off
+[1122.3] SHOT 065-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.7,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1130.4] TRIP leg blocked; routing again
+[1130.4] TRIP camp1 stuck at -32320 36836 - stepping off
+[1147.1] SHOT 066-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1155.3] TRIP leg blocked; routing again
+[1155.3] TRIP camp1 stuck at -32320 36836 - stepping off
+[1172.2] SHOT 067-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.9,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1180.6] TRIP leg blocked; routing again
+[1180.6] TRIP camp1 stuck at -32320 36836 - stepping off
+[1197.8] SHOT 068-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":12.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1206.1] TRIP leg blocked; routing again
+[1206.1] TRIP camp1 stuck at -32320 36836 - stepping off
+[1221.9] SHOT 069-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":13.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1230.1] TRIP leg blocked; routing again
+[1230.1] TRIP camp1 stuck at -32320 36836 - stepping off
+[1245.1] SHOT 070-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":13.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1253.2] TRIP leg blocked; routing again
+[1253.2] TRIP camp1 stuck at -32320 36836 - stepping off
+[1268.1] SHOT 071-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":13.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1276.3] TRIP leg blocked; routing again
+[1276.3] TRIP camp1 stuck at -32320 36836 - stepping off
+[1291.3] SHOT 072-to-camp1.jpg {"x":-32320.3,"z":36835.7,"hour":13.39,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1299.4] TRIP leg blocked; routing again
+[1299.4] TRIP camp1 stuck at -32320 36836 - stepping off
+[1314.5] SHOT 073-to-camp1.jpg {"x":-32320.2,"z":36835.8,"hour":13.48,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[1322.6] TRIP leg blocked; routing again
+[1322.6] TRIP camp1 stuck at -32320 36836 - stepping off
+[1337.2] TRIP camp1 left 96.9 m
+[1337.2] NOT THERE: Bandits 97 m short
+[1337.2] NOWHERE told of to go
+[1337.2] == PHASE end
+[1337.2] END {"x":-32320.2,"z":36835.8,"hour":13.58,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}

@@ -1,0 +1,225 @@
+[0.5] == PHASE title
+[24.1] == PHASE playing
+[26.9] SHOT 001-first-look.jpg {"x":-32711.7,"z":36764,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[26.9] WORLD {"held":[]}
+[37.0] SHOT 002-standing.jpg {"x":-32711.7,"z":36764,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[47.0] SHOT 003-standing.jpg {"x":-32711.7,"z":36764,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[47.0] == PHASE asking
+[49.0] CHAT You: Good day.
+[49.0] CHAT Osborn: Looking for someone? I'll fetch them.
+[50.2] TALK ask1 with town:start/23/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Everard?","9.Where might I find Jennet?","Where might I find Sabine?","0.Farewell."]
+[50.2] SHOT 004-ask1-open.jpg {"x":-32707.3,"z":36769.2,"hour":7.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[50.2] PICK 3.Any trouble about? Foes, beasts?
+[50.5] CHAT You: Any trouble about? Foes, beasts?
+[50.5] CHAT Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[53.5] SHOT 005-ask1-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.83,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[53.5] PICK 4.Has anyone been taken?
+[54.0] CHAT You: Has anyone been taken?
+[54.0] CHAT Osborn: I've not heard, I'm afraid.
+[56.8] SHOT 006-ask1-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.86,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[56.8] PICK 3.Is anyone looking for help?
+[57.0] CHAT You: Is anyone looking for help?
+[57.0] CHAT Osborn: That I couldn't tell you.
+[60.0] SHOT 007-ask1-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.88,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[60.0] NO CHOICE like /along/i
+[60.5] CHAT You: Farewell.
+[60.5] CHAT Osborn: Go careful.
+[60.5] CHAT Osborn: Ah. All well?
+[61.5] CHAT You: Good day.
+[61.5] CHAT Osborn: Good to see you.
+[63.0] TALK ask2 with town:start/23/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Everard?","9.Where might I find Jennet?","Where might I find Sabine?","0.Farewell."]
+[63.0] SHOT 008-ask2-open.jpg {"x":-32707.3,"z":36769.2,"hour":7.9,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[63.0] PICK 3.Any trouble about? Foes, beasts?
+[63.0] CHAT You: Any trouble about? Foes, beasts?
+[63.0] CHAT Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[66.3] SHOT 009-ask2-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[66.3] PICK 4.Has anyone been taken?
+[66.6] CHAT You: Has anyone been taken?
+[66.6] CHAT Osborn: I've not heard, I'm afraid.
+[69.5] SHOT 010-ask2-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.5] PICK 3.Is anyone looking for help?
+[69.6] CHAT You: Is anyone looking for help?
+[69.6] CHAT Osborn: That I couldn't tell you.
+[72.8] SHOT 011-ask2-reply.jpg {"x":-32707.3,"z":36769.2,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[72.8] NO CHOICE like /along/i
+[73.1] CHAT You: Farewell.
+[73.1] CHAT Osborn: Good roads to you.
+[73.6] CHAT Everard: Tamsin. How goes it?
+[74.1] CHAT You: Good day.
+[74.1] CHAT Gilbert: Well met. Passing through?
+[75.7] TALK ask3 with town:start/7/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Lucetta?","9.Where might I find Rufus?","Where might I find Oswald?","0.Farewell."]
+[75.7] SHOT 012-ask3-open.jpg {"x":-32707.3,"z":36769.2,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[75.7] PICK 3.Any trouble about? Foes, beasts?
+[76.1] CHAT You: Any trouble about? Foes, beasts?
+[76.1] CHAT Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[79.0] SHOT 013-ask3-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[79.0] PICK 4.Has anyone been taken?
+[79.2] CHAT You: Has anyone been taken?
+[79.2] CHAT Gilbert: I've not heard, I'm afraid.
+[82.3] SHOT 014-ask3-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[82.3] PICK 3.Is anyone looking for help?
+[82.7] CHAT You: Is anyone looking for help?
+[82.7] CHAT Gilbert: That I couldn't tell you.
+[85.6] SHOT 015-ask3-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[85.6] NO CHOICE like /along/i
+[85.7] CHAT You: Farewell.
+[85.7] CHAT Gilbert: Off you go, and I'll to the house.
+[85.7] CHAT Wenna: New face! Where have you come from?
+[85.7] CHAT Tilda: Lost, are you? Ask anyone, we don't bite.
+[85.7] CHAT Gilbert: Hello there.
+[85.7] CHAT Wenna: Morning!
+[87.2] CHAT You: Good day.
+[87.2] CHAT Gilbert: Good day.
+[88.5] TALK ask4 with town:start/7/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Lucetta?","9.Where might I find Rufus?","Where might I find Oswald?","0.Farewell."]
+[88.5] SHOT 016-ask4-open.jpg {"x":-32707.3,"z":36769.2,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[88.5] PICK 3.Any trouble about? Foes, beasts?
+[88.7] CHAT You: Any trouble about? Foes, beasts?
+[88.7] CHAT Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.
+[91.8] SHOT 017-ask4-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[91.8] PICK 4.Has anyone been taken?
+[92.2] CHAT You: Has anyone been taken?
+[92.2] CHAT Gilbert: I've not heard, I'm afraid.
+[95.1] SHOT 018-ask4-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[95.1] PICK 3.Is anyone looking for help?
+[95.2] CHAT You: Is anyone looking for help?
+[95.2] CHAT Gilbert: That I couldn't tell you.
+[98.4] SHOT 019-ask4-reply.jpg {"x":-32707.3,"z":36769.2,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[98.4] NO CHOICE like /along/i
+[98.7] CHAT You: Farewell.
+[98.7] CHAT Gilbert: If you see Maud, say I asked after her.
+[98.7] CHAT Tamsin: There's a face I'm glad of.
+[100.2] CHAT Wenna: Lovely morning!
+[101.3] CHAT Howell: Well, and glad of honest work. And you? You look pale.
+[104.3] CHAT You: Good day.
+[104.3] CHAT Wenna: Oh, hello! You're not from here, are you?
+[105.8] TALK ask5 with wenna choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Brannoc?","0.Farewell."]
+[105.9] SHOT 020-ask5-open.jpg {"x":-32721.4,"z":36762.5,"hour":8.18,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[105.9] PICK 3.Any trouble about? Foes, beasts?
+[106.3] CHAT You: Any trouble about? Foes, beasts?
+[106.3] CHAT Wenna: There are bandits out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!
+[109.1] SHOT 021-ask5-reply.jpg {"x":-32721.4,"z":36762.5,"hour":8.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.1] PICK 4.Has anyone been taken?
+[109.3] CHAT You: Has anyone been taken?
+[109.3] CHAT Wenna: Haven't heard a thing about it.
+[112.4] SHOT 022-ask5-reply.jpg {"x":-32721.4,"z":36762.5,"hour":8.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[112.4] PICK 3.Is anyone looking for help?
+[112.8] CHAT You: Is anyone looking for help?
+[112.8] CHAT Wenna: No idea! Ask at the inn, they hear everything.
+[115.7] SHOT 023-ask5-reply.jpg {"x":-32721.4,"z":36762.5,"hour":8.25,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[115.7] NO CHOICE like /along/i
+[115.8] CHAT You: Farewell.
+[115.8] CHAT Wenna: Mind how you go!
+[115.8] CHAT Wenna: There you are.
+[115.8] CHAT Osborn: Ah, Tamsin. All well with you?
+[118.2] SHOT 024-journal.jpg {"x":-32721.4,"z":36762.5,"hour":8.26,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[119.3] CHAT Tamsin: Busy, love. Busy is good. And you, love? Eating?
+[120.4] SHOT 025-map.jpg {"x":-32721.4,"z":36762.5,"hour":8.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[120.9] JOURNAL {"places":[{"x":-32231.3,"z":36874.28,"label":"Bandits"}],"heard":["Osborn: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.","Gilbert: There are bandits out in the fields east of town. There are few of them. You could see them off, I'd judge.","Wenna: There are bandits out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"]}
+[120.9] == PHASE to-0
+[120.9] GOING with [] to Bandits at {"x":-32231.3,"z":36874.28,"label":"Bandits"} from {"x":-32721.4,"z":36762.5,"hour":8.28,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[132.5] CHAT Howell: There you are. Is everything all right?
+[136.0] CHAT Everard: The house has been kind to me lately. And you? Don't say fine.
+[139.0] CHAT Piers: Hello there!
+[141.1] SHOT 026-to-camp0.jpg {"x":-32694.7,"z":36761.8,"hour":8.37,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[160.2] CHAT Seward: Guinevere! Good to see you.
+[161.3] SHOT 027-to-camp0.jpg {"x":-32659.5,"z":36772.2,"hour":8.5,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[164.0] CHAT Guinevere: Busy, which is how I like it. And you?
+[164.0] CHAT Dunstan: Hm. New face.
+[167.8] CHAT Seward: Can't complain. The block goes as it should.
+[172.3] CHAT Guinevere: Whatever the price, they blame the butcher.
+[176.4] CHAT Seward: I'd not argue with that.
+[179.4] CHAT Guinevere: There's always Jennet.
+[181.6] SHOT 028-to-camp0.jpg {"x":-32625.6,"z":36781.1,"hour":8.63,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[182.4] CHAT Seward: What keeps you at it?
+[183.9] CHAT Tobin: Morning, Wat.
+[201.9] SHOT 029-to-camp0.jpg {"x":-32564.2,"z":36787.7,"hour":8.77,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[222.1] SHOT 030-to-camp0.jpg {"x":-32493.7,"z":36813.3,"hour":8.9,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[242.4] SHOT 031-to-camp0.jpg {"x":-32409.3,"z":36828.7,"hour":9.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[264.9] SHOT 032-to-camp0.jpg {"x":-32328.7,"z":36842.6,"hour":9.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[273.7] TRIP leg blocked; routing again
+[291.0] TRIP leg blocked; routing again
+[299.9] SHOT 033-to-camp0.jpg {"x":-32325.9,"z":36837.5,"hour":9.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[308.2] TRIP leg blocked; routing again
+[308.2] TRIP camp0 stuck at -32326 36838 - stepping off
+[310.0] MODE ["climb -32325.88,19.69,36837.52"]
+[310.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[311.0] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[311.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[312.0] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[312.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[313.0] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[313.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[314.0] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[314.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[315.0] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[315.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[324.9] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[325.1] SHOT 034-to-camp0.jpg {"x":-32325.9,"z":36837.5,"hour":9.41,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[333.3] TRIP leg blocked; routing again
+[333.3] TRIP camp0 stuck at -32326 36838 - stepping off
+[335.0] MODE ["climb -32325.88,19.69,36837.52"]
+[335.5] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[336.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[336.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[337.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[337.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[338.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[338.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[339.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[339.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[340.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[340.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.2] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[350.3] SHOT 035-to-camp0.jpg {"x":-32325.9,"z":36837.5,"hour":9.52,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[358.4] TRIP leg blocked; routing again
+[358.4] TRIP camp0 stuck at -32326 36838 - stepping off
+[360.1] MODE ["climb -32325.88,19.69,36837.52"]
+[360.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[361.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[361.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[362.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[362.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[363.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[363.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[364.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[364.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[365.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[365.6] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[366.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.1] MODE+ climb y19.69 x-32325.88 z36837.52 stuck 0.00
+[375.2] SHOT 036-to-camp0.jpg {"x":-32325.9,"z":36837.5,"hour":9.63,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[383.5] TRIP leg blocked; routing again
+[383.5] TRIP camp0 stuck at -32326 36838 - stepping off
+[385.3] MODE ["climb -32325.88,19.69,36837.52"]
