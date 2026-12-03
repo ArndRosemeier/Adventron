@@ -79,7 +79,7 @@ const go = async (x, z, close = 2, secs = 30) => {
 const route = (x, z) => page.evaluate(([x, z]) => {
   const g = window.game, w = g.player.walker.pos, t = g.terrain, sx = Math.round(w.x), sz = Math.round(w.z), gx = Math.round(x), gz = Math.round(z);
   const memo = new Map(), K = (a, b) => `${a},${b}`;
-  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.45) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
+  const bad = (a, b) => { const k = K(a, b); let v = memo.get(k); if (v === undefined) { v = !!g.people.blocked(a, b, 0.6) || (g.sea.waterAt(a, b) ?? -1e9) > t.height(a, b) + 0.6; memo.set(k, v); } return v; };
   const open = [[0, sx, sz]], from = new Map(), cost = new Map([[K(sx, sz), 0]]); let best = [1e9, sx, sz], it = 0;
   const push = (e) => { open.push(e); let i = open.length - 1; while (i) { const p = (i - 1) >> 1; if (open[p][0] <= open[i][0]) break; [open[p], open[i]] = [open[i], open[p]]; i = p; } };
   const pop = () => { const r = open[0], l = open.pop(); if (open.length) { open[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= open.length) break; if (c + 1 < open.length && open[c + 1][0] < open[c][0]) c++; if (open[i][0] <= open[c][0]) break; [open[c], open[i]] = [open[i], open[c]]; i = c; } } return r; };
@@ -88,18 +88,21 @@ const route = (x, z) => page.evaluate(([x, z]) => {
     for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const na = a + da, nb = b + db; if (bad(na, nb) || (da && db && (bad(a + da, b) || bad(a, b + db)))) continue;
       // (No step down a drop: a player sees a cliff edge.)
-      if (t.height(a, b) - t.height(na, nb) > 1.3) continue;
+      if (Math.abs(t.height(a, b) - t.height(na, nb)) > 1.3) continue;
       const c = cost.get(K(a, b)) + Math.hypot(da, db), k = K(na, nb); if (c < (cost.get(k) ?? 1e9)) { cost.set(k, c); from.set(k, [a, b]); push([c + 1.2 * Math.hypot(na - gx, nb - gz), na, nb]); }
     }
   }
   const path = []; let c = [best[1], best[2]]; while (c) { path.unshift(c); c = from.get(K(c[0], c[1])); }
-  return { left: best[0], path: path.filter((_, i) => i % 2 === 0 || i === path.length - 1) };
+  return { left: best[0], path };
 }, [x, z]);
 /** Walks to x,z in legs of up to 120 m, shooting every `every` s; stops early when `until` says so. */
 const trip = async (x, z, name, secs = 240, every = 20, until = null) => {
-  const end = Date.now() + secs * 1000; let next = Date.now() + every * 1000, lastHp = (await st()).hp;
+  const end = Date.now() + secs * 1000; let next = Date.now() + every * 1000, lastHp = (await st()).hp, stuckAt = null, stuckN = 0;
   for (let leg = 0; leg < 30 && Date.now() < end; leg++) {
     const p = await st(), d = Math.hypot(x - p.x, z - p.z);
+    // Blocked again and again from the same spot: step off a few metres a different way each time, then route afresh.
+    if (stuckAt && Math.hypot(p.x - stuckAt.x, p.z - stuckAt.z) < 3) { if (++stuckN >= 2) { const a = stuckN * 2.1; log('TRIP', name, 'stuck at', p.x.toFixed(0), p.z.toFixed(0), '- stepping off'); await go(p.x + Math.cos(a) * 8, p.z + Math.sin(a) * 8, 1.5, 6); } } else stuckN = 0;
+    stuckAt = { x: p.x, z: p.z };
     if (d < 2) break;
     const f = Math.min(1, 120 / d), r = await route(p.x + (x - p.x) * f, p.z + (z - p.z) * f);
     for (const q of r.path) {
@@ -274,6 +277,7 @@ for (let round = 0, retries = 0; round < 5; round++) {
   { const p = await st(); if (how === 'won' && Math.hypot(p.x - m.x, p.z - m.z) > 150 && p.hp < p.max * 0.5) { sum.fight.fell++; log('FELL after the fight; came to at', JSON.stringify(p)); await shot(`fight${round}-came-to`); sum.fight[`r${round}`].how = 'fell'; continue; } }
   // Search the fallen (G) a few times, as one would.
   // To each of the fallen near, and search it (G), as one would.
+  await wait(8000); // (One who came along may still be finishing a runner.)
   const bodies = await page.evaluate(() => { const g = window.game, w = g.player.walker.pos, out = []; for (const e of g.camps.encounters) { const O = e.creatures.group.position; for (const c of e.delve.den.creatures) if (c.state === 'dead' && Math.hypot(O.x + c.x - w.x, O.z + c.z - w.z) < 60) out.push({ x: O.x + c.x, z: O.z + c.z }); } return out; });
   log('BODIES', bodies.length);
   for (const b of bodies) {
