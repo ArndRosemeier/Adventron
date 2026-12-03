@@ -16,3 +16,13 @@ test('hurt past its nerve a foe runs once; come back, it fights on to the end', 
   blow(1);
   assert.notEqual(foe.state, 'flee', 'does not run again');
 });
+
+test('one that ran keeps its wounds, even back at home', () => {
+  const { d, foe, pose } = campFight(8);
+  d.den.wound(foe, { damage: foe.def.health * (foe.def.morale + 0.05), outcome: 'hit', kind: 'blunt' } as never, pose);
+  const left = foe.health;
+  foe.state = 'home';
+  foe.calm = 100;
+  for (let i = 0; i < 50; i++) (d.den as never as { heal(c: unknown, dt: number): void }).heal(foe, 1);
+  assert.equal(foe.health, left);
+});

@@ -220,14 +220,13 @@ const findCompany = async () => {
     log('FOLLOWERS', JSON.stringify(f)); if (f.length) return;
   }
 };
+// Company sought in town, before setting out, if any camp told of is not said to be few.
+{ J = await journalNow(); if (J.places.some((m) => !FEW.test(J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? ''))) await findCompany(); }
 const done = new Set();
 for (let round = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
-  J = await journalNow();
-  const told = J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? '';
-  if (!FEW.test(told)) await findCompany();
   phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
   await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);

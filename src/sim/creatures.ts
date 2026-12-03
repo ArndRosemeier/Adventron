@@ -401,6 +401,8 @@ export class Den {
   /** Wounds close as the hero's do: never in a fight, slowly on the move, faster when it stays still. */
   private heal(c: Creature, dt: number): void {
     c.calm += dt;
+    // One who ran for its life carries its wounds home: no chase is wasted on a foe made whole behind the hero's back.
+    if (c.fled) return;
     if (c.state === 'home') { c.health = Math.min(c.def.health, c.health + c.def.health * HEAL.home * dt); return; }
     if (c.state === 'fight' || c.calm < HEAL.calm || c.health >= c.def.health) return;
     const still = c.pi >= c.path.length && c.state !== 'flee';

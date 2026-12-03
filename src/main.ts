@@ -635,7 +635,8 @@ export async function start(b: Boot): Promise<void> {
         }
         view.sky.day = Math.floor(n.t / 1440);
         view.sky.hour = (n.t % 1440) / 60;
-        player.teleport(n.x, n.y, n.z, yawTowards(Math.sin(n.yaw), Math.cos(n.yaw)));
+        // (Facing back to the doorway, where the one who brought them in stands by.)
+        player.teleport(n.x, n.y, n.z, yawTowards(-Math.sin(n.yaw), -Math.cos(n.yaw)));
         return `You come to under a roof, aching and bound up. ${n.who} is by you.`;
       },
       // Fallen: the hero goes down where they stand, arms up by the head; woken elsewhere, they are up at once.
