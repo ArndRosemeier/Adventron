@@ -1,0 +1,417 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 29.1,
+  "asking": 52.5,
+  "to-0": 230,
+  "fight-0": 443,
+  "to-1": 485.5,
+  "fight-1": 785.6,
+  "end": 878.4
+ },
+ "said": [
+  [
+   35.3,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   38.9,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   42.9,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   46,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   55.5,
+   "You: Good day."
+  ],
+  [
+   55.5,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   58,
+   "Seren: Another traveller. Poor thing looks tired."
+  ],
+  [
+   58,
+   "Rufus: Up! The day won't wait!"
+  ],
+  [
+   62.6,
+   "You: Good day."
+  ],
+  [
+   62.6,
+   "Seren: Eh? Who are you, then?"
+  ],
+  [
+   64.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   64.6,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Bertram'll be at Bertram's house, this time of day."
+  ],
+  [
+   68.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   68.2,
+   "Seren: Bandits took Col."
+  ],
+  [
+   71.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   71.3,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   76.2,
+   "You: Farewell."
+  ],
+  [
+   76.2,
+   "Seren: If you see Bertram, say I asked after him."
+  ],
+  [
+   76.2,
+   "Muriel: Who's that? Do we know them?"
+  ],
+  [
+   76.2,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   78.7,
+   "Dowsabel: Well, and glad of honest work."
+  ],
+  [
+   81.3,
+   "Marian: There's Godiva, I suppose."
+  ],
+  [
+   83.8,
+   "You: Good day."
+  ],
+  [
+   83.8,
+   "Osyth: Looking for someone? I'll fetch them."
+  ],
+  [
+   85.8,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   85.8,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   88.9,
+   "You: Has anyone been taken?"
+  ],
+  [
+   88.9,
+   "Osyth: Ask Muriel. Muriel's there. Look."
+  ],
+  [
+   92.4,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   92.4,
+   "Osyth: No idea. Not my business."
+  ],
+  [
+   97.4,
+   "You: Farewell."
+  ],
+  [
+   97.4,
+   "Osyth: Take care of yourself."
+  ],
+  [
+   97.4,
+   "Tilda: Morning, all! Sleep well?"
+  ],
+  [
+   97.4,
+   "Osyth: Hm."
+  ],
+  [
+   97.4,
+   "Seren: How goes it?"
+  ],
+  [
+   99.4,
+   "Agna: Bones creak like the cart. And you? Don't say fine."
+  ],
+  [
+   101,
+   "You: Good day."
+  ],
+  [
+   101,
+   "Heledd: Can I help you? Are you expected?"
+  ],
+  [
+   103,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   103,
+   "Heledd: Bandits took Hild. There are bandits out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   106.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   106.5,
+   "Heledd: Bandits took Hild."
+  ],
+  [
+   109.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   109.5,
+   "Heledd: I don't know. Should I?"
+  ],
+  [
+   120.7,
+   "Marian: Who's that?"
+  ],
+  [
+   120.7,
+   "Heledd: Is everything all right?"
+  ],
+  [
+   120.7,
+   "Marian: Well met."
+  ],
+  [
+   121.6,
+   "Oswin: Well met, stranger! First time here?"
+  ],
+  [
+   123.6,
+   "Jocelin: Never been better. Why? And you? Spit it out."
+  ],
+  [
+   125.7,
+   "Osyth: Still alive, then."
+  ],
+  [
+   133.2,
+   "Fenella: Hello there, Nicodem."
+  ],
+  [
+   146.3,
+   "Dervla: Hello."
+  ],
+  [
+   177.1,
+   "Hilary: There you are, Faramund."
+  ],
+  [
+   180.6,
+   "Faramund: Well enough. The house keeps me out of mischief. And yourself? Tell me!"
+  ],
+  [
+   185.7,
+   "Hilary: Well. There's always the house, and that's a comfort."
+  ],
+  [
+   224.1,
+   "You: Good day."
+  ],
+  [
+   224.1,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   225.6,
+   "You: Will you come along with me?"
+  ],
+  [
+   225.6,
+   "Bertram: Very well. I'll walk with you."
+  ],
+  [
+   229.1,
+   "You: What keeps you busy?"
+  ],
+  [
+   229.1,
+   "Bertram: I've been minding the land, as ever. Every stone in that field I've lifted twice."
+  ],
+  [
+   273,
+   "Wat: Hey, Tobin!"
+  ],
+  [
+   275,
+   "Tobin: Square and true. And you?"
+  ],
+  [
+   278.6,
+   "Wat: Great! Only bashed my thumb once!"
+  ],
+  [
+   281.6,
+   "Tobin: There's always timber."
+  ],
+  [
+   305.4,
+   "Nella: Hi, Nicodem..."
+  ],
+  [
+   308.4,
+   "Nicodem: Well, thank you. Quietly well. How do you fare?"
+  ],
+  [
+   321,
+   "Lambert: Hello, Beorn! Good to see you."
+  ],
+  [
+   324,
+   "Thorne: Good to see you."
+  ],
+  [
+   326.5,
+   "Malkin: Ah. All well?"
+  ],
+  [
+   327,
+   "Gilbert: Malkin. All right?"
+  ],
+  [
+   332,
+   "Bertram: A fresh morning. Good."
+  ],
+  [
+   335.1,
+   "Zelda: Ah. All well with you?"
+  ],
+  [
+   339.1,
+   "Tamsin: There you are. Keeping well?"
+  ],
+  [
+   341.6,
+   "Joan: Strong as an ox, as ever. And you? Spit it out."
+  ],
+  [
+   345.7,
+   "Tamsin: Full house last night. Can't complain."
+  ],
+  [
+   430.5,
+   "Bertram: Elda would have known what to do."
+  ],
+  [
+   474.4,
+   "You: Good day."
+  ],
+  [
+   474.4,
+   "Bertram: Not now, I'm afraid. It can't wait."
+  ],
+  [
+   476.5,
+   "You: Good day."
+  ],
+  [
+   476.5,
+   "Bertram: Another time. I'm needed elsewhere."
+  ],
+  [
+   478,
+   "You: Good day."
+  ],
+  [
+   478,
+   "Bertram: Not now, I'm afraid. It can't wait."
+  ],
+  [
+   804.5,
+   "Hild: Not yet, they'll see us! Deal with them first, please."
+  ],
+  [
+   874.9,
+   "Roland: Please, please help me! Bandits took Hild!"
+  ],
+  [
+   876,
+   "Heledd: You have to help! Hild, they took Hild, the bandits!"
+  ],
+  [
+   876,
+   "Dulcie: Col is held by bandits. I'd be grateful for your help."
+  ],
+  [
+   876.7,
+   "Morwen: Well, thank you. The day's been kind. And you, love? Eating enough?"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "drank": {
+   "224532879": 1,
+   "224532880": 1,
+   "224532883": 1,
+   "224532884": 1,
+   "224532885": 1
+  },
+  "r1": {
+   "how": "fell",
+   "xp": 88,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": false
+ },
+ "end": {
+  "x": 195.9,
+  "z": 8588.5,
+  "hour": 14.76,
+  "hp": 34,
+  "max": 66,
+  "xp": 96.7,
+  "lvl": 1,
+  "coins": 26
+ }
+}
