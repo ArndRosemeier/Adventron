@@ -48,7 +48,7 @@ const AT_EASE: ReadonlySet<string> = new Set(['idle', 'alert', 'home']);
 /**
  * What they fight like: the watch's hand (the setting's kind), a hatchet for its sword; one who adventures, practised, a
  * little the harder (prowess, health). A townsman's billhook (2 to 6) did about 25 in 50 s against three bandits: it
- * turned no fight, and the townsfolk's advice to take a friend along was hollow again.
+ * turned no fight, and the town's advice to take a friend along was hollow again.
  */
 const KIND = 'watchman';
 const PRACTISED = { prowess: 6, health: 8 };
