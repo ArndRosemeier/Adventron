@@ -112,7 +112,7 @@ export class Talks {
   private readonly defs: ReadonlyMap<string, InhabitantDef>;
   readonly predicates: string[];
   /** The game minute the current lines are said at (picks and memory read it). */
-  private now = 0;
+  now = 0;
   /** Where the hero stands (world x, z), when the game says: whether lines to them may say "come in". */
   heroAt?: () => { readonly x: number; readonly z: number };
   /** How seasoned the hero looks (their level, as the game knows it): what they would make of a camp for them. */
@@ -216,6 +216,24 @@ export class Talks {
     const text = spoken(got.line, { them: near ? this.addressOf(id, near) : undefined, who: worried, foe });
     this.written.set(text, got.line);
     return { speaker: id, ...(near ? { to: near } : {}), text, moment: got.rule.say };
+  }
+
+  /**
+   * Whom person `id` knows who would go out with the hero to a camp: one who adventures, else one going after their own
+   * (the best known first). Null: nobody they know.
+   */
+  companionFor(id: string, t: number): string | null {
+    const s = this.society, c = s.community;
+    let best: { who: string; score: number } | null = null;
+    for (const r of [...s.residents.values()].sort((a, b) => (a.def.id < b.def.id ? -1 : 1))) {
+      const who = r.def.id;
+      if (who === id || !s.mayAskAlong(who, t)) continue;
+      const rel = c.relation(id, who, t);
+      if (!rel || rel.familiarity < LEAD_KNOWN) continue;
+      const score = rel.familiarity + (s.isAdventurer(who) ? 0.5 : 0);
+      if (!best || score > best.score) best = { who, score };
+    }
+    return best?.who ?? null;
   }
 
   /**
@@ -670,7 +688,12 @@ export class HeroTalk {
     const level = this.talks.heroLevel?.();
     if (level === undefined) return null;
     const risk = camp.level - level + SIZE_RISK[camp.size ?? 'small'];
-    return this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
+    const said = this.talks.lineOf(this.person, risk <= 0 ? 'foesFew' : risk === 1 ? 'foesMany' : 'foesDeadly', { to: 'hero', foe });
+    // Too many for one: whom they know who would go with the hero, if anyone.
+    const mate = risk >= 1 ? this.talks.companionFor(this.person, this.talks.now) : null;
+    if (!mate) return said;
+    const who = this.talks.speaking.name(mate), where = this.talks.whereIs(this.person, mate, this.talks.now);
+    return `${said} ${this.talks.lineOf(this.person, 'goWith', { to: 'hero', who })}${where ? ` ${this.talks.lineOf(this.person, where.moment, { to: 'hero', who, place: where.place })}` : ''}`;
   }
 
   /** Camps that `plan`'s answer names (camp_at), for the hero's map, each with what they make of it. */

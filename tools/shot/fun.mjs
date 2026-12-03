@@ -196,11 +196,36 @@ const pickCamp = async (exclude) => {
   const left = J.places.filter((m) => !exclude.has(`${Math.round(m.x)},${Math.round(m.z)}`));
   return left.sort((a, b) => (FEW.test(said(b)) ? 1 : 0) - (FEW.test(said(a)) ? 1 : 0) || by(a) - by(b))[0] ?? null;
 };
+/** Before a camp said to be too many for one: find whom the town named to go along (else anyone near who would) and ask. */
+const findCompany = async () => {
+  J = await journalNow();
+  const named = [...new Set(J.heard.flatMap((l) => [...l.matchAll(/(?:^|[.!?] )(?:Take |Ask |M-maybe )?([A-Z][a-z]+)(?: might go with you|\. \1 likes|\. \1's always| to go with you|\.$| would go with you)/g)].map((m) => m[1])))];
+  log('COMPANY named', JSON.stringify(named));
+  const who = await page.evaluate((names) => {
+    const s = window.game.peopleNear.societyNow; if (!s) return [];
+    const ids = [...s.residents.values()].filter((r) => names.includes(r.def.name.split(' ')[0])).map((r) => r.def.id);
+    const more = [...s.residents.keys()].filter((id) => !ids.includes(id) && s.mayAskAlong(id, s.time));
+    return [...ids, ...more].slice(0, 4);
+  }, named).catch(() => []);
+  for (const id of who) {
+    const at = await page.evaluate((id) => window.game.peopleNear.drawnAt(id) ?? window.game.peopleNear.standing(id), id).catch(() => null);
+    if (!at) { log('COMPANY', id, 'not to be found'); continue; }
+    log('COMPANY going to ask', id); await trip(at.x, at.z, 'company', 120, 20);
+    const p = (await near(10)).find((q) => q.id === id);
+    if (p) await go(p.x, p.z, 1.8, 10);
+    await talkTo([/along/i], `along-${id.replace(/\W/g, '')}`);
+    const f = await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => []);
+    log('FOLLOWERS', JSON.stringify(f)); if (f.length) return;
+  }
+};
 const done = new Set();
 for (let round = 0; round < 3; round++) {
   const m = await pickCamp(done); if (!m) { log('NOWHERE told of to go'); break; }
   done.add(`${Math.round(m.x)},${Math.round(m.z)}`);
   { const p = await st(); if (p.hp < p.max * 0.85) { log('RESTING at', p.hp); await key('KeyX'); for (let i = 0; i < 40 && (await st()).hp < (await st()).max * 0.95; i++) await wait(2000); await key('KeyX'); log('RESTED to', (await st()).hp); } }
+  J = await journalNow();
+  const told = J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? '';
+  if (!FEW.test(told)) await findCompany();
   phase(`to-${round}`); log('GOING with', JSON.stringify(await page.evaluate(() => window.game.peopleNear.societyNow?.followers ?? []).catch(() => [])), 'to', m.label, 'at', JSON.stringify(m), 'from', JSON.stringify(await st()));
   const foesUp = () => page.evaluate(() => window.game.camps.encounters.some((e) => e.delve.den.fighting.length > 0)).catch(() => false);
   await trip(m.x, m.z, `camp${round}`, 300, 20, foesUp);

@@ -76,6 +76,7 @@ const warm: Lines = {
   foesFew: ['Only a few of them, mind. Someone like you could send them packing.'],
   foesMany: ['Too many for one, love. Take a friend along, won\'t you?'],
   foesDeadly: ['Don\'t you go near them, love. They\'d kill you, and I\'d never forgive myself.'],
+  goWith: ['{who} might go with you, love. Ask.'],
 };
 
 /** Shy: few words, polite, keeps to themselves. */
@@ -144,6 +145,7 @@ const shy: Lines = {
   foesFew: ['There aren\'t... there aren\'t many of them. You could manage, I think.'],
   foesMany: ['There are a lot of them. Please don\'t go alone.'],
   foesDeadly: ['Please don\'t go there. They\'d... they\'d kill you.'],
+  goWith: ['M-maybe {who} would go with you?'],
 };
 
 /** Calm: steady and measured, takes things as they come, a quiet kindness. */
@@ -212,6 +214,7 @@ const calm: Lines = {
   foesFew: ['There are few of them. You could see them off, I\'d judge.'],
   foesMany: ['Too many for one, I\'d say. Find someone to go with you.'],
   foesDeadly: ['Keep away from there. They\'re more than you could stand against.'],
+  goWith: ['{who} might go with you. Ask.'],
 };
 
 /** Brash: blunt, loud, sure of themselves, quick to boast and quicker to scoff. */
@@ -280,6 +283,7 @@ const brash: Lines = {
   foesFew: ['A handful of them. You\'d sweep them off before breakfast.'],
   foesMany: ['Too many for one, even a big lump like you. Take a mate.'],
   foesDeadly: ['Go there and you\'re dead. I\'d not bet a penny on you.'],
+  goWith: ['Take {who}. {who} likes a scrap.'],
 };
 
 /** Fretful: anxious, sees trouble everywhere, worries aloud for others. */
@@ -348,6 +352,7 @@ const fretful: Lines = {
   foesFew: ['Not many, they say. But do be careful, won\'t you?'],
   foesMany: ['Oh, there are so many of them! Don\'t go alone, please don\'t.'],
   foesDeadly: ['Don\'t go! They\'d kill you, I know they would!'],
+  goWith: ['Ask {who} to go with you, please! Don\'t go alone!'],
 };
 
 /** Gruff: wry, plain-spoken, short with people, understates. */
@@ -416,6 +421,7 @@ const gruff: Lines = {
   foesFew: ['Few of them. You\'d do.'],
   foesMany: ['Too many for one. Take someone.'],
   foesDeadly: ['Stay away. They\'d have your hide.'],
+  goWith: ['Ask {who}.'],
 };
 
 /** Merry: loud, quick, cheerful, talks to everyone. */
@@ -484,6 +490,7 @@ const merry: Lines = {
   foesFew: ['Just a few scrawny ones! You\'ll have them running in no time!'],
   foesMany: ['Ooh, there\'s a crowd of them. Bring a friend, make it a party!'],
   foesDeadly: ['Not that lot. Not even with a song. You\'d not come back.'],
+  goWith: ['Take {who}! {who}\'s always game!'],
 };
 
 /** The moments' lines by temperament. */

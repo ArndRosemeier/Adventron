@@ -58,6 +58,10 @@ test('one taken in the days before the game is held still, their house and the i
   assert.equal(mark!.what, talks.speaking.name(c.by), 'a camp of those who took them');
   const mid = c.midst!;
   assert.ok(Math.hypot(mark!.x - mid.x, mark!.z - mid.z) < 40, 'the camp their trail led to');
+  // Their own would go with the hero to get them back, and others who know them say so.
+  const kinGo = house.filter((id) => !s.residents.get(id)!.def.tags.includes('child') && s.mayAskAlong(id, 9 * 60));
+  assert.ok(kinGo.length, 'one of their house may be asked along');
+  assert.ok([...s.residents.keys()].some((id) => talks.companionFor(id, 9 * 60) !== null), 'someone would name a companion');
   // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
   const h = talks.withHero(who, 9 * 60);
   assert.equal(h.open(9 * 60).moment, 'heldPlea');

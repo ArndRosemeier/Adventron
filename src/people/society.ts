@@ -1154,7 +1154,21 @@ export class Society implements World {
     const r = this.residents.get(id);
     if (!r || this.withHero.has(id) || this.visitors.has(id) || this.captives.has(id) || r.def.tags.includes('child')) return false;
     const aim = this.people.get(id).now(t).aim ?? '';
-    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null;
+    return this.adventurers.has(id) || aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null || this.kinHeld(id, t) !== null;
+  }
+
+  /** Does `id` go out adventuring (plan 4b)? */
+  isAdventurer(id: string): boolean { return this.adventurers.has(id); }
+
+  /** Someone of `id`'s own house held by raiders now, whom `id` knows was taken (they would go to get them back). */
+  kinHeld(id: string, t: number): string | null {
+    const r = this.residents.get(id);
+    if (!r || r.def.tags.includes('child')) return null;
+    for (const [who] of [...this.captives].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const o = this.residents.get(who);
+      if (who !== id && o && o.home.household === r.home.household && this.believes(id, { predicate: 'taken', args: { who } }, t)) return who;
+    }
+    return null;
   }
 
   /** The hero asks `id` to come along (plan 4c): yes, and they go with them, or no. Seeded by who and when. */
@@ -1163,9 +1177,11 @@ export class Society implements World {
     this.advance(t);
     if (!this.mayAskAlong(id, t)) return false;
     const c = this.adventurers.get(id), aim = this.people.get(id).now(t).aim ?? '';
-    if ((c?.mending !== undefined && c.mending > t) || this.troubleAtHome(id, t)) return false;
+    const kin = this.kinHeld(id, t);
+    // (Trouble at home keeps one at home, unless the trouble is the one the hero would go and get.)
+    if ((c?.mending !== undefined && c.mending > t) || (!kin && this.troubleAtHome(id, t))) return false;
     const rel = this.community.relation(id, 'hero', t), tr = this.community.traits(id);
-    const going = aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null;
+    const going = aim.startsWith('go_after:') || aim.startsWith('stand_by:') || aim.startsWith('seek_help:') || this.askingAbout(id, t) !== null || kin !== null;
     const yes = 0.15 + 0.35 * (rel?.liking ?? 0) + 0.25 * (rel?.trust ?? 0) + 0.15 * tr.extraversion + 0.1 * tr.agreeableness + (going ? 0.35 : 0) + (c ? 0.15 : 0) - (this.partyOf(id) ? 0.25 : 0);
     if (hashToFloat(deriveSeed(this.seed, 'come along', id, Math.round(t * 60))) >= Math.max(0.05, Math.min(0.9, yes))) return false;
     if (this.partyOf(id)) this.leaveParty(id, null, t);
