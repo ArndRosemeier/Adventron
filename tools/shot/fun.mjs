@@ -154,7 +154,7 @@ const fight = async (secs, label) => {
     const d = Math.hypot(s.t.x - p.x, s.t.z - p.z);
     // No blow landing for 5 s on the one fought: why (attacking? how far? what are they doing?).
     if (hit.id !== s.t.id || s.t.hp < hit.hp) hit = { id: s.t.id, hp: s.t.hp, at: Date.now() };
-    else if (Date.now() - hit.at > 5000) { log('NO BLOW 5 s on', s.t.id, 'attacking', s.attacking, 'd', d.toFixed(1), 'act', s.t.act, 'hp', s.t.hp); hit.at = Date.now(); }
+    else if (Date.now() - hit.at > 5000) { log('NO BLOW 5 s on', s.t.id, 'attacking', s.attacking, 'd', d.toFixed(1), 'act', s.t.act, 'hp', s.t.hp); hit.at = Date.now(); await key('Tab'); await wait(300); continue; }
     if (lastT?.id === s.t.id && d > lastT.d + 0.3 && d > 4) away++; else away = 0;
     lastT = { id: s.t.id, d };
     if (away > 4 || (s.t.act === 'flee' && Math.hypot(s.t.x - p.x, s.t.z - p.z) > 6)) { log('target runs; let go'); await key('Tab'); away = 0; await wait(300); continue; }
@@ -266,7 +266,13 @@ for (let round = 0; round < 3; round++) {
   // Search the fallen (G) a few times, as one would.
   // To each of the fallen near, and search it (G), as one would.
   const bodies = await page.evaluate(() => { const g = window.game, w = g.player.walker.pos, out = []; for (const e of g.camps.encounters) { const O = e.creatures.group.position; for (const c of e.delve.den.creatures) if (c.state === 'dead' && Math.hypot(O.x + c.x - w.x, O.z + c.z - w.z) < 60) out.push({ x: O.x + c.x, z: O.z + c.z }); } return out; });
-  for (const b of bodies) { await go(b.x, b.z, 1.2, 20); for (let i = 0; i < 2; i++) { await key('KeyG'); await wait(1500); } }
+  log('BODIES', bodies.length);
+  for (const b of bodies) {
+    await go(b.x, b.z, 1.2, 20);
+    // What G would search here: the leading camp, and the nearest thing to search it finds within reach.
+    log('SEARCH AT', JSON.stringify(await page.evaluate(([x, z]) => { const g = window.game, w = g.player.walker.pos, es = g.camps.encounters; const i = es.findIndex((e) => e.leading), e = es[i]; if (!e) return { leading: -1 }; const O = e.creatures.group.position, near = e.delve.within({ x: w.x - O.x, y: w.y - O.y, z: w.z - O.z }); return { leading: i, of: es.length, d: +Math.hypot(w.x - x, w.z - z).toFixed(2), within: near ? near.name : null, coins: g.character.coins }; }, [b.x, b.z]).catch((e) => String(e))));
+    for (let i = 0; i < 2; i++) { await key('KeyG'); await wait(1500); }
+  }
   await shot(`searched${round}`); log('AFTER SEARCH', JSON.stringify(await st()));
   // One held here? Free them.
   const h = await page.evaluate(([x, z]) => { const pn = window.game.peopleNear; return pn.held.map((h) => ({ ...h, name: h.who })).find((h) => Math.hypot(h.x - x, h.z - z) < 60) ?? null; }, [m.x, m.z]);
@@ -281,6 +287,19 @@ for (let round = 0; round < 3; round++) {
     const free = await page.evaluate((who) => !window.game.peopleNear.held.some((x) => x.who === who), h.who);
     log('FREED', h.name, free); (sum.freed ??= {})[h.who] = free;
     if (free) { await wait(20000); await shot('going-home'); }
+  }
+}
+// Back to town, as one would, to see those freed home and hear from their house (thanks, what they give).
+const freedIds = Object.entries(sum.freed ?? {}).filter(([, v]) => v).map(([k]) => k);
+if (freedIds.length && (await st()).hp > 0) {
+  phase('home');
+  for (const id of freedIds) {
+    const at = await page.evaluate((id) => window.game.peopleNear.drawnAt(id) ?? window.game.peopleNear.standing(id), id).catch(() => null);
+    log('HOME to', id, 'at', JSON.stringify(at)); if (!at) continue;
+    const before = await st();
+    await trip(at.x, at.z, `home-${id.replace(/\W/g, '')}`, 300, 30);
+    await talkTo([/how are you/i], `thanks-${id.replace(/\W/g, '')}`, id);
+    const after = await st(); log('THANKED', id, 'coins', before.coins, '->', after.coins); (sum.thanked ??= {})[id] = after.coins - before.coins;
   }
 }
 phase('end'); const end = await st(); log('END', JSON.stringify(end)); sum.end = end;
