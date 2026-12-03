@@ -1,0 +1,223 @@
+[0.4] == PHASE title
+[20.5] == PHASE playing
+[22.8] CHAT Tamsin: Busy, love. Busy is good. And you, love? Eating?
+[23.1] SHOT 001-first-look.jpg {"x":18993.7,"z":1512.5,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[23.2] WORLD {"held":[{"who":"morwen","name":"Morwen","x":18905.54,"z":1876.65,"d":374.6790425082679,"by":"bandit"}]}
+[26.9] CHAT Edith: Not bad. The house pays its way.
+[31.4] CHAT Tamsin: I've been thinking about news again.
+[33.2] SHOT 002-standing.jpg {"x":18993.7,"z":1512.5,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[34.5] CHAT Edith: What keeps you at it?
+[38.1] CHAT Tamsin: Half of what I hear is wind. The other half is worth knowing.
+[41.1] CHAT Nest: Hm.
+[42.6] CHAT Edith: At peace, mostly. How do you fare?
+[43.3] SHOT 003-standing.jpg {"x":18993.7,"z":1512.5,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[43.3] == PHASE asking
+[46.2] CHAT Constance: Looking for someone? I'll fetch them.
+[46.7] CHAT You: Good day.
+[46.7] CHAT Nest: Stranger! State your business.
+[47.9] TALK ask1 with town:start/27/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Howell?","9.Where might I find Constance?","Where might I find Brand?","0.Farewell."]
+[48.0] SHOT 004-ask1-open.jpg {"x":18999.5,"z":1507.9,"hour":7.82,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[48.0] PICK 3.Any trouble about? Foes, beasts?
+[48.2] CHAT You: Any trouble about? Foes, beasts?
+[48.2] CHAT Nest: There are bandits out in the fields south of town. A handful of them. You'd sweep them off before breakfast.
+[51.3] SHOT 005-ask1-reply.jpg {"x":18999.5,"z":1507.9,"hour":7.84,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[51.3] PICK 4.Has anyone been taken?
+[51.7] CHAT You: Has anyone been taken?
+[51.7] CHAT Nest: Go and bother Cyril. Cyril'll know. Cyril? Open your eyes. Right there.
+[54.5] SHOT 006-ask1-reply.jpg {"x":18999.5,"z":1507.9,"hour":7.87,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[54.5] PICK 3.Is anyone looking for help?
+[54.8] CHAT You: Is anyone looking for help?
+[54.8] CHAT Nest: How should I know?
+[57.8] SHOT 007-ask1-reply.jpg {"x":18999.5,"z":1507.9,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[57.8] NO CHOICE like /along/i
+[58.3] CHAT You: Farewell.
+[58.3] CHAT Nest: Till the next time.
+[58.3] CHAT Edith: A traveller.
+[58.3] CHAT Nest: Still standing, I see!
+[58.3] CHAT Jocosa: Hello there, Cyril.
+[59.9] CHAT You: Good day.
+[59.9] CHAT Edith: Good day, traveller. Peace to you.
+[61.5] TALK ask2 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Kester?","9.Where might I find Tace?","Where might I find Ardith?","0.Farewell."]
+[61.5] SHOT 008-ask2-open.jpg {"x":19000.9,"z":1508,"hour":7.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[61.5] PICK 3.Any trouble about? Foes, beasts?
+[61.9] CHAT You: Any trouble about? Foes, beasts?
+[61.9] CHAT Edith: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.
+[64.8] SHOT 009-ask2-reply.jpg {"x":19000.9,"z":1508,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[64.8] PICK 4.Has anyone been taken?
+[65.0] CHAT You: Has anyone been taken?
+[65.0] CHAT Edith: Not I. Cyril would know better. There, by the others. That's Cyril.
+[68.1] SHOT 010-ask2-reply.jpg {"x":19000.9,"z":1508,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[68.1] PICK 3.Is anyone looking for help?
+[68.5] CHAT You: Is anyone looking for help?
+[68.5] CHAT Edith: That I couldn't tell you.
+[71.4] SHOT 011-ask2-reply.jpg {"x":19000.9,"z":1508,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[71.4] NO CHOICE like /along/i
+[71.6] CHAT You: Farewell.
+[71.6] CHAT Edith: I'd best get back to the house.
+[71.6] CHAT Edith: There you are.
+[71.6] CHAT Constance: Morning already? Oh dear.
+[71.6] CHAT Ardith: Tamsin! Keeping well?
+[73.1] CHAT You: Good day.
+[73.1] CHAT Edith: Well met.
+[74.2] TALK ask3 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Kester?","9.Where might I find Tace?","Where might I find Ardith?","0.Farewell."]
+[74.3] SHOT 012-ask3-open.jpg {"x":19000.9,"z":1508,"hour":8,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[74.3] PICK 3.Any trouble about? Foes, beasts?
+[74.7] CHAT You: Any trouble about? Foes, beasts?
+[74.7] CHAT Edith: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.
+[77.6] SHOT 013-ask3-reply.jpg {"x":19000.9,"z":1508,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[77.6] PICK 4.Has anyone been taken?
+[77.7] CHAT You: Has anyone been taken?
+[77.7] CHAT Edith: I couldn't tell you, but Cyril could. Cyril is just there.
+[80.9] SHOT 014-ask3-reply.jpg {"x":19000.9,"z":1508,"hour":8.04,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[80.9] PICK 3.Is anyone looking for help?
+[81.3] CHAT You: Is anyone looking for help?
+[81.3] CHAT Edith: I've not heard, I'm afraid.
+[84.2] SHOT 015-ask3-reply.jpg {"x":19000.9,"z":1508,"hour":8.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[84.2] NO CHOICE like /along/i
+[84.3] CHAT You: Farewell.
+[84.3] CHAT Edith: If you see Owain, say I asked after him.
+[84.3] CHAT Cyril: Nest. How goes it?
+[85.8] CHAT You: Good day.
+[85.8] CHAT Edith: Ah. All well with you?
+[87.1] TALK ask4 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Kester?","9.Where might I find Tace?","Where might I find Ardith?","0.Farewell."]
+[87.1] SHOT 016-ask4-open.jpg {"x":19000.9,"z":1508,"hour":8.08,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[87.1] PICK 3.Any trouble about? Foes, beasts?
+[87.4] CHAT You: Any trouble about? Foes, beasts?
+[87.4] CHAT Edith: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.
+[90.4] SHOT 017-ask4-reply.jpg {"x":19000.9,"z":1508,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[90.4] PICK 4.Has anyone been taken?
+[90.4] CHAT You: Has anyone been taken?
+[90.4] CHAT Edith: Not I. Cyril would know better. There, by the others. That's Cyril.
+[93.7] SHOT 018-ask4-reply.jpg {"x":19000.9,"z":1508,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[93.7] PICK 3.Is anyone looking for help?
+[94.1] CHAT You: Is anyone looking for help?
+[94.1] CHAT Edith: I've not heard, I'm afraid.
+[97.0] SHOT 019-ask4-reply.jpg {"x":19000.9,"z":1508,"hour":8.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.0] NO CHOICE like /along/i
+[97.1] CHAT You: Farewell.
+[97.1] CHAT Edith: Good roads to you.
+[97.1] CHAT Tamsin: A new face. Hm.
+[97.1] CHAT Jocosa: There's a face I'm glad of.
+[100.1] CHAT Tace: The house and me get on, mostly. And you?
+[104.2] CHAT Jocosa: Good, thanks. Hands busy, head clear.
+[107.2] CHAT You: Good day.
+[107.2] CHAT Tace: Good day to you, traveller.
+[108.6] TALK ask5 with town:start/15/1 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Kester?","9.Where might I find Ardith?","Where might I find Edith?","0.Farewell."]
+[108.6] SHOT 020-ask5-open.jpg {"x":18999.8,"z":1505.4,"hour":8.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[108.6] PICK 3.Any trouble about? Foes, beasts?
+[108.8] CHAT You: Any trouble about? Foes, beasts?
+[108.8] CHAT Tace: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.
+[111.9] SHOT 021-ask5-reply.jpg {"x":18999.8,"z":1505.4,"hour":8.25,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[111.9] PICK 4.Has anyone been taken?
+[112.4] CHAT You: Has anyone been taken?
+[112.4] CHAT Tace: Not I. Cyril would know better. At this hour, Cyril will be at home.
+[115.2] SHOT 022-ask5-reply.jpg {"x":18999.8,"z":1505.4,"hour":8.27,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[115.2] PICK 3.Is anyone looking for help?
+[115.4] CHAT You: Is anyone looking for help?
+[115.4] CHAT Tace: That I couldn't tell you.
+[118.5] SHOT 023-ask5-reply.jpg {"x":18999.8,"z":1505.4,"hour":8.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[118.5] NO CHOICE like /along/i
+[119.0] CHAT You: Farewell.
+[119.0] CHAT Tace: Take care of yourself.
+[119.0] CHAT Tace: Hello.
+[119.0] CHAT Jocosa: Tamsin, there you are. Keeping well?
+[120.9] SHOT 024-journal.jpg {"x":18999.8,"z":1505.4,"hour":8.31,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[122.0] CHAT Tamsin: Full house last night. Can't complain. How about yourself?
+[123.1] SHOT 025-map.jpg {"x":18999.8,"z":1505.4,"hour":8.32,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[123.6] JOURNAL {"places":[{"x":18902.93,"z":1879.68,"label":"Bandits"}],"heard":["Nest: There are bandits out in the fields south of town. A handful of them. You'd sweep them off before breakfast.","Nest: Go and bother Cyril. Cyril'll know. Cyril? Open your eyes. Right there.","Edith: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.","Edith: Not I. Cyril would know better. There, by the others. That's Cyril.","Edith: I couldn't tell you, but Cyril could. Cyril is just there.","Tace: There are bandits out in the fields south of town. There are few of them. You could see them off, I'd judge.","Tace: Not I. Cyril would know better. At this hour, Cyril will be at home."]}
+[123.6] == PHASE to-0
+[123.6] GOING with [] to Bandits at {"x":18902.93,"z":1879.68,"label":"Bandits"} from {"x":18999.8,"z":1505.4,"hour":8.33,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[126.6] CHAT Jocosa: Better for seeing a friendly face.
+[129.7] CHAT Tamsin: The cider's turning. Corwin swears it isn't.
+[130.7] CHAT Nest: Tamsin. Still standing, I see.
+[132.2] CHAT Ardith: Good day.
+[135.2] CHAT Nest: Busy, which is how I like it. And you? Spit it out.
+[151.5] TRIP leg blocked; routing again
+[151.7] SHOT 026-to-camp0.jpg {"x":18996.9,"z":1560.5,"hour":8.51,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[171.8] SHOT 027-to-camp0.jpg {"x":18984.8,"z":1638.3,"hour":8.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[192.0] SHOT 028-to-camp0.jpg {"x":18958.9,"z":1710.4,"hour":8.78,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[212.3] SHOT 029-to-camp0.jpg {"x":18932.9,"z":1780,"hour":8.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[233.0] SHOT 030-to-camp0.jpg {"x":18923.6,"z":1824.5,"hour":9.06,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[246.5] TRIP camp0 stopped: something came up
+[246.5] == PHASE fight-0
+[246.6] SHOT 031-fight0.jpg {"x":18907.1,"z":1868.5,"hour":9.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[246.6] BESIDE []
+[248.2] FIGHTLOG Your strike missed the bandit.
+[248.7] FIGHTLOG The bandit hit you for 4.
+[248.7] FIGHTLOG The bandit missed you.
+[250.2] FIGHTLOG Your heavy blow hit the bandit for 12.
+[251.2] FIGHTLOG The bandit hit you for 1.
+[251.2] FIGHTLOG The bandit missed you.
+[252.3] FIGHTLOG Your shove hit the bandit for 1.
+[253.3] FIGHTLOG You recovered 5.
+[253.8] FIGHTLOG The bandit missed you.
+[253.9] SHOT 032-fight0.jpg {"x":18904.6,"z":1869.5,"hour":9.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[253.9] BESIDE []
+[254.3] FIGHTLOG Your strike missed the bandit.
+[254.3] FIGHTLOG The bandit hit you for 2.
+[255.8] FIGHTLOG The bandit missed you.
+[256.3] FIGHTLOG Your strike missed the bandit.
+[256.8] FIGHTLOG The bandit hit you for 3.
+[257.6] NO BLOW 5 s on 1 attacking true d 0.7 act fight hp 15
+[258.3] FIGHTLOG Your heavy blow hit the bandit for 9.
+[258.3] FIGHTLOG The bandit flees.
+[258.3] FIGHTLOG The bandit hit you for 1.
+[260.9] FIGHTLOG Your strike hit the bandit for 6.
+[260.9] FIGHTLOG The bandit falls to you (22.5 experience).
+[261.2] SHOT 033-fight0.jpg {"x":18901.1,"z":1869.5,"hour":9.24,"hp":60,"max":66,"xp":22.5,"lvl":1,"coins":14}
+[261.2] BESIDE []
+[262.4] FIGHTLOG Your shove missed the bandit.
+[263.4] FIGHTLOG The bandit hit you for 5.
+[264.4] FIGHTLOG Your strike hit the bandit for 2.
+[265.4] FIGHTLOG The bandit missed you.
+[266.5] FIGHTLOG Your strike hit the bandit for 3.
+[268.0] FIGHTLOG The bandit hit you for 2.
+[268.5] FIGHTLOG Your heavy blow missed the bandit.
+[268.5] SHOT 034-fight0.jpg {"x":18901.1,"z":1869.5,"hour":9.29,"hp":53,"max":66,"xp":22.5,"lvl":1,"coins":14}
+[268.5] BESIDE []
+[270.5] FIGHTLOG The bandit missed you.
+[270.5] FIGHTLOG Your strike missed the bandit.
+[271.4] NO BLOW 5 s on 0 attacking true d 1.6 act fight hp 29
+[272.5] FIGHTLOG Your strike hit the bandit for 4.
+[273.1] FIGHTLOG The bandit hit you for 1.
+[274.6] FIGHTLOG Your strike hit the bandit for 4.
+[275.6] FIGHTLOG The bandit hit you for 4.
+[275.8] SHOT 035-fight0.jpg {"x":18901.1,"z":1869.5,"hour":9.34,"hp":48,"max":66,"xp":22.5,"lvl":1,"coins":14}
+[275.8] BESIDE []
+[276.6] FIGHTLOG Your strike missed the bandit.
+[278.1] FIGHTLOG The bandit missed you.
+[278.1] FIGHTLOG Your heavy blow hit the bandit for 7.
+[278.1] FIGHTLOG The bandit flees.
+[281.2] NO FOES LEFT near
+[281.2] ALLIES {"with":[],"beside":[],"lines":[]}
+[281.2] FIGHT 0 won xp 0 -> 22.5 coins 14 -> 14 hp 48 / 66 lvl 1
+[289.2] BODIES 1
+[290.7] SEARCH AT {"leading":3,"of":4,"d":1.12,"within":"the bandit","coins":14}
+[293.7] SHOT 036-searched0.jpg {"x":18900.4,"z":1869.5,"hour":9.46,"hp":57,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[293.7] AFTER SEARCH {"x":18900.4,"z":1869.5,"hour":9.46,"hp":57,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[293.7] HELD here {"who":"morwen","x":18905.54,"z":1876.65,"yaw":-0.7110672762298977,"midst":{"x":18902.93,"z":1879.68},"name":"morwen"}
+[296.4] CHAT Morwen: Oh, thank the Wardens, someone came! Please, get me away from these bandits!
+[296.6] TRIP held left 0.8 m
+[296.9] CHAT You: Easy. I'm here to help.
+[296.9] CHAT Morwen: You came for me? Please, untie me before they come back!
+[298.3] TALK free with morwen choices ["1.Come with me. I'll get you out of here."]
+[298.3] SHOT 037-free-open.jpg {"x":18905.8,"z":1876.2,"hour":9.49,"hp":58,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[298.3] PICK 1.Come with me. I'll get you out of here.
+[298.4] CHAT You: Come with me. I'll get you out of here.
+[298.4] CHAT Morwen: Bless you, bless you! I'll make my way home. Come and see us, won't you?
+[301.6] SHOT 038-free-reply.jpg {"x":18905.8,"z":1876.2,"hour":9.51,"hp":60,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[301.6] FREED morwen true
+[321.6] SHOT 039-going-home.jpg {"x":18905.8,"z":1876.2,"hour":9.65,"hp":66,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[321.6] NOWHERE told of to go
+[321.6] == PHASE home
+[321.7] HOME morwen still on the way home: waiting
+[451.7] HOME to morwen door {"x":18942.63615347924,"y":23.54027155448324,"z":1685.1885992927907,"yaw":0,"posture":"stand","hidden":true,"door":6}
+[490.6] SHOT 040-to-home-morwen.jpg {"x":18929.1,"z":1758.2,"hour":10.71,"hp":66,"max":66,"xp":22.5,"lvl":1,"coins":22}
+[503.8] CHAT You: Good day.
+[507.4] TRIP home-morwen left 1.7 m
+[507.4] HOME came up of their own accord: true 
+[507.5] SHOT 041-home-morwen.jpg {"x":18942.3,"z":1686.8,"hour":10.83,"hp":66,"max":66,"xp":22.5,"lvl":1,"coins":59}
+[510.5] SHOT 042-home-morwen-thanks.jpg {"x":18942.4,"z":1686.6,"hour":10.85,"hp":66,"max":66,"xp":22.5,"lvl":1,"coins":59}
+[511.5] THANKED morwen coins 22 -> 59
+[511.5] == PHASE end
+[511.6] END {"x":18942.4,"z":1686.6,"hour":10.85,"hp":66,"max":66,"xp":22.5,"lvl":1,"coins":59}

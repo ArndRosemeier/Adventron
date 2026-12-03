@@ -1,0 +1,653 @@
+[0.4] == PHASE title
+[19.5] == PHASE playing
+[22.2] SHOT 001-first-look.jpg {"x":45992.3,"z":17381.9,"hour":7.65,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[22.3] WORLD {"held":[{"who":"finch","name":"Finch","x":45744.34,"z":17664.82,"d":376.1929072891031,"by":"goblin"},{"who":"morwen","name":"Morwen","x":46142.94,"z":16917.76,"d":487.9601192176823,"by":"goblin"}]}
+[26.3] CHAT Humphrey: Well enough. The house keeps me out of mischief.
+[29.9] CHAT Tamsin: There's a face I'm glad of.
+[32.3] SHOT 002-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[32.9] CHAT Robin: Weary. The house takes more out of me every year. And you? You look pale.
+[39.1] CHAT Tamsin: Busy, love. Busy is good.
+[41.6] CHAT Robin: Have you heard about the house?
+[42.4] SHOT 003-standing.jpg {"x":45992.3,"z":17381.9,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[42.4] == PHASE asking
+[45.2] CHAT Tamsin: What keeps you at it?
+[47.2] CHAT Robin: Morning already? I've so much to do.
+[47.2] CHAT Robin: Ah, Seward. All well?
+[47.2] CHAT Tamsin: You're welcome here, friend. Mind the cobbles.
+[49.7] CHAT Seward: The house has been fighting me. And you? You look pale.
+[53.8] CHAT Tamsin: A new face. Hm.
+[54.3] CHAT Robin: Poorly, I think. Or worried.
+[57.4] CHAT Seward: I do worry about Faramund.
+[60.4] CHAT Robin: But is it safe?
+[61.4] CHAT You: Good day.
+[61.4] CHAT Seward: Eh? Who are you, then?
+[62.5] TALK ask1 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Jennet?","9.Where might I find Humphrey?","Where might I find Robin?","0.Farewell."]
+[62.5] SHOT 004-ask1-open.jpg {"x":45996.2,"z":17380,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[62.5] PICK 3.Any trouble about? Foes, beasts?
+[62.9] CHAT You: Any trouble about? Foes, beasts?
+[62.9] CHAT Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[65.9] SHOT 005-ask1-reply.jpg {"x":45996.2,"z":17380,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[65.9] PICK 4.Has anyone been taken?
+[66.0] CHAT You: Has anyone been taken?
+[66.0] CHAT Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[69.1] SHOT 006-ask1-reply.jpg {"x":45996.2,"z":17380,"hour":7.97,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[69.1] PICK 3.Is anyone looking for help?
+[69.5] CHAT You: Is anyone looking for help?
+[69.5] CHAT Seward: I don't know. Should I?
+[72.4] SHOT 007-ask1-reply.jpg {"x":45996.2,"z":17380,"hour":7.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[72.4] NO CHOICE like /along/i
+[72.6] CHAT You: Farewell.
+[72.6] CHAT Seward: If you see Faramund, say I asked after him.
+[72.6] CHAT Seward: Hello there.
+[73.6] CHAT You: Good day.
+[73.6] CHAT Seward: Oh! You gave me a start.
+[75.2] TALK ask2 with town:start/15/3 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Jennet?","9.Where might I find Humphrey?","Where might I find Robin?","0.Farewell."]
+[75.3] SHOT 008-ask2-open.jpg {"x":45996.2,"z":17380,"hour":8.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[75.3] PICK 3.Any trouble about? Foes, beasts?
+[75.7] CHAT You: Any trouble about? Foes, beasts?
+[75.7] CHAT Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[78.6] SHOT 009-ask2-reply.jpg {"x":45996.2,"z":17380,"hour":8.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[78.6] PICK 4.Has anyone been taken?
+[78.7] CHAT You: Has anyone been taken?
+[78.7] CHAT Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.
+[81.8] SHOT 010-ask2-reply.jpg {"x":45996.2,"z":17380,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[81.8] PICK 3.Is anyone looking for help?
+[82.3] CHAT You: Is anyone looking for help?
+[82.3] CHAT Seward: Nobody tells me anything.
+[85.1] SHOT 011-ask2-reply.jpg {"x":45996.2,"z":17380,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[85.1] NO CHOICE like /along/i
+[85.3] CHAT You: Farewell.
+[85.3] CHAT Seward: Back to the house, then.
+[91.9] CHAT You: Good day.
+[91.9] CHAT Tamsin: Welcome, traveller. You look like you've come a way.
+[93.1] TALK ask3 with tamsin choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.A room and supper (8 copper)","9.Where might I find Corwin?","Where might I find Aldo?","Where might I find Leofric?","0.Farewell."]
+[93.1] SHOT 012-ask3-open.jpg {"x":45999.3,"z":17379,"hour":8.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[93.1] PICK 3.Any trouble about? Foes, beasts?
+[93.5] CHAT You: Any trouble about? Foes, beasts?
+[93.5] CHAT Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[96.4] SHOT 013-ask3-reply.jpg {"x":45999.3,"z":17379,"hour":8.15,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[96.4] PICK 4.Has anyone been taken?
+[96.5] CHAT You: Has anyone been taken?
+[96.5] CHAT Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?
+[99.7] SHOT 014-ask3-reply.jpg {"x":45999.3,"z":17379,"hour":8.17,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[99.7] PICK 3.Is anyone looking for help?
+[100.1] CHAT You: Is anyone looking for help?
+[100.1] CHAT Tamsin: Nobody's told me that one yet. Give it a day.
+[103.0] SHOT 015-ask3-reply.jpg {"x":45999.3,"z":17379,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[103.0] NO CHOICE like /along/i
+[103.1] CHAT You: Farewell.
+[103.1] CHAT Tamsin: Come back thirsty.
+[103.1] CHAT Tamsin: Come here, let me look at you.
+[105.5] SHOT 016-journal.jpg {"x":45999.3,"z":17379,"hour":8.21,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[107.6] SHOT 017-map.jpg {"x":45999.3,"z":17379,"hour":8.22,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[108.1] JOURNAL {"places":[{"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"},{"x":45744.58,"z":17668.81,"label":"Goblins (Finch taken)"}],"heard":["Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.","Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't.","Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?","Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?"]}
+[108.1] COMPANY named ["Leofric"]
+[108.1] COMPANY leofric not to be found
+[108.1] COMPANY edwin not to be found
+[108.1] COMPANY ewan not to be found
+[108.1] COMPANY kit not to be found
+[108.1] == PHASE to-0
+[108.1] GOING with [] to Goblins (Finch taken) at {"x":45744.58,"z":17668.81,"label":"Goblins (Finch taken)"} from {"x":45999.3,"z":17379,"hour":8.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.7] CHAT Tamsin: Hello! Good to see you.
+[112.8] CHAT Seward: Oh, I hardly slept. And you? You look pale.
+[128.4] SHOT 018-to-camp0.jpg {"x":45928.5,"z":17449.5,"hour":8.36,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[148.7] SHOT 019-to-camp0.jpg {"x":45867.3,"z":17520.5,"hour":8.5,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[169.0] SHOT 020-to-camp0.jpg {"x":45806.9,"z":17591.9,"hour":8.63,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[187.1] TRIP camp0 stopped: something came up
+[187.1] == PHASE fight-0
+[187.1] SHOT 021-fight0.jpg {"x":45754.5,"z":17655.4,"hour":8.75,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[187.1] BESIDE []
+[188.2] FIGHTLOG Your strike missed the goblin.
+[188.7] FIGHTLOG The goblin hit you for 1.
+[190.2] FIGHTLOG Your strike hit the goblin for 3.
+[191.2] FIGHTLOG The goblin missed you.
+[191.7] FIGHTLOG You recovered 1.
+[192.2] FIGHTLOG Your strike missed the goblin.
+[193.2] FIGHTLOG The goblin hit you for 2.
+[194.2] SHOT 022-fight0.jpg {"x":45753.8,"z":17659,"hour":8.8,"hp":64,"max":66,"xp":0,"lvl":1,"coins":14}
+[194.2] BESIDE []
+[194.2] FIGHTLOG Your strike missed the goblin.
+[195.2] FIGHTLOG The goblin hit you for 1.
+[195.8] FIGHTLOG Your heavy blow hit the goblin for 12.
+[195.8] FIGHTLOG The goblin flees.
+[199.3] FIGHTLOG Your shove hit the goblin for 1.
+[201.3] SHOT 023-fight0.jpg {"x":45756.2,"z":17654.9,"hour":8.85,"hp":63,"max":66,"xp":0,"lvl":1,"coins":14}
+[201.3] BESIDE []
+[201.3] FIGHTLOG Your strike missed the goblin.
+[201.3] FIGHTLOG The goblin missed you.
+[203.4] FIGHTLOG Your strike hit the goblin for 4.
+[203.4] FIGHTLOG The goblin falls to you (8.7 experience).
+[209.5] FIGHTLOG The goblin hit you for 2.
+[211.2] SHOT 024-fight0.jpg {"x":45749,"z":17666.4,"hour":8.91,"hp":58,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[211.2] BESIDE []
+[211.5] FIGHTLOG The goblin hit you for 3.
+[211.5] FIGHTLOG Your strike hit the goblin for 6.
+[213.5] FIGHTLOG Your strike missed the goblin.
+[213.5] FIGHTLOG The goblin hit you for 6.
+[215.1] FIGHTLOG Your strike hit the goblin for 5.
+[216.1] FIGHTLOG The goblin hit you for 4.
+[217.1] FIGHTLOG Your heavy blow missed the goblin.
+[218.1] FIGHTLOG The goblin missed you.
+[218.3] SHOT 025-fight0.jpg {"x":45749,"z":17666.4,"hour":8.96,"hp":48,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[218.3] BESIDE []
+[219.6] FIGHTLOG Your shove hit the goblin for 1.
+[221.6] FIGHTLOG Your strike hit the goblin for 6.
+[222.2] FIGHTLOG The goblin missed you.
+[223.2] FIGHTLOG Your strike missed the goblin.
+[224.2] FIGHTLOG The goblin hit you for 3.
+[225.2] FIGHTLOG Your strike hit the goblin for 3.
+[225.2] FIGHTLOG The goblin flees.
+[225.6] SHOT 026-fight0.jpg {"x":45749,"z":17666.4,"hour":9.01,"hp":45,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[225.6] BESIDE []
+[225.7] FIGHTLOG The goblin hit you for 1.
+[228.3] CHAT Finch: Not yet! They've still got their eyes on us!
+[228.3] FIGHTLOG The goblin hit you for 1.
+[228.6] target runs; let go
+[228.9] target runs; let go
+[229.2] target runs; let go
+[229.5] target runs; let go
+[229.8] target runs; let go
+[230.1] target runs; let go
+[230.4] NO BLOW 5 s on 0 attacking true d 7.7 act flee hp 12
+[230.8] target runs; let go
+[230.8] FIGHTLOG The goblin hit you for 3.
+[231.1] target runs; let go
+[231.4] target runs; let go
+[231.7] target runs; let go
+[232.0] target runs; let go
+[232.3] target runs; let go
+[232.7] SHOT 027-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.06,"hp":40,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[232.7] BESIDE []
+[232.7] target runs; let go
+[232.8] FIGHTLOG The goblin missed you.
+[233.0] target runs; let go
+[233.3] target runs; let go
+[233.6] target runs; let go
+[234.0] target runs; let go
+[234.3] target runs; let go
+[234.6] target runs; let go
+[234.8] FIGHTLOG The goblin hit you for 3.
+[234.9] target runs; let go
+[235.2] target runs; let go
+[235.5] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[235.8] target runs; let go
+[236.1] target runs; let go
+[236.5] target runs; let go
+[236.8] target runs; let go
+[236.9] FIGHTLOG The goblin missed you.
+[237.1] target runs; let go
+[237.4] target runs; let go
+[237.7] target runs; let go
+[238.0] target runs; let go
+[238.3] target runs; let go
+[238.6] target runs; let go
+[238.9] FIGHTLOG The goblin hit you for 2.
+[238.9] target runs; let go
+[239.3] target runs; let go
+[239.6] target runs; let go
+[239.9] SHOT 028-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.1,"hp":35,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[239.9] BESIDE []
+[239.9] target runs; let go
+[240.2] target runs; let go
+[240.6] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[240.9] target runs; let go
+[240.9] FIGHTLOG The goblin hit you for 1.
+[241.2] target runs; let go
+[241.5] target runs; let go
+[241.8] target runs; let go
+[242.1] target runs; let go
+[242.4] target runs; let go
+[242.8] target runs; let go
+[243.1] target runs; let go
+[243.4] target runs; let go
+[243.5] FIGHTLOG The goblin missed you.
+[243.7] target runs; let go
+[244.0] target runs; let go
+[244.3] target runs; let go
+[244.6] target runs; let go
+[244.9] target runs; let go
+[245.3] target runs; let go
+[245.5] FIGHTLOG The goblin missed you.
+[245.6] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[245.9] target runs; let go
+[246.2] target runs; let go
+[246.5] target runs; let go
+[246.8] target runs; let go
+[247.2] SHOT 029-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.15,"hp":34,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[247.2] BESIDE []
+[247.2] target runs; let go
+[247.5] target runs; let go
+[247.5] FIGHTLOG The goblin missed you.
+[247.8] target runs; let go
+[248.1] target runs; let go
+[248.4] target runs; let go
+[248.7] target runs; let go
+[249.0] target runs; let go
+[249.4] target runs; let go
+[249.5] FIGHTLOG The goblin missed you.
+[249.7] target runs; let go
+[250.0] target runs; let go
+[250.3] target runs; let go
+[250.6] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[250.9] target runs; let go
+[251.2] target runs; let go
+[251.6] target runs; let go
+[251.6] FIGHTLOG The goblin hit you for 1.
+[251.9] target runs; let go
+[252.2] target runs; let go
+[252.5] target runs; let go
+[252.8] target runs; let go
+[253.1] target runs; let go
+[253.4] target runs; let go
+[253.6] FIGHTLOG The goblin missed you.
+[253.7] target runs; let go
+[254.1] target runs; let go
+[254.4] SHOT 030-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.2,"hp":33,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[254.4] BESIDE []
+[254.4] target runs; let go
+[254.7] target runs; let go
+[255.0] target runs; let go
+[255.3] target runs; let go
+[255.7] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[256.0] target runs; let go
+[256.2] FIGHTLOG The goblin hit you for 3.
+[256.3] target runs; let go
+[256.6] target runs; let go
+[256.9] target runs; let go
+[257.2] target runs; let go
+[257.5] target runs; let go
+[257.8] target runs; let go
+[258.2] DRINK at 27
+[258.2] FIGHTLOG The goblin hit you for 3.
+[258.2] FIGHTLOG You recovered 25.
+[258.5] target runs; let go
+[258.8] target runs; let go
+[259.1] target runs; let go
+[259.4] target runs; let go
+[259.7] target runs; let go
+[260.0] target runs; let go
+[260.2] FIGHTLOG The goblin missed you.
+[260.3] target runs; let go
+[260.7] target runs; let go
+[261.0] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[261.3] target runs; let go
+[261.6] SHOT 031-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.25,"hp":52,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[261.6] BESIDE []
+[261.6] target runs; let go
+[262.0] target runs; let go
+[262.2] FIGHTLOG The goblin missed you.
+[262.3] target runs; let go
+[262.6] target runs; let go
+[262.9] target runs; let go
+[263.2] target runs; let go
+[263.5] target runs; let go
+[263.8] target runs; let go
+[264.1] target runs; let go
+[264.5] target runs; let go
+[264.7] FIGHTLOG The goblin hit you for 1.
+[264.8] target runs; let go
+[265.1] target runs; let go
+[265.4] target runs; let go
+[265.7] target runs; let go
+[266.0] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[266.3] target runs; let go
+[266.6] target runs; let go
+[266.8] FIGHTLOG The goblin hit you for 1.
+[266.9] target runs; let go
+[267.3] target runs; let go
+[267.6] target runs; let go
+[267.9] target runs; let go
+[268.2] target runs; let go
+[268.5] target runs; let go
+[268.8] FIGHTLOG The goblin hit you for 1.
+[268.9] SHOT 032-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.3,"hp":49,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[268.9] BESIDE []
+[268.9] target runs; let go
+[269.2] target runs; let go
+[269.5] target runs; let go
+[269.8] target runs; let go
+[270.1] target runs; let go
+[270.4] target runs; let go
+[270.8] target runs; let go
+[270.9] FIGHTLOG The goblin hit you for 3.
+[271.1] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[271.4] target runs; let go
+[271.7] target runs; let go
+[272.0] target runs; let go
+[272.3] target runs; let go
+[272.6] target runs; let go
+[272.9] FIGHTLOG The goblin hit you for 3.
+[272.9] target runs; let go
+[273.3] target runs; let go
+[273.6] target runs; let go
+[273.9] target runs; let go
+[274.2] target runs; let go
+[274.5] target runs; let go
+[274.8] target runs; let go
+[275.1] target runs; let go
+[275.4] FIGHTLOG The goblin hit you for 1.
+[275.4] target runs; let go
+[275.8] target runs; let go
+[276.1] SHOT 033-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.35,"hp":42,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[276.1] BESIDE []
+[276.1] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[276.4] target runs; let go
+[276.8] target runs; let go
+[277.1] target runs; let go
+[277.4] target runs; let go
+[277.5] FIGHTLOG The goblin hit you for 1.
+[277.7] target runs; let go
+[278.0] target runs; let go
+[278.3] target runs; let go
+[278.6] target runs; let go
+[279.0] target runs; let go
+[279.3] target runs; let go
+[279.5] FIGHTLOG The goblin hit you for 1.
+[279.6] target runs; let go
+[279.9] target runs; let go
+[280.2] target runs; let go
+[280.5] target runs; let go
+[280.8] target runs; let go
+[281.1] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[281.5] target runs; let go
+[281.5] FIGHTLOG The goblin hit you for 1.
+[281.8] target runs; let go
+[282.1] target runs; let go
+[282.4] target runs; let go
+[282.7] target runs; let go
+[283.0] target runs; let go
+[283.4] SHOT 034-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.39,"hp":39,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[283.4] BESIDE []
+[283.4] target runs; let go
+[283.6] FIGHTLOG The goblin hit you for 1.
+[283.7] target runs; let go
+[284.0] target runs; let go
+[284.3] target runs; let go
+[284.6] target runs; let go
+[284.9] target runs; let go
+[285.3] target runs; let go
+[285.6] target runs; let go
+[285.6] FIGHTLOG The goblin hit you for 1.
+[285.9] target runs; let go
+[286.2] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[286.5] target runs; let go
+[286.8] target runs; let go
+[287.1] target runs; let go
+[287.4] target runs; let go
+[287.8] target runs; let go
+[288.1] target runs; let go
+[288.1] FIGHTLOG The goblin hit you for 1.
+[288.4] target runs; let go
+[288.7] target runs; let go
+[289.0] target runs; let go
+[289.3] target runs; let go
+[289.6] target runs; let go
+[289.9] target runs; let go
+[290.1] FIGHTLOG The goblin missed you.
+[290.3] target runs; let go
+[290.6] SHOT 035-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.44,"hp":36,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[290.6] BESIDE []
+[290.6] target runs; let go
+[290.9] target runs; let go
+[291.2] NO BLOW 5 s on 0 attacking true d 7.9 act flee hp 12
+[291.6] target runs; let go
+[291.9] target runs; let go
+[292.2] FIGHTLOG The goblin hit you for 3.
+[292.2] target runs; let go
+[292.5] target runs; let go
+[292.8] target runs; let go
+[293.1] target runs; let go
+[293.4] target runs; let go
+[293.7] target runs; let go
+[294.1] target runs; let go
+[294.2] FIGHTLOG The goblin hit you for 1.
+[294.4] target runs; let go
+[294.7] target runs; let go
+[295.0] target runs; let go
+[295.3] target runs; let go
+[295.6] target runs; let go
+[295.9] target runs; let go
+[296.2] target runs; let go
+[296.5] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[296.7] FIGHTLOG The goblin missed you.
+[296.9] target runs; let go
+[297.2] target runs; let go
+[297.5] target runs; let go
+[297.8] SHOT 036-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.49,"hp":32,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[297.8] BESIDE []
+[297.8] target runs; let go
+[298.2] target runs; let go
+[298.5] DRINK at 29
+[298.8] target runs; let go
+[298.8] FIGHTLOG The goblin hit you for 3.
+[298.8] FIGHTLOG You recovered 25.
+[299.1] target runs; let go
+[299.4] target runs; let go
+[299.7] target runs; let go
+[300.0] target runs; let go
+[300.3] target runs; let go
+[300.7] target runs; let go
+[300.8] FIGHTLOG The goblin hit you for 1.
+[301.0] target runs; let go
+[301.3] target runs; let go
+[301.6] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[301.9] target runs; let go
+[302.2] target runs; let go
+[302.5] target runs; let go
+[302.8] FIGHTLOG The goblin hit you for 2.
+[302.8] target runs; let go
+[303.2] target runs; let go
+[303.5] target runs; let go
+[303.8] target runs; let go
+[304.1] target runs; let go
+[304.4] target runs; let go
+[304.7] target runs; let go
+[304.8] FIGHTLOG The goblin hit you for 1.
+[305.1] SHOT 037-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.54,"hp":50,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[305.1] BESIDE []
+[305.1] target runs; let go
+[305.4] target runs; let go
+[305.7] target runs; let go
+[306.0] target runs; let go
+[306.3] target runs; let go
+[306.6] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[306.9] FIGHTLOG The goblin missed you.
+[307.0] target runs; let go
+[307.3] target runs; let go
+[307.6] target runs; let go
+[307.9] target runs; let go
+[308.2] target runs; let go
+[308.5] target runs; let go
+[308.8] target runs; let go
+[309.1] target runs; let go
+[309.4] FIGHTLOG The goblin missed you.
+[309.5] target runs; let go
+[309.8] target runs; let go
+[310.1] target runs; let go
+[310.4] target runs; let go
+[310.7] target runs; let go
+[311.0] target runs; let go
+[311.3] target runs; let go
+[311.4] FIGHTLOG The goblin hit you for 1.
+[311.6] target runs; let go
+[312.0] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[312.3] SHOT 038-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.59,"hp":49,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[312.3] BESIDE []
+[312.3] target runs; let go
+[312.6] target runs; let go
+[312.9] target runs; let go
+[313.3] target runs; let go
+[313.5] FIGHTLOG The goblin hit you for 1.
+[313.6] target runs; let go
+[313.9] target runs; let go
+[314.2] target runs; let go
+[314.5] target runs; let go
+[314.8] target runs; let go
+[315.1] target runs; let go
+[315.5] target runs; let go
+[315.5] FIGHTLOG The goblin missed you.
+[315.8] target runs; let go
+[316.1] target runs; let go
+[316.4] target runs; let go
+[316.7] target runs; let go
+[317.0] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[317.3] target runs; let go
+[317.5] FIGHTLOG The goblin missed you.
+[317.6] target runs; let go
+[317.9] target runs; let go
+[318.3] target runs; let go
+[318.6] target runs; let go
+[318.9] target runs; let go
+[319.2] target runs; let go
+[319.6] SHOT 039-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.63,"hp":46,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[319.6] BESIDE []
+[319.6] target runs; let go
+[319.9] target runs; let go
+[320.1] FIGHTLOG The goblin hit you for 2.
+[320.2] target runs; let go
+[320.5] target runs; let go
+[320.9] target runs; let go
+[321.2] target runs; let go
+[321.5] target runs; let go
+[321.8] target runs; let go
+[322.1] FIGHTLOG The goblin hit you for 1.
+[322.1] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[322.4] target runs; let go
+[322.7] target runs; let go
+[323.0] target runs; let go
+[323.4] target runs; let go
+[323.7] target runs; let go
+[324.0] target runs; let go
+[324.1] FIGHTLOG The goblin missed you.
+[324.3] target runs; let go
+[324.6] target runs; let go
+[324.9] target runs; let go
+[325.2] target runs; let go
+[325.5] target runs; let go
+[325.9] target runs; let go
+[326.2] FIGHTLOG The goblin hit you for 2.
+[326.2] target runs; let go
+[326.5] target runs; let go
+[326.8] SHOT 040-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.68,"hp":43,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[326.8] BESIDE []
+[326.8] target runs; let go
+[327.2] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[327.5] target runs; let go
+[327.8] target runs; let go
+[328.1] target runs; let go
+[328.2] FIGHTLOG The goblin missed you.
+[328.4] target runs; let go
+[328.7] target runs; let go
+[329.0] target runs; let go
+[329.3] target runs; let go
+[329.7] target runs; let go
+[330.0] target runs; let go
+[330.3] FIGHTLOG The goblin hit you for 1.
+[330.3] target runs; let go
+[330.6] target runs; let go
+[330.9] target runs; let go
+[331.2] target runs; let go
+[331.5] target runs; let go
+[331.8] target runs; let go
+[332.2] target runs; let go
+[332.3] FIGHTLOG The goblin missed you.
+[332.5] NO BLOW 5 s on 0 attacking true d 8.1 act flee hp 12
+[332.8] target runs; let go
+[333.1] target runs; let go
+[333.4] target runs; let go
+[333.7] target runs; let go
+[334.1] SHOT 041-fight0.jpg {"x":45744.7,"z":17666.4,"hour":9.73,"hp":42,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[334.1] BESIDE []
+[334.1] target runs; let go
+[334.4] target runs; let go
+[334.7] target runs; let go
+[334.8] FIGHTLOG The goblin struck you hard for 5.
+[335.0] target runs; let go
+[335.3] target runs; let go
+[335.6] target runs; let go
+[336.0] target runs; let go
+[336.3] target runs; let go
+[336.6] DRINK at 28
+[336.9] FIGHTLOG The goblin struck you hard for 9.
+[336.9] target runs; let go
+[337.2] ALLIES {"with":[],"beside":[],"lines":[]}
+[337.2] FIGHT 0 timeout xp 0 -> 8.7 coins 14 -> 14 hp 28 / 66 lvl 1
+[337.2] RESTING at 28
+[338.9] FIGHTLOG The goblin hit you for 2.
+[340.9] FIGHTLOG The goblin hit you for 1.
+[343.0] FIGHTLOG The goblin hit you for 1.
+[345.0] FIGHTLOG The goblin missed you.
+[347.5] FIGHTLOG The goblin hit you for 3.
+[349.6] FIGHTLOG The goblin hit you for 1.
+[351.6] FIGHTLOG The goblin hit you for 1.
+[353.6] FIGHTLOG The goblin missed you.
+[355.7] FIGHTLOG The goblin hit you for 2.
+[358.2] FIGHTLOG The goblin hit you for 1.
+[360.2] FIGHTLOG The goblin hit you for 1.
+[362.3] FIGHTLOG The goblin hit you for 1.
+[364.3] FIGHTLOG The goblin struck you hard for 5.
+[366.3] FIGHTLOG The goblin missed you.
+[368.3] FIGHTLOG The goblin hit you for 3.
+[370.9] FIGHTLOG The goblin missed you.
+[372.9] FIGHTLOG The goblin hit you for 1.
+[374.9] FIGHTLOG The goblin hit you for 1.
+[377.0] FIGHTLOG The goblin missed you.
+[379.0] FIGHTLOG The goblin missed you.
+[381.5] FIGHTLOG The goblin hit you for 2.
+[383.5] FIGHTLOG The goblin missed you.
+[385.5] FIGHTLOG The goblin missed you.
+[387.6] FIGHTLOG The goblin hit you for 1.
+[389.6] FIGHTLOG The goblin hit you for 1.
+[389.6] FIGHTLOG You fall.
+[396.7] CHAT Hester: Not bad. The washing pays its way. And you? You look pale.
+[398.7] CHAT Faramund: Seward! Keeping well?
+[418.5] RESTED to 40
+[418.5] == PHASE to-1
+[418.5] GOING with [] to Goblins (Morwen taken) at {"x":46142.8,"z":16913.76,"label":"Goblins (Morwen taken)"} from {"x":45988,"z":17359.7,"hour":16.29,"hp":40,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[418.5] TRIP camp1 stopped: something came up
+[418.5] == PHASE fight-1
+[421.7] NO FOES LEFT near
+[421.7] ALLIES {"with":[],"beside":[],"lines":[]}
+[421.7] FIGHT 1 won xp 8.7 -> 8.7 coins 14 -> 14 hp 52 / 66 lvl 1
+[429.7] CHAT Ragnild: Osric. How goes it?
+[429.7] CHAT Kit: Easy now, you're safe. You took a bad knock out there.
+[429.7] BODIES 0
+[429.8] SHOT 042-searched1.jpg {"x":45988,"z":17359.7,"hour":16.36,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[429.8] AFTER SEARCH {"x":45988,"z":17359.7,"hour":16.36,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[429.8] HELD here {"who":"morwen","x":46142.94,"z":16917.76,"yaw":-3.106606934761413,"midst":{"x":46142.8,"z":16913.76},"name":"morwen"}
+[429.8] TRIP held stopped: something came up
+[432.2] CHAT Osric: Tide's right and the quay is clear. And you? Don't say fine.
+[433.0] NO FOES LEFT near
+[433.2] CHAT You: Good day.
+[433.2] CHAT Kit: Forgive me, I can't stop just now. Later?
+[434.6] TALK free with ? choices []
+[434.7] SHOT 043-free-nothing.jpg {"x":45988,"z":17359.7,"hour":16.39,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[434.7] NOT YET: fighting what is still about
+[437.3] CHAT Ragnild: Well, and glad of honest work.
+[437.9] NO FOES LEFT near
+[437.9] TRIP held stopped: something came up
+[440.3] CHAT Osric: There was a gale in my twentieth year I still dream of.
+[441.1] NO FOES LEFT near
+[441.3] CHAT You: Good day.
+[441.3] CHAT Kit: Oh, I'm in such a hurry. Another time, I promise.
+[442.7] TALK free with ? choices []
+[442.8] SHOT 044-free-nothing.jpg {"x":45988,"z":17359.7,"hour":16.45,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[442.8] NOT YET: fighting what is still about
+[445.4] CHAT Ragnild: Said like a true friend.
+[446.0] NO FOES LEFT near
+[446.0] TRIP held stopped: something came up
+[447.9] CHAT Osric: There's the harbour. Somebody has to.
+[449.2] NO FOES LEFT near
+[449.4] CHAT You: Good day.
+[449.4] CHAT Kit: Forgive me, I can't stop just now. Later?
+[450.8] TALK free with ? choices []
+[450.9] SHOT 045-free-nothing.jpg {"x":45988,"z":17359.7,"hour":16.5,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[450.9] NOT YET: fighting what is still about
+[451.9] CHAT Ragnild: What do you like about it?
+[454.1] NO FOES LEFT near
+[454.1] TRIP held stopped: something came up
+[457.3] NO FOES LEFT near
+[457.3] FREED morwen false
+[457.3] NOWHERE told of to go
+[457.3] == PHASE end
+[457.3] END {"x":45988,"z":17359.7,"hour":16.54,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":14}

@@ -1,0 +1,370 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 21.6,
+  "asking": 45.4,
+  "to-0": 158.4,
+  "fight-0": 377,
+  "to-1": 416.8,
+  "fight-1": 423,
+  "end": 631.6
+ },
+ "said": [
+  [
+   29,
+   "Bettrys: Ah, Amabel. All well?"
+  ],
+  [
+   32.5,
+   "Amabel: Well, and glad of honest work. How do you fare?"
+  ],
+  [
+   38.1,
+   "Bettrys: Busy, which is how I like it."
+  ],
+  [
+   42.2,
+   "Lucetta: Ooh, who's this?"
+  ],
+  [
+   42.7,
+   "Amabel: Olwen will be wondering where I've got to."
+  ],
+  [
+   45.7,
+   "You: Good day."
+  ],
+  [
+   45.7,
+   "Lucetta: Eh? Who are you, then?"
+  ],
+  [
+   47.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   47.3,
+   "Lucetta: Goblins took Hugh. There are goblins out in the fields west of town. Not that lot. Not even with a song. You'd not come back. There are goblins out in the fields west of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   50.8,
+   "You: Has anyone been taken?"
+  ],
+  [
+   50.8,
+   "Lucetta: Goblins took Hugh. There are goblins out in the fields west of town. Not that lot. Not even with a song. You'd not come back."
+  ],
+  [
+   53.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   53.9,
+   "Lucetta: No idea at all, sorry!"
+  ],
+  [
+   57.4,
+   "You: Farewell."
+  ],
+  [
+   57.4,
+   "Lucetta: Look in again some time."
+  ],
+  [
+   57.4,
+   "Nest: Good morning, all!"
+  ],
+  [
+   57.4,
+   "Lucetta: There you are."
+  ],
+  [
+   57.4,
+   "Cecily: Hello, Tamsin."
+  ],
+  [
+   59.4,
+   "Tamsin: Full house last night. Can't complain. And you, love? Eating?"
+  ],
+  [
+   61.5,
+   "You: Good day."
+  ],
+  [
+   61.5,
+   "Bettrys: Lost, are you?"
+  ],
+  [
+   63,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   63,
+   "Bettrys: Goblins took Hugh. There are goblins out in the fields west of town. Stay away. They'd have your hide. Ask Amabel. Amabel's there. Look. There are goblins out in the fields west of town. Few of them. You'd do."
+  ],
+  [
+   66.6,
+   "You: Has anyone been taken?"
+  ],
+  [
+   66.6,
+   "Bettrys: Goblins took Hugh. There are goblins out in the fields west of town. Stay away. They'd have your hide."
+  ],
+  [
+   69.6,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   69.6,
+   "Bettrys: No idea. Not my business."
+  ],
+  [
+   72.7,
+   "You: Farewell."
+  ],
+  [
+   72.7,
+   "Bettrys: If you see Cedric, say I asked after him."
+  ],
+  [
+   73.2,
+   "Winifred: Who's that?"
+  ],
+  [
+   73.2,
+   "Bettrys: All right?"
+  ],
+  [
+   73.2,
+   "Clement: Well met, Tamsin."
+  ],
+  [
+   74.2,
+   "You: Good day."
+  ],
+  [
+   74.2,
+   "Bettrys: Hm."
+  ],
+  [
+   75.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   75.7,
+   "Bettrys: Goblins took Hugh. There are goblins out in the fields west of town. Stay away. They'd have your hide. Ask Amabel. There. There are goblins out in the fields west of town. Few of them. You'd do."
+  ],
+  [
+   79.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   79.2,
+   "Bettrys: Goblins took Hugh. There are goblins out in the fields west of town. Stay away. They'd have your hide."
+  ],
+  [
+   82.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.3,
+   "Bettrys: Do I look like the town crier?"
+  ],
+  [
+   85.9,
+   "You: Farewell."
+  ],
+  [
+   85.9,
+   "Bettrys: Till the next time."
+  ],
+  [
+   85.9,
+   "Lucetta: Well met! What news?"
+  ],
+  [
+   88.4,
+   "Cecily: The house has been kind to me lately. And you? Spit it out."
+  ],
+  [
+   93,
+   "Lucetta: Grand, thank you, grand!"
+  ],
+  [
+   95.5,
+   "Cecily: A roof always wants something."
+  ],
+  [
+   98.5,
+   "Lucetta: Just so!"
+  ],
+  [
+   98.5,
+   "Clement: Morning already? I've so much to do."
+  ],
+  [
+   100.1,
+   "Cecily: Let me tell you about Maudlin."
+  ],
+  [
+   103.1,
+   "Lucetta: What do you like about it?"
+  ],
+  [
+   106.2,
+   "Tamsin: There's a face I'm glad of."
+  ],
+  [
+   108.7,
+   "Amabel: Content enough. And you?"
+  ],
+  [
+   109.2,
+   "Agnes: Good day."
+  ],
+  [
+   112.3,
+   "Tobin: Wat."
+  ],
+  [
+   114.8,
+   "Wat: Great! Only bashed my thumb once! How about yourself?"
+  ],
+  [
+   118.9,
+   "You: Good day."
+  ],
+  [
+   118.9,
+   "Tobin: Need something built?"
+  ],
+  [
+   120.4,
+   "You: Will you come along with me?"
+  ],
+  [
+   120.4,
+   "Tobin: No. I have reasons enough to stay."
+  ],
+  [
+   123.4,
+   "You: Farewell."
+  ],
+  [
+   123.4,
+   "Tobin: Go straight."
+  ],
+  [
+   123.4,
+   "Tobin: Hugh is held by goblins. I'd be grateful for your help."
+  ],
+  [
+   123.4,
+   "Wat: Another traveller. Poor thing looks tired."
+  ],
+  [
+   123.4,
+   "Oswin: Lambert! Keeping well?"
+  ],
+  [
+   126,
+   "Lambert: Grand, just grand! And yourself? Tell me!"
+  ],
+  [
+   134.1,
+   "You: Good day."
+  ],
+  [
+   134.1,
+   "Freya: Candles? Rushlights, tallow, good wax."
+  ],
+  [
+   135.6,
+   "You: Will you come along with me?"
+  ],
+  [
+   135.6,
+   "Freya: Forgive me, I can't go with you just now."
+  ],
+  [
+   139.2,
+   "You: Farewell."
+  ],
+  [
+   139.2,
+   "Freya: If you see Finch, say I asked after him."
+  ],
+  [
+   139.2,
+   "Freya: Come here, let me look at you."
+  ],
+  [
+   149.3,
+   "Tobin: Morning."
+  ],
+  [
+   155.9,
+   "You: Good day."
+  ],
+  [
+   155.9,
+   "Primrose: Pots, jugs, bowls. Mind the shelf."
+  ],
+  [
+   157.5,
+   "You: Farewell."
+  ],
+  [
+   157.5,
+   "Primrose: Take care of yourself."
+  ],
+  [
+   157.5,
+   "Primrose: There you are. Keeping well?"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 11981.45,
+    "z": -1801.13,
+    "label": "Goblins (Hugh taken)"
+   },
+   {
+    "x": 12791.03,
+    "z": -1903.67,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 47,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "hugh": false
+ },
+ "end": {
+  "x": 12105.9,
+  "z": -1840.3,
+  "hour": 11.69,
+  "hp": 66,
+  "max": 66,
+  "xp": 45.4,
+  "lvl": 1,
+  "coins": 28
+ }
+}

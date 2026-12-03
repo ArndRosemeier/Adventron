@@ -1,0 +1,323 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 19.5,
+  "asking": 42.4,
+  "to-0": 108.1,
+  "fight-0": 187.1,
+  "to-1": 418.5,
+  "fight-1": 418.5,
+  "end": 457.3
+ },
+ "said": [
+  [
+   26.3,
+   "Humphrey: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   29.9,
+   "Tamsin: There's a face I'm glad of."
+  ],
+  [
+   32.9,
+   "Robin: Weary. The house takes more out of me every year. And you? You look pale."
+  ],
+  [
+   39.1,
+   "Tamsin: Busy, love. Busy is good."
+  ],
+  [
+   41.6,
+   "Robin: Have you heard about the house?"
+  ],
+  [
+   45.2,
+   "Tamsin: What keeps you at it?"
+  ],
+  [
+   47.2,
+   "Robin: Morning already? I've so much to do."
+  ],
+  [
+   47.2,
+   "Robin: Ah, Seward. All well?"
+  ],
+  [
+   47.2,
+   "Tamsin: You're welcome here, friend. Mind the cobbles."
+  ],
+  [
+   49.7,
+   "Seward: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   53.8,
+   "Tamsin: A new face. Hm."
+  ],
+  [
+   54.3,
+   "Robin: Poorly, I think. Or worried."
+  ],
+  [
+   57.4,
+   "Seward: I do worry about Faramund."
+  ],
+  [
+   60.4,
+   "Robin: But is it safe?"
+  ],
+  [
+   61.4,
+   "You: Good day."
+  ],
+  [
+   61.4,
+   "Seward: Eh? Who are you, then?"
+  ],
+  [
+   62.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   62.9,
+   "Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   66,
+   "You: Has anyone been taken?"
+  ],
+  [
+   66,
+   "Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   69.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   69.5,
+   "Seward: I don't know. Should I?"
+  ],
+  [
+   72.6,
+   "You: Farewell."
+  ],
+  [
+   72.6,
+   "Seward: If you see Faramund, say I asked after him."
+  ],
+  [
+   72.6,
+   "Seward: Hello there."
+  ],
+  [
+   73.6,
+   "You: Good day."
+  ],
+  [
+   73.6,
+   "Seward: Oh! You gave me a start."
+  ],
+  [
+   75.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   75.7,
+   "Seward: Goblins took Morwen. There are goblins out in the fields north of town. Don't go! They'd kill you, I know they would! There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   78.7,
+   "You: Has anyone been taken?"
+  ],
+  [
+   78.7,
+   "Seward: Goblins took Finch. There are goblins out in the fields south-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   82.3,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   82.3,
+   "Seward: Nobody tells me anything."
+  ],
+  [
+   85.3,
+   "You: Farewell."
+  ],
+  [
+   85.3,
+   "Seward: Back to the house, then."
+  ],
+  [
+   91.9,
+   "You: Good day."
+  ],
+  [
+   91.9,
+   "Tamsin: Welcome, traveller. You look like you've come a way."
+  ],
+  [
+   93.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   93.5,
+   "Tamsin: Goblins took Morwen. There are goblins out in the fields north of town. Don't you go near them, love. They'd kill you, and I'd never forgive myself. Leofric might go with you, love. Ask. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   96.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   96.5,
+   "Tamsin: Goblins took Finch. There are goblins out in the fields south-west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   100.1,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   100.1,
+   "Tamsin: Nobody's told me that one yet. Give it a day."
+  ],
+  [
+   103.1,
+   "You: Farewell."
+  ],
+  [
+   103.1,
+   "Tamsin: Come back thirsty."
+  ],
+  [
+   103.1,
+   "Tamsin: Come here, let me look at you."
+  ],
+  [
+   109.7,
+   "Tamsin: Hello! Good to see you."
+  ],
+  [
+   112.8,
+   "Seward: Oh, I hardly slept. And you? You look pale."
+  ],
+  [
+   228.3,
+   "Finch: Not yet! They've still got their eyes on us!"
+  ],
+  [
+   396.7,
+   "Hester: Not bad. The washing pays its way. And you? You look pale."
+  ],
+  [
+   398.7,
+   "Faramund: Seward! Keeping well?"
+  ],
+  [
+   429.7,
+   "Ragnild: Osric. How goes it?"
+  ],
+  [
+   429.7,
+   "Kit: Easy now, you're safe. You took a bad knock out there."
+  ],
+  [
+   432.2,
+   "Osric: Tide's right and the quay is clear. And you? Don't say fine."
+  ],
+  [
+   433.2,
+   "You: Good day."
+  ],
+  [
+   433.2,
+   "Kit: Forgive me, I can't stop just now. Later?"
+  ],
+  [
+   437.3,
+   "Ragnild: Well, and glad of honest work."
+  ],
+  [
+   440.3,
+   "Osric: There was a gale in my twentieth year I still dream of."
+  ],
+  [
+   441.3,
+   "You: Good day."
+  ],
+  [
+   441.3,
+   "Kit: Oh, I'm in such a hurry. Another time, I promise."
+  ],
+  [
+   445.4,
+   "Ragnild: Said like a true friend."
+  ],
+  [
+   447.9,
+   "Osric: There's the harbour. Somebody has to."
+  ],
+  [
+   449.4,
+   "You: Good day."
+  ],
+  [
+   449.4,
+   "Kit: Forgive me, I can't stop just now. Later?"
+  ],
+  [
+   451.9,
+   "Ragnild: What do you like about it?"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": 46142.8,
+    "z": 16913.76,
+    "label": "Goblins (Morwen taken)"
+   },
+   {
+    "x": 45744.58,
+    "z": 17668.81,
+    "label": "Goblins (Finch taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 27,
+  "drank": {
+   "224539157": 1,
+   "224539162": 1,
+   "224539167": 1
+  },
+  "r0": {
+   "how": "timeout",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "morwen": false
+ },
+ "end": {
+  "x": 45988,
+  "z": 17359.7,
+  "hour": 16.54,
+  "hp": 66,
+  "max": 66,
+  "xp": 8.7,
+  "lvl": 1,
+  "coins": 14
+ }
+}
