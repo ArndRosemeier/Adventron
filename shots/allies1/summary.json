@@ -1,0 +1,283 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 26.5,
+  "asking": 50,
+  "to-0": 114.1,
+  "fight-0": 210.9,
+  "to-1": 266.9,
+  "fight-1": 543.4,
+  "end": 728.1
+ },
+ "said": [
+  [
+   32.9,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   35.9,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   40.4,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   43.5,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   53.1,
+   "You: Good day."
+  ],
+  [
+   53.1,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   55.1,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   60.1,
+   "You: Good day."
+  ],
+  [
+   60.1,
+   "Seren: Eh? Who are you, then?"
+  ],
+  [
+   61.7,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   61.7,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you?"
+  ],
+  [
+   65.2,
+   "You: Has anyone been taken?"
+  ],
+  [
+   65.2,
+   "Seren: Bandits took Col."
+  ],
+  [
+   68.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   68.7,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   73.3,
+   "You: Farewell."
+  ],
+  [
+   73.3,
+   "Seren: If you see Bertram, say I asked after him."
+  ],
+  [
+   73.3,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   75.3,
+   "Dowsabel: Well, and glad of honest work."
+  ],
+  [
+   76.3,
+   "You: Good day."
+  ],
+  [
+   76.3,
+   "Osyth: Looking for someone? I'll fetch them."
+  ],
+  [
+   78.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   78.3,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   81.4,
+   "You: Has anyone been taken?"
+  ],
+  [
+   81.4,
+   "Osyth: Not my business. Muriel would know. There."
+  ],
+  [
+   84.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   84.9,
+   "Osyth: No idea. Not my business."
+  ],
+  [
+   89.9,
+   "You: Farewell."
+  ],
+  [
+   89.9,
+   "Osyth: Take care of yourself."
+  ],
+  [
+   89.9,
+   "Osyth: Hm."
+  ],
+  [
+   89.9,
+   "Marian: Well met."
+  ],
+  [
+   92.5,
+   "Elfreda: Well. There's always the house, and that's a comfort. How about yourself?"
+  ],
+  [
+   93.4,
+   "Agna: Eh? About time."
+  ],
+  [
+   96.5,
+   "Seren: Better for seeing a friendly face. And you? Keeping well?"
+  ],
+  [
+   97,
+   "You: Good day."
+  ],
+  [
+   97,
+   "Heledd: Can I help you? Are you expected?"
+  ],
+  [
+   98.5,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   98.5,
+   "Heledd: Bandits took Hild. There are bandits out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   102,
+   "You: Has anyone been taken?"
+  ],
+  [
+   102,
+   "Heledd: Bandits took Hild."
+  ],
+  [
+   105.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   105.5,
+   "Heledd: Nobody tells me anything."
+  ],
+  [
+   115.6,
+   "Dowsabel: Up and at it!"
+  ],
+  [
+   115.6,
+   "Heledd: How goes it?"
+  ],
+  [
+   115.6,
+   "Dowsabel: Well met! What news?"
+  ],
+  [
+   116.1,
+   "Elfreda: Another traveller. Poor thing looks tired."
+  ],
+  [
+   117.2,
+   "Marian: Hi..."
+  ],
+  [
+   119.6,
+   "Jocelin: Strong as an ox, as ever. And you? Spit it out."
+  ],
+  [
+   123.7,
+   "Marian: Fine, thank you."
+  ],
+  [
+   124.7,
+   "Rufus: Out of my way. Ha, no. Hello."
+  ],
+  [
+   128.2,
+   "Seren: Very well, and better for the company. How about yourself?"
+  ],
+  [
+   241.7,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   242.2,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   242.2,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   243.9,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   243.9,
+   "Harold: Owe you one. I'm going home."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 0,
+  "hpLow": 56,
+  "r0": {
+   "how": "won",
+   "xp": 36.7,
+   "lvl": 1
+  },
+  "r1": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true,
+  "town:start/50/0": false
+ },
+ "end": {
+  "x": 507.6,
+  "z": 8446.4,
+  "hour": 12.31,
+  "hp": 66,
+  "max": 66,
+  "xp": 36.7,
+  "lvl": 1,
+  "coins": 15
+ }
+}
