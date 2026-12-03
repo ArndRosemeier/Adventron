@@ -1,0 +1,831 @@
+[0.4] == PHASE title
+[24.7] == PHASE playing
+[28.0] SHOT 001-first-look.jpg {"x":150.5,"z":8515.6,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[28.3] WORLD {"held":[{"who":"town:start/50/0","name":"Hild","x":-601.09,"z":8030.43,"d":894.5656214999595,"by":"bandit"},{"who":"col","name":"Col","x":-842.01,"z":8201.8,"d":1040.9205928730462,"by":"bandit"}]}
+[31.4] CHAT Seren: Good, thanks. Hands busy, head clear.
+[34.5] CHAT Marian: There's the temple, I suppose.
+[38.4] SHOT 002-standing.jpg {"x":150.5,"z":8515.6,"hour":7.72,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[39.0] CHAT Seren: What is it you love about it?
+[41.6] CHAT Marian: A quiet place, when the house is too loud.
+[48.5] SHOT 003-standing.jpg {"x":150.5,"z":8515.6,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[48.5] == PHASE asking
+[53.8] CHAT Rufus: Up, all of you! Morning's wasting!
+[62.6] TALK ask1 with ? choices []
+[62.7] SHOT 004-ask1-nothing.jpg {"x":156.5,"z":8515,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[65.4] CHAT Muriel: The house has been fighting me. And you? You look pale.
+[65.9] CHAT You: Good day.
+[65.9] CHAT Dowsabel: Eh? Who are you, then?
+[67.2] TALK ask1 with town:start/9/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Madlen?","9.Where might I find Sigrid?","Where might I find Osborn?","0.Farewell."]
+[67.3] SHOT 005-ask1-open.jpg {"x":161.2,"z":8523.2,"hour":7.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[67.3] PICK 3.Any trouble about? Foes, beasts?
+[67.4] CHAT You: Any trouble about? Foes, beasts?
+[67.4] CHAT Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!
+[70.7] SHOT 006-ask1-reply.jpg {"x":161.2,"z":8523.2,"hour":7.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[70.7] PICK 4.Has anyone been taken?
+[71.0] CHAT You: Has anyone been taken?
+[71.0] CHAT Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!
+[74.0] SHOT 007-ask1-reply.jpg {"x":161.2,"z":8523.2,"hour":7.96,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[74.0] PICK 3.Is anyone looking for help?
+[74.5] CHAT You: Is anyone looking for help?
+[74.5] CHAT Dowsabel: Haven't a clue! Ask at the inn!
+[77.3] SHOT 008-ask1-reply.jpg {"x":161.2,"z":8523.2,"hour":7.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[77.3] NO CHOICE like /along/i
+[77.5] CHAT You: Farewell.
+[77.5] CHAT Dowsabel: If you see Wace, say I asked after him.
+[77.5] CHAT Dowsabel: Good to see you.
+[77.5] CHAT Seren: How goes it?
+[79.1] CHAT You: Good day.
+[79.1] CHAT Dowsabel: Well met! What news?
+[80.6] TALK ask2 with town:start/9/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Madlen?","9.Where might I find Sigrid?","Where might I find Osborn?","0.Farewell."]
+[80.7] SHOT 009-ask2-open.jpg {"x":162.6,"z":8523.8,"hour":8.01,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[80.7] PICK 3.Any trouble about? Foes, beasts?
+[81.1] CHAT You: Any trouble about? Foes, beasts?
+[81.1] CHAT Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!
+[84.1] SHOT 010-ask2-reply.jpg {"x":162.6,"z":8523.8,"hour":8.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[84.1] PICK 4.Has anyone been taken?
+[84.1] CHAT You: Has anyone been taken?
+[84.1] CHAT Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!
+[87.4] SHOT 011-ask2-reply.jpg {"x":162.6,"z":8523.8,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[87.4] PICK 3.Is anyone looking for help?
+[87.7] CHAT You: Is anyone looking for help?
+[87.7] CHAT Dowsabel: No idea at all, sorry!
+[90.8] SHOT 012-ask2-reply.jpg {"x":162.6,"z":8523.8,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[90.8] NO CHOICE like /along/i
+[91.2] CHAT You: Farewell.
+[91.2] CHAT Dowsabel: I'd best get back to the house.
+[91.2] CHAT Heledd: Is everything all right?
+[92.2] CHAT You: Good day.
+[92.2] CHAT Dowsabel: Hello, hello!
+[93.8] TALK ask3 with town:start/9/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Madlen?","9.Where might I find Sigrid?","Where might I find Osborn?","0.Farewell."]
+[93.9] SHOT 013-ask3-open.jpg {"x":162.6,"z":8523.8,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[93.9] PICK 3.Any trouble about? Foes, beasts?
+[94.2] CHAT You: Any trouble about? Foes, beasts?
+[94.2] CHAT Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!
+[97.3] SHOT 014-ask3-reply.jpg {"x":162.6,"z":8523.8,"hour":8.12,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[97.3] PICK 4.Has anyone been taken?
+[97.3] CHAT You: Has anyone been taken?
+[97.3] CHAT Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!
+[100.6] SHOT 015-ask3-reply.jpg {"x":162.6,"z":8523.8,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[100.6] PICK 3.Is anyone looking for help?
+[100.9] CHAT You: Is anyone looking for help?
+[100.9] CHAT Dowsabel: Haven't a clue! Ask at the inn!
+[103.9] SHOT 016-ask3-reply.jpg {"x":162.6,"z":8523.8,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[104.0] NO CHOICE like /along/i
+[104.4] CHAT You: Farewell.
+[104.4] CHAT Dowsabel: Safe roads, friend!
+[104.4] CHAT Maud: Up and at it!
+[104.4] CHAT Marian: Well met.
+[106.5] SHOT 017-journal.jpg {"x":162.6,"z":8523.8,"hour":8.18,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[106.9] CHAT Agna: Bones creak like the cart. And you? Don't say fine.
+[108.7] SHOT 018-map.jpg {"x":162.6,"z":8523.8,"hour":8.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[109.2] JOURNAL {"places":[{"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"},{"x":512.15,"z":8450.87,"label":"Goblins"},{"x":-845.82,"z":8203.03,"label":"Bandits (Col taken)"}],"heard":["Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!","Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!","Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"]}
+[109.2] COMPANY named ["Ida"]
+[109.3] COMPANY going to ask ida
+[110.9] CHAT Muriel: Oh, thank goodness.
+[113.5] CHAT Yseult: The house has been kind to me lately. And you? Keeping well?
+[115.0] CHAT Jocelin: Hello.
+[115.0] CHAT Heledd: Oh! You gave me a start.
+[121.9] TRIP company left 0.6 m
+[128.0] TALK along-ida with ? choices []
+[128.1] SHOT 019-along-ida-nothing.jpg {"x":180.4,"z":8498.7,"hour":8.32,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[128.1] FOLLOWERS []
+[128.1] COMPANY going to ask bertram
+[131.7] CHAT Euphemia: Hm.
+[133.7] CHAT Rufus: Oi!
+[135.2] CHAT Oswin: Good day to you!
+[137.8] CHAT Heledd: Could be better. The big house never ends. And you? You look pale.
+[149.2] SHOT 020-to-company.jpg {"x":109.6,"z":8519.9,"hour":8.46,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[150.0] CHAT Nicodem: There you are, Fenella.
+[154.0] CHAT Fenella: Can't complain. The house goes as it should. How do you fare?
+[160.7] CHAT Nicodem: Well enough. The house keeps me out of mischief.
+[166.2] CHAT Fenella: There's always the old days.
+[169.2] SHOT 021-to-company.jpg {"x":60.8,"z":8536,"hour":8.59,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[177.8] CHAT Faramund: Hilary! Look who it is!
+[180.3] CHAT Hilary: Well. There's always the house, and that's a comfort. And you?
+[182.9] CHAT Wat: Hey, Tobin!
+[184.9] CHAT Tobin: Square and true. How do you fare?
+[189.4] SHOT 022-to-company.jpg {"x":-13.3,"z":8559.4,"hour":8.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[209.6] SHOT 023-to-company.jpg {"x":-88.6,"z":8582.1,"hour":8.86,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[229.7] SHOT 024-to-company.jpg {"x":-160.3,"z":8608,"hour":8.99,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[233.4] TRIP company left 0.5 m
+[233.6] CHAT You: Good day.
+[233.6] CHAT Bertram: Who's that? Speak up.
+[235.0] TALK along-bertram with bertram choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Col?","Where might I find Aldric?","Where might I find Ida?","0.Farewell."]
+[235.1] SHOT 025-along-bertram-open.jpg {"x":-173.2,"z":8612.9,"hour":9.03,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[235.1] PICK 8.Will you come along with me?
+[235.1] CHAT You: Will you come along with me?
+[235.1] CHAT Bertram: No. I have reasons enough to stay.
+[238.3] SHOT 026-along-bertram-reply.jpg {"x":-173.2,"z":8612.9,"hour":9.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[238.7] CHAT You: Farewell.
+[238.7] CHAT Bertram: Aye, go on.
+[238.7] CHAT Bertram: Still kicking.
+[239.6] FOLLOWERS []
+[239.6] COMPANY going to ask wren
+[259.7] SHOT 027-to-company.jpg {"x":-98,"z":8596.9,"hour":9.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[282.2] SHOT 028-to-company.jpg {"x":-57.6,"z":8582,"hour":9.3,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[294.5] CHAT Tobin: Morning, Wat.
+[297.5] CHAT Wat: Great! Only bashed my thumb once! How about yourself?
+[301.6] CHAT Tobin: Well, thank you. Quietly well.
+[302.5] SHOT 029-to-company.jpg {"x":10.6,"z":8573.7,"hour":9.44,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[306.1] CHAT Wat: Have I told you about soldiering?
+[324.9] TRIP leg blocked; routing again
+[324.9] SHOT 030-to-company.jpg {"x":59,"z":8545.5,"hour":9.59,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[334.0] CHAT Nicodem: Good day, Cordelia.
+[337.6] CHAT Cordelia: Content enough. And you?
+[340.6] CHAT Nicodem: At peace, mostly.
+[343.2] TRIP leg blocked; routing again
+[343.7] CHAT Cordelia: Must remember to tell Fenella.
+[347.2] CHAT Nicodem: Wisely said.
+[350.3] CHAT Cordelia: I've been minding the wilds, as ever.
+[351.4] SHOT 031-to-company.jpg {"x":74.3,"z":8536.3,"hour":9.76,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[354.3] CHAT Nicodem: What keeps you at it?
+[357.8] CHAT Cordelia: A traveller.
+[362.1] TRIP company left 49.3 m
+[363.7] TALK along-wren with ? choices []
+[363.8] SHOT 032-along-wren-nothing.jpg {"x":94.4,"z":8529.9,"hour":9.85,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[363.8] FOLLOWERS []
+[363.8] COMPANY going to ask town:start/16/1
+[372.5] CHAT Nella: Cordelia.
+[376.1] CHAT Gilbert: Malkin. Still alive, then.
+[380.2] CHAT Malkin: Busy, which is how I like it. And you? You look pale.
+[383.8] CHAT Esme: Ah, Lambert. Thought I heard trouble.
+[384.1] SHOT 033-to-company.jpg {"x":155.3,"z":8544.5,"hour":9.98,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[384.8] CHAT Lambert: Hello there.
+[385.3] CHAT Lambert: Hello! Good to see you.
+[385.3] CHAT Cyril: There you are. Keeping well?
+[386.3] CHAT Ottilie: Come here, let me look at you.
+[395.8] TRIP company left 0.7 m
+[396.4] CHAT Zelda: Hild is held by bandits. I'd be grateful for your help.
+[401.9] CHAT Fenella: Ah. All well with you?
+[404.0] CHAT Beorn: There's a face I'm glad of.
+[405.7] TALK along-townstart161 with ? choices []
+[405.8] SHOT 034-along-townstart161-nothing.jpg {"x":185.6,"z":8516.1,"hour":10.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[405.8] FOLLOWERS []
+[405.8] == PHASE to-0
+[405.8] GOING with [] to Goblins at {"x":512.15,"z":8450.87,"label":"Goblins"} from {"x":185.6,"z":8516.1,"hour":10.13,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[407.5] CHAT Guinevere: Well! For now, anyway. And you? You look pale.
+[426.1] SHOT 035-to-camp0.jpg {"x":266.8,"z":8506.3,"hour":10.26,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[446.2] SHOT 036-to-camp0.jpg {"x":303.4,"z":8492.9,"hour":10.4,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[468.1] TRIP leg blocked; routing again
+[468.2] SHOT 037-to-camp0.jpg {"x":344.5,"z":8492.4,"hour":10.54,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[488.4] SHOT 038-to-camp0.jpg {"x":388.2,"z":8490.5,"hour":10.68,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[508.6] SHOT 039-to-camp0.jpg {"x":440.2,"z":8471.5,"hour":10.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[522.6] TRIP camp0 stopped: something came up
+[522.6] == PHASE fight-0
+[522.7] SHOT 040-fight0.jpg {"x":496.7,"z":8456.7,"hour":10.91,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[522.7] BESIDE []
+[524.2] FIGHTLOG Your strike hit the goblin for 7.
+[524.7] FIGHTLOG The goblin hit you for 3.
+[525.7] FIGHTLOG You recovered 3.
+[526.2] FIGHTLOG Your strike hit the goblin for 6.
+[526.2] FIGHTLOG The goblin flees.
+[528.3] FIGHTLOG Your strike hit the goblin for 6.
+[528.8] FIGHTLOG The goblin missed you.
+[530.0] SHOT 041-fight0.jpg {"x":497.3,"z":8451.4,"hour":10.95,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[530.0] BESIDE []
+[530.3] FIGHTLOG Your strike hit the goblin for 6.
+[530.3] FIGHTLOG The goblin falls to you (8.7 experience).
+[532.9] CHAT Harold: Deal with them first.
+[533.9] FIGHTLOG The goblin hit you for 6.
+[534.4] FIGHTLOG Your strike hit the goblin for 5.
+[536.5] FIGHTLOG The goblin missed you.
+[536.5] FIGHTLOG Your shove hit the goblin for 1.
+[537.1] SHOT 042-fight0.jpg {"x":506.9,"z":8450.1,"hour":11,"hp":60,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[537.1] BESIDE []
+[538.0] FIGHTLOG Your strike hit the goblin for 4.
+[538.5] FIGHTLOG The goblin hit you for 6.
+[540.0] FIGHTLOG Your strike hit the goblin for 3.
+[541.1] FIGHTLOG The goblin hit you for 5.
+[542.1] FIGHTLOG Your heavy blow missed the goblin.
+[543.1] FIGHTLOG The goblin hit you for 3.
+[544.1] FIGHTLOG Your strike hit the goblin for 3.
+[544.4] SHOT 043-fight0.jpg {"x":506.9,"z":8450.1,"hour":11.05,"hp":46,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[544.4] BESIDE []
+[545.1] FIGHTLOG The goblin hit you for 3.
+[546.1] FIGHTLOG Your strike hit the goblin for 3.
+[546.1] FIGHTLOG The goblin flees.
+[549.4] NO FOES LEFT near
+[549.4] ALLIES {"with":[],"beside":[],"lines":[]}
+[549.4] FIGHT 0 won xp 0 -> 8.7 coins 14 -> 14 hp 43 / 66 lvl 1
+[557.5] BODIES 1
+[560.8] SEARCH AT {"leading":0,"of":2,"d":1.01,"within":"the goblin","coins":14}
+[563.8] SHOT 044-searched0.jpg {"x":498.1,"z":8449.8,"hour":11.18,"hp":53,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[563.8] AFTER SEARCH {"x":498.1,"z":8449.8,"hour":11.18,"hp":53,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[563.8] HELD here {"who":"farm:2/2/1","x":508.28,"z":8449.86,"yaw":1.3155087505217367,"midst":{"x":512.15,"z":8450.87},"name":"farm:2/2/1"}
+[566.9] TRIP held left 1.4 m
+[567.0] CHAT Harold: You. Help me get loose of these goblins.
+[567.0] CHAT You: Easy. I'm here to help.
+[567.0] CHAT Harold: Get these ropes off me.
+[568.6] TALK free with farm:2/2/1 choices ["1.Come with me. I'll get you out of here."]
+[568.6] SHOT 045-free-open.jpg {"x":506.9,"z":8450.1,"hour":11.21,"hp":55,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[568.6] PICK 1.Come with me. I'll get you out of here.
+[569.0] CHAT You: Come with me. I'll get you out of here.
+[569.0] CHAT Harold: Owe you one. I'm going home.
+[571.9] SHOT 046-free-reply.jpg {"x":506.9,"z":8450.1,"hour":11.23,"hp":56,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[571.9] FREED farm:2/2/1 true
+[591.9] SHOT 047-going-home.jpg {"x":506.9,"z":8450.1,"hour":11.37,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[591.9] == PHASE to-1
+[591.9] GOING with [] to Bandits (Hild taken) at {"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"} from {"x":506.9,"z":8450.1,"hour":11.37,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[612.1] SHOT 048-to-camp1.jpg {"x":439.8,"z":8424.7,"hour":11.5,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[632.3] SHOT 049-to-camp1.jpg {"x":367.9,"z":8396.9,"hour":11.64,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[652.4] SHOT 050-to-camp1.jpg {"x":296.6,"z":8370.4,"hour":11.77,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[676.0] SHOT 051-to-camp1.jpg {"x":228.9,"z":8343.1,"hour":11.93,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[696.1] SHOT 052-to-camp1.jpg {"x":164.4,"z":8319.3,"hour":12.06,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[716.2] SHOT 053-to-camp1.jpg {"x":119,"z":8282.8,"hour":12.19,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[736.3] SHOT 054-to-camp1.jpg {"x":49.1,"z":8275.2,"hour":12.32,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[756.5] SHOT 055-to-camp1.jpg {"x":-22,"z":8248.9,"hour":12.46,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[776.8] SHOT 056-to-camp1.jpg {"x":-94.1,"z":8221.1,"hour":12.59,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[797.0] SHOT 057-to-camp1.jpg {"x":-165.2,"z":8194.2,"hour":12.73,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[817.5] SHOT 058-to-camp1.jpg {"x":-220,"z":8174.2,"hour":12.86,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[837.6] SHOT 059-to-camp1.jpg {"x":-270.3,"z":8155.5,"hour":13,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[857.7] SHOT 060-to-camp1.jpg {"x":-341,"z":8128.9,"hour":13.13,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[877.9] SHOT 061-to-camp1.jpg {"x":-380.8,"z":8114.3,"hour":13.24,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[892.0] TRIP camp1 left 184.7 m
+[912.2] SHOT 062-to-camp1.jpg {"x":-503.7,"z":8065.8,"hour":13.47,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[932.4] SHOT 063-to-camp1.jpg {"x":-576.5,"z":8039.4,"hour":13.61,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[936.6] TRIP camp1 stopped: something came up
+[936.6] == PHASE fight-1
+[936.7] SHOT 064-fight1.jpg {"x":-591.7,"z":8033.9,"hour":13.63,"hp":66,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[936.7] BESIDE []
+[937.8] FIGHTLOG Your strike hit the bandit for 5.
+[938.9] FIGHTLOG The bandit hit you for 4.
+[939.9] FIGHTLOG The bandit hit you for 1.
+[939.9] FIGHTLOG Your strike hit the bandit for 4.
+[940.9] FIGHTLOG The bandit hit you for 8.
+[941.9] FIGHTLOG Your heavy blow hit the bandit for 11.
+[942.4] FIGHTLOG The bandit hit you for 4.
+[943.4] FIGHTLOG The bandit hit you for 3.
+[944.1] SHOT 065-fight1.jpg {"x":-595.6,"z":8032.9,"hour":13.68,"hp":46,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[944.1] BESIDE []
+[944.4] FIGHTLOG Your shove hit the bandit for 1.
+[944.9] FIGHTLOG The bandit hit you for 4.
+[945.4] FIGHTLOG You recovered 13.
+[945.9] FIGHTLOG Your strike hit the bandit for 4.
+[945.9] FIGHTLOG The bandit flees.
+[946.9] FIGHTLOG The bandit hit you for 1.
+[948.4] CHAT Hild: Not yet, they'll see us! Deal with them first, please.
+[950.4] FIGHTLOG Your heavy blow hit the bandit for 7.
+[951.0] FIGHTLOG The bandit hit you for 8.
+[951.5] SHOT 066-fight1.jpg {"x":-605.4,"z":8033.1,"hour":13.73,"hp":46,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[951.5] BESIDE []
+[952.0] FIGHTLOG The bandit struck you hard for 8.
+[953.0] FIGHTLOG Your strike hit the bandit for 3.
+[953.5] FIGHTLOG The bandit hit you for 6.
+[954.4] DRINK at 29
+[954.5] FIGHTLOG The bandit hit you for 3.
+[954.5] FIGHTLOG You recovered 25.
+[955.0] FIGHTLOG Your shove hit the bandit for 1.
+[957.0] FIGHTLOG The bandit struck you hard for 10.
+[957.0] FIGHTLOG Your strike missed the bandit.
+[957.0] FIGHTLOG The bandit missed you.
+[958.6] FIGHTLOG Your strike hit the bandit for 2.
+[958.8] SHOT 067-fight1.jpg {"x":-605.4,"z":8033.1,"hour":13.78,"hp":44,"max":66,"xp":8.7,"lvl":1,"coins":26}
+[958.8] BESIDE []
+[959.1] FIGHTLOG The bandit hit you for 5.
+[959.6] FIGHTLOG The bandit missed you.
+[960.6] FIGHTLOG Your heavy blow hit the bandit for 6.
+[960.6] FIGHTLOG The bandit falls to you (54.4 experience).
+[961.6] FIGHTLOG The bandit hit you for 1.
+[963.1] FIGHTLOG Your strike hit the bandit for 3.
+[964.1] FIGHTLOG The bandit hit you for 2.
+[965.1] FIGHTLOG Your strike missed the bandit.
+[966.2] SHOT 068-fight1.jpg {"x":-605.4,"z":8033.1,"hour":13.83,"hp":36,"max":66,"xp":63.1,"lvl":1,"coins":26}
+[966.2] BESIDE []
+[966.6] FIGHTLOG The bandit missed you.
+[966.6] FIGHTLOG Your shove struck the bandit hard for 3.
+[968.7] FIGHTLOG Your strike hit the bandit for 5.
+[969.2] FIGHTLOG The bandit missed you.
+[970.7] FIGHTLOG Your heavy blow missed the bandit.
+[971.7] DRINK at 26
+[971.7] FIGHTLOG The bandit struck you hard for 10.
+[971.7] FIGHTLOG You recovered 25.
+[973.2] FIGHTLOG Your strike hit the bandit for 6.
+[973.5] SHOT 069-fight1.jpg {"x":-605.4,"z":8033.1,"hour":13.88,"hp":51,"max":66,"xp":63.1,"lvl":1,"coins":26}
+[973.5] BESIDE []
+[974.2] FIGHTLOG The bandit missed you.
+[974.7] FIGHTLOG Your strike missed the bandit.
+[976.8] FIGHTLOG The bandit hit you for 1.
+[976.8] FIGHTLOG Your strike hit the bandit for 6.
+[976.8] FIGHTLOG The bandit flees.
+[978.3] CHAT Hild: They're still about! Please, be careful.
+[980.7] SHOT 070-fight1.jpg {"x":-596.7,"z":8033,"hour":13.93,"hp":50,"max":66,"xp":63.1,"lvl":1,"coins":26}
+[980.7] BESIDE []
+[980.8] FIGHTLOG Your heavy blow missed the bandit.
+[981.3] FIGHTLOG The bandit hit you for 2.
+[981.8] NO BLOW 5 s on 1 attacking true d 1.4 act fight hp 11
+[983.4] FIGHTLOG Your shove hit the bandit for 1.
+[983.4] FIGHTLOG The bandit hit you for 5.
+[985.4] FIGHTLOG Your strike missed the bandit.
+[985.4] FIGHTLOG The bandit hit you for 5.
+[985.9] FIGHTLOG The bandit hit you for 4.
+[986.9] FIGHTLOG Your strike missed the bandit.
+[987.9] FIGHTLOG The bandit hit you for 1.
+[987.9] FIGHTLOG The bandit hit you for 4.
+[988.1] SHOT 071-fight1.jpg {"x":-596.5,"z":8033,"hour":13.98,"hp":29,"max":66,"xp":63.1,"lvl":1,"coins":26}
+[988.1] BESIDE []
+[988.1] DRINK at 29
+[988.4] NO BLOW 5 s on 1 attacking true d 1.4 act fight hp 10
+[988.9] FIGHTLOG Your strike hit the bandit for 6.
+[989.9] FIGHTLOG The bandit struck you hard for 10.
+[990.2] DRINK at 19
+[990.4] FIGHTLOG The bandit hit you for 6.
+[991.0] FIGHTLOG Your heavy blow missed the bandit.
+[992.5] FIGHTLOG The bandit missed you.
+[993.0] FIGHTLOG The bandit hit you for 2.
+[993.5] FIGHTLOG Your strike hit the bandit for 3.
+[995.0] FIGHTLOG The bandit hit you for 4.
+[995.0] FIGHTLOG Your shove hit the bandit for 1.
+[995.0] FIGHTLOG The bandit falls to you (33.6 experience).
+[995.3] SHOT 072-fight1.jpg {"x":-596.5,"z":8033,"hour":14.03,"hp":4,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[995.3] BESIDE []
+[995.5] FIGHTLOG The bandit hit you for 3.
+[997.0] FIGHTLOG Your strike hit the bandit for 5.
+[998.1] FIGHTLOG The bandit hit you for 2.
+[998.2] DRINK at 2
+[999.1] FIGHTLOG Your strike missed the bandit.
+[1000.1] FIGHTLOG The bandit struck you hard for 11.
+[1000.1] FIGHTLOG You fall.
+[1000.3] FELL
+[1000.4] SHOT 073-fight1-fallen.jpg {"x":-596.5,"z":8033,"hour":14.06,"hp":0,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1007.1] CHAT Morgan: Please, please help me! Bandits took Col!
+[1007.6] SHOT 074-fight1-came-to-1s.jpg {"x":195.9,"z":8588.5,"hour":20.09,"hp":34,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1008.6] CHAT Ewan: Full nets. She was kind today. How about yourself?
+[1009.7] SHOT 075-fight1-came-to-3s.jpg {"x":195.9,"z":8588.5,"hour":20.11,"hp":34,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1009.8] ALLIES {"with":[],"beside":[],"lines":[]}
+[1009.8] FIGHT 1 fell xp 8.7 -> 96.7 coins 26 -> 26 hp 34 / 66 lvl 1
+[1009.8] RESTING at 34
+[1013.2] CHAT Edwin: Splendid. Father's away.
+[1015.8] CHAT Ewan: Gulls are flying inland. Bad sign.
+[1017.8] CHAT Gregor: Hm. Ida.
+[1018.2] RESTED to 63
+[1018.2] == PHASE to-2
+[1018.2] GOING with [] to Bandits (Col taken) at {"x":-845.82,"z":8203.03,"label":"Bandits (Col taken)"} from {"x":195.9,"z":8588.5,"hour":20.16,"hp":63,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1019.8] CHAT Dowsabel: Good to see you.
+[1020.3] CHAT Ida: Twelve eggs today! Twelve! Are you eating, dear?
+[1024.3] CHAT Cyril: Another traveller. Poor thing looks tired.
+[1025.8] CHAT Gregor: The snares has been kind to me lately.
+[1027.3] TRIP camp2 stuck at 186 8580 - stepping off
+[1028.4] CHAT Bennet: The day settles.
+[1030.4] CHAT Edwin: Ah.
+[1030.4] CHAT Ursula: Stay calm. Get indoors.
+[1031.9] CHAT Ida: Better for seeing a friendly face. And you? Keeping well?
+[1038.5] CHAT Muriel: Please, not now.
+[1038.5] CHAT Edwin: Very well, and better for the company.
+[1038.7] TRIP camp2 stuck at 187 8580 - stepping off
+[1042.0] CHAT Ida: I've been thinking about my hens again.
+[1044.9] SHOT 076-to-camp2.jpg {"x":189.2,"z":8583.1,"hour":20.34,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1047.1] CHAT Edwin: What is it you love about it?
+[1049.7] CHAT Ida: Brownie lays the best eggs. Don't tell the others.
+[1050.0] TRIP camp2 stuck at 186 8581 - stepping off
+[1050.2] CHAT Ida: Lost, are you? Ask anyone, we don't bite.
+[1050.2] CHAT Edwin: Ewan! My saviour from boredom.
+[1053.2] CHAT Ewan: Well, thank you. The day's been kind. And you? Keeping well?
+[1063.8] CHAT Edwin: Come here, let me look at you.
+[1064.8] CHAT Agna: Ida. You're thin.
+[1065.3] CHAT Eadric: I'm worn to a thread.
+[1068.3] CHAT Ida: Can't complain, and wouldn't if I could. Are you eating, dear?
+[1070.7] TRIP leg blocked; routing again
+[1071.2] SHOT 077-to-camp2.jpg {"x":186.3,"z":8584.4,"hour":20.47,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1072.9] CHAT Bennet: Someone new. Good.
+[1073.9] TRIP camp2 stuck at 186 8581 - stepping off
+[1075.4] CHAT Agna: Bones creak like the cart.
+[1075.9] CHAT Anwen: There you are, Edwin.
+[1079.0] CHAT Edwin: Splendid. Father's away. And you? Say something exciting.
+[1080.5] CHAT Eadric: Hello, Edwin.
+[1082.5] CHAT Eadric: Could be better. The ropes never ends.
+[1084.6] CHAT Aldith: Please, I beg you. Bandits have taken Hild. Will you help me bring them home?
+[1085.3] TRIP camp2 stuck at 187 8580 - stepping off
+[1086.1] CHAT Edwin: Bandits took Col.
+[1088.1] CHAT Eadric: Who told you? Are they sure?
+[1091.2] CHAT Edwin: I saw it with my own eyes.
+[1091.5] SHOT 078-to-camp2.jpg {"x":191.9,"z":8582.9,"hour":20.61,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1093.2] CHAT Gawain: You were lying so still out there. Are you all right?
+[1093.7] CHAT Eadric: Oh dear. Oh dear.
+[1096.3] CHAT Edwin: Have I told you about anything but work?
+[1097.3] TRIP camp2 stuck at 186 8581 - stepping off
+[1097.8] CHAT Muriel: Who's that? Do we know them?
+[1099.8] CHAT Eadric: But is it safe?
+[1099.8] CHAT Milo: A traveller.
+[1099.8] CHAT Ursula: Forgive me, I'm not myself.
+[1101.3] CHAT Cedric: A stranger. Oh dear.
+[1101.8] CHAT Edwin: Finch says the cities never sleep.
+[1111.4] CHAT Eadric: Yes! That's what I'm afraid of.
+[1113.0] CHAT Hale: Shield wall's only as strong as the worst man in it.
+[1114.5] CHAT Edwin: Bandits took Hild.
+[1115.5] CHAT Anwen: Not now, please, I can't.
+[1115.5] CHAT Wace: I owe Dowsabel a mug. Or she owes me. One of us.
+[1117.0] CHAT Anwen: Garrick, there you are. Is everything all right?
+[1118.2] TRIP leg blocked; routing again
+[1124.9] SHOT 079-to-camp2.jpg {"x":186.4,"z":8584.6,"hour":20.75,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1125.6] CHAT Euphemia: Edwin. Still alive, then.
+[1125.6] CHAT Corwin: Stir, stir.
+[1126.6] CHAT Gareth: Another one passing through.
+[1128.6] CHAT Agna: Day's done.
+[1129.1] CHAT Euphemia: Could be better. The house never ends.
+[1131.7] CHAT Bram: Long day. Long, long day.
+[1133.4] TRIP leg blocked; routing again
+[1134.2] CHAT Edwin: Owain has gone after Hild.
+[1136.7] CHAT Garrick: All in order?
+[1137.0] TRIP camp2 stuck at 186 8581 - stepping off
+[1138.2] CHAT Agna: Eh? Edwin. About time.
+[1140.3] CHAT Anwen: Who's that? Should I worry?
+[1142.3] CHAT Edwin: Splendid. Father's away. And you? Say something exciting.
+[1146.2] SHOT 080-to-camp2.jpg {"x":187.6,"z":8577.9,"hour":20.89,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1146.4] CHAT Agna: Middling.
+[1146.9] CHAT Gawain: Ahoy! Got a tale for me?
+[1148.4] CHAT Eadric: Everything's going wrong.
+[1148.8] TRIP camp2 stuck at 186 8580 - stepping off
+[1149.4] CHAT Edwin: Bandits took Col.
+[1151.4] CHAT Agna: Oh? Who says?
+[1154.5] CHAT Edwin: I saw it with my own eyes.
+[1155.5] CHAT Theobald: Gulls inland. Bad weather.
+[1157.5] CHAT Agna: In my day that never happened!
+[1161.0] TRIP camp2 stuck at 186 8580 - stepping off
+[1161.6] CHAT Edwin: I've been thinking about anything but work again.
+[1165.6] CHAT Agna: Why on earth that?
+[1167.2] CHAT Egbert: Oh, what's the use.
+[1167.3] SHOT 081-to-camp2.jpg {"x":184.9,"z":8579.8,"hour":21.03,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1167.4] TRIP camp2 stuck at 185 8580 - stepping off
+[1167.7] CHAT Norris: Long day.
+[1169.2] CHAT Edwin: There must be more to life than counting barrels.
+[1173.2] CHAT Agna: Can't argue with that. Not today.
+[1174.7] CHAT Gareth: My back has opinions today.
+[1175.3] CHAT Bennet: A full day. Enough.
+[1175.4] TRIP camp2 stuck at 185 8580 - stepping off
+[1177.8] CHAT Edwin: Bandits took Hild.
+[1178.8] CHAT Garrick: Hello! Good to see you.
+[1181.4] CHAT Hamo: A traveller. Welcome.
+[1181.9] CHAT Bennet: Well enough. The quay keeps me out of mischief. And you?
+[1183.4] CHAT Gawain: Who's that? Do we know them?
+[1183.5] TRIP camp2 stuck at 187 8580 - stepping off
+[1185.9] CHAT Oswin: Garrick. How goes it?
+[1188.4] CHAT Garrick: The dues are in. Order prevails. And yourself? No trouble, I hope?
+[1191.2] SHOT 082-to-camp2.jpg {"x":188,"z":8584.9,"hour":21.19,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1193.4] CHAT Gawain: If I sit down I'll never get up.
+[1194.5] CHAT Oswin: Good, thanks. Hands busy, head clear.
+[1194.5] TRIP camp2 stuck at 186 8581 - stepping off
+[1197.5] CHAT Oswin: No! Who told you that?
+[1199.0] CHAT Garrick: There's a face I'm glad of.
+[1202.5] CHAT Saer: The day's work has been kind to me lately. You?
+[1206.5] TRIP camp2 stuck at 186 8580 - stepping off
+[1206.6] CHAT Cedric: I'm worn to nothing.
+[1208.2] CHAT Garrick: The dues are in. Order prevails.
+[1208.6] CHAT Dag: Oh, Anwen. Hullo.
+[1212.3] CHAT Anwen: Could be better. The quay never ends. And you? You look pale.
+[1212.8] SHOT 083-to-camp2.jpg {"x":191.2,"z":8584.4,"hour":21.33,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1217.7] TRIP camp2 stuck at 186 8580 - stepping off
+[1217.8] CHAT Dag: All forty-two, safe and sound.
+[1219.8] CHAT Cade: Bah. Long day.
+[1221.8] CHAT Anwen: Bandits took Col.
+[1223.8] TRIP camp2 stuck at 185 8580 - stepping off
+[1224.3] CHAT Dag: Where did you hear that?
+[1227.9] CHAT Winifred: A kiln has moods, like anyone.
+[1228.4] CHAT Anwen: I saw it! I wish I hadn't.
+[1236.8] SHOT 084-to-camp2.jpg {"x":184.5,"z":8575.4,"hour":21.45,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1238.1] CHAT Harold: Off to the inn, then!
+[1238.6] CHAT Dag: I see. Thank you.
+[1241.6] CHAT Anwen: I do worry about Nicodem.
+[1244.7] CHAT Dag: What keeps you at it?
+[1245.0] TRIP leg blocked; routing again
+[1245.3] TRIP camp2 stuck at 184 8577 - stepping off
+[1248.7] CHAT Anwen: Never you mind about Nicodem.
+[1252.2] CHAT Dag: Just so.
+[1252.5] TRIP camp2 stuck at 184 8576 - stepping off
+[1254.7] CHAT Anwen: Bandits took Hild.
+[1257.3] CHAT Edwin: There you are. Keeping well?
+[1258.8] CHAT Edwin: Ah, Gareth.
+[1259.1] SHOT 085-to-camp2.jpg {"x":190.2,"z":8579.3,"hour":21.6,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1260.9] CHAT Gareth: Middling. I've had my fill of the quay. And you? Don't say fine.
+[1263.0] TRIP camp2 left 1099.3 m
+[1264.0] TRIP camp2 stuck at 187 8580 - stepping off
+[1266.3] CHAT Ralf: Well met, stranger! First time here?
+[1267.9] CHAT Edwin: Splendid. Father's away.
+[1270.9] CHAT Edwin: Oh dear. Who told you that?
+[1273.5] CHAT Gareth: Saw it myself. More's the pity.
+[1273.9] TRIP camp2 stuck at 187 8580 - stepping off
+[1278.0] CHAT Edwin: Now that is interesting.
+[1280.5] CHAT Saer: Home soon. Good.
+[1281.0] CHAT Gareth: I owe Everard a mug. Or he owes me. One of us.
+[1282.5] CHAT Hamo: Things were different, once.
+[1282.9] TRIP camp2 stuck at 187 8580 - stepping off
+[1286.6] CHAT Edwin: I know just what you mean.
+[1289.1] CHAT Gareth: Bandits took Col.
+[1291.2] CHAT Harold: I could sleep where I stand!
+[1291.3] SHOT 086-to-camp2.jpg {"x":188.1,"z":8584.8,"hour":21.81,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1292.7] CHAT Edwin: How do you know?
+[1295.2] CHAT Edwin: Is that so? Thank you for telling me.
+[1295.3] TRIP camp2 stuck at 186 8581 - stepping off
+[1298.2] CHAT Gareth: There's the road. Somebody has to.
+[1301.2] CHAT Margery: Wonder what Quentin is doing.
+[1303.2] CHAT Edwin: I could leave. I could just... Walk.
+[1303.2] CHAT Tilda: Hello.
+[1304.8] CHAT Herne: Ah, Wystan. All well?
+[1307.4] CHAT Walter: I owe Ewan a mug. Or he owes me. One of us.
+[1308.2] CHAT Wystan: Could be better. The day's work never ends. You?
+[1308.2] TRIP camp2 stuck at 186 8580 - stepping off
+[1313.3] CHAT Gawain: What would Nicodem say? I know what he'd say.
+[1313.8] CHAT Madlen: Keep to the edges, the crop's in.
+[1313.8] CHAT Herne: Can't complain. The cutting table goes as it should.
+[1314.4] CHAT Bennet: Rest is part of the work.
+[1314.8] SHOT 087-to-camp2.jpg {"x":190.9,"z":8585.1,"hour":21.97,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1318.9] CHAT Wystan: There are goblins out in the fields east of town.
+[1320.4] TRIP camp2 stuck at 187 8581 - stepping off
+[1320.4] CHAT Brannoc: Aye.
+[1321.9] CHAT Gerald: What would Hamo say? I know what he'd say.
+[1322.9] CHAT Tobin: Square and true. How do you fare?
+[1325.5] CHAT Brannoc: Gwendolen.
+[1325.9] CHAT Sigrid: My feet are aching.
+[1335.1] SHOT 088-to-camp2.jpg {"x":185.3,"z":8580.9,"hour":22.04,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1336.6] CHAT Gwendolen: The quay and me get on, mostly. And you? Keeping well?
+[1341.7] CHAT Brannoc: Well enough.
+[1343.9] TRIP leg blocked; routing again
+[1344.8] CHAT Gwendolen: Wilmot has gone after Hild.
+[1347.4] TRIP camp2 stuck at 186 8581 - stepping off
+[1347.7] CHAT Brannoc: Where did you hear that?
+[1350.8] CHAT Aldo: Late! Better get home.
+[1351.8] CHAT Gwendolen: I saw it with my own eyes.
+[1353.3] CHAT Tobin: Time I sat down.
+[1354.8] CHAT Brannoc: I'll bear it in mind.
+[1355.3] CHAT Elric: I owe Rufus a mug. Or he owes me. One of us.
+[1356.7] SHOT 089-to-camp2.jpg {"x":187.7,"z":8577.9,"hour":22.19,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1358.3] CHAT Hale: Who's that? Do we know them?
+[1358.8] CHAT Gwendolen: I've been thinking about Fergus again.
+[1359.8] TRIP camp2 stuck at 186 8580 - stepping off
+[1360.4] CHAT Brice: I'm not tired. I'm resting my eyes.
+[1362.9] CHAT Brannoc: What keeps you at it?
+[1366.5] CHAT Gwendolen: You want an honest word, ask Fergus. Never lied to me yet.
+[1368.5] CHAT Gareth: Must remember to tell Berenice.
+[1371.0] CHAT Jocosa: Time to stop, I think.
+[1371.0] TRIP camp2 stuck at 186 8581 - stepping off
+[1371.5] CHAT Brannoc: True enough.
+[1373.0] CHAT Gwendolen: There you are, Garrick.
+[1376.0] CHAT Garrick: The dues are in. Order prevails. And yourself? No trouble, I hope?
+[1377.1] CHAT Garrick: The north road needs mending before winter.
+[1377.1] CHAT Edwin: Brice! My saviour from boredom.
+[1377.2] SHOT 090-to-camp2.jpg {"x":185.1,"z":8580.4,"hour":22.32,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1377.3] TRIP camp2 stuck at 185 8580 - stepping off
+[1379.6] CHAT Saer: What would Oswin say? I know what he'd say.
+[1380.1] CHAT Brice: The day's work has been fighting me. And you? Spit it out.
+[1390.7] CHAT Edwin: Splendid. Father's away.
+[1392.2] CHAT Conrad: Watch yourself, stranger.
+[1393.7] CHAT Brice: Bandits took Hild.
+[1395.7] CHAT Edwin: Oh dear. Who told you that?
+[1397.3] CHAT Ralf: Hello, stranger! Stay a while!
+[1398.2] TRIP leg blocked; routing again
+[1398.4] SHOT 091-to-camp2.jpg {"x":183.9,"z":8575.6,"hour":22.42,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1398.6] TRIP camp2 stuck at 184 8576 - stepping off
+[1398.8] CHAT Brice: Saw it myself! Don't doubt me.
+[1401.3] CHAT Fritha: Bed soon.
+[1401.8] CHAT Edwin: Well, I'm glad to know it.
+[1401.8] CHAT Tilda: Blue like the sea in summer. That's the colour.
+[1404.3] CHAT Brice: Nobody knows Margery like I do.
+[1406.6] TRIP camp2 stuck at 185 8575 - stepping off
+[1407.4] CHAT Brice: Margery? Best of friends. Since we were small.
+[1408.4] CHAT Dunstan: Hm. New face.
+[1410.4] CHAT Bram: A moment of quiet.
+[1411.4] CHAT Edwin: Just what I'd have said.
+[1412.9] TRIP camp2 stuck at 187 8577 - stepping off
+[1413.9] CHAT Brice: Helewise is asking for help to bring Hild back from bandits.
+[1414.5] CHAT Isabeau: I'm worn to a thread.
+[1418.5] CHAT Edwin: How do you know?
+[1420.5] CHAT Edwin: Hurry home, now. It's late.
+[1420.5] CHAT Linnet: Is everything all right?
+[1421.0] SHOT 092-to-camp2.jpg {"x":188.1,"z":8580.3,"hour":22.57,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1422.0] CHAT Hawise: Well met, Brice.
+[1422.6] TRIP camp2 stuck at 186 8580 - stepping off
+[1425.0] CHAT Brice: Could be better. Could be you. And you? Spit it out.
+[1429.1] CHAT Hawise: Weary. The quay takes more out of me every year.
+[1432.2] TRIP camp2 stuck at 187 8580 - stepping off
+[1433.7] CHAT Brice: Bandits took Col.
+[1435.7] CHAT Hawise: Where did you hear that?
+[1439.2] CHAT Hawise: Is that so. Well, I'll keep it in mind.
+[1440.7] CHAT Linnet: A stranger. Oh dear.
+[1441.2] SHOT 093-to-camp2.jpg {"x":188.5,"z":8584,"hour":22.71,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1443.2] CHAT Brice: Let me tell you about work.
+[1443.8] TRIP camp2 stuck at 186 8581 - stepping off
+[1445.8] CHAT Gwendolen: My feet have had enough of me.
+[1445.8] CHAT Hawise: What keeps you at it?
+[1448.8] CHAT Brice: I go where there's a day's pay.
+[1458.4] CHAT Hawise: I'd say the same.
+[1458.9] CHAT Humphrey: I'll sleep well, I think.
+[1460.9] CHAT Brice: Bandits took Hild.
+[1463.4] CHAT Brice: Saw it myself! Don't doubt me.
+[1464.4] CHAT Cade: If I had a sword, I'd go see what's in those hills.
+[1464.4] CHAT Wolfram: Blue sells. It always has.
+[1464.7] TRIP leg blocked; routing again
+[1464.7] TRIP camp2 stuck at 186 8584 - stepping off
+[1466.4] CHAT Linnet: Oh, Edwin! You gave me a start.
+[1468.5] CHAT Wolfram: Another one passing through.
+[1470.5] CHAT Edwin: Splendid. Father's away. And you? Say something exciting.
+[1471.0] SHOT 094-to-camp2.jpg {"x":186.3,"z":8579.3,"hour":22.86,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1471.4] TRIP camp2 stuck at 186 8579 - stepping off
+[1474.5] CHAT Harold: Ooh, who's this?
+[1475.0] CHAT Linnet: Wool's dear, and nobody pays on time.
+[1477.5] CHAT Saer: A stranger.
+[1479.6] CHAT Leofric: There's a ship due. I can smell it.
+[1480.1] CHAT Edwin: Have I told you about anything but work?
+[1482.1] CHAT Elric: I knew it would come to this.
+[1482.7] TRIP camp2 stuck at 187 8580 - stepping off
+[1483.6] CHAT Linnet: But is it safe?
+[1484.2] CHAT Conrad: Must remember to tell Brienne.
+[1484.2] CHAT Linnet: I'm worn to nothing.
+[1484.2] CHAT Dunstan: Hmph. Cade.
+[1487.2] CHAT Cade: Never better, mate! You? Seen anything good out there?
+[1488.2] CHAT Reinald: One more yawn and I'm done.
+[1488.7] CHAT Margery: Who's that? Do we know them?
+[1491.2] CHAT Dunstan: Hoops rusting. Back too.
+[1491.7] SHOT 095-to-camp2.jpg {"x":188.3,"z":8584.1,"hour":23,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1494.5] TRIP camp2 left 1098.9 m
+[1494.6] NOT THERE: Bandits (Col taken) 1099 m short
+[1494.6] == PHASE to-3
+[1494.7] GOING with [] to Bandits (Col taken) at {"x":-845.82,"z":8203.03,"label":"Bandits (Col taken)"} from {"x":186,"z":8580.6,"hour":23.02,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1495.2] TRIP camp3 stuck at 186 8581 - stepping off
+[1495.3] CHAT Cade: Bandits took Col.
+[1495.8] CHAT Margery: Oh, it's so late!
+[1496.3] CHAT Aldric: Need rain by week's end.
+[1497.3] CHAT Edwin: Ah, Leofric.
+[1498.8] CHAT Gwendolen: Hello! New here?
+[1499.3] CHAT Leofric: Dry land and dry bread. Could be worse. And yourself? Any tales?
+[1502.9] CHAT Conrad: Saer! Keeping well?
+[1504.9] CHAT Hawise: What would Gareth say? I know what he'd say.
+[1504.9] CHAT Saer: Fine, thank you. You?
+[1507.2] TRIP camp3 stuck at 186 8580 - stepping off
+[1509.0] CHAT Conrad: Can't complain. The day's work goes as it should.
+[1512.5] CHAT Hawise: Someone new. Good.
+[1513.0] CHAT Saer: Bartholomew has gone after Hild.
+[1515.0] SHOT 096-to-camp3.jpg {"x":189.8,"z":8584,"hour":23.16,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1517.0] CHAT Conrad: Who says? Name them!
+[1518.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1519.6] CHAT Saer: I saw it.
+[1522.6] CHAT Conrad: Well, I'd have known that.
+[1524.4] TRIP camp3 stuck at 185 8580 - stepping off
+[1525.2] CHAT Saer: There's Theobald, I suppose.
+[1529.2] CHAT Conrad: Why bother with that?
+[1531.7] CHAT Saer: Theobald and I share a mug now and then. Good company.
+[1531.8] TRIP camp3 stuck at 186 8579 - stepping off
+[1538.0] SHOT 097-to-camp3.jpg {"x":188.3,"z":8580.2,"hour":23.31,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1538.3] CHAT Conrad: Damn right.
+[1538.8] CHAT Conrad: Still standing, I see.
+[1540.2] TRIP camp3 stuck at 187 8580 - stepping off
+[1541.3] CHAT Edwin: Splendid. Father's away. And you? Say something exciting.
+[1545.4] CHAT Conrad: Weary. The day's work takes more out of me every year.
+[1549.9] CHAT Edwin: Father would be appalled.
+[1551.0] TRIP camp3 stuck at 186 8581 - stepping off
+[1552.4] CHAT Conrad: Course you're right. I said it first.
+[1556.0] CHAT Edwin: I've been thinking about anything but work again.
+[1558.3] SHOT 098-to-camp3.jpg {"x":186.8,"z":8578.1,"hour":23.44,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1560.1] CHAT Leofric: You old barnacle!
+[1562.5] TRIP camp3 stuck at 186 8580 - stepping off
+[1562.6] CHAT Hale: Ale's good and the fire's warm! And you, soldier? Hah!
+[1567.7] CHAT Leofric: Grand, just grand!
+[1570.2] CHAT Hale: Have you heard about my Rowan?
+[1570.4] TRIP camp3 stuck at 186 8580 - stepping off
+[1571.2] CHAT Tamsin: Corwin, love! Your usual?
+[1573.7] CHAT Corwin: Back aches. Cellar steps. And you? Don't say fine.
+[1579.8] CHAT Brice: Don't ask.
+[1579.8] CHAT Tamsin: Busy, love. Busy is good.
+[1580.1] SHOT 099-to-camp3.jpg {"x":186.9,"z":8583,"hour":23.59,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1581.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1582.3] CHAT Corwin: Cat's been in the larder again.
+[1584.9] CHAT Edwin: Conrad! My saviour from boredom.
+[1587.9] CHAT Conrad: Rotten, since you ask. And you? Spit it out.
+[1591.5] CHAT Edwin: Splendid. Father's away.
+[1592.2] TRIP camp3 stuck at 186 8580 - stepping off
+[1594.0] CHAT Conrad: Bandits took Hild.
+[1595.0] CHAT Finch: Rhymes with "goblin"... Hobblin'?
+[1595.0] CHAT Ralf: Hello there! Welcome, welcome!
+[1596.5] CHAT Edwin: Oh dear. Who told you that?
+[1600.1] CHAT Hawise: Well met.
+[1600.5] SHOT 100-to-camp3.jpg {"x":189.6,"z":8583.9,"hour":23.72,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1602.1] CHAT Ralf: Well. There's always the ropes, and that's a comfort. And yourself? Tell me!
+[1603.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1607.7] CHAT Hawise: Tired, but no matter.
+[1607.7] CHAT Wystan: Leave it.
+[1610.7] CHAT Ralf: You can smell a ship before you see it.
+[1613.8] TRIP camp3 stuck at 186 8581 - stepping off
+[1614.2] CHAT Hawise: Wisely said.
+[1616.3] CHAT Ralf: Have I told you about Wace? I love it!
+[1619.8] CHAT Hawise: What keeps you at it?
+[1621.1] SHOT 101-to-camp3.jpg {"x":186.8,"z":8578.2,"hour":23.86,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1622.8] CHAT Edwin: Ah, Finch.
+[1624.9] CHAT Finch: Broke a string. And a promise. And you? Sing me your woes.
+[1625.1] TRIP camp3 stuck at 187 8580 - stepping off
+[1625.4] CHAT Ralf: Must remember to tell Wace.
+[1628.4] CHAT Hale: Not now, please, I can't.
+[1629.4] CHAT Finch: Tra-la.
+[1630.9] CHAT Edwin: That's true, that is.
+[1633.5] CHAT Finch: I'd spend all day on music if I could!
+[1635.8] TRIP camp3 stuck at 186 8581 - stepping off
+[1637.0] CHAT Edwin: What is it you love about it?
+[1640.0] CHAT Edwin: My saviour from boredom.
+[1642.0] CHAT Brice: Conrad will be wondering where I've got to.
+[1642.5] CHAT Orabel: The field has been fighting me. And you? You look pale.
+[1643.0] CHAT Finch: I've no laugh left. Aldo's taken. Please, help me.
+[1643.8] SHOT 102-to-camp3.jpg {"x":187.5,"z":8585,"hour":0.01,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1646.0] CHAT Finch: Oh, leave me be!
+[1646.5] TRIP camp3 stuck at 186 8581 - stepping off
+[1646.6] CHAT Edwin: Splendid. Father's away.
+[1649.6] CHAT Orabel: I owe Milo a mug. Or he owes me. One of us.
+[1653.2] CHAT Edwin: You're right there.
+[1657.9] TRIP camp3 stuck at 187 8580 - stepping off
+[1664.2] SHOT 103-to-camp3.jpg {"x":192,"z":8583.3,"hour":0.15,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1669.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1672.4] CHAT Alden: A full day. Enough.
+[1672.4] CHAT Orabel: Oh, thank goodness.
+[1674.8] CHAT Finch: I've had merrier days. And you? Sing me your woes.
+[1678.9] CHAT Orabel: Poorly, I think. Or worried.
+[1679.5] TRIP camp3 stuck at 186 8580 - stepping off
+[1681.4] CHAT Finch: Have I told you about music? I love it!
+[1684.9] CHAT Orabel: But is it safe?
+[1686.6] SHOT 104-to-camp3.jpg {"x":186.8,"z":8578.2,"hour":0.3,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1686.9] CHAT Finch: I've played for lords once. Well, a lord's steward.
+[1690.5] TRIP camp3 stuck at 187 8580 - stepping off
+[1691.0] CHAT Orabel: Exactly, exactly.
+[1706.2] CHAT Finch: Hello there!
+[1706.4] TRIP camp3 stuck at 186 8581 - stepping off
+[1714.3] SHOT 105-to-camp3.jpg {"x":187.3,"z":8585.1,"hour":0.48,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1717.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1728.2] TRIP camp3 stuck at 186 8580 - stepping off
+[1728.6] CHAT Finch: Ah, Orabel, tra-la!
+[1730.6] CHAT Orabel: Oh, don't ask. And you? You look pale.
+[1734.2] CHAT Finch: Bit flat, if I'm honest.
+[1734.5] SHOT 106-to-camp3.jpg {"x":191.9,"z":8583.8,"hour":0.62,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1736.7] CHAT Orabel: Goblins took Aldo.
+[1738.8] TRIP camp3 stuck at 186 8580 - stepping off
+[1739.2] CHAT Tegan: I'll sleep well, I think.
+[1739.2] CHAT Finch: No! Who told you that?
+[1749.1] TRIP camp3 stuck at 186 8581 - stepping off
+[1750.8] CHAT Tamsin: Love! Your usual?
+[1752.8] CHAT Cuthbert: Well enough. The field keeps me out of mischief. And you? Don't say fine.
+[1756.0] SHOT 107-to-camp3.jpg {"x":186.8,"z":8578.2,"hour":0.76,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1759.3] CHAT Cade: Leave off.
+[1759.7] TRIP camp3 stuck at 186 8580 - stepping off
+[1760.8] CHAT Tamsin: Run off my feet, and Aldo's broken another mug.
+[1764.4] CHAT Cuthbert: Crows know when you've turned your back.
+[1769.6] TRIP camp3 stuck at 187 8581 - stepping off
+[1769.9] CHAT Tamsin: Right you are, love.
+[1771.9] CHAT Cuthbert: There's the fields. Somebody has to.
+[1776.9] CHAT Tamsin: What keeps you at it?
+[1777.3] SHOT 108-to-camp3.jpg {"x":187.3,"z":8585,"hour":0.9,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1779.4] CHAT Tamsin: Not tonight. I've no patience left.
+[1779.8] TRIP camp3 stuck at 186 8581 - stepping off
+[1784.0] CHAT Cuthbert: Done in.
+[1789.9] TRIP camp3 left 1099.3 m
+[1790.1] TRIP camp3 stuck at 186 8580 - stepping off
+[1800.6] TRIP camp3 stuck at 187 8580 - stepping off
+[1810.1] SHOT 109-to-camp3.jpg {"x":186.8,"z":8582.5,"hour":1.12,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1810.6] TRIP camp3 stuck at 186 8581 - stepping off
+[1820.5] TRIP camp3 stuck at 186 8581 - stepping off
+[1830.6] TRIP camp3 stuck at 187 8580 - stepping off
+[1836.7] SHOT 110-to-camp3.jpg {"x":192,"z":8583.5,"hour":1.3,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1838.9] CHAT Kit: Oh!
+[1840.7] TRIP camp3 stuck at 186 8581 - stepping off
+[1840.9] CHAT Tamsin: Not my best day, but it'll pass. And you, love? Eating?
+[1844.9] CHAT Kit: Saw a three-master off the headland!
+[1849.0] CHAT Tamsin: Carters are late this week.
+[1850.6] TRIP camp3 stuck at 186 8581 - stepping off
+[1851.5] CHAT Kit: Just what I'd have said.
+[1855.0] CHAT Tamsin: Have I told you about news?
+[1857.5] SHOT 111-to-camp3.jpg {"x":186.8,"z":8578.3,"hour":1.44,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1857.5] CHAT Kit: What keeps you at it?
+[1861.0] TRIP camp3 stuck at 187 8580 - stepping off
+[1866.6] CHAT Tamsin: Ah, that's better.
+[1870.7] TRIP camp3 stuck at 186 8581 - stepping off
+[1875.7] CHAT Kit: Leofric says the southern sea is green.
+[1878.4] SHOT 112-to-camp3.jpg {"x":187.8,"z":8584.9,"hour":1.58,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1880.8] TRIP camp3 stuck at 186 8581 - stepping off
+[1890.7] TRIP camp3 stuck at 187 8580 - stepping off
+[1898.6] SHOT 113-to-camp3.jpg {"x":189.2,"z":8583.8,"hour":1.71,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1900.3] TRIP camp3 stuck at 186 8581 - stepping off
+[1910.2] TRIP camp3 stuck at 186 8581 - stepping off
+[1919.3] SHOT 114-to-camp3.jpg {"x":188.1,"z":8579.6,"hour":1.85,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1920.3] TRIP camp3 stuck at 187 8580 - stepping off
+[1923.4] CHAT Tamsin: The cider's turning. Corwin swears it isn't.
+[1930.2] TRIP camp3 stuck at 186 8581 - stepping off
+[1939.4] SHOT 115-to-camp3.jpg {"x":186.9,"z":8582.5,"hour":1.98,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1939.9] TRIP camp3 stuck at 186 8581 - stepping off
+[1950.1] TRIP camp3 stuck at 187 8580 - stepping off
+[1959.5] SHOT 116-to-camp3.jpg {"x":186.3,"z":8581.3,"hour":2.12,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1959.6] TRIP camp3 stuck at 186 8581 - stepping off
+[1969.5] TRIP camp3 stuck at 187 8581 - stepping off
+[1979.6] TRIP camp3 stuck at 186 8580 - stepping off
+[1985.7] SHOT 117-to-camp3.jpg {"x":192.1,"z":8583.8,"hour":2.29,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[1989.3] TRIP camp3 stuck at 186 8581 - stepping off
+[1999.2] TRIP camp3 stuck at 186 8581 - stepping off
+[2006.0] SHOT 118-to-camp3.jpg {"x":186.8,"z":8578.2,"hour":2.43,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[2009.6] TRIP camp3 stuck at 186 8580 - stepping off
+[2019.2] TRIP camp3 stuck at 186 8581 - stepping off
+[2026.9] SHOT 119-to-camp3.jpg {"x":187.4,"z":8585,"hour":2.57,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[2029.1] TRIP camp3 stuck at 186 8581 - stepping off
+[2039.5] TRIP camp3 stuck at 186 8580 - stepping off
+[2047.0] SHOT 120-to-camp3.jpg {"x":191,"z":8583.9,"hour":2.7,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[2049.3] TRIP camp3 stuck at 186 8581 - stepping off
+[2059.2] TRIP camp3 stuck at 186 8581 - stepping off
+[2067.3] SHOT 121-to-camp3.jpg {"x":187.3,"z":8578,"hour":2.84,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}
+[2069.6] TRIP camp3 left 1098.7 m
+[2069.6] NOT THERE: Bandits (Col taken) 1099 m short
+[2069.6] NOWHERE told of to go
+[2069.6] == PHASE home
+[2069.6] HOME farm:2/2/1 skipped: night 2.85
+[2069.6] == PHASE end
+[2069.6] END {"x":186.2,"z":8580.1,"hour":2.85,"hp":66,"max":66,"xp":96.7,"lvl":1,"coins":26}

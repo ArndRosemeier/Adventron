@@ -1,0 +1,1721 @@
+{
+ "phases": {
+  "title": 0.4,
+  "playing": 24.7,
+  "asking": 48.5,
+  "to-0": 405.8,
+  "fight-0": 522.6,
+  "to-1": 591.9,
+  "fight-1": 936.6,
+  "to-2": 1018.2,
+  "to-3": 1494.6,
+  "home": 2069.6,
+  "end": 2069.6
+ },
+ "said": [
+  [
+   31.4,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   34.5,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   39,
+   "Seren: What is it you love about it?"
+  ],
+  [
+   41.6,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   53.8,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   65.4,
+   "Muriel: The house has been fighting me. And you? You look pale."
+  ],
+  [
+   65.9,
+   "You: Good day."
+  ],
+  [
+   65.9,
+   "Dowsabel: Eh? Who are you, then?"
+  ],
+  [
+   67.4,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   67.4,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Try Ida's house. Bet you a mug Ida's there. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   71,
+   "You: Has anyone been taken?"
+  ],
+  [
+   71,
+   "Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!"
+  ],
+  [
+   74.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   74.5,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   77.5,
+   "You: Farewell."
+  ],
+  [
+   77.5,
+   "Dowsabel: If you see Wace, say I asked after him."
+  ],
+  [
+   77.5,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   77.5,
+   "Seren: How goes it?"
+  ],
+  [
+   79.1,
+   "You: Good day."
+  ],
+  [
+   79.1,
+   "Dowsabel: Well met! What news?"
+  ],
+  [
+   81.1,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   81.1,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   84.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   84.1,
+   "Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!"
+  ],
+  [
+   87.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   87.7,
+   "Dowsabel: No idea at all, sorry!"
+  ],
+  [
+   91.2,
+   "You: Farewell."
+  ],
+  [
+   91.2,
+   "Dowsabel: I'd best get back to the house."
+  ],
+  [
+   91.2,
+   "Heledd: Is everything all right?"
+  ],
+  [
+   92.2,
+   "You: Good day."
+  ],
+  [
+   92.2,
+   "Dowsabel: Hello, hello!"
+  ],
+  [
+   94.2,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   94.2,
+   "Dowsabel: Bandits took Hild. There are bandits out in the fields north-west of town. Ooh, there's a crowd of them. Bring a friend, make it a party! Take Ida! Ida's always game! Ida's house, I'd bet! Ida always is, this hour. There are goblins out in the fields east of town. Just a few scrawny ones! You'll have them running in no time!"
+  ],
+  [
+   97.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   97.3,
+   "Dowsabel: Bandits took Col. There are bandits out in the fields west of town. Ooh, there's a crowd of them. Bring a friend, make it a party!"
+  ],
+  [
+   100.9,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   100.9,
+   "Dowsabel: Haven't a clue! Ask at the inn!"
+  ],
+  [
+   104.4,
+   "You: Farewell."
+  ],
+  [
+   104.4,
+   "Dowsabel: Safe roads, friend!"
+  ],
+  [
+   104.4,
+   "Maud: Up and at it!"
+  ],
+  [
+   104.4,
+   "Marian: Well met."
+  ],
+  [
+   106.9,
+   "Agna: Bones creak like the cart. And you? Don't say fine."
+  ],
+  [
+   110.9,
+   "Muriel: Oh, thank goodness."
+  ],
+  [
+   113.5,
+   "Yseult: The house has been kind to me lately. And you? Keeping well?"
+  ],
+  [
+   115,
+   "Jocelin: Hello."
+  ],
+  [
+   115,
+   "Heledd: Oh! You gave me a start."
+  ],
+  [
+   131.7,
+   "Euphemia: Hm."
+  ],
+  [
+   133.7,
+   "Rufus: Oi!"
+  ],
+  [
+   135.2,
+   "Oswin: Good day to you!"
+  ],
+  [
+   137.8,
+   "Heledd: Could be better. The big house never ends. And you? You look pale."
+  ],
+  [
+   150,
+   "Nicodem: There you are, Fenella."
+  ],
+  [
+   154,
+   "Fenella: Can't complain. The house goes as it should. How do you fare?"
+  ],
+  [
+   160.7,
+   "Nicodem: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   166.2,
+   "Fenella: There's always the old days."
+  ],
+  [
+   177.8,
+   "Faramund: Hilary! Look who it is!"
+  ],
+  [
+   180.3,
+   "Hilary: Well. There's always the house, and that's a comfort. And you?"
+  ],
+  [
+   182.9,
+   "Wat: Hey, Tobin!"
+  ],
+  [
+   184.9,
+   "Tobin: Square and true. How do you fare?"
+  ],
+  [
+   233.6,
+   "You: Good day."
+  ],
+  [
+   233.6,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   235.1,
+   "You: Will you come along with me?"
+  ],
+  [
+   235.1,
+   "Bertram: No. I have reasons enough to stay."
+  ],
+  [
+   238.7,
+   "You: Farewell."
+  ],
+  [
+   238.7,
+   "Bertram: Aye, go on."
+  ],
+  [
+   238.7,
+   "Bertram: Still kicking."
+  ],
+  [
+   294.5,
+   "Tobin: Morning, Wat."
+  ],
+  [
+   297.5,
+   "Wat: Great! Only bashed my thumb once! How about yourself?"
+  ],
+  [
+   301.6,
+   "Tobin: Well, thank you. Quietly well."
+  ],
+  [
+   306.2,
+   "Wat: Have I told you about soldiering?"
+  ],
+  [
+   334,
+   "Nicodem: Good day, Cordelia."
+  ],
+  [
+   337.6,
+   "Cordelia: Content enough. And you?"
+  ],
+  [
+   340.6,
+   "Nicodem: At peace, mostly."
+  ],
+  [
+   343.7,
+   "Cordelia: Must remember to tell Fenella."
+  ],
+  [
+   347.2,
+   "Nicodem: Wisely said."
+  ],
+  [
+   350.3,
+   "Cordelia: I've been minding the wilds, as ever."
+  ],
+  [
+   354.3,
+   "Nicodem: What keeps you at it?"
+  ],
+  [
+   357.8,
+   "Cordelia: A traveller."
+  ],
+  [
+   372.5,
+   "Nella: Cordelia."
+  ],
+  [
+   376.1,
+   "Gilbert: Malkin. Still alive, then."
+  ],
+  [
+   380.2,
+   "Malkin: Busy, which is how I like it. And you? You look pale."
+  ],
+  [
+   383.8,
+   "Esme: Ah, Lambert. Thought I heard trouble."
+  ],
+  [
+   384.8,
+   "Lambert: Hello there."
+  ],
+  [
+   385.3,
+   "Lambert: Hello! Good to see you."
+  ],
+  [
+   385.3,
+   "Cyril: There you are. Keeping well?"
+  ],
+  [
+   386.3,
+   "Ottilie: Come here, let me look at you."
+  ],
+  [
+   396.4,
+   "Zelda: Hild is held by bandits. I'd be grateful for your help."
+  ],
+  [
+   401.9,
+   "Fenella: Ah. All well with you?"
+  ],
+  [
+   404,
+   "Beorn: There's a face I'm glad of."
+  ],
+  [
+   407.5,
+   "Guinevere: Well! For now, anyway. And you? You look pale."
+  ],
+  [
+   532.9,
+   "Harold: Deal with them first."
+  ],
+  [
+   567,
+   "Harold: You. Help me get loose of these goblins."
+  ],
+  [
+   567,
+   "You: Easy. I'm here to help."
+  ],
+  [
+   567,
+   "Harold: Get these ropes off me."
+  ],
+  [
+   569,
+   "You: Come with me. I'll get you out of here."
+  ],
+  [
+   569,
+   "Harold: Owe you one. I'm going home."
+  ],
+  [
+   948.4,
+   "Hild: Not yet, they'll see us! Deal with them first, please."
+  ],
+  [
+   978.3,
+   "Hild: They're still about! Please, be careful."
+  ],
+  [
+   1007.1,
+   "Morgan: Please, please help me! Bandits took Col!"
+  ],
+  [
+   1008.6,
+   "Ewan: Full nets. She was kind today. How about yourself?"
+  ],
+  [
+   1013.2,
+   "Edwin: Splendid. Father's away."
+  ],
+  [
+   1015.8,
+   "Ewan: Gulls are flying inland. Bad sign."
+  ],
+  [
+   1017.8,
+   "Gregor: Hm. Ida."
+  ],
+  [
+   1019.8,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   1020.3,
+   "Ida: Twelve eggs today! Twelve! Are you eating, dear?"
+  ],
+  [
+   1024.3,
+   "Cyril: Another traveller. Poor thing looks tired."
+  ],
+  [
+   1025.8,
+   "Gregor: The snares has been kind to me lately."
+  ],
+  [
+   1028.4,
+   "Bennet: The day settles."
+  ],
+  [
+   1030.4,
+   "Edwin: Ah."
+  ],
+  [
+   1030.4,
+   "Ursula: Stay calm. Get indoors."
+  ],
+  [
+   1031.9,
+   "Ida: Better for seeing a friendly face. And you? Keeping well?"
+  ],
+  [
+   1038.5,
+   "Muriel: Please, not now."
+  ],
+  [
+   1038.5,
+   "Edwin: Very well, and better for the company."
+  ],
+  [
+   1042,
+   "Ida: I've been thinking about my hens again."
+  ],
+  [
+   1047.1,
+   "Edwin: What is it you love about it?"
+  ],
+  [
+   1049.7,
+   "Ida: Brownie lays the best eggs. Don't tell the others."
+  ],
+  [
+   1050.2,
+   "Ida: Lost, are you? Ask anyone, we don't bite."
+  ],
+  [
+   1050.2,
+   "Edwin: Ewan! My saviour from boredom."
+  ],
+  [
+   1053.2,
+   "Ewan: Well, thank you. The day's been kind. And you? Keeping well?"
+  ],
+  [
+   1063.8,
+   "Edwin: Come here, let me look at you."
+  ],
+  [
+   1064.8,
+   "Agna: Ida. You're thin."
+  ],
+  [
+   1065.3,
+   "Eadric: I'm worn to a thread."
+  ],
+  [
+   1068.3,
+   "Ida: Can't complain, and wouldn't if I could. Are you eating, dear?"
+  ],
+  [
+   1072.9,
+   "Bennet: Someone new. Good."
+  ],
+  [
+   1075.4,
+   "Agna: Bones creak like the cart."
+  ],
+  [
+   1075.9,
+   "Anwen: There you are, Edwin."
+  ],
+  [
+   1079,
+   "Edwin: Splendid. Father's away. And you? Say something exciting."
+  ],
+  [
+   1080.5,
+   "Eadric: Hello, Edwin."
+  ],
+  [
+   1082.5,
+   "Eadric: Could be better. The ropes never ends."
+  ],
+  [
+   1084.6,
+   "Aldith: Please, I beg you. Bandits have taken Hild. Will you help me bring them home?"
+  ],
+  [
+   1086.1,
+   "Edwin: Bandits took Col."
+  ],
+  [
+   1088.1,
+   "Eadric: Who told you? Are they sure?"
+  ],
+  [
+   1091.2,
+   "Edwin: I saw it with my own eyes."
+  ],
+  [
+   1093.2,
+   "Gawain: You were lying so still out there. Are you all right?"
+  ],
+  [
+   1093.7,
+   "Eadric: Oh dear. Oh dear."
+  ],
+  [
+   1096.3,
+   "Edwin: Have I told you about anything but work?"
+  ],
+  [
+   1097.8,
+   "Muriel: Who's that? Do we know them?"
+  ],
+  [
+   1099.8,
+   "Eadric: But is it safe?"
+  ],
+  [
+   1099.8,
+   "Milo: A traveller."
+  ],
+  [
+   1099.8,
+   "Ursula: Forgive me, I'm not myself."
+  ],
+  [
+   1101.3,
+   "Cedric: A stranger. Oh dear."
+  ],
+  [
+   1101.8,
+   "Edwin: Finch says the cities never sleep."
+  ],
+  [
+   1111.4,
+   "Eadric: Yes! That's what I'm afraid of."
+  ],
+  [
+   1113,
+   "Hale: Shield wall's only as strong as the worst man in it."
+  ],
+  [
+   1114.5,
+   "Edwin: Bandits took Hild."
+  ],
+  [
+   1115.5,
+   "Anwen: Not now, please, I can't."
+  ],
+  [
+   1115.5,
+   "Wace: I owe Dowsabel a mug. Or she owes me. One of us."
+  ],
+  [
+   1117,
+   "Anwen: Garrick, there you are. Is everything all right?"
+  ],
+  [
+   1125.6,
+   "Euphemia: Edwin. Still alive, then."
+  ],
+  [
+   1125.6,
+   "Corwin: Stir, stir."
+  ],
+  [
+   1126.6,
+   "Gareth: Another one passing through."
+  ],
+  [
+   1128.6,
+   "Agna: Day's done."
+  ],
+  [
+   1129.1,
+   "Euphemia: Could be better. The house never ends."
+  ],
+  [
+   1131.7,
+   "Bram: Long day. Long, long day."
+  ],
+  [
+   1134.2,
+   "Edwin: Owain has gone after Hild."
+  ],
+  [
+   1136.7,
+   "Garrick: All in order?"
+  ],
+  [
+   1138.2,
+   "Agna: Eh? Edwin. About time."
+  ],
+  [
+   1140.3,
+   "Anwen: Who's that? Should I worry?"
+  ],
+  [
+   1142.3,
+   "Edwin: Splendid. Father's away. And you? Say something exciting."
+  ],
+  [
+   1146.4,
+   "Agna: Middling."
+  ],
+  [
+   1146.9,
+   "Gawain: Ahoy! Got a tale for me?"
+  ],
+  [
+   1148.4,
+   "Eadric: Everything's going wrong."
+  ],
+  [
+   1149.4,
+   "Edwin: Bandits took Col."
+  ],
+  [
+   1151.4,
+   "Agna: Oh? Who says?"
+  ],
+  [
+   1154.5,
+   "Edwin: I saw it with my own eyes."
+  ],
+  [
+   1155.5,
+   "Theobald: Gulls inland. Bad weather."
+  ],
+  [
+   1157.5,
+   "Agna: In my day that never happened!"
+  ],
+  [
+   1161.6,
+   "Edwin: I've been thinking about anything but work again."
+  ],
+  [
+   1165.6,
+   "Agna: Why on earth that?"
+  ],
+  [
+   1167.2,
+   "Egbert: Oh, what's the use."
+  ],
+  [
+   1167.7,
+   "Norris: Long day."
+  ],
+  [
+   1169.2,
+   "Edwin: There must be more to life than counting barrels."
+  ],
+  [
+   1173.2,
+   "Agna: Can't argue with that. Not today."
+  ],
+  [
+   1174.7,
+   "Gareth: My back has opinions today."
+  ],
+  [
+   1175.3,
+   "Bennet: A full day. Enough."
+  ],
+  [
+   1177.8,
+   "Edwin: Bandits took Hild."
+  ],
+  [
+   1178.8,
+   "Garrick: Hello! Good to see you."
+  ],
+  [
+   1181.4,
+   "Hamo: A traveller. Welcome."
+  ],
+  [
+   1181.9,
+   "Bennet: Well enough. The quay keeps me out of mischief. And you?"
+  ],
+  [
+   1183.4,
+   "Gawain: Who's that? Do we know them?"
+  ],
+  [
+   1185.9,
+   "Oswin: Garrick. How goes it?"
+  ],
+  [
+   1188.4,
+   "Garrick: The dues are in. Order prevails. And yourself? No trouble, I hope?"
+  ],
+  [
+   1193.4,
+   "Gawain: If I sit down I'll never get up."
+  ],
+  [
+   1194.5,
+   "Oswin: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   1197.5,
+   "Oswin: No! Who told you that?"
+  ],
+  [
+   1199,
+   "Garrick: There's a face I'm glad of."
+  ],
+  [
+   1202.5,
+   "Saer: The day's work has been kind to me lately. You?"
+  ],
+  [
+   1206.6,
+   "Cedric: I'm worn to nothing."
+  ],
+  [
+   1208.2,
+   "Garrick: The dues are in. Order prevails."
+  ],
+  [
+   1208.6,
+   "Dag: Oh, Anwen. Hullo."
+  ],
+  [
+   1212.3,
+   "Anwen: Could be better. The quay never ends. And you? You look pale."
+  ],
+  [
+   1217.8,
+   "Dag: All forty-two, safe and sound."
+  ],
+  [
+   1219.8,
+   "Cade: Bah. Long day."
+  ],
+  [
+   1221.8,
+   "Anwen: Bandits took Col."
+  ],
+  [
+   1224.3,
+   "Dag: Where did you hear that?"
+  ],
+  [
+   1227.9,
+   "Winifred: A kiln has moods, like anyone."
+  ],
+  [
+   1228.4,
+   "Anwen: I saw it! I wish I hadn't."
+  ],
+  [
+   1238.1,
+   "Harold: Off to the inn, then!"
+  ],
+  [
+   1238.6,
+   "Dag: I see. Thank you."
+  ],
+  [
+   1241.6,
+   "Anwen: I do worry about Nicodem."
+  ],
+  [
+   1244.7,
+   "Dag: What keeps you at it?"
+  ],
+  [
+   1248.7,
+   "Anwen: Never you mind about Nicodem."
+  ],
+  [
+   1252.2,
+   "Dag: Just so."
+  ],
+  [
+   1254.7,
+   "Anwen: Bandits took Hild."
+  ],
+  [
+   1257.3,
+   "Edwin: There you are. Keeping well?"
+  ],
+  [
+   1258.8,
+   "Edwin: Ah, Gareth."
+  ],
+  [
+   1260.9,
+   "Gareth: Middling. I've had my fill of the quay. And you? Don't say fine."
+  ],
+  [
+   1266.3,
+   "Ralf: Well met, stranger! First time here?"
+  ],
+  [
+   1267.9,
+   "Edwin: Splendid. Father's away."
+  ],
+  [
+   1270.9,
+   "Edwin: Oh dear. Who told you that?"
+  ],
+  [
+   1273.5,
+   "Gareth: Saw it myself. More's the pity."
+  ],
+  [
+   1278,
+   "Edwin: Now that is interesting."
+  ],
+  [
+   1280.5,
+   "Saer: Home soon. Good."
+  ],
+  [
+   1281,
+   "Gareth: I owe Everard a mug. Or he owes me. One of us."
+  ],
+  [
+   1282.5,
+   "Hamo: Things were different, once."
+  ],
+  [
+   1286.6,
+   "Edwin: I know just what you mean."
+  ],
+  [
+   1289.1,
+   "Gareth: Bandits took Col."
+  ],
+  [
+   1291.2,
+   "Harold: I could sleep where I stand!"
+  ],
+  [
+   1292.7,
+   "Edwin: How do you know?"
+  ],
+  [
+   1295.2,
+   "Edwin: Is that so? Thank you for telling me."
+  ],
+  [
+   1298.2,
+   "Gareth: There's the road. Somebody has to."
+  ],
+  [
+   1301.2,
+   "Margery: Wonder what Quentin is doing."
+  ],
+  [
+   1303.2,
+   "Edwin: I could leave. I could just... Walk."
+  ],
+  [
+   1303.2,
+   "Tilda: Hello."
+  ],
+  [
+   1304.8,
+   "Herne: Ah, Wystan. All well?"
+  ],
+  [
+   1307.4,
+   "Walter: I owe Ewan a mug. Or he owes me. One of us."
+  ],
+  [
+   1308.2,
+   "Wystan: Could be better. The day's work never ends. You?"
+  ],
+  [
+   1313.3,
+   "Gawain: What would Nicodem say? I know what he'd say."
+  ],
+  [
+   1313.8,
+   "Madlen: Keep to the edges, the crop's in."
+  ],
+  [
+   1313.8,
+   "Herne: Can't complain. The cutting table goes as it should."
+  ],
+  [
+   1314.4,
+   "Bennet: Rest is part of the work."
+  ],
+  [
+   1318.9,
+   "Wystan: There are goblins out in the fields east of town."
+  ],
+  [
+   1320.4,
+   "Brannoc: Aye."
+  ],
+  [
+   1321.9,
+   "Gerald: What would Hamo say? I know what he'd say."
+  ],
+  [
+   1322.9,
+   "Tobin: Square and true. How do you fare?"
+  ],
+  [
+   1325.5,
+   "Brannoc: Gwendolen."
+  ],
+  [
+   1325.9,
+   "Sigrid: My feet are aching."
+  ],
+  [
+   1336.6,
+   "Gwendolen: The quay and me get on, mostly. And you? Keeping well?"
+  ],
+  [
+   1341.7,
+   "Brannoc: Well enough."
+  ],
+  [
+   1344.8,
+   "Gwendolen: Wilmot has gone after Hild."
+  ],
+  [
+   1347.7,
+   "Brannoc: Where did you hear that?"
+  ],
+  [
+   1350.8,
+   "Aldo: Late! Better get home."
+  ],
+  [
+   1351.8,
+   "Gwendolen: I saw it with my own eyes."
+  ],
+  [
+   1353.3,
+   "Tobin: Time I sat down."
+  ],
+  [
+   1354.8,
+   "Brannoc: I'll bear it in mind."
+  ],
+  [
+   1355.3,
+   "Elric: I owe Rufus a mug. Or he owes me. One of us."
+  ],
+  [
+   1358.3,
+   "Hale: Who's that? Do we know them?"
+  ],
+  [
+   1358.8,
+   "Gwendolen: I've been thinking about Fergus again."
+  ],
+  [
+   1360.4,
+   "Brice: I'm not tired. I'm resting my eyes."
+  ],
+  [
+   1362.9,
+   "Brannoc: What keeps you at it?"
+  ],
+  [
+   1366.5,
+   "Gwendolen: You want an honest word, ask Fergus. Never lied to me yet."
+  ],
+  [
+   1368.5,
+   "Gareth: Must remember to tell Berenice."
+  ],
+  [
+   1371,
+   "Jocosa: Time to stop, I think."
+  ],
+  [
+   1371.5,
+   "Brannoc: True enough."
+  ],
+  [
+   1373,
+   "Gwendolen: There you are, Garrick."
+  ],
+  [
+   1376,
+   "Garrick: The dues are in. Order prevails. And yourself? No trouble, I hope?"
+  ],
+  [
+   1377.1,
+   "Garrick: The north road needs mending before winter."
+  ],
+  [
+   1377.1,
+   "Edwin: Brice! My saviour from boredom."
+  ],
+  [
+   1379.6,
+   "Saer: What would Oswin say? I know what he'd say."
+  ],
+  [
+   1380.1,
+   "Brice: The day's work has been fighting me. And you? Spit it out."
+  ],
+  [
+   1390.7,
+   "Edwin: Splendid. Father's away."
+  ],
+  [
+   1392.2,
+   "Conrad: Watch yourself, stranger."
+  ],
+  [
+   1393.7,
+   "Brice: Bandits took Hild."
+  ],
+  [
+   1395.7,
+   "Edwin: Oh dear. Who told you that?"
+  ],
+  [
+   1397.3,
+   "Ralf: Hello, stranger! Stay a while!"
+  ],
+  [
+   1398.8,
+   "Brice: Saw it myself! Don't doubt me."
+  ],
+  [
+   1401.3,
+   "Fritha: Bed soon."
+  ],
+  [
+   1401.8,
+   "Edwin: Well, I'm glad to know it."
+  ],
+  [
+   1401.8,
+   "Tilda: Blue like the sea in summer. That's the colour."
+  ],
+  [
+   1404.3,
+   "Brice: Nobody knows Margery like I do."
+  ],
+  [
+   1407.4,
+   "Brice: Margery? Best of friends. Since we were small."
+  ],
+  [
+   1408.4,
+   "Dunstan: Hm. New face."
+  ],
+  [
+   1410.4,
+   "Bram: A moment of quiet."
+  ],
+  [
+   1411.4,
+   "Edwin: Just what I'd have said."
+  ],
+  [
+   1413.9,
+   "Brice: Helewise is asking for help to bring Hild back from bandits."
+  ],
+  [
+   1414.5,
+   "Isabeau: I'm worn to a thread."
+  ],
+  [
+   1418.5,
+   "Edwin: How do you know?"
+  ],
+  [
+   1420.5,
+   "Edwin: Hurry home, now. It's late."
+  ],
+  [
+   1420.5,
+   "Linnet: Is everything all right?"
+  ],
+  [
+   1422,
+   "Hawise: Well met, Brice."
+  ],
+  [
+   1425,
+   "Brice: Could be better. Could be you. And you? Spit it out."
+  ],
+  [
+   1429.1,
+   "Hawise: Weary. The quay takes more out of me every year."
+  ],
+  [
+   1433.7,
+   "Brice: Bandits took Col."
+  ],
+  [
+   1435.7,
+   "Hawise: Where did you hear that?"
+  ],
+  [
+   1439.2,
+   "Hawise: Is that so. Well, I'll keep it in mind."
+  ],
+  [
+   1440.7,
+   "Linnet: A stranger. Oh dear."
+  ],
+  [
+   1443.2,
+   "Brice: Let me tell you about work."
+  ],
+  [
+   1445.8,
+   "Gwendolen: My feet have had enough of me."
+  ],
+  [
+   1445.8,
+   "Hawise: What keeps you at it?"
+  ],
+  [
+   1448.8,
+   "Brice: I go where there's a day's pay."
+  ],
+  [
+   1458.4,
+   "Hawise: I'd say the same."
+  ],
+  [
+   1458.9,
+   "Humphrey: I'll sleep well, I think."
+  ],
+  [
+   1460.9,
+   "Brice: Bandits took Hild."
+  ],
+  [
+   1463.4,
+   "Brice: Saw it myself! Don't doubt me."
+  ],
+  [
+   1464.4,
+   "Cade: If I had a sword, I'd go see what's in those hills."
+  ],
+  [
+   1464.4,
+   "Wolfram: Blue sells. It always has."
+  ],
+  [
+   1466.4,
+   "Linnet: Oh, Edwin! You gave me a start."
+  ],
+  [
+   1468.5,
+   "Wolfram: Another one passing through."
+  ],
+  [
+   1470.5,
+   "Edwin: Splendid. Father's away. And you? Say something exciting."
+  ],
+  [
+   1474.5,
+   "Harold: Ooh, who's this?"
+  ],
+  [
+   1475,
+   "Linnet: Wool's dear, and nobody pays on time."
+  ],
+  [
+   1477.5,
+   "Saer: A stranger."
+  ],
+  [
+   1479.6,
+   "Leofric: There's a ship due. I can smell it."
+  ],
+  [
+   1480.1,
+   "Edwin: Have I told you about anything but work?"
+  ],
+  [
+   1482.1,
+   "Elric: I knew it would come to this."
+  ],
+  [
+   1483.6,
+   "Linnet: But is it safe?"
+  ],
+  [
+   1484.2,
+   "Conrad: Must remember to tell Brienne."
+  ],
+  [
+   1484.2,
+   "Linnet: I'm worn to nothing."
+  ],
+  [
+   1484.2,
+   "Dunstan: Hmph. Cade."
+  ],
+  [
+   1487.2,
+   "Cade: Never better, mate! You? Seen anything good out there?"
+  ],
+  [
+   1488.2,
+   "Reinald: One more yawn and I'm done."
+  ],
+  [
+   1488.7,
+   "Margery: Who's that? Do we know them?"
+  ],
+  [
+   1491.2,
+   "Dunstan: Hoops rusting. Back too."
+  ],
+  [
+   1495.3,
+   "Cade: Bandits took Col."
+  ],
+  [
+   1495.8,
+   "Margery: Oh, it's so late!"
+  ],
+  [
+   1496.3,
+   "Aldric: Need rain by week's end."
+  ],
+  [
+   1497.3,
+   "Edwin: Ah, Leofric."
+  ],
+  [
+   1498.8,
+   "Gwendolen: Hello! New here?"
+  ],
+  [
+   1499.3,
+   "Leofric: Dry land and dry bread. Could be worse. And yourself? Any tales?"
+  ],
+  [
+   1502.9,
+   "Conrad: Saer! Keeping well?"
+  ],
+  [
+   1504.9,
+   "Hawise: What would Gareth say? I know what he'd say."
+  ],
+  [
+   1504.9,
+   "Saer: Fine, thank you. You?"
+  ],
+  [
+   1509,
+   "Conrad: Can't complain. The day's work goes as it should."
+  ],
+  [
+   1512.5,
+   "Hawise: Someone new. Good."
+  ],
+  [
+   1513,
+   "Saer: Bartholomew has gone after Hild."
+  ],
+  [
+   1517,
+   "Conrad: Who says? Name them!"
+  ],
+  [
+   1519.6,
+   "Saer: I saw it."
+  ],
+  [
+   1522.6,
+   "Conrad: Well, I'd have known that."
+  ],
+  [
+   1525.2,
+   "Saer: There's Theobald, I suppose."
+  ],
+  [
+   1529.2,
+   "Conrad: Why bother with that?"
+  ],
+  [
+   1531.7,
+   "Saer: Theobald and I share a mug now and then. Good company."
+  ],
+  [
+   1538.3,
+   "Conrad: Damn right."
+  ],
+  [
+   1538.8,
+   "Conrad: Still standing, I see."
+  ],
+  [
+   1541.3,
+   "Edwin: Splendid. Father's away. And you? Say something exciting."
+  ],
+  [
+   1545.4,
+   "Conrad: Weary. The day's work takes more out of me every year."
+  ],
+  [
+   1549.9,
+   "Edwin: Father would be appalled."
+  ],
+  [
+   1552.4,
+   "Conrad: Course you're right. I said it first."
+  ],
+  [
+   1556,
+   "Edwin: I've been thinking about anything but work again."
+  ],
+  [
+   1560.1,
+   "Leofric: You old barnacle!"
+  ],
+  [
+   1562.6,
+   "Hale: Ale's good and the fire's warm! And you, soldier? Hah!"
+  ],
+  [
+   1567.7,
+   "Leofric: Grand, just grand!"
+  ],
+  [
+   1570.2,
+   "Hale: Have you heard about my Rowan?"
+  ],
+  [
+   1571.2,
+   "Tamsin: Corwin, love! Your usual?"
+  ],
+  [
+   1573.7,
+   "Corwin: Back aches. Cellar steps. And you? Don't say fine."
+  ],
+  [
+   1579.8,
+   "Brice: Don't ask."
+  ],
+  [
+   1579.8,
+   "Tamsin: Busy, love. Busy is good."
+  ],
+  [
+   1582.3,
+   "Corwin: Cat's been in the larder again."
+  ],
+  [
+   1584.9,
+   "Edwin: Conrad! My saviour from boredom."
+  ],
+  [
+   1587.9,
+   "Conrad: Rotten, since you ask. And you? Spit it out."
+  ],
+  [
+   1591.5,
+   "Edwin: Splendid. Father's away."
+  ],
+  [
+   1594,
+   "Conrad: Bandits took Hild."
+  ],
+  [
+   1595,
+   "Finch: Rhymes with \"goblin\"... Hobblin'?"
+  ],
+  [
+   1595,
+   "Ralf: Hello there! Welcome, welcome!"
+  ],
+  [
+   1596.5,
+   "Edwin: Oh dear. Who told you that?"
+  ],
+  [
+   1600.1,
+   "Hawise: Well met."
+  ],
+  [
+   1602.1,
+   "Ralf: Well. There's always the ropes, and that's a comfort. And yourself? Tell me!"
+  ],
+  [
+   1607.7,
+   "Hawise: Tired, but no matter."
+  ],
+  [
+   1607.7,
+   "Wystan: Leave it."
+  ],
+  [
+   1610.7,
+   "Ralf: You can smell a ship before you see it."
+  ],
+  [
+   1614.2,
+   "Hawise: Wisely said."
+  ],
+  [
+   1616.3,
+   "Ralf: Have I told you about Wace? I love it!"
+  ],
+  [
+   1619.8,
+   "Hawise: What keeps you at it?"
+  ],
+  [
+   1622.8,
+   "Edwin: Ah, Finch."
+  ],
+  [
+   1624.9,
+   "Finch: Broke a string. And a promise. And you? Sing me your woes."
+  ],
+  [
+   1625.4,
+   "Ralf: Must remember to tell Wace."
+  ],
+  [
+   1628.4,
+   "Hale: Not now, please, I can't."
+  ],
+  [
+   1629.4,
+   "Finch: Tra-la."
+  ],
+  [
+   1630.9,
+   "Edwin: That's true, that is."
+  ],
+  [
+   1633.5,
+   "Finch: I'd spend all day on music if I could!"
+  ],
+  [
+   1637,
+   "Edwin: What is it you love about it?"
+  ],
+  [
+   1640,
+   "Edwin: My saviour from boredom."
+  ],
+  [
+   1642,
+   "Brice: Conrad will be wondering where I've got to."
+  ],
+  [
+   1642.5,
+   "Orabel: The field has been fighting me. And you? You look pale."
+  ],
+  [
+   1643,
+   "Finch: I've no laugh left. Aldo's taken. Please, help me."
+  ],
+  [
+   1646,
+   "Finch: Oh, leave me be!"
+  ],
+  [
+   1646.6,
+   "Edwin: Splendid. Father's away."
+  ],
+  [
+   1649.6,
+   "Orabel: I owe Milo a mug. Or he owes me. One of us."
+  ],
+  [
+   1653.2,
+   "Edwin: You're right there."
+  ],
+  [
+   1672.4,
+   "Alden: A full day. Enough."
+  ],
+  [
+   1672.4,
+   "Orabel: Oh, thank goodness."
+  ],
+  [
+   1674.8,
+   "Finch: I've had merrier days. And you? Sing me your woes."
+  ],
+  [
+   1678.9,
+   "Orabel: Poorly, I think. Or worried."
+  ],
+  [
+   1681.4,
+   "Finch: Have I told you about music? I love it!"
+  ],
+  [
+   1684.9,
+   "Orabel: But is it safe?"
+  ],
+  [
+   1686.9,
+   "Finch: I've played for lords once. Well, a lord's steward."
+  ],
+  [
+   1691,
+   "Orabel: Exactly, exactly."
+  ],
+  [
+   1706.2,
+   "Finch: Hello there!"
+  ],
+  [
+   1728.6,
+   "Finch: Ah, Orabel, tra-la!"
+  ],
+  [
+   1730.6,
+   "Orabel: Oh, don't ask. And you? You look pale."
+  ],
+  [
+   1734.2,
+   "Finch: Bit flat, if I'm honest."
+  ],
+  [
+   1736.7,
+   "Orabel: Goblins took Aldo."
+  ],
+  [
+   1739.2,
+   "Tegan: I'll sleep well, I think."
+  ],
+  [
+   1739.2,
+   "Finch: No! Who told you that?"
+  ],
+  [
+   1750.8,
+   "Tamsin: Love! Your usual?"
+  ],
+  [
+   1752.8,
+   "Cuthbert: Well enough. The field keeps me out of mischief. And you? Don't say fine."
+  ],
+  [
+   1759.3,
+   "Cade: Leave off."
+  ],
+  [
+   1760.8,
+   "Tamsin: Run off my feet, and Aldo's broken another mug."
+  ],
+  [
+   1764.4,
+   "Cuthbert: Crows know when you've turned your back."
+  ],
+  [
+   1769.9,
+   "Tamsin: Right you are, love."
+  ],
+  [
+   1771.9,
+   "Cuthbert: There's the fields. Somebody has to."
+  ],
+  [
+   1776.9,
+   "Tamsin: What keeps you at it?"
+  ],
+  [
+   1779.4,
+   "Tamsin: Not tonight. I've no patience left."
+  ],
+  [
+   1784,
+   "Cuthbert: Done in."
+  ],
+  [
+   1838.9,
+   "Kit: Oh!"
+  ],
+  [
+   1840.9,
+   "Tamsin: Not my best day, but it'll pass. And you, love? Eating?"
+  ],
+  [
+   1844.9,
+   "Kit: Saw a three-master off the headland!"
+  ],
+  [
+   1849,
+   "Tamsin: Carters are late this week."
+  ],
+  [
+   1851.5,
+   "Kit: Just what I'd have said."
+  ],
+  [
+   1855,
+   "Tamsin: Have I told you about news?"
+  ],
+  [
+   1857.5,
+   "Kit: What keeps you at it?"
+  ],
+  [
+   1866.6,
+   "Tamsin: Ah, that's better."
+  ],
+  [
+   1875.7,
+   "Kit: Leofric says the southern sea is green."
+  ],
+  [
+   1923.4,
+   "Tamsin: The cider's turning. Corwin swears it isn't."
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   },
+   {
+    "x": -845.82,
+    "z": 8203.03,
+    "label": "Bandits (Col taken)"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "r0": {
+   "how": "won",
+   "xp": 8.7,
+   "lvl": 1
+  },
+  "drank": {
+   "224535360": 1,
+   "224535362": 1,
+   "224535364": 1,
+   "224535365": 1,
+   "224535366": 1
+  },
+  "r1": {
+   "how": "fell",
+   "xp": 88,
+   "lvl": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "farm:2/2/1": true
+ },
+ "end": {
+  "x": 186.2,
+  "z": 8580.1,
+  "hour": 2.85,
+  "hp": 66,
+  "max": 66,
+  "xp": 96.7,
+  "lvl": 1,
+  "coins": 26
+ }
+}
