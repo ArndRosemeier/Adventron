@@ -1,0 +1,408 @@
+{
+ "phases": {
+  "title": 0.5,
+  "playing": 26.5,
+  "asking": 49.7,
+  "to-0": 466.9,
+  "fight-0": 668.5,
+  "end": 777.8
+ },
+ "said": [
+  [
+   33.3,
+   "Seren: Good, thanks. Hands busy, head clear."
+  ],
+  [
+   36.9,
+   "Marian: There's the temple, I suppose."
+  ],
+  [
+   40.9,
+   "Seren: What keeps you at it?"
+  ],
+  [
+   43.4,
+   "Marian: A quiet place, when the house is too loud."
+  ],
+  [
+   52.6,
+   "You: Good day."
+  ],
+  [
+   52.6,
+   "Wilmot: Give me a moment, will you?"
+  ],
+  [
+   56,
+   "Rufus: Up, all of you! Morning's wasting!"
+  ],
+  [
+   60.1,
+   "You: Good day."
+  ],
+  [
+   60.1,
+   "Seren: Eh? Who are you, then?"
+  ],
+  [
+   61.6,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   61.6,
+   "Seren: Bandits took Hild. There are bandits out in the fields north-west of town. Too many for one, love. Take a friend along, won't you? Bertram might go with you, love. Ask. Bertram'll be at Bertram's house, this time of day."
+  ],
+  [
+   65.1,
+   "You: Has anyone been taken?"
+  ],
+  [
+   65.1,
+   "Seren: Bandits took Col."
+  ],
+  [
+   68.7,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   68.7,
+   "Seren: I wish I could tell you. I've not heard."
+  ],
+  [
+   73.2,
+   "You: Farewell."
+  ],
+  [
+   73.2,
+   "Seren: If you see Bertram, say I asked after him."
+  ],
+  [
+   73.2,
+   "Dowsabel: Good to see you."
+  ],
+  [
+   75.2,
+   "Dowsabel: Well, and glad of honest work."
+  ],
+  [
+   78.2,
+   "Marian: There's Godiva, I suppose."
+  ],
+  [
+   80.2,
+   "You: Good day."
+  ],
+  [
+   80.2,
+   "Osyth: Looking for someone? I'll fetch them."
+  ],
+  [
+   82.3,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   82.3,
+   "Osyth: There are goblins out in the fields east of town. Few of them. You'd do."
+  ],
+  [
+   85.3,
+   "You: Has anyone been taken?"
+  ],
+  [
+   85.3,
+   "Osyth: Not my business. Muriel would know. Muriel's there. Look."
+  ],
+  [
+   88.8,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   88.8,
+   "Osyth: No idea. Not my business."
+  ],
+  [
+   93.4,
+   "You: Farewell."
+  ],
+  [
+   93.4,
+   "Osyth: Take care of yourself."
+  ],
+  [
+   93.4,
+   "Osyth: Hm."
+  ],
+  [
+   93.4,
+   "Agna: Eh? About time."
+  ],
+  [
+   96.9,
+   "Seren: Well, thank you. The day's been kind. How about yourself?"
+  ],
+  [
+   96.9,
+   "You: Good day."
+  ],
+  [
+   96.9,
+   "Heledd: Can I help you? Are you expected?"
+  ],
+  [
+   98.9,
+   "You: Any trouble about? Foes, beasts?"
+  ],
+  [
+   98.9,
+   "Heledd: Bandits took Hild. There are bandits out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't."
+  ],
+  [
+   102.5,
+   "You: Has anyone been taken?"
+  ],
+  [
+   102.5,
+   "Heledd: Bandits took Hild."
+  ],
+  [
+   105.5,
+   "You: Is anyone looking for help?"
+  ],
+  [
+   105.5,
+   "Heledd: Nobody tells me anything."
+  ],
+  [
+   116.6,
+   "Linnet: Morning already? Oh dear."
+  ],
+  [
+   116.6,
+   "Heledd: How goes it?"
+  ],
+  [
+   116.6,
+   "Dowsabel: There's! Good day to you!"
+  ],
+  [
+   118.1,
+   "Marian: Well met."
+  ],
+  [
+   118.6,
+   "Oswin: A new face! Things are looking up."
+  ],
+  [
+   120.6,
+   "Jocelin: Never been better. Why? And you? Spit it out."
+  ],
+  [
+   128.7,
+   "Fenella: Hello there, Nicodem."
+  ],
+  [
+   140.8,
+   "Malkin: Ah. All well?"
+  ],
+  [
+   168,
+   "Faramund: Hilary! Look who it is!"
+  ],
+  [
+   170.6,
+   "Hilary: Well. There's always the house, and that's a comfort. How do you fare?"
+  ],
+  [
+   176.6,
+   "Faramund: Well enough. The house keeps me out of mischief."
+  ],
+  [
+   214,
+   "You: Good day."
+  ],
+  [
+   214,
+   "Bertram: Who's that? Speak up."
+  ],
+  [
+   216,
+   "You: Will you come along with me?"
+  ],
+  [
+   216,
+   "Bertram: No. I have reasons enough to stay."
+  ],
+  [
+   219,
+   "You: How are you keeping?"
+  ],
+  [
+   219,
+   "Bertram: Missing Elda. And you?"
+  ],
+  [
+   222.1,
+   "Bertram: Eh."
+  ],
+  [
+   253.9,
+   "Lanfrid: Ansel! Is everything all right?"
+  ],
+  [
+   256.9,
+   "Ansel: The field has been kind to me lately. How do you fare?"
+  ],
+  [
+   262,
+   "Lanfrid: Could be better. The field never ends."
+  ],
+  [
+   284.2,
+   "Cade: Bram! What's the word?"
+  ],
+  [
+   286.7,
+   "Bram: Good. Good day. And you?"
+  ],
+  [
+   289.7,
+   "Anwen: There you are, Bennet."
+  ],
+  [
+   292.8,
+   "Bennet: Well enough. The quay keeps me out of mischief. How do you fare?"
+  ],
+  [
+   329.1,
+   "Wilmot: Hm. Bad day."
+  ],
+  [
+   376.1,
+   "Esme: All right?"
+  ],
+  [
+   378.6,
+   "Malcolm: Can't complain, and wouldn't if I could. And you? Keeping well?"
+  ],
+  [
+   381.6,
+   "Tamsin: Hello! Good to see you."
+  ],
+  [
+   384.7,
+   "Joan: Strong as an ox, as ever. And you? Spit it out."
+  ],
+  [
+   385.2,
+   "Dervla: Hello, Tamsin."
+  ],
+  [
+   385.2,
+   "Muriel: Oh, thank goodness."
+  ],
+  [
+   387.7,
+   "Lambert: Not bad. The house pays its way. How about yourself?"
+  ],
+  [
+   388.2,
+   "Hamo: Good day."
+  ],
+  [
+   389.7,
+   "Aelfwyn: Oh, Jennet! You gave me a start."
+  ],
+  [
+   392.8,
+   "Jennet: The house and me get on, mostly. And you?"
+  ],
+  [
+   398.3,
+   "Aelfwyn: The house has been kind to me lately."
+  ],
+  [
+   401.3,
+   "Herne: Isabeau. Still alive, then."
+  ],
+  [
+   404.9,
+   "Isabeau: Not bad. The cutting table pays its way. And you? You look pale."
+  ],
+  [
+   409.4,
+   "Herne: Can't complain. The cutting table goes as it should."
+  ],
+  [
+   414.5,
+   "Isabeau: Blue sells. It always has."
+  ],
+  [
+   417,
+   "Herne: Aye."
+  ],
+  [
+   434.7,
+   "Joan: New in town? Don't get in my way."
+  ],
+  [
+   503.7,
+   "Wenna: Oh, hello! You're not from here, are you?"
+  ],
+  [
+   680.4,
+   "Hild: They're still about! Please, be careful."
+  ],
+  [
+   775.9,
+   "Bertram: A word, if you will. Bandits have taken Col. I need someone who can fight."
+  ],
+  [
+   776.8,
+   "Aldo: Only broke one mug today! Have you been to the sea beyond the cliffs?"
+  ]
+ ],
+ "told": {
+  "heldNamed": true,
+  "heldPlace": false,
+  "places": [
+   {
+    "x": -604.74,
+    "z": 8028.78,
+    "label": "Bandits (Hild taken)"
+   },
+   {
+    "x": 512.15,
+    "z": 8450.87,
+    "label": "Goblins"
+   }
+  ]
+ },
+ "fight": {
+  "fell": 1,
+  "hpLow": 0,
+  "r0": {
+   "how": "won",
+   "xp": 0,
+   "lvl": 1
+  },
+  "drank": {
+   "224532827": 1,
+   "224532828": 1,
+   "224532829": 1
+  }
+ },
+ "errors": [],
+ "freed": {
+  "town:start/50/0": false
+ },
+ "end": {
+  "x": 195.9,
+  "z": 8588.5,
+  "hour": 18.6,
+  "hp": 34,
+  "max": 66,
+  "xp": 0,
+  "lvl": 1,
+  "coins": 14
+ }
+}
