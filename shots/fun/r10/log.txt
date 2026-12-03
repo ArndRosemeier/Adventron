@@ -1,0 +1,377 @@
+[0.5] == PHASE title
+[26.4] == PHASE playing
+[30.1] SHOT 001-first-look.jpg {"x":150.5,"z":8515.6,"hour":7.66,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[30.2] WORLD {"held":[{"who":"town:start/50/0","name":"Hild","x":-601.09,"z":8030.43,"d":894.5656214999595,"by":"bandit"},{"who":"col","name":"Col","x":-842.01,"z":8201.8,"d":1040.9205928730462,"by":"bandit"}]}
+[32.4] CHAT Seren: Good, thanks. Hands busy, head clear.
+[35.9] CHAT Marian: There's the temple, I suppose.
+[40.3] SHOT 002-standing.jpg {"x":150.5,"z":8515.6,"hour":7.73,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[40.5] CHAT Seren: What keeps you at it?
+[43.0] CHAT Marian: A quiet place, when the house is too loud.
+[50.4] SHOT 003-standing.jpg {"x":150.5,"z":8515.6,"hour":7.79,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[50.4] == PHASE asking
+[55.1] CHAT Rufus: Up, all of you! Morning's wasting!
+[56.1] CHAT Fenella: A traveller.
+[65.0] TALK ask1 with ? choices []
+[65.1] SHOT 004-ask1-nothing.jpg {"x":155.6,"z":8514.5,"hour":7.89,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[66.7] CHAT Muriel: The house has been fighting me. And you? You look pale.
+[71.2] CHAT Seren: Very well, and better for the company.
+[74.3] CHAT Muriel: Must remember to tell Osyth.
+[77.3] CHAT Seren: I know just what you mean.
+[79.8] CHAT Muriel: Have you heard about the old days?
+[83.3] CHAT Seren: What is it you love about it?
+[83.3] CHAT You: Good day.
+[83.3] CHAT Elfreda: Looking for someone? I'll fetch them.
+[84.7] TALK ask1 with town:start/35/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Erland?","9.Where might I find Ottilie?","Where might I find Rufus?","0.Farewell."]
+[84.8] SHOT 005-ask1-open.jpg {"x":163,"z":8521.9,"hour":8.02,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[84.9] PICK 3.Any trouble about? Foes, beasts?
+[85.3] CHAT You: Any trouble about? Foes, beasts?
+[85.3] CHAT Elfreda: There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[88.3] SHOT 006-ask1-reply.jpg {"x":163,"z":8521.9,"hour":8.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[88.3] PICK 4.Has anyone been taken?
+[88.4] CHAT You: Has anyone been taken?
+[88.4] CHAT Elfreda: Not that I've heard. Ask Dervla, love, Dervla hears more than I do. Try home. Dervla's usually there about now.
+[91.7] SHOT 007-ask1-reply.jpg {"x":163,"z":8521.9,"hour":8.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[91.7] PICK 3.Is anyone looking for help?
+[92.0] CHAT You: Is anyone looking for help?
+[92.0] CHAT Elfreda: That I don't know, I'm sorry.
+[95.1] SHOT 008-ask1-reply.jpg {"x":163,"z":8521.9,"hour":8.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[95.2] NO CHOICE like /along/i
+[95.5] CHAT You: Farewell.
+[95.5] CHAT Elfreda: If you see Milo, say I asked after him.
+[95.5] CHAT Tilda: A fine morning for it.
+[95.5] CHAT Elfreda: Keeping well?
+[95.5] CHAT Seren: How goes it?
+[96.6] CHAT You: Good day.
+[96.6] CHAT Elfreda: There's a face I'm glad of.
+[98.2] TALK ask2 with town:start/35/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Erland?","9.Where might I find Ottilie?","Where might I find Rufus?","0.Farewell."]
+[98.3] SHOT 009-ask2-open.jpg {"x":163,"z":8521.9,"hour":8.11,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[98.3] PICK 3.Any trouble about? Foes, beasts?
+[98.6] CHAT You: Any trouble about? Foes, beasts?
+[98.6] CHAT Elfreda: There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[101.7] SHOT 010-ask2-reply.jpg {"x":163,"z":8521.9,"hour":8.14,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[101.7] PICK 4.Has anyone been taken?
+[102.1] CHAT You: Has anyone been taken?
+[102.1] CHAT Elfreda: I couldn't say myself, but Dervla would know, if anyone does. Dervla'll be at home, this time of day.
+[105.1] SHOT 011-ask2-reply.jpg {"x":163,"z":8521.9,"hour":8.16,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[105.1] PICK 3.Is anyone looking for help?
+[105.2] CHAT You: Is anyone looking for help?
+[105.2] CHAT Elfreda: I wish I could tell you. I've not heard.
+[108.5] SHOT 012-ask2-reply.jpg {"x":163,"z":8521.9,"hour":8.18,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[108.5] NO CHOICE like /along/i
+[108.7] CHAT You: Farewell.
+[108.7] CHAT Elfreda: Go careful.
+[108.7] CHAT Marian: Well met.
+[110.2] CHAT You: Good day.
+[110.2] CHAT Elfreda: Come here, let me look at you.
+[111.5] TALK ask3 with town:start/35/4 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Erland?","9.Where might I find Ottilie?","Where might I find Rufus?","0.Farewell."]
+[111.6] SHOT 013-ask3-open.jpg {"x":163,"z":8521.9,"hour":8.2,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[111.6] PICK 3.Any trouble about? Foes, beasts?
+[111.7] CHAT You: Any trouble about? Foes, beasts?
+[111.7] CHAT Elfreda: There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.
+[114.9] SHOT 014-ask3-reply.jpg {"x":163,"z":8521.9,"hour":8.22,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[114.9] PICK 4.Has anyone been taken?
+[115.2] CHAT You: Has anyone been taken?
+[115.2] CHAT Elfreda: Not that I've heard. Ask Dervla, love, Dervla hears more than I do. Dervla'll be at home, this time of day.
+[118.3] SHOT 015-ask3-reply.jpg {"x":163,"z":8521.9,"hour":8.25,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[118.3] PICK 3.Is anyone looking for help?
+[118.7] CHAT You: Is anyone looking for help?
+[118.7] CHAT Elfreda: I wish I could tell you. I've not heard.
+[121.7] SHOT 016-ask3-reply.jpg {"x":163,"z":8521.9,"hour":8.27,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[121.7] NO CHOICE like /along/i
+[121.8] CHAT You: Farewell.
+[121.8] CHAT Elfreda: Take care of yourself.
+[121.8] CHAT Marian: Good day.
+[123.8] CHAT You: Good day.
+[123.8] CHAT Muriel: Eh? Who are you, then?
+[125.1] TALK ask4 with town:start/29/2 choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Where might I find Eadric?","9.Where might I find Marian?","Where might I find Osyth?","0.Farewell."]
+[125.3] SHOT 017-ask4-open.jpg {"x":163.7,"z":8523.2,"hour":8.29,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[125.3] PICK 3.Any trouble about? Foes, beasts?
+[125.8] CHAT You: Any trouble about? Foes, beasts?
+[125.8] CHAT Muriel: Bandits took Hild. There are bandits out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't. There are goblins out in the fields east of town. Not many, they say. But do be careful, won't you?
+[128.7] SHOT 018-ask4-reply.jpg {"x":163.7,"z":8523.2,"hour":8.32,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[128.7] PICK 4.Has anyone been taken?
+[128.8] CHAT You: Has anyone been taken?
+[128.8] CHAT Muriel: Bandits took Col.
+[132.0] SHOT 019-ask4-reply.jpg {"x":163.7,"z":8523.2,"hour":8.34,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[132.0] PICK 3.Is anyone looking for help?
+[132.3] CHAT You: Is anyone looking for help?
+[132.3] CHAT Muriel: I don't know. Should I?
+[135.3] SHOT 020-ask4-reply.jpg {"x":163.7,"z":8523.2,"hour":8.36,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[135.4] NO CHOICE like /along/i
+[135.9] CHAT You: Farewell.
+[135.9] CHAT Muriel: Back to the house, then.
+[135.9] CHAT Muriel: Good to see you.
+[135.9] CHAT Wolfram: Blue sells. It always has.
+[135.9] CHAT Heledd: Is everything all right?
+[138.0] SHOT 021-journal.jpg {"x":163.7,"z":8523.2,"hour":8.38,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[138.4] CHAT Oswin: Grand, just grand! And yourself? Tell me!
+[139.9] CHAT Elfreda: Good morning, all!
+[140.3] SHOT 022-map.jpg {"x":163.7,"z":8523.2,"hour":8.39,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[140.8] JOURNAL {"places":[{"x":512.15,"z":8450.87,"label":"Goblins"},{"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"}],"heard":["Elfreda: There are goblins out in the fields east of town. Only a few of them, mind. Someone like you could send them packing.","Elfreda: Not that I've heard. Ask Dervla, love, Dervla hears more than I do. Try home. Dervla's usually there about now.","Elfreda: I couldn't say myself, but Dervla would know, if anyone does. Dervla'll be at home, this time of day.","Elfreda: Not that I've heard. Ask Dervla, love, Dervla hears more than I do. Dervla'll be at home, this time of day.","Muriel: Bandits took Hild. There are bandits out in the fields north-west of town. Oh, there are so many of them! Don't go alone, please don't. There are goblins out in the fields east of town. Not many, they say. But do be careful, won't you?","Muriel: Bandits took Col."]}
+[140.8] COMPANY named []
+[140.9] COMPANY going to ask bertram
+[141.9] CHAT Heledd: Could be better. The big house never ends.
+[144.4] CHAT Osyth: Another one passing through.
+[145.4] CHAT Oswin: I'd spend all day on Howell if I could!
+[148.9] CHAT Heledd: But is it safe?
+[151.0] CHAT Oswin: Ask anyone but Howell. That one's all mouth.
+[151.0] CHAT Howell: Hey! You, stranger!
+[155.0] CHAT Heledd: Yes! That's what I'm afraid of.
+[155.6] CHAT Yseult: Ah. All well?
+[162.3] SHOT 023-to-company.jpg {"x":110.1,"z":8530.8,"hour":8.54,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[163.1] CHAT Fenella: Hello there, Nicodem.
+[166.6] CHAT Nicodem: Well enough. The house keeps me out of mischief. And you?
+[182.7] SHOT 024-to-company.jpg {"x":54,"z":8548.1,"hour":8.67,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[188.9] CHAT Hilary: There you are, Faramund.
+[192.4] CHAT Faramund: Never better! And yourself? Tell me!
+[195.5] CHAT Hilary: Well. There's always the house, and that's a comfort.
+[198.0] CHAT Tobin: Morning, Wat.
+[203.2] SHOT 025-to-company.jpg {"x":-33.8,"z":8571.1,"hour":8.81,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[223.3] SHOT 026-to-company.jpg {"x":-102.7,"z":8586.7,"hour":8.94,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[240.1] TRIP company left 0.6 m
+[240.5] CHAT You: Good day.
+[240.5] CHAT Bertram: Who's that? Speak up.
+[241.7] TALK along-bertram with bertram choices ["1.How are you keeping?","2.What keeps you busy?","3.Any trouble about? Foes, beasts?","4.Is anyone looking for help?","5.Has anyone been taken?","6.Has anyone lost anything?","7.How has the weather been?","8.Will you come along with me?","9.Where might I find Col?","Where might I find Aldric?","Where might I find Ida?","0.Farewell."]
+[241.8] SHOT 027-along-bertram-open.jpg {"x":-173.1,"z":8613,"hour":9.07,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[241.8] PICK 8.Will you come along with me?
+[242.0] CHAT You: Will you come along with me?
+[242.0] CHAT Bertram: Very well. I'll walk with you.
+[245.0] SHOT 028-along-bertram-reply.jpg {"x":-173.1,"z":8613,"hour":9.09,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[245.5] CHAT You: Farewell.
+[245.5] CHAT Bertram: Aye, go on.
+[246.3] FOLLOWERS ["bertram"]
+[246.3] == PHASE to-0
+[246.3] GOING with ["bertram"] to Goblins at {"x":512.15,"z":8450.87,"label":"Goblins"} from {"x":-173.1,"z":8613,"hour":9.1,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[266.4] SHOT 029-to-camp0.jpg {"x":-87.4,"z":8596.2,"hour":9.23,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[273.7] TRIP camp0 leg 0 with bertram:5m
+[286.5] SHOT 030-to-camp0.jpg {"x":0.5,"z":8579.9,"hour":9.36,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[287.9] CHAT Wat: You got a sword? Can I see it?
+[306.0] TRIP camp0 leg 1 with bertram:3m
+[306.8] SHOT 031-to-camp0.jpg {"x":61.9,"z":8559.8,"hour":9.49,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[326.2] CHAT Rook: Hello, Osyth.
+[327.5] SHOT 032-to-camp0.jpg {"x":140,"z":8541.8,"hour":9.63,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[329.2] CHAT Osyth: Could be better. The house never ends. And you? Don't say fine.
+[334.7] CHAT Osyth: Hm. Muriel.
+[346.0] TRIP camp0 leg 2 with bertram:5m
+[347.6] SHOT 033-to-camp0.jpg {"x":182.4,"z":8534,"hour":9.76,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[349.4] CHAT Euphemia: Still alive, then.
+[370.9] SHOT 034-to-camp0.jpg {"x":243.7,"z":8524.3,"hour":9.92,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[391.2] SHOT 035-to-camp0.jpg {"x":286.3,"z":8508.4,"hour":10.05,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[393.3] TRIP camp0 leg 3 with bertram:5m
+[411.5] SHOT 036-to-camp0.jpg {"x":358.5,"z":8495.3,"hour":10.19,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[428.9] TRIP camp0 leg 4 with bertram:3m
+[431.6] SHOT 037-to-camp0.jpg {"x":420,"z":8476,"hour":10.32,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[448.8] TRIP camp0 stopped: something came up
+[448.8] == PHASE fight-0
+[448.9] SHOT 038-fight0.jpg {"x":496.5,"z":8456.9,"hour":10.44,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[448.9] BESIDE [{"id":"bertram","state":"idle","act":"watch","health":26,"x":468.2216407979844,"z":8467.041842618584,"prey":null,"at":{"x":468.2216407979844,"z":8467.041842618584}}]
+[450.4] FIGHTLOG Your strike hit the goblin for 7.
+[450.9] FIGHTLOG The goblin missed you.
+[452.4] FIGHTLOG Your strike hit the goblin for 6.
+[452.4] FIGHTLOG The goblin flees.
+[454.5] FIGHTLOG Your strike hit the goblin for 6.
+[455.5] FIGHTLOG The goblin missed you.
+[456.2] SHOT 039-fight0.jpg {"x":496.9,"z":8451.8,"hour":10.49,"hp":66,"max":66,"xp":0,"lvl":1,"coins":14}
+[456.2] BESIDE [{"id":"bertram","state":"brawl","act":"run","health":26,"x":483.106050246129,"z":8459.928596772368,"prey":"goblin:fight","at":{"x":480.9266355952876,"z":8461.527038416423}}]
+[456.5] FIGHTLOG Your heavy blow hit the goblin for 13.
+[456.5] FIGHTLOG The goblin falls to you (8.7 experience).
+[459.5] CHAT Harold: Deal with them first.
+[460.6] FIGHTLOG The goblin hit you for 7.
+[460.6] FIGHTLOG Your strike hit the goblin for 5.
+[462.1] FIGHTLOG Bertram missed the goblin.
+[462.6] FIGHTLOG Your shove hit the goblin for 1.
+[463.3] SHOT 040-fight0.jpg {"x":508.6,"z":8452.4,"hour":10.53,"hp":59,"max":66,"xp":8.7,"lvl":1,"coins":14}
+[463.3] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":26,"x":507.8076853625893,"z":8453.12946420326,"prey":"goblin:fight","at":{"x":505.82204256536903,"z":8453.847181194662}}]
+[464.1] FIGHTLOG Your strike hit the goblin for 4.
+[464.6] FIGHTLOG Bertram hit the goblin for 5.
+[465.1] FIGHTLOG The goblin hit you for 5.
+[466.1] FIGHTLOG Your heavy blow missed the goblin.
+[466.6] FIGHTLOG Bertram hit the goblin for 3.
+[467.6] FIGHTLOG The goblin missed you.
+[468.6] FIGHTLOG Your strike hit the goblin for 6.
+[468.6] FIGHTLOG The goblin flees.
+[469.1] FIGHTLOG Bertram missed the goblin.
+[471.6] NO FOES LEFT near
+[471.6] ALLIES {"with":[],"beside":[{"id":"bertram","state":"brawl","act":"swing","health":26,"x":512.3428065846855,"z":8453.17138031612,"prey":"goblin:flee","at":{"x":511.86379898908046,"z":8453.258949537254}}],"lines":[]}
+[471.6] FIGHT 0 won xp 0 -> 8.7 coins 14 -> 14 hp 54 / 66 lvl 1
+[471.7] FIGHTLOG Bertram hit the goblin for 3.
+[474.2] FIGHTLOG Bertram hit the goblin for 5.
+[476.7] FIGHTLOG The goblin missed Bertram.
+[476.7] FIGHTLOG Bertram hit the goblin for 1.
+[476.7] FIGHTLOG The goblin falls to Bertram (36.7 experience).
+[478.4] SHOT 041-searched0.jpg {"x":497.6,"z":8450.7,"hour":10.63,"hp":55,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[478.4] AFTER SEARCH {"x":497.6,"z":8450.7,"hour":10.63,"hp":55,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[478.4] HELD here {"who":"farm:2/2/1","x":508.28,"z":8449.86,"yaw":1.3155087505217367,"midst":{"x":512.15,"z":8450.87},"name":"farm:2/2/1"}
+[481.8] CHAT Harold: Get these ropes off me.
+[481.9] TRIP held left 1.5 m
+[482.3] CHAT You: Easy. I'm here to help.
+[482.3] CHAT Harold: You. Help me get loose of these goblins.
+[483.5] TALK free with farm:2/2/1 choices ["1.Come with me. I'll get you out of here."]
+[483.6] SHOT 042-free-open.jpg {"x":507,"z":8450.6,"hour":10.67,"hp":57,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[483.6] PICK 1.Come with me. I'll get you out of here.
+[483.9] CHAT You: Come with me. I'll get you out of here.
+[483.9] CHAT Harold: Right. Thanks. Home.
+[487.2] SHOT 043-free-reply.jpg {"x":507,"z":8450.6,"hour":10.69,"hp":59,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[487.2] FREED farm:2/2/1 true
+[507.2] SHOT 044-going-home.jpg {"x":507,"z":8450.6,"hour":10.83,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[507.2] == PHASE to-1
+[507.2] GOING with [] to Bandits (Hild taken) at {"x":-604.74,"z":8028.78,"label":"Bandits (Hild taken)"} from {"x":507,"z":8450.6,"hour":10.83,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[527.5] SHOT 045-to-camp1.jpg {"x":423.5,"z":8418.2,"hour":10.96,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[534.0] TRIP camp1 leg 0 with bertram:17m
+[548.0] SHOT 046-to-camp1.jpg {"x":338.1,"z":8386.2,"hour":11.1,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[565.3] TRIP camp1 leg 1 with bertram:24m
+[568.3] SHOT 047-to-camp1.jpg {"x":275.5,"z":8361.9,"hour":11.23,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[588.8] SHOT 048-to-camp1.jpg {"x":189.5,"z":8330.3,"hour":11.37,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[592.5] TRIP camp1 leg 2 with bertram:12m
+[611.5] TRIP leg blocked; routing again
+[611.5] TRIP camp1 leg 3 with bertram:8m
+[611.6] SHOT 049-to-camp1.jpg {"x":137.9,"z":8308,"hour":11.52,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[631.7] SHOT 050-to-camp1.jpg {"x":84.3,"z":8287.2,"hour":11.65,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[645.0] TRIP camp1 leg 4 with bertram:26m
+[652.1] SHOT 051-to-camp1.jpg {"x":-0.4,"z":8255.3,"hour":11.79,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[671.9] TRIP camp1 leg 5 with bertram:25m
+[672.4] SHOT 052-to-camp1.jpg {"x":-85.8,"z":8223.3,"hour":11.93,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[692.8] SHOT 053-to-camp1.jpg {"x":-173.3,"z":8190.4,"hour":12.06,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[698.0] TRIP camp1 leg 6 with bertram:16m
+[714.1] SHOT 054-to-camp1.jpg {"x":-246.3,"z":8162.2,"hour":12.2,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[734.4] TRIP camp1 leg 7 with bertram:15m
+[734.5] SHOT 055-to-camp1.jpg {"x":-307.6,"z":8140.3,"hour":12.34,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[755.0] SHOT 056-to-camp1.jpg {"x":-394.5,"z":8107.4,"hour":12.48,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[760.7] TRIP camp1 leg 8 with bertram:28m
+[775.2] SHOT 057-to-camp1.jpg {"x":-480.2,"z":8074.6,"hour":12.61,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[787.1] TRIP camp1 leg 9 with bertram:31m
+[795.4] SHOT 058-to-camp1.jpg {"x":-566.4,"z":8043.3,"hour":12.75,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[801.8] TRIP camp1 stopped: something came up
+[801.8] == PHASE fight-1
+[801.8] SHOT 059-fight1.jpg {"x":-594.1,"z":8033,"hour":12.79,"hp":66,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[801.8] BESIDE [{"id":"bertram","state":"brawl","act":"run","health":26,"x":-574.0181669474989,"z":8037.270201899561,"prey":"bandit:fight","at":{"x":-567.7852101918106,"z":8041.811844860033}}]
+[803.6] FIGHTLOG Your strike hit the bandit for 6.
+[804.1] FIGHTLOG The bandit hit you for 4.
+[804.1] FIGHTLOG The bandit hit you for 3.
+[805.6] FIGHTLOG Your strike hit the bandit for 5.
+[805.6] FIGHTLOG The bandit missed you.
+[806.6] FIGHTLOG The bandit hit you for 4.
+[806.6] FIGHTLOG The bandit hit you for 2.
+[806.6] FIGHTLOG Bertram missed the bandit.
+[807.1] FIGHTLOG Your heavy blow hit the bandit for 11.
+[807.1] FIGHTLOG The bandit flees.
+[808.1] FIGHTLOG The bandit hit you for 2.
+[809.0] SHOT 060-fight1.jpg {"x":-597.1,"z":8029,"hour":12.84,"hp":45,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[809.0] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":26,"x":-594.8341264492256,"z":8029.431325170857,"prey":"bandit:fight","at":{"x":-595.2855748796535,"z":8029.47749016423}}]
+[809.2] FIGHTLOG The bandit hit you for 6.
+[809.2] FIGHTLOG Bertram missed the bandit.
+[810.2] CHAT Hild: Not yet, they'll see us! Deal with them first, please.
+[811.2] FIGHTLOG You recovered 13.
+[812.6] NO BLOW 5 s on 2 attacking true d 2.6 act flee hp 12
+[816.1] SHOT 061-fight1.jpg {"x":-611.7,"z":8024.2,"hour":12.88,"hp":58,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[816.1] BESIDE [{"id":"bertram","state":"brawl","act":"run","health":26,"x":-608.1219815114731,"z":8024.7438554354985,"prey":"bandit:fight","at":{"x":-606.928131910711,"z":8025.323641536904}}]
+[816.7] FIGHTLOG The bandit hit you for 4.
+[817.9] NO BLOW 5 s on 2 attacking true d 2.4 act flee hp 12
+[823.0] NO BLOW 5 s on 2 attacking true d 2.4 act flee hp 12
+[823.4] SHOT 062-fight1.jpg {"x":-627.1,"z":8019.9,"hour":12.93,"hp":54,"max":66,"xp":45.4,"lvl":1,"coins":26}
+[823.4] BESIDE [{"id":"bertram","state":"brawl","act":"run","health":26,"x":-623.1556811990232,"z":8020.149456824757,"prey":"bandit:fight","at":{"x":-622.5155447938678,"z":8020.344274453593}}]
+[823.8] FIGHTLOG The bandit hit you for 8.
+[824.3] FIGHTLOG Your shove hit the bandit for 1.
+[825.8] FIGHTLOG The bandit hit you for 2.
+[826.3] FIGHTLOG Your heavy blow hit the bandit for 10.
+[826.3] FIGHTLOG The bandit missed you.
+[826.8] FIGHTLOG Bertram missed the bandit.
+[826.8] FIGHTLOG The bandit missed you.
+[828.3] FIGHTLOG The bandit missed you.
+[828.8] FIGHTLOG Your strike hit the bandit for 3.
+[828.8] FIGHTLOG The bandit falls to you (33.6 experience).
+[828.8] FIGHTLOG The bandit hit you for 6.
+[828.8] FIGHTLOG Bertram missed the bandit.
+[830.4] FIGHTLOG Your strike hit the bandit for 3.
+[830.8] SHOT 063-fight1.jpg {"x":-629.2,"z":8019.5,"hour":12.98,"hp":38,"max":66,"xp":79,"lvl":1,"coins":26}
+[830.8] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":26,"x":-625.9961502133834,"z":8019.421828547093,"prey":"bandit:fight","at":{"x":-625.5658357349621,"z":8020.241587535151}}]
+[831.4] FIGHTLOG The bandit hit you for 1.
+[831.4] FIGHTLOG The bandit hit you for 6.
+[831.4] FIGHTLOG Bertram hit the bandit for 3.
+[832.4] FIGHTLOG Your strike hit the bandit for 3.
+[833.9] FIGHTLOG The bandit missed you.
+[833.9] FIGHTLOG The bandit missed you.
+[833.9] FIGHTLOG Bertram missed the bandit.
+[834.4] FIGHTLOG Your strike missed the bandit.
+[835.9] FIGHTLOG The bandit missed you.
+[835.9] FIGHTLOG The bandit hit you for 7.
+[836.0] DRINK at 24
+[836.4] FIGHTLOG You recovered 25.
+[836.4] FIGHTLOG Bertram missed the bandit.
+[836.4] FIGHTLOG Your strike hit the bandit for 3.
+[838.2] SHOT 064-fight1.jpg {"x":-629.2,"z":8019.5,"hour":13.03,"hp":49,"max":66,"xp":79,"lvl":1,"coins":26}
+[838.2] BESIDE [{"id":"bertram","state":"brawl","act":"swing","health":26,"x":-625.9961502133834,"z":8019.421828547093,"prey":"bandit:fight","at":{"x":-625.7058287727274,"z":8020.205369722475}}]
+[838.4] FIGHTLOG Your heavy blow hit the bandit for 7.
+[838.4] FIGHTLOG The bandit flees.
+[838.4] FIGHTLOG The bandit missed you.
+[838.9] FIGHTLOG Bertram missed the bandit.
+[842.0] FIGHTLOG Your shove hit the bandit for 1.
+[843.5] FIGHTLOG The bandit missed you.
+[843.5] FIGHTLOG Bertram missed the bandit.
+[844.0] FIGHTLOG Your strike missed the bandit.
+[844.0] FIGHTLOG The bandit hit you for 1.
+[845.3] SHOT 065-fight1.jpg {"x":-635,"z":8017.6,"hour":13.08,"hp":48,"max":66,"xp":79,"lvl":1,"coins":26}
+[845.3] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":26,"x":-631.7121973133785,"z":8018.480033825419,"prey":"bandit:fight","at":{"x":-631.3719707270673,"z":8019.339316452945}}]
+[845.5] FIGHTLOG Your strike struck the bandit hard for 11.
+[846.0] FIGHTLOG The bandit hit you for 8.
+[846.0] FIGHTLOG Bertram hit the bandit for 1.
+[846.5] FIGHTLOG The bandit hit you for 4.
+[847.5] FIGHTLOG Your heavy blow hit the bandit for 12.
+[847.5] FIGHTLOG The bandit falls to you (33.6 experience).
+[848.0] FIGHTLOG The bandit hit Bertram for 11.
+[849.1] FIGHTLOG Bertram hit the bandit for 3.
+[850.6] FIGHTLOG The bandit missed Bertram.
+[851.1] FIGHTLOG Bertram missed the bandit.
+[852.5] SHOT 066-fight1.jpg {"x":-635,"z":8017.6,"hour":13.13,"hp":42,"max":72,"xp":112.6,"lvl":2,"coins":26}
+[852.5] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":15,"x":-631.7121973133785,"z":8018.480033825419,"prey":"bandit:fight","at":{"x":-631.4859294411548,"z":8019.202791401222}}]
+[853.1] FIGHTLOG The bandit missed you.
+[853.6] FIGHTLOG Your strike missed the bandit.
+[853.6] FIGHTLOG Bertram missed the bandit.
+[855.1] FIGHTLOG Your cleave hit the bandit for 7.
+[855.1] FIGHTLOG Your cleave struck the bandit hard for 6.
+[856.1] FIGHTLOG Bertram hit the bandit for 1.
+[856.6] FIGHTLOG The bandit hit you for 5.
+[857.2] FIGHTLOG Your heavy blow missed the bandit.
+[858.7] FIGHTLOG Bertram hit the bandit for 2.
+[858.9] DRINK at 32
+[859.2] FIGHTLOG The bandit hit you for 5.
+[859.2] FIGHTLOG You recovered 25.
+[859.6] SHOT 067-fight1.jpg {"x":-635,"z":8017.6,"hour":13.17,"hp":57,"max":72,"xp":112.6,"lvl":2,"coins":26}
+[859.6] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":15,"x":-631.7121973133785,"z":8018.480033825419,"prey":"bandit:fight","at":{"x":-631.7684494914325,"z":8018.39386698572}}]
+[859.7] FIGHTLOG Your shove hit the bandit for 1.
+[860.7] FIGHTLOG Bertram hit the bandit for 4.
+[860.7] FIGHTLOG The bandit flees.
+[861.7] FIGHTLOG Your strike missed the bandit.
+[862.2] FIGHTLOG The bandit missed you.
+[863.3] FIGHTLOG Bertram hit the bandit for 1.
+[863.3] FIGHTLOG Your strike missed the bandit.
+[864.3] FIGHTLOG The bandit hit you for 2.
+[865.3] FIGHTLOG Your strike missed the bandit.
+[865.8] FIGHTLOG Bertram struck the bandit hard for 7.
+[866.7] SHOT 068-fight1.jpg {"x":-635,"z":8017.6,"hour":13.22,"hp":55,"max":72,"xp":112.6,"lvl":2,"coins":26}
+[866.7] BESIDE [{"id":"bertram","state":"brawl","act":"stand","health":16,"x":-633.2716890209293,"z":8018.217713925563,"prey":"bandit:brawl","at":{"x":-632.6963869038991,"z":8018.872494591845}}]
+[866.8] FIGHTLOG The bandit missed Bertram.
+[867.3] FIGHTLOG Your heavy blow hit the bandit for 14.
+[867.3] FIGHTLOG The bandit falls to you (42.6 experience).
+[870.3] NO FOES LEFT near
+[870.3] ALLIES {"with":["Bertram"],"beside":[{"id":"bertram","state":"idle","act":"watch","health":18,"x":-632.8266274656494,"z":8018.759291544849,"prey":null,"at":{"x":-632.8266274656494,"z":8018.759291544849}}],"lines":["Bertram missed the bandit.","Bertram missed the bandit.","Bertram hit the bandit for 1.","The bandit hit Bertram for 11.","Bertram hit the bandit for 3.","The bandit missed Bertram.","Bertram missed the bandit.","Bertram missed the bandit.","Bertram hit the bandit for 1.","Bertram hit the bandit for 2.","Bertram hit the bandit for 4.","Bertram hit the bandit for 1.","Bertram struck the bandit hard for 7.","The bandit missed Bertram."]}
+[870.3] FIGHT 1 won xp 45.4 -> 155.2 coins 26 -> 26 hp 59 / 72 lvl 2
+[882.9] SHOT 069-searched1.jpg {"x":-631.5,"z":8019.2,"hour":13.33,"hp":67,"max":72,"xp":155.2,"lvl":2,"coins":26}
+[882.9] AFTER SEARCH {"x":-631.5,"z":8019.2,"hour":13.33,"hp":67,"max":72,"xp":155.2,"lvl":2,"coins":26}
+[882.9] HELD here {"who":"town:start/50/0","x":-601.09,"z":8030.43,"yaw":-1.9953577071593807,"midst":{"x":-604.74,"z":8028.78},"name":"town:start/50/0"}
+[890.0] CHAT Hild: You came for me? Please, untie me before they come back!
+[890.0] TRIP held leg 0 with bertram:13m
+[890.0] TRIP held left 1.1 m
+[890.5] CHAT You: Easy. I'm here to help.
+[890.5] CHAT Hild: Oh, thank the Wardens, someone came! Please, get me away from these bandits!
+[891.7] TALK free with town:start/50/0 choices ["1.Come with me. I'll get you out of here."]
+[891.7] SHOT 070-free-open.jpg {"x":-601.4,"z":8029.7,"hour":13.39,"hp":69,"max":72,"xp":155.2,"lvl":2,"coins":26}
+[891.7] PICK 1.Come with me. I'll get you out of here.
+[892.1] CHAT You: Come with me. I'll get you out of here.
+[892.1] CHAT Hild: Bless you, bless you! I'll make my way home. Come and see us, won't you?
+[895.0] SHOT 071-free-reply.jpg {"x":-601.4,"z":8029.7,"hour":13.41,"hp":71,"max":72,"xp":155.2,"lvl":2,"coins":26}
+[895.0] FREED town:start/50/0 true
+[915.1] SHOT 072-going-home.jpg {"x":-601.4,"z":8029.7,"hour":13.54,"hp":72,"max":72,"xp":155.2,"lvl":2,"coins":26}
+[915.1] NOWHERE told of to go
+[915.1] == PHASE end
+[915.1] END {"x":-601.4,"z":8029.7,"hour":13.54,"hp":72,"max":72,"xp":155.2,"lvl":2,"coins":26}
