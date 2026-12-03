@@ -193,7 +193,9 @@ const pickCamp = async (exclude) => {
   J = await journalNow(); const p = await st();
   const by = (m) => Math.hypot(m.x - p.x, m.z - p.z);
   const said = (m) => J.heard.find((l) => l.toLowerCase().includes(m.label.split(' ')[0].toLowerCase())) ?? '';
-  const left = J.places.filter((m) => !exclude.has(`${Math.round(m.x)},${Math.round(m.z)}`));
+  // FUN_CAMP=<word>: only the camps whose label has it (a check of one fight, e.g. 'Bandits').
+  const only = process.env.FUN_CAMP?.toLowerCase();
+  const left = J.places.filter((m) => !exclude.has(`${Math.round(m.x)},${Math.round(m.z)}`) && (!only || m.label.toLowerCase().includes(only)));
   return left.sort((a, b) => (FEW.test(said(b)) ? 1 : 0) - (FEW.test(said(a)) ? 1 : 0) || by(a) - by(b))[0] ?? null;
 };
 /** Before a camp said to be too many for one: find whom the town named to go along (else anyone near who would) and ask. */
