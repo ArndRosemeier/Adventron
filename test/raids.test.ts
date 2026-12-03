@@ -84,6 +84,17 @@ test('one taken in the days before the game is held still, their house and the i
   assert.equal(s.captive(who), null);
   s.advance(9 * 60 + 3);
   assert.ok(s.homewardNow.some((x) => x.who === who), 'on their way home from there, still drawn');
+  // One of their house, not yet knowing, asks the hero for help: the hero tells them it is done, and it is off their mind.
+  {
+    const asker = house.find((id) => !s.residents.get(id)!.def.tags.includes('child'))!;
+    s.askHero(asker, who, c.by, 9 * 60 + 3);
+    const h2 = talks.withHero(asker, 9 * 60 + 3.2);
+    h2.open(9 * 60 + 3.2);
+    const tell = h2.topics(9 * 60 + 3.2).find((o) => o.deed?.kind === 'tellFreed');
+    assert.ok(tell, h2.topics(9 * 60 + 3.2).map((o) => o.label).join(' | '));
+    assert.equal(h2.choose(tell!, 9 * 60 + 3.3).moment, 'toldFreed');
+    assert.ok(!s.concerns(asker, 9 * 60 + 3.4).some((x) => x.kind === 'taken' && x.args?.who === who), 'no longer troubled about them');
+  }
   // One of their house, seeing the hero, comes up to thank them, and does: what they give, once; then back to their day.
   assert.equal(s.wouldThankHero(who, 9 * 60 + 3), null, 'not on the way home: they thanked them there');
   let home = 9 * 60 + 3;

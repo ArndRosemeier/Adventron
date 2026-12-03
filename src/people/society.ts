@@ -1602,6 +1602,26 @@ export class Society implements World {
   }
 
   /**
+   * The hero tells `id`, who thinks `who` still taken, that `who` is free (got out, on their way home) at game minute `t`:
+   * they believe it (the hero's word), the trouble is off their mind, and they know who did it. False if `who` is still held.
+   */
+  toldFreed(id: string, who: string, t: number): boolean {
+    if (this.captives.has(who) || !this.residents.has(id)) return false;
+    t = Math.max(t, this.time);
+    this.advance(t);
+    const by = this.community.belief(id, { predicate: 'taken', args: { who } }, t)?.atom.args.by;
+    const hid = `told_freed:${id}:${who}:${Math.round(t * 60)}`;
+    this.community.record({ id: hid, time: t, atoms: [...(by !== undefined ? [{ predicate: 'taken', args: { who, by: String(by) }, polarity: false }] : []), { predicate: 'missing', args: { who }, polarity: false }, { predicate: 'freed', args: { who: 'hero', whom: who } }], kind: 'freed', place: this.town.decision.id, salience: 0.8 });
+    this.community.witness(id, hid, { sense: 'sight', time: t }); // (The hero's word, from one who was there: as sure as seen.)
+    this.community.impress(id, 'hero', { liking: 0.3, trust: 0.2 }, t);
+    this.askingHero.delete(id);
+    const p = this.people.get(id);
+    p.reconsider(t);
+    p.advance(t);
+    return true;
+  }
+
+  /**
    * What `id` owes the hero for freeing one of their house, if they have not repaid it yet (coins), else 0. Once
    * asked (`pay`), it is paid.
    */
