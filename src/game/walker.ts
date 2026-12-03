@@ -7,7 +7,7 @@
  * Facing (`yaw`) follows the humanoid's convention: the model's −z turned by yaw about +y, so yaw 0 faces
  * north (−z) and yaw π/2 faces west (−x).
  */
-import { clamp, damp } from '@futuremagic/core';
+import { angleDiff, clamp, damp } from '@futuremagic/core';
 import { caveHolds } from '../world/rockHolds';
 import type { LadderGrip } from '../world/cave/dress';
 
@@ -574,8 +574,11 @@ export class Walker {
     const x0 = p.x, y0 = p.y, z0 = p.z;
     this.climbFace(intent, ladder, dt);
     const moved = Math.abs(p.x - x0) + Math.abs(p.y - y0) + Math.abs(p.z - z0) > 1e-4;
-    if (this.mode !== 'climb' || !moving || moved) this.stuckOnFace = 0;
-    else if ((this.stuckOnFace += dt) > CLIMB_STUCK) { this.stuckOnFace = 0; this.letGo(); }
+    // (Turning counts as pushing: one turning away from a face wants off it. A pause between keys does not start the count anew;
+    // only getting somewhere does.)
+    const turning = Math.abs(angleDiff(intent.heading, this.yaw)) > 1e-4;
+    if (this.mode !== 'climb' || moved) this.stuckOnFace = 0;
+    else if ((moving || turning) && (this.stuckOnFace += dt) > CLIMB_STUCK) { this.stuckOnFace = 0; this.letGo(); }
   }
 
   /** One step on the face as the keys say: up, down, along, over its top or off at its foot. */

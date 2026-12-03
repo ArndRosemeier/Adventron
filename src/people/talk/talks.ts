@@ -238,9 +238,11 @@ export class Talks {
     for (const r of [...s.residents.values()].sort((a, b) => (a.def.id < b.def.id ? -1 : 1))) {
       const who = r.def.id;
       if (who === id || !s.mayAskAlong(who, t)) continue;
-      const rel = c.relation(id, who, t);
-      if (!rel || rel.familiarity < LEAD_KNOWN) continue;
-      const score = rel.familiarity + (s.isAdventurer(who) ? 0.5 : 0);
+      // (Known to them, or not known but of the house of one they know was taken: the whole place knows whose that was.)
+      const rel = c.relation(id, who, t), held = s.kinHeld(who, t);
+      const known = rel && rel.familiarity >= LEAD_KNOWN ? rel.familiarity : null;
+      if (known === null && !(held && s.knowsTaken(id, held, t))) continue;
+      const score = (known ?? 0) + (s.isAdventurer(who) ? 0.5 : 0);
       if (!best || score > best.score) best = { who, score };
     }
     return best?.who ?? null;
@@ -286,9 +288,10 @@ export class Talks {
     const met = s.exchangesSince(t - SEEN_LATELY).filter((e) => e.t <= t && ((e.a === id && e.b === who) || (e.a === who && e.b === id))).pop();
     const metAt = met && this.placeWords(met.place);
     if (metAt) return { moment: 'sawThem', place: metAt };
-    // Those close to them know their days.
-    const rel = c.relation(id, who, t), r = s.residents.get(who);
-    if (!r || !rel || (rel.familiarity < KNOWS_THEIR_DAYS && !rel.ties.length)) return null;
+    // Those close to them know their days (and of a house one was taken from, all the place knows where they keep).
+    const rel = c.relation(id, who, t), r = s.residents.get(who), held = s.kinHeld(who, t);
+    const close = !!rel && (rel.familiarity >= KNOWS_THEIR_DAYS || rel.ties.length > 0);
+    if (!r || !(close || (held && s.knowsTaken(id, held, t)))) return null;
     const habits = DAYS[r.def.day];
     if (!habits) return null;
     const hour = ((t / 60) % 24 + 24) % 24 - (r.def.keeps ?? 0) / 60;

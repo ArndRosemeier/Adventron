@@ -155,4 +155,10 @@ test('walker: hung on a face with nowhere to go, pushing on lets go of it; hangi
   assert.equal(w.mode, 'climb');
   run(w, go({ forward: 1 }), CLIMB_STUCK + 0.2);
   assert.notEqual(w.mode, 'climb');
+  // Only turning (the keys that turn the body, which the face holds square to it), in short goes with pauses between: it lets go too.
+  w.place(-0.4, 0, 5);
+  w.mode = 'climb';
+  w.yaw = -Math.PI / 2;
+  for (let k = 0; k < 8 && w.mode === 'climb'; k++) { run(w, go({ heading: w.yaw + 0.05 }), 0.5); run(w, go({ heading: w.yaw }), 0.5); }
+  assert.notEqual(w.mode, 'climb');
 });

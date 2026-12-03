@@ -24,6 +24,8 @@ const AT_ONCE: ReadonlySet<string> = new Set(['won_beside', 'freed_beside', 'lea
 const PASS = 3.2;
 /** One come up to thank the hero speaks to them from this close (m). */
 const THANK_AT = 3;
+/** Near enough to call their thanks to the hero (m), once they have tried to come up for this long (minutes) and cannot. */
+const THANK_CALL = 12, THANK_WAIT = 1.5;
 /** The hero can talk with someone this near (m), and the talk ends when they are this far apart. */
 const TALK_NEAR = 4, TALK_FAR = 7;
 /** Someone this far above or below the hero is on another storey (m). */
@@ -59,6 +61,8 @@ export class Voices {
   private readonly nextTick = new Map<string, number>();
   private readonly wasNear = new Map<string, boolean>();
   private readonly lastActivity = new Map<string, string>();
+  /** Since when (minutes) each one come to thank the hero has been near them without getting up to them. */
+  private readonly thankingSince = new Map<string, number>();
   /** The talk among people being heard: `news` when it is one the society had (`Society.exchangesSince`), heard out even as they go. */
   private gathering: { a: string; b: string; among: Among; wait: number; news: boolean } | null = null;
   /** The game minute up to which the society's talks have been looked at. */
@@ -141,7 +145,12 @@ export class Voices {
       if (w.activity === 'sleep' || listening || this.residents.knockedDown?.(id)) continue;
       if (this.hero?.person === id || this.gathering?.a === id || this.gathering?.b === id) { this.lastActivity.set(id, w.activity); continue; }
       // Come up to thank the hero for one of their house freed: at their side, they speak to the hero (their thanks, what they give).
-      if (w.activity === 'thank_hero' && d < THANK_AT && this.within(id, THANK_AT)) { this.lastActivity.set(id, w.activity); this.openWith(talks, id); return; }
+      // Held off by a crowd, a doorway the hero stands in, a wall: after a while near by they call to the hero from where they are.
+      if (w.activity === 'thank_hero' && d < THANK_CALL) {
+        const since = this.thankingSince.get(id) ?? t;
+        this.thankingSince.set(id, since);
+        if ((d < THANK_AT && this.within(id, THANK_AT)) || t - since > THANK_WAIT) { this.thankingSince.delete(id); this.lastActivity.set(id, w.activity); this.openWith(talks, id); return; }
+      } else this.thankingSince.delete(id);
       // A greeting stopped them: they say so.
       const was = this.lastActivity.get(id);
       this.lastActivity.set(id, w.activity);

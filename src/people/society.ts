@@ -1181,13 +1181,16 @@ export class Society implements World {
   /** Does `id` go out adventuring (plan 4b)? */
   isAdventurer(id: string): boolean { return this.adventurers.has(id); }
 
+  /** Whether `id` knows that `who` was taken. */
+  knowsTaken(id: string, who: string, t: number): boolean { return this.believes(id, { predicate: 'taken', args: { who } }, t); }
+
   /** Someone of `id`'s own house held by raiders now, whom `id` knows was taken (they would go to get them back). */
   kinHeld(id: string, t: number): string | null {
     const r = this.residents.get(id);
     if (!r || r.def.tags.includes('child')) return null;
     for (const [who] of [...this.captives].sort(([a], [b]) => (a < b ? -1 : 1))) {
       const o = this.residents.get(who);
-      if (who !== id && o && o.home.household === r.home.household && this.believes(id, { predicate: 'taken', args: { who } }, t)) return who;
+      if (who !== id && o && o.home.household === r.home.household && this.knowsTaken(id, who, t)) return who;
     }
     return null;
   }

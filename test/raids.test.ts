@@ -71,6 +71,10 @@ test('one taken in the days before the game is held still, their house and the i
   const kinGo = house.filter((id) => !s.residents.get(id)!.def.tags.includes('child') && s.mayAskAlong(id, 9 * 60));
   assert.ok(kinGo.length, 'one of their house may be asked along');
   assert.ok([...s.residents.keys()].some((id) => talks.companionFor(id, 9 * 60) !== null), 'someone would name a companion');
+  // Whoever heard of it names one of their house to go along, and where to find them, known to them or not.
+  const mate = talks.companionFor(keeper, 9 * 60);
+  assert.ok(mate !== null, 'the innkeeper names a companion');
+  assert.ok(talks.whereIs(keeper, mate!, 9 * 60), 'and where they might be found');
   // The hero there: a plea, not yet while the takers are about, then out, and their house repays it once.
   const h = talks.withHero(who, 9 * 60);
   assert.equal(h.open(9 * 60).moment, 'heldPlea');
